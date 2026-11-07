@@ -1,0 +1,5 @@
+# Saltos de línea LF en el repositorio: los contenedores (Mosquitto, TimescaleDB) leen estos ficheros desde Linux
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary

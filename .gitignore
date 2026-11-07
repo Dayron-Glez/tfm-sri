@@ -1,0 +1,30 @@
+# Dependencias y compilación
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Zigbee2MQTT: la configuración real lleva la clave de red; los datos, la base de dispositivos
+infra/zigbee2mqtt/configuration.yaml
+infra/zigbee2mqtt/data/
+
+# Datos locales de contenedores y exportaciones
+data/
+volumes/
+exports/fusionsolar/
+
+# Logs y sistema
+*.log
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/

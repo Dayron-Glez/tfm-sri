@@ -1,0 +1,654 @@
+# Plan de proyecto — TFM: Evaluación automatizada del SRI mediante monitorización IoT ambiental y energética
+
+> Documento de arranque para cada sesión de Claude Code. Léelo entero antes de escribir código.
+> El porqué de cada decisión está en `docs/decisiones.md` (citadas como D-nn). La compra de hardware, en `docs/compras.md`.
+>
+> **Versión 3 (08/11/2026).** Fusiona la v2 (31/10/2026) con las decisiones D-01 a D-28 de la revisión del 07–08/11/2026. Resumen de cambios en la sección 16. La v2 se conserva en `docs/historico/PLAN_v2.md`.
+
+---
+
+## 1. Contexto
+
+- **Autor:** estudiante del Máster Universitario en Sistemas Inteligentes en Energía y Transporte (Universidad de Sevilla, Escuela Politécnica Superior). Desarrollador full stack (TypeScript, React, Vue/Nuxt, Node). Trabaja a tiempo completo: el proyecto avanza en fines de semana.
+- **Entrega del TFM:** febrero de 2027.
+- **Caso de uso:** vivienda familiar de tres plantas en Sevilla, con instalación fotovoltaica (inversor Huawei SUN2000-5KTL-L1 con medidor de red, sin batería) y sistema solar térmico de ACS. El autor trabaja en la oficina de la planta 3, donde estará el ordenador que recoge los datos.
+- **Principio de diseño:** **lo general cubre todo lo que se pueda; la implementación del caso de uso solo configura lo que existe en la vivienda.** El software no debe saber nada específico de esta vivienda: la vivienda es un fichero de configuración.
+- **Restricción práctica:** hardware comercial, sin firmware propio, presupuesto mínimo (unos 100 €). Implementación sencilla y con pocas piezas.
+- **Ética:** los sensores de ocupación registran el comportamiento de los convivientes. Hay consentimiento informado y la web y la memoria muestran evidencias agregadas, no horarios personales (D-25).
+
+### Qué es el SRI (lo mínimo para entender el código)
+
+El *Smart Readiness Indicator* es un indicador europeo que puntúa la capacidad de un edificio para usar tecnología inteligente. Se evalúa **servicio a servicio** (54 servicios en 9 dominios en el método B; p. ej. «control de la iluminación por ocupación»). Cada servicio tiene **niveles de funcionalidad** (0 = manual, más alto = más automático). Los niveles se convierten en puntuaciones por 7 criterios de impacto, se agregan por dominio con las ponderaciones de la zona climática y se obtiene un porcentaje y una clase.
+
+Hoy el SRI lo calcula una persona inspeccionando el edificio. **El TFM propone deducir el nivel de cada servicio a partir de datos medidos**, observando el comportamiento real de las instalaciones, ambiental y energético.
+
+**Nivel efectivo frente a nivel instalado (D-16).** El SRI puntúa la capacidad instalada; los datos muestran el comportamiento. El sistema infiere el **nivel de funcionalidad efectivo**: si el split tiene programador pero no se usa, verá nivel 0. Esta distinción es un punto central de la memoria. Además, los niveles altos de varios servicios exigen comunicación con un BACS, que no se ve en los datos: por eso el catálogo guarda, por servicio, el **nivel máximo detectable por datos**.
+
+---
+
+## 2. Objetivo del software
+
+Construir un sistema que:
+
+1. **Se conecte a cualquier instalación** mediante adaptadores configurables por protocolo (MQTT/Zigbee2MQTT, Modbus TCP, HTTP/REST, importación de ficheros; BACnet documentado como interfaz) y traduzca sus datos a un **modelo canónico común**.
+2. **Describa el edificio como datos:** zonas, plantas, instalaciones, qué zonas sirve cada equipo y puntos de medida, en un fichero de perfil.
+3. **Determine automáticamente qué servicios del catálogo de 54 son aplicables** y cuáles se pueden inferir con los datos disponibles, indicando qué faltaría instalar para los demás.
+4. **Almacene** las mediciones con histórico y con su **origen** (medido o simulado) en todo el recorrido.
+5. **Infiera el nivel de funcionalidad** de los servicios con regla implementada (8), con confianza (bootstrap) y evidencia por servicio.
+6. **Calcule la puntuación SRI oficial** (impactos y ponderaciones de la metodología) con la cobertura de servicios evaluados.
+7. **Lo muestre en una web sencilla** (React).
+8. **Se pueda desarrollar y probar entero con datos simulados**, incluido un segundo edificio simulado para demostrar la generalidad, y permita un **modo híbrido** con sensores virtuales identificados junto a los reales (D-28).
+
+---
+
+## 3. Alcance
+
+### 3.1 Marco general (datos y estructura, para cualquier edificio)
+
+- **Catálogo completo de los 54 servicios** (método B, Verbeke et al., 2020, tabla 72) en `config/catalogo.json`: dominio, código, nombre, niveles, **puntuaciones de impacto por criterio**, nivel máximo oficial, **nivel máximo detectable por datos** y clase de medibilidad (I = inferible, P = parcial, D = declarativo, N = no aplica en general), con el **motivo** de cada N (`constructivo` o `instalacion_atipica`). Incluye las **ponderaciones por dominio** de la zona climática Sur de Europa (D-15).
+- **Criterio de extracción:** solo servicios de control y gestión de instalaciones e indicadores energéticos. **Nada constructivo** (transmitancias, aislamiento, estanqueidad, puentes térmicos, orientación). H-1b y C-1b (TABS) se marcan N con motivo `constructivo` y el motor nunca los evalúa.
+- **Catálogo de tipos de instalación** en `config/instalaciones.json`, con las variables que cada uno aporta y los servicios que informa:
+
+| Tipo de instalación | Variables típicas | Dominios SRI que informa |
+|---|---|---|
+| `environment_sensor` | temperatura, humedad, CO₂, iluminancia, ocupación, contacto de ventana | calefacción, refrigeración, ventilación, iluminación, envolvente dinámica |
+| `heating_emitter` / `split_ac` / `ducted_ac` | estado, consigna, potencia; **zonas que sirve** | calefacción, refrigeración, control |
+| `heat_pump` (aerotermia) | potencia eléctrica, impulsión, retorno, modo, arranques | calefacción, refrigeración, ACS, flexibilidad |
+| `dhw_heater` (termo, solar térmica) | potencia, temperatura del depósito | ACS |
+| `ventilation_unit` | estado, caudal o velocidad, potencia | ventilación |
+| `lighting_circuit` | estado, brillo, potencia | iluminación |
+| `pv_inverter` | generación, red (importación/exportación), consumo | electricidad |
+| `battery` | estado de carga, potencia de carga/descarga | electricidad |
+| `ev_charger` | potencia, energía por sesión, estado | recarga de vehículo eléctrico |
+| `circuit_meter` (pinza o enchufe con medida) | potencia, energía | electricidad, informe de consumo |
+| `weather_service` (p. ej. Open-Meteo) | temperatura exterior, radiación solar | contexto para calefacción, iluminación natural |
+| `grid_tariff` (señal externa, p. ej. PVPC) | precio horario | flexibilidad e interacción con la red |
+
+### 3.2 Servicios con regla de inferencia: 8
+
+| Código | Servicio | Qué se deduce | Capacidades necesarias |
+|---|---|---|---|
+| H-1a | Control de emisión de calor | ¿Las estancias **servidas por el mismo equipo** mantienen temperaturas propias o van a la par? | `temperature` en ≥ 2 zonas interiores servidas por el mismo equipo (`serves`) |
+| MC-3 | Gestión horaria de la climatización | ¿El clima arranca a horas repetidas o a mano? | `power` o `state` del equipo (o `temperature` de la zona como alternativa) |
+| V-1a | Control del caudal de aire | ¿El CO₂ se mantiene acotado con ocupación? | `co2` + `occupancy` |
+| L-1a | Iluminación por ocupación | ¿La luz se apaga sola tras la ausencia? | `occupancy` + (`state` del circuito de luz **o** `illuminance`) |
+| L-2 | Regulación por luz natural | ¿La luz artificial baja con luz natural? | `illuminance` + `solar_radiation` (o `pv_power`) |
+| DE-2 | Ventana combinada con climatización | ¿El clima se detiene al abrir la ventana? | `contact` + `power`/`state` del equipo de la misma zona |
+| E-3 | Almacenamiento de electricidad | ¿Hay batería y cómo se gestiona? | `battery_soc`, `battery_power` |
+| E-4 | Optimización del autoconsumo | ¿Las cargas se desplazan a las horas de sol? | `pv_power`, `grid_power`, `load_power` (+ potencia de circuito) |
+
+Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, con alternativas), **nunca nombres de dispositivo**. Así la misma regla funciona en cualquier edificio que tenga esas capacidades.
+
+**Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), OpenRemote y FIWARE Orion (la exportación NGSI-LD queda como trabajo futuro, D-10), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
+
+### 3.3 Validación (D-27, D-28)
+
+| Servicio | Validación real | Solo simulación / virtual |
+|---|---|---|
+| MC-3 | **0 → 1** (temporizador del split de la oficina; potencia del enchufe) | resto de niveles |
+| L-1a | **0 → 2** (bombilla del dormitorio P3 + automatización) | resto |
+| E-4 | **0 → 1** (lavadora en horas de sol; medidor del inversor + enchufe) | resto |
+| DE-2 | 0 fijo (ventana + potencia del split, oficina) | combinado |
+| E-3 | 0 fijo (sin batería) | edificio simulado 2 con batería |
+| H-1a | no evaluable en real (falta un 2.º sensor del mismo equipo) | 0, 1 y 2; planta baja virtual |
+| V-1a | no evaluable en real (sin CO₂) | todos; salón virtual |
+| L-2 | no evaluable en real (sin iluminancia) | todos; salón virtual |
+
+- Diseño de campaña **A-B-A** (D-19): línea base, escenario, vuelta a la línea base.
+- Los servicios «no evaluables» los detecta `sri applicability` indicando qué faltaría instalar.
+- **Los datos virtuales nunca entran en la validación real** (D-28).
+
+---
+
+## 4. Hardware y fuentes de datos
+
+Escalón «núcleo» (D-27), unos 100 €, **todo en la planta 3** junto al receptor; sin repetidores. Detalle, enlaces y variantes a evitar en `docs/compras.md`.
+
+| Pieza | Cant. | Ubicación | Uso |
+|---|---|---|---|
+| Sonoff ZBDongle-E + alargador USB 2.0 | 1 | Oficina, en el portátil | Coordinador de Zigbee2MQTT |
+| Sonoff S60ZBTPF | 2 | Split de la oficina; lavadora (dormitorio P3) | MC-3, DE-2; E-4. También repetidores |
+| Sonoff SNZB-03P | 1 | Dormitorio P3 | Presencia (L-1a) |
+| Philips Hue White | 1 | Dormitorio P3 | Actuador y estado de la luz (L-1a) |
+| Sonoff SNZB-04P | 1 | Ventana de la oficina | DE-2 |
+| Sonoff SNZB-02D | 1 | Oficina | Temperatura (MC-3, DE-2) |
+
+**Otras fuentes:**
+- **Inversor SUN2000-5KTL-L1** (sin SDongle, con medidor de red): Modbus TCP por su **punto de acceso Wi-Fi propio** (puerto 6607) con un segundo adaptador Wi-Fi USB; si no llega, **exportaciones de FusionSolar** importadas a posteriori (D-23, D-25).
+- **Open-Meteo** (sin clave): temperatura exterior y radiación solar, con el adaptador `http-poll` (D-26).
+- **Solar térmica de ACS** (Chromagen): instalación **declarativa** en el perfil (D-24).
+- **Planta baja:** instalaciones **virtuales** (`origin: simulated`) para salón y cocina hasta que, si se compra, se sustituyan por reales (D-28).
+
+### 4.1 Climatización de la vivienda (D-01)
+
+| Planta | Estancias | Equipo | Control |
+|---|---|---|---|
+| Baja | Salón, cocina | Conductos PB | Un termostato para la planta |
+| 2 | Dormitorio | Conductos P2 | Un termostato para la planta |
+| 3 | Oficina | Split (enchufado, con temporizador) | Mando propio |
+| 3 | Dormitorio con lavadora | — | — |
+
+---
+
+## 5. Arquitectura
+
+### 5.1 Dónde corre todo: el portátil del autor (planta 3)
+
+- **Zigbee2MQTT nativo en Windows** como servicio, leyendo el receptor por `COM` (D-07). Sin `usbipd`.
+- **Mosquitto y TimescaleDB en Docker** (`restart: unless-stopped`).
+- **Collector** en Node (servicio o contenedor).
+- **Durante la campaña (D-08):** el portátil siempre encendido; suspensión desactivada, cerrar la tapa no hace nada, ahorro de energía selectivo de USB desactivado; **Windows Update pausado 5 semanas desde el 05/12/2026**. La batería del portátil hace de SAI.
+- **Zigbee (D-06):** canal elegido lejos del Wi-Fi antes de emparejar; emparejar primero los dispositivos enchufados y después los de pilas en su sitio.
+
+### 5.2 Capas
+
+| Capa | Qué hace | Paquete |
+|---|---|---|
+| Dispositivos | Sensores Zigbee, inversor, servicios externos (o el simulador) | — |
+| Conexión | **Adaptadores** por protocolo que leen datos nativos y emiten lecturas canónicas | `connectors` |
+| Mensajería | Mosquitto; topics canónicos | infra |
+| Almacenamiento | Collector → TimescaleDB (`sri_real` / `sri_sim`) + mensajes crudos | `collector` |
+| Evaluación | Aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación | `engine` |
+| Presentación | API y web | `engine/api`, `web` |
+
+### 5.3 Flujo de datos
+
+```
+Zigbee2MQTT ──(zigbee2mqtt/#)──▶ adaptador mqtt-z2m ──────┐
+Inversor ─────(Modbus TCP AP)──▶ adaptador modbus-tcp ─────┤
+Open-Meteo ───(HTTP)───────────▶ adaptador http-poll ──────┼──▶ topics canónicos ──▶ Mosquitto ──▶ Collector ──▶ TimescaleDB
+FusionSolar ──(CSV, a posteriori)▶ adaptador file-import ──┘   sri/{building}/{zone}/{installation}/{metric}        │
+Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#                                                       │
+                                   Perfil del edificio (YAML) ──▶ Motor SRI (DataSource) ◀──────────────────────────┘
+                                                                         │
+                                                                         ▼
+                                                                API del motor ──▶ Web (React)
+```
+
+### 5.4 Principios clave
+
+1. **El simulador habla los protocolos nativos**, no el formato canónico: publica como Zigbee2MQTT, expone un servidor Modbus TCP con los registros del inversor y una API HTTP. Así los adaptadores se prueban de verdad.
+2. **El simulador lee el perfil:** en un edificio simulado simula todo; en la vivienda real simula **solo las instalaciones con `origin: simulated`**. Al pasar una instalación a `measured`, deja de simularla sin tocar código (D-28).
+3. **Añadir una instalación nueva = editar configuración**, no código: una entrada en el perfil y, si el protocolo ya existe, un mapa de campos o registros.
+4. **El motor solo conoce el modelo canónico y las capacidades.**
+5. **El origen de cada dato viaja en todo el recorrido** (perfil → lectura → `points` → resultado → web) y nunca se reescribe el pasado.
+
+---
+
+## 6. Stack
+
+- **Lenguaje:** TypeScript (estricto) en todo el código propio.
+- **Runtime:** Node.js 22 (instalado: 22.18).
+- **Monorepo:** pnpm workspaces (instalado: pnpm 10.30).
+- **Broker:** Mosquitto (Docker).
+- **Base de datos:** PostgreSQL + **TimescaleDB** (Docker), con dos bases: `sri_real` y `sri_sim` (D-09, D-11).
+- **Zigbee2MQTT:** nativo en Windows (D-07).
+- **Modbus:** `modbus-serial` (cliente) y un servidor Modbus TCP simulado.
+- **Configuración:** YAML validado con zod.
+- **Validación de datos:** zod.
+- **Tests:** Vitest.
+- **Web:** **React + Vite**. Gráficas con ECharts (`echarts-for-react`).
+- **API del motor:** Fastify, pocas rutas.
+- **Logs:** pino.
+
+---
+
+## 7. Estructura del repositorio
+
+```
+tfm-sri/
+├─ PLAN.md
+├─ CLAUDE.md
+├─ docker-compose.dev.yml          mosquitto + timescaledb
+├─ infra/
+│  ├─ mosquitto/mosquitto.conf
+│  └─ zigbee2mqtt/configuration.example.yaml   (fase 6; la real no se versiona: lleva la clave de red)
+├─ config/
+│  ├─ catalogo.json                54 servicios SRI + impactos + ponderaciones (datos)
+│  ├─ instalaciones.json           tipos de instalación → métricas → servicios
+│  ├─ umbrales.yaml                umbrales de las reglas y cortes de confianza
+│  └─ edificios/
+│     ├─ vivienda-sevilla.yaml     perfil del caso de uso (real + virtual)
+│     └─ edificio-sim-2.yaml       segundo edificio simulado (prueba de generalidad)
+├─ packages/
+│  ├─ shared/        modelo canónico, esquemas zod, carga de configuración
+│  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll, file-import; interfaz bacnet; maps/
+│  ├─ simulator/     edificios e instalaciones simuladas en protocolos nativos
+│  ├─ collector/     topics canónicos → base de datos (+ raw_messages)
+│  ├─ engine/        aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación, API, CLI
+│  └─ web/           web de resultados (React)
+└─ docs/
+   ├─ escenarios.csv             diario de escenarios (verdad conocida)
+   ├─ decisiones.md              registro de decisiones de diseño
+   ├─ compras.md                 hardware, enlaces y variantes
+   └─ historico/PLAN_v2.md
+```
+
+---
+
+## 8. Modelo de datos y contratos
+
+### 8.1 Modelo canónico
+
+```ts
+type InstallationType =
+  | 'environment_sensor' | 'heating_emitter' | 'split_ac' | 'ducted_ac' | 'heat_pump' | 'dhw_heater'
+  | 'ventilation_unit' | 'lighting_circuit' | 'pv_inverter' | 'battery' | 'ev_charger'
+  | 'circuit_meter' | 'weather_service' | 'grid_tariff';
+
+type Metric =
+  | 'temperature' | 'humidity' | 'co2' | 'illuminance' | 'occupancy' | 'contact'
+  | 'power' | 'energy' | 'state' | 'brightness' | 'setpoint' | 'supply_temp' | 'return_temp' | 'mode'
+  | 'pv_power' | 'grid_power' | 'load_power' | 'battery_soc' | 'battery_power'
+  | 'solar_radiation' | 'price';
+
+type Origin = 'measured' | 'simulated';
+
+interface Reading {
+  ts: string;                // ISO UTC; si el origen no trae marca, la pone el adaptador
+  building: string;          // 'vivienda-sevilla'
+  zone: string;              // 'oficina' | '*' para todo el edificio
+  installation: string;      // id del perfil, p. ej. 'split_oficina'
+  installationType: InstallationType;
+  metric: Metric;
+  value: number;             // booleanos como 0/1
+  unit: string;              // '°C', 'ppm', 'lx', 'W', 'W/m²', '%', '€/kWh'...
+  origin: Origin;            // del perfil; obligatorio (D-28)
+  quality?: 'ok' | 'suspect';  // p. ej. linkquality muy bajo (D-13)
+}
+```
+
+Topic canónico: `sri/{building}/{zone}/{installation}/{metric}` con el `Reading` como payload.
+
+### 8.2 Perfil del edificio (ejemplo resumido)
+
+```yaml
+building: vivienda-sevilla
+timezone: Europe/Madrid
+location: { lat: 37.39, lon: -5.98 }      # aproximada; para Open-Meteo
+zones:
+  - { id: salon,          kind: interior, floor: 0 }
+  - { id: cocina,         kind: interior, floor: 0 }
+  - { id: dormitorio_p2,  kind: interior, floor: 2 }
+  - { id: oficina,        kind: interior, floor: 3 }
+  - { id: dormitorio_p3,  kind: interior, floor: 3 }
+  - { id: exterior,       kind: exterior }
+installations:
+  - id: split_oficina
+    type: split_ac
+    zone: oficina
+    serves: [oficina]
+    connector: mqtt-z2m
+    source: { devices: [oficina_split] }        # enchufe S60ZBTPF
+  - id: oficina_ambiente
+    type: environment_sensor
+    zone: oficina
+    connector: mqtt-z2m
+    source: { devices: [oficina_temp, oficina_ventana] }
+  - id: luz_dormitorio_p3
+    type: lighting_circuit
+    zone: dormitorio_p3
+    connector: mqtt-z2m
+    source: { devices: [dormitorio_p3_luz] }
+  - id: dormitorio_p3_ambiente
+    type: environment_sensor
+    zone: dormitorio_p3
+    connector: mqtt-z2m
+    source: { devices: [dormitorio_p3_presencia] }
+  - id: lavadora
+    type: circuit_meter
+    zone: dormitorio_p3
+    connector: mqtt-z2m
+    source: { devices: [lavadora] }
+  - id: conductos_pb                           # virtual hasta que se compre hardware
+    type: ducted_ac
+    zone: salon
+    serves: [salon, cocina]
+    origin: simulated
+  - id: salon_ambiente
+    type: environment_sensor
+    zone: salon
+    origin: simulated
+    connector: mqtt-z2m
+    source: { devices: [salon_co2, salon_presencia] }
+  - id: inversor
+    type: pv_inverter
+    zone: '*'
+    connector: modbus-tcp
+    source: { host: 192.168.200.1, port: 6607, unitId: 0, map: huawei-sun2000-l1 }   # AP propio; verificar en fase 6
+  - id: meteo
+    type: weather_service
+    zone: exterior
+    connector: http-poll
+    source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
+  - id: acs_solar
+    type: dhw_heater
+    zone: '*'
+    declarative: true                          # sin comunicaciones (D-24)
+declarative:                                   # respuestas del cuestionario para servicios D
+  DHW-1a: 0
+```
+
+- `origin` vale `measured` por defecto.
+- `serves` es obligatorio en los equipos de climatización: H-1a solo compara zonas servidas por el mismo equipo (D-02).
+- Los mapas de campos y registros (`huawei-sun2000-l1`, modelos de Zigbee2MQTT) viven en `packages/connectors/maps/` como datos.
+
+### 8.3 Contrato de un adaptador
+
+```ts
+interface Connector {
+  type: 'mqtt-z2m' | 'modbus-tcp' | 'http-poll' | 'file-import' | 'bacnet';
+  start(installations: InstallationConfig[], emit: (r: Reading) => void): Promise<void>;
+  stop(): Promise<void>;
+  health(): ConnectorHealth;      // último dato, errores, huecos
+}
+```
+
+- **mqtt-z2m:** se suscribe a `zigbee2mqtt/{device}` y traduce campos con el mapa del modelo; marca `quality: 'suspect'` con `linkquality` muy bajo.
+- **modbus-tcp:** sondea registros cada N s según el mapa (dirección, tipo, escala, unidad).
+- **http-poll:** consulta una URL cada N s y extrae valores con rutas JSON. Caso real: Open-Meteo.
+- **file-import:** importa ficheros exportados (FusionSolar) con marca de tiempo propia.
+- **bacnet:** solo la interfaz y su documentación (sin implementación).
+
+### 8.4 Formatos nativos (Zigbee2MQTT) del caso de uso
+
+| Topic | Dispositivo | Payload (JSON, campos principales) |
+|---|---|---|
+| `zigbee2mqtt/oficina_temp` | SNZB-02D | `{ "temperature": 21.4, "humidity": 52.1, "battery": 98, "linkquality": 120 }` |
+| `zigbee2mqtt/oficina_ventana` | SNZB-04P | `{ "contact": true, "battery": 100 }` (`true` = cerrada) |
+| `zigbee2mqtt/oficina_split` | S60ZBTPF | `{ "state": "ON", "power": 850.2, "energy": 12.4, "voltage": 231, "current": 3.7 }` |
+| `zigbee2mqtt/lavadora` | S60ZBTPF | igual |
+| `zigbee2mqtt/dormitorio_p3_presencia` | SNZB-03P | `{ "occupancy": true, "battery": 100 }` |
+| `zigbee2mqtt/dormitorio_p3_luz` | Hue White | `{ "state": "ON", "brightness": 254 }` |
+| `zigbee2mqtt/salon_co2` *(virtual)* | HS3AQ | `{ "co2": 712, "temperature": 21.6, "humidity": 50 }` |
+| `zigbee2mqtt/salon_presencia` *(virtual)* | Aqara P1 | `{ "occupancy": true, "illuminance": 184 }` |
+
+Notas:
+- Los sensores Zigbee **no envían a intervalo fijo**: el simulador debe imitarlo.
+- `grid_power` negativo = exportación a red.
+- **Verificar los nombres exactos de campos y registros** contra la documentación de Zigbee2MQTT y del inversor en la fase 6 y ajustar los mapas.
+
+### 8.5 Tablas (collector)
+
+```
+points(
+  id           serial primary key,
+  building     text, zone text, installation text,
+  installation_type text, metric text, unit text,
+  origin       text not null,                       -- 'measured' | 'simulated'
+  unique(building, zone, installation, metric, origin)
+)
+measurements(
+  ts        timestamptz,
+  point_id  int references points(id),
+  value     double precision,
+  quality   text
+)                                                   -- hypertable por ts
+raw_messages(
+  received_at timestamptz,
+  connector   text,
+  source      text,                                 -- topic, host:registro, fichero
+  payload     jsonb
+)                                                   -- para reprocesar si un mapa estaba mal (D-12)
+```
+
+- **Dos bases de datos:** `sri_real` (vivienda, incluidas sus instalaciones virtuales) y `sri_sim` (backfills y edificios simulados). Se eligen con una variable de entorno (D-11).
+- `origin` en la clave única: pasar una instalación de virtual a real crea un punto nuevo y el histórico no se mezcla (D-28).
+
+### 8.6 Diario de escenarios (verdad conocida)
+
+`docs/escenarios.csv`:
+```
+desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
+2026-11-21;2026-11-27;vivienda-sevilla;*;*;calibracion;Semana de calibración (no se evalúa)
+2026-11-28;2026-12-11;vivienda-sevilla;*;*;base;A: vivienda tal como está
+2026-12-12;2026-12-25;vivienda-sevilla;oficina;MC-3;1;B: temporizador del split de la oficina
+2026-12-12;2026-12-25;vivienda-sevilla;dormitorio_p3;L-1a;2;B: luz que se apaga sola sin presencia
+2026-12-12;2026-12-25;vivienda-sevilla;*;E-4;1;B: lavadora programada en horas de sol
+2026-12-26;2027-01-08;vivienda-sevilla;*;*;base;A: vuelta a la línea base
+```
+Comprobar los números de nivel contra el catálogo antes de la campaña. El simulador usa el mismo formato.
+
+---
+
+## 9. El motor SRI
+
+### 9.1 Módulos
+
+| Módulo | Responsabilidad |
+|---|---|
+| `applicability` | Con el perfil, `catalogo.json` e `instalaciones.json`, clasifica los 54 servicios: inferible con regla, inferible sin regla aún, parcial, declarativo, no aplica, **no evaluable por falta de datos (indicando qué instalar)** |
+| `datasource` | `DataSource.getSeries(point, from, to)` y búsqueda por capacidad; `CollectorSource` (única fuente) |
+| `dataset` | Remuestreo a 5 min, huecos (distinguiendo fallo de un dispositivo y caída general; cortes de luz por `load_power ≈ 0`, D-13), zona horaria, segmentación por día/semana/franja |
+| `kpi` | Funciones puras sobre series. 100 % testeadas |
+| `rules` | Una regla por servicio: KPIs → nivel y evidencia |
+| `confidence` | Bootstrap por días: % de remuestreos con el mismo nivel (D-14) |
+| `scoring` | Niveles (inferidos + declarativos) → SRI oficial con cobertura |
+| `compare` | Inferencia frente al diario de escenarios; excluye servicios con datos simulados |
+| `api` | Expone resultados a la web |
+| `cli` | `sri applicability`, `sri infer`, `sri compare` (todos con `--building`) |
+
+### 9.2 Contrato de una regla
+
+```ts
+type Confidence = 'alta' | 'media' | 'baja';
+
+interface Capability {
+  installationType: InstallationType | InstallationType[];
+  metric: Metric | Metric[];          // alternativas: basta una
+  scope: 'zone' | 'building' | 'served_zones';
+  optional?: boolean;
+}
+
+interface Evidence {
+  kpi: string;
+  value: number;
+  from: string; to: string;
+  series: PointRef[];
+  explanation: string;          // en castellano; agregada, sin horarios personales
+}
+
+interface RuleResult {
+  serviceId: ServiceId;
+  zone: string | '*';
+  level: number | 'desconocido';
+  confidence: Confidence;       // la calcula `confidence`, no la regla
+  bootstrapAgreement: number;   // 0..1
+  usesSimulatedData: boolean;   // true si alguna serie tiene origin: simulated
+  evidence: Evidence[];
+}
+
+interface ServiceRule {
+  serviceId: ServiceId;
+  requires: Capability[];
+  evaluate(ds: Dataset, window: { from: Date; to: Date }): Omit<RuleResult, 'confidence' | 'bootstrapAgreement'>;
+}
+```
+
+- Si falta una capacidad obligatoria, la regla no se ejecuta y el servicio aparece como «no evaluable por falta de datos», indicando qué faltaría instalar.
+- `evaluate` es una **función pura**: el módulo `confidence` la vuelve a ejecutar sobre remuestreos de días (p. ej. 200) y la confianza es el % de veces que coincide el nivel (alta ≥ 90 %, media ≥ 70 %; cortes en `umbrales.yaml`).
+
+### 9.3 Reglas iniciales (umbrales en `config/umbrales.yaml`)
+
+Los umbrales son **orientativos**: se ajustan solo con la semana de calibración (21–27/11) y se congelan con el tag `reglas-v1` antes de la evaluación (D-21).
+
+- **H-1a – Control de emisión de calor.** Solo compara zonas **servidas por el mismo equipo** (`serves`). KPIs: diferencia de temperatura entre esas zonas en horas de uso (mediana, descartando picos cortos sin respuesta del equipo, p. ej. cocinar, D-17); correlación; desviación por zona. Regla: diferencias estables > 1,5 °C → control por estancia; muy correlacionadas y sin diferencia → central; siguen a la exterior → sin control.
+- **MC-3 – Gestión horaria.** KPIs: arranques (encendidos en la potencia o el estado del equipo; si no hay, subidas rápidas de temperatura desacopladas de la exterior); dispersión de la hora de arranque. Regla: misma hora (± 20 min) en ≥ 70 % de los días → programado; irregular → manual. Los arranques tras un corte de luz no cuentan.
+- **V-1a – Control del caudal de aire.** KPIs: CO₂ máximo y percentil 95 con ocupación; pendiente en periodos ocupados; tiempo > 1000 ppm. Regla: acotado con ocupación prolongada → por demanda; crece sostenido → sin control o caudal fijo.
+- **L-1a – Iluminación por ocupación.** KPIs: minutos hasta que la luz se apaga tras el fin de la ocupación (del `state` de la luz si existe; si no, de la caída de iluminancia); % de ausencias con luz > 30 min. Regla: mediana < 10 min → automático; luz frecuente en vacío → manual; pocos eventos → desconocido.
+- **L-2 – Regulación por luz natural.** KPIs: relación entre iluminancia interior ocupada y `solar_radiation` (o `pv_power`), separando la contribución artificial. Regla: la artificial baja con luz natural alta → regulación; sin relación → manual.
+- **DE-2 – Ventana combinada con clima.** KPIs: tras abrir la ventana con el equipo en marcha, tiempo hasta que la potencia cae a reposo. Regla: se detiene en minutos → combinado; sigue igual → no.
+- **E-3 – Almacenamiento.** KPIs: existencia de `battery_soc`; carga con excedente y descarga sin sol. Regla: sin batería → 0; patrón carga-sol/descarga-noche → control básico.
+- **E-4 – Autoconsumo.** KPIs: tasa de autoconsumo; fracción del consumo desplazable (circuitos medidos) en horas solares frente a la línea base. Regla: desplazamiento significativo → optimización; sin cambio → ninguna.
+
+### 9.4 Cálculo SRI
+
+- **Oficial desde el principio** (D-15): puntuaciones de impacto por criterio y ponderaciones por dominio (Sur de Europa) cargadas de `catalogo.json`.
+- «No aplicable» no es nivel 0: cambia el denominador (triaje).
+- El resultado indica siempre la **cobertura**: servicios aplicables inferidos, declarados, no evaluables y, aparte, los que usan datos simulados.
+- Dos versiones: «vivienda tal como estaba» y «con la plataforma instalada» (efecto observador).
+
+### 9.5 Comparación y resultados
+
+- **Real (A-B-A):** por servicio, zona y semana, nivel inferido frente a esperado. Aciertos (%), matriz de confusión, detección de la subida (A→B) **y** de la bajada (B→A), semana de estabilización.
+- **Simulación (D-20):** escenarios difíciles (ocupación irregular, huecos, días nublados seguidos, horario desactivado a mitad de semana) y **curvas de sensibilidad**: aciertos frente a días de datos, % de huecos y ruido. Resultado clave: días necesarios para inferir cada servicio.
+- `sri compare --export` genera las tablas y gráficas para la memoria.
+
+---
+
+## 10. El simulador
+
+Objetivo: generar datos realistas **con verdad conocida**, **en los protocolos nativos**, para cualquier perfil de edificio.
+
+### 10.1 Modos
+
+- **Edificio simulado completo** (`sri_sim`): perfiles `casa_basica`, `casa_smart`, `diario` (lee `docs/escenarios.csv`) y escenarios difíciles.
+- **Híbrido** (`sri_real`): simula **solo las instalaciones `origin: simulated`** del perfil de la vivienda (planta baja), usando como entrada la **temperatura exterior y la radiación reales de Open-Meteo** (gemelo digital parcial, D-28).
+- **Tiempo real** (publica al ritmo real) y **acelerado / backfill** (semanas en segundos, escritas en canónico directamente en `sri_sim`).
+- Semilla aleatoria configurable.
+
+### 10.2 Modelo de la vivienda
+
+- **Exterior:** temperatura sinusoidal diaria (invierno sevillano: mínima ~6 °C, máxima ~17 °C) + ruido; en modo híbrido, la real.
+- **Interior:** modelo térmico de primer orden por zona: `dT/dt = (T_ext - T)/τ + aporte_clima`. Cada equipo de climatización tiene un termostato con consigna, histéresis y horario, y **calienta todas las zonas que sirve** (`serves`).
+- **Ocupación:** horarios plausibles con aleatoriedad.
+- **Luz:** natural según la radiación; artificial con ocupación de noche y apagado según escenario.
+- **CO₂:** sube con ocupantes, baja con ventilación según escenario; base 420 ppm.
+- **Ventana:** aperturas ocasionales; el clima se para o no según escenario.
+- **Inversor:** FV con curva diaria y días nublados, medidor de red, sin batería; expuesto como **servidor Modbus TCP** con el mapa del SUN2000-L1.
+
+### 10.3 Edificio 2: prueba de generalidad
+
+Edificio ficticio con instalaciones que la vivienda no tiene: **bomba de calor** (por HTTP), **termo de ACS**, **cargador de vehículo eléctrico** y **batería** (para probar E-3). Basta con que `sri applicability` lo clasifique bien y que las reglas existentes funcionen sobre sus capacidades **sin tocar el código del motor**.
+
+---
+
+## 11. La web (React)
+
+Una sola página con secciones:
+
+1. **Resumen:** SRI (%), cobertura y niveles de los servicios evaluados con su confianza.
+2. **Edificio:** zonas, plantas, instalaciones (medidas, virtuales, declarativas) y la clasificación de los 54 servicios.
+3. **Servicio:** explicación en castellano y gráfica de evidencia.
+4. **Escenarios:** inferido frente a esperado por semana; aciertos.
+5. **Datos:** estado de adaptadores y puntos (último dato, errores, huecos, `linkquality`).
+
+- **Etiqueta «simulado»** visible en cada servicio, gráfica y punto con datos virtuales (D-28).
+- Evidencias **agregadas** en las vistas de ocupación (no series crudas de presencia por dormitorio).
+- Selector de edificio (vivienda / edificio simulado 2). Sin login.
+
+---
+
+## 12. Fases
+
+Cada fase termina con criterios de aceptación verificables. Una fase por sesión como máximo.
+
+### Fase 0 — Arranque
+- Monorepo pnpm, `docker-compose.dev.yml` con Mosquitto y TimescaleDB (bases `sri_real` y `sri_sim`), Vitest, TypeScript estricto, esqueleto de los seis paquetes.
+- **Aceptación:** `docker compose -f docker-compose.dev.yml up` levanta todo; `pnpm test` y `pnpm typecheck` pasan.
+
+### Fase 1 — Modelo canónico, configuración y simulador básico
+- `shared`: modelo canónico (con `origin`), esquemas zod, carga y validación de perfiles; `catalogo.json` (54 servicios con impactos, ponderaciones y nivel máximo detectable) e `instalaciones.json`.
+- `simulator`: edificio en tiempo real (`casa_basica`), con Zigbee2MQTT simulado y servidor Modbus TCP del inversor.
+- **Aceptación:** perfiles y catálogos validan; `mosquitto_sub -t 'zigbee2mqtt/#'` muestra mensajes válidos; un cliente Modbus lee el inversor simulado.
+
+### Fase 2 — Adaptadores y collector
+- `connectors`: núcleo, `mqtt-z2m`, `modbus-tcp` y `http-poll` (Open-Meteo), con mapas como datos.
+- `collector`: topics canónicos → `points` + `measurements` + `raw_messages`; backfill del simulador en `sri_sim`.
+- **Aceptación:** con el perfil de la vivienda, todas las instalaciones llegan en canónico con su `origin`; backfill de 6 semanas sin huecos inesperados.
+
+### Fase 3 — Motor: aplicabilidad, dataset y KPIs
+- `applicability`, `datasource` por capacidad, `dataset`, KPIs.
+- **Aceptación:** `sri applicability --building vivienda-sevilla` clasifica los 54 servicios e indica qué falta para H-1a, V-1a y L-2 en real; cobertura de `kpi` ≥ 90 %; los KPIs distinguen `casa_basica` de `casa_smart`.
+
+### Fase 4 — Motor: reglas, confianza, cálculo y comparación
+- Las 8 reglas con capacidades, umbrales en configuración, confianza por bootstrap, `scoring` oficial con cobertura, `compare`, CLI.
+- **Aceptación:** `casa_basica`/`casa_smart` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `diario`, subida y bajada detectadas en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
+
+### Fase 4b — Prueba de generalidad (recortable)
+- Edificio simulado 2 (bomba de calor por HTTP, ACS, cargador de VE, batería) y adaptador `file-import`.
+- **Aceptación:** el edificio 2 se incorpora **sin tocar el código del motor**; `sri applicability` lo clasifica y las reglas compatibles se ejecutan.
+
+### Fase 5 — API y web
+- API (Fastify) y web React con las cinco secciones, etiquetas de «simulado» y selector de edificio.
+- **Aceptación:** del resumen a la evidencia de cada servicio; los datos virtuales se distinguen a simple vista.
+
+### Fase 6 — Hardware real
+- Zigbee2MQTT nativo en Windows (servicio, `COM`); elegir canal; emparejar con los nombres del perfil; ajustar mapas a los campos reales; OTA del SNZB-02D.
+- Inversor por su punto de acceso Wi-Fi (o, si no llega, importación de FusionSolar).
+- Modo híbrido: la planta baja virtual en `sri_real`.
+- **Aceptación:** 48 h de datos reales sin huecos > 30 min; el motor se ejecuta sobre ellos sin errores.
+
+### Fase 7 — Campaña y resultados
+- Calibración (21–27/11), A (28/11–11/12), B (12/12–25/12), A (26/12–08/01), anotado en `docs/escenarios.csv`.
+- **Aceptación:** tabla de aciertos por servicio y semana, detección de subida y bajada, gráfica de estabilidad, tabla de cobertura y curvas de sensibilidad.
+
+### Calendario (fines de semana) (D-22)
+
+| Fin de semana | Qué |
+|---|---|
+| 2 (07–08/11) | Plan v3; **pedir el hardware**; fase 0 |
+| 3 (14/11) | Fases 1 y 2 |
+| 4 (21/11) | Fase 6: emparejar e iniciar la calibración; fase 3 |
+| 5 (28/11) | Fase 3; **empieza A** |
+| 6 (05–08/12) | Fase 4; **tag `reglas-v1`**; pausar Windows Update |
+| 7 (12/12) | **Escenario B**; fase 5 |
+| 8 (19/12) | Margen / fase 4b |
+| 9 (26/12) | **Vuelta a A** |
+| 11 (09/01) | Fin de la campaña; `sri compare` |
+| 12–15 | Memoria |
+
+Orden de recorte si hay retrasos: fase 4b → partes de la web.
+
+---
+
+## 13. Instrucciones para Claude Code
+
+Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan de la fase antes de escribir código; una fase por sesión como máximo; tests siempre antes de cerrar una fase; registrar cada decisión nueva en `docs/decisiones.md`.
+
+---
+
+## 14. Decisiones abiertas
+
+| Decisión | Opciones | Cuándo |
+|---|---|---|
+| Lectura del inversor | Punto de acceso Wi-Fi (Modbus 6607) / exportaciones de FusionSolar | Fase 6 (según cobertura en la planta 3) |
+| Suficiencia del escalón «núcleo» | Confirmar con el tutor / ampliar a la planta baja | Antes de comprar |
+| Automatización de la luz en el escenario B | Regla mínima propia / automatización de Zigbee2MQTT | Fase 6 |
+| Ampliación a la planta baja | Seguir virtual / comprar (unos 120 €) | Cuando haya presupuesto |
+
+---
+
+## 15. Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| El hardware llega tarde | Pedirlo el 08/11; el desarrollo sigue con el simulador; la campaña se desplaza una semana |
+| Sobreingeniería de la capa de conexión | Solo cuatro adaptadores reales; BACnet solo como interfaz; mapas como datos |
+| Campos o registros reales distintos a los supuestos | Mapas en `connectors/maps`; `raw_messages` para reprocesar |
+| La Wi-Fi del inversor no llega a la planta 3 | Exportaciones de FusionSolar (E-4 no necesita tiempo real) |
+| Reglas que funcionan en simulación y no en real | Umbrales en configuración, calibración con la primera semana real, congelación con tag |
+| Datos virtuales confundidos con reales | `origin` obligatorio en todo el recorrido; `compare` los excluye; etiqueta en la web y en los pies de figura |
+| Corte de cobertura Zigbee | Todo en la planta 3; alargador USB; canal elegido; `linkquality` vigilado |
+| El portátil se reinicia o suspende | Suspensión, tapa y USB configurados; Windows Update pausado; servicios con arranque automático; huecos visibles |
+| Falta de tiempo | Recortar por este orden: fase 4b, partes de la web. El núcleo es simulador + adaptadores + collector + motor |
+
+---
+
+## 16. Cambios de la v3 respecto a la v2
+
+| Tema | v2 | v3 |
+|---|---|---|
+| Hardware | 7 tipos, 3 zonas genéricas | Escalón «núcleo» (unos 100 €) en la planta 3; planta baja virtual (D-27, D-28) |
+| Vivienda | Salón, dormitorio, exterior | Tres plantas, `floor` por zona y `serves` por equipo de clima (D-01, D-02) |
+| Validación | ≥ 7/8 en simulación; escenario H-1a | A-B-A sobre MC-3, L-1a, E-4; curvas de sensibilidad; H-1a fijo/no evaluable (D-03, D-19, D-20) |
+| Origen del dato | No existía | `origin` en lectura, punto, resultado y web (D-28) |
+| Infraestructura | Todo en Docker, USB mapeado | Z2M nativo en Windows; Mosquitto y TimescaleDB en Docker (D-07, D-09) |
+| Plataforma | OpenRemote (fase 7) | Eliminada; Orion como trabajo futuro (D-10) |
+| Base de datos | Una, sin decidir | TimescaleDB con `sri_real` y `sri_sim`; `raw_messages` (D-11, D-12) |
+| Confianza | Sin definir | Bootstrap por días (D-14) |
+| Cálculo SRI | Simplificado primero | Oficial desde la fase 1 (D-15) |
+| Exterior y luz natural | Sensor exterior; `pv_power` | Open-Meteo con `http-poll` (D-26) |
+| Inversor | Modbus TCP del instalador | AP Wi-Fi propio o FusionSolar; sin batería; con medidor (D-23, D-25) |
+| Web | Vue o React | React + Vite; etiquetas «simulado»; evidencias agregadas |
+| Fases | 0–8 con OpenRemote | 0–7 sin OpenRemote; calendario revisado (D-22) |

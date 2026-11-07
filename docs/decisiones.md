@@ -1,0 +1,211 @@
+# Registro de decisiones de diseño — TFM SRI
+
+Cada entrada: fecha, decisión, motivo y sección del `PLAN.md` (v2, 31/10/2026) a la que afecta.
+Las entradas D-01 a D-28 (07–08/11/2026) salen de la revisión del plan v2 y están incorporadas en `PLAN.md` v3 (08/11/2026). Las referencias a secciones (§) de cada entrada son las de la v2, conservada en `docs/historico/PLAN_v2.md`.
+
+---
+
+## 07/11/2026 — Revisión del plan v2
+
+### Vivienda y climatización (§3.2, §8.2, §10.1)
+
+**D-01. Mapa real de la vivienda.**
+- Planta baja: salón y cocina, climatización por conductos con **un termostato para toda la planta**.
+- Planta 2: dormitorio, conductos con un termostato para la planta.
+- Planta 3: oficina con split propio (enchufado, con temporizador en el mando) y dormitorio con la lavadora.
+- Sin batería en la instalación FV (Huawei SUN2000).
+- Motivo: condiciona qué niveles SRI existen y se pueden provocar de verdad.
+
+**D-02. El perfil del edificio declara qué zonas sirve cada equipo de climatización** (`serves: [zonas]`) y la planta de cada zona.
+- Motivo: H-1a solo puede inferir control por estancia comparando zonas **servidas por el mismo equipo**. Dos zonas con equipos distintos tienen temperaturas distintas sin que haya control por estancia, y la regla daría un falso nivel alto. La topología es un dato de inspección, no algo que se infiere.
+
+**D-03. H-1a en real = nivel 1 (control central) fijo.** Se elimina el escenario «H-1a nivel 2, consignas distintas por estancia» de `escenarios.csv`.
+- Motivo: con un termostato por planta no existe control por estancia; cambiar consignas no cambia la capacidad instalada.
+
+**D-04. E-3 en real = nivel 0 fijo** (no hay batería). Se quita la instalación `bateria` del perfil `vivienda-sevilla`; la batería pasa al **edificio simulado 2** para que la regla E-3 siga probándose.
+
+### Hardware (§4)
+
+**D-05. Lista de hardware definitiva** (sustituye a la tabla de §4):
+
+| Pieza | Cant. | Ubicación |
+|---|---|---|
+| Sonoff ZBDongle-E + alargador USB 2.0 (0,5–1 m) | 1 | Oficina (P3), junto al ordenador |
+| Sonoff SNZB-02D | 6 | Salón, cocina, dormitorio P2, oficina, dormitorio P3, exterior (a la sombra y protegido de la lluvia) |
+| Aqara P1 (RTCGQ14LM) | 2 | Salón, dormitorio P2 |
+| HEIMAN **HS3AQ-EFA** (Zigbee, CO₂ NDIR) | 1 | Salón |
+| Sonoff SNZB-04P | 1 | **Ventana de la oficina** |
+| Sonoff S60ZBTPF | 4 | Split oficina, lavadora (dormitorio P3), repetidor P2, repetidor PB |
+| Bombilla Zigbee regulable | 1 | Dormitorio P2 |
+
+- CO₂: el HS3AQ a secas no tiene Zigbee y el HS3AQ-M mide partículas, no CO₂. Comprar la variante **-EFA** (Zigbee 3.0, NDIR según el fabricante).
+- Cocina: segundo sensor del mismo equipo que el salón, para que H-1a pueda evaluarse (ver D-02).
+- Contacto de ventana en la oficina: DE-2 necesita ventana + señal del equipo **en la misma estancia**; solo en la oficina hay potencia medida (enchufe del split).
+- Bombilla: actuador para provocar L-1a nivel 2 en real y señal directa del estado de la luz.
+- Sin emisor IR: DE-2 en real se queda en nivel 0 (el nivel 1 se valida en simulación).
+
+**D-06. Cobertura Zigbee entre plantas:** un repetidor enchufado por planta (2× S60ZBTPF extra en P2 y PB), sin depender de la bombilla.
+- Alargador USB para alejar el receptor del ruido de los puertos USB 3.
+- Elegir el canal Zigbee lejos del canal Wi-Fi **antes** de emparejar (cambiarlo después obliga a emparejar todo otra vez).
+- Emparejar primero los repetidores y luego los sensores de pilas **en su ubicación final**.
+- La bombilla solo repite si el interruptor de pared se queda siempre encendido.
+
+### Infraestructura (§5.1, §6)
+
+**D-07. Zigbee2MQTT nativo en Windows** (servicio, `serial.port: COM3`); **Mosquitto y la base de datos siguen en Docker**.
+- Motivo: Docker Desktop en Windows necesita `usbipd-win` para ver el receptor, y si el USB se reconecta el contenedor no lo recupera solo. Mosquitto y la base de datos no tocan el USB.
+
+**D-08. El portátil se queda siempre encendido** en la planta 3 durante la campaña.
+- Desactivar la suspensión con corriente, configurar que cerrar la tapa no haga nada y desactivar el ahorro de energía selectivo de USB.
+- **Windows Update pausado 5 semanas** desde el 05/12/2026 (cubre hasta el fin de la campaña); horas activas la semana anterior.
+- La batería del portátil hace de SAI ante cortes cortos.
+
+**D-09. Base de datos: TimescaleDB** (en Docker).
+- Motivo: Docker se mantiene para Mosquitto, así que no añade piezas; `time_bucket` simplifica las gráficas de la web.
+
+**D-10. Se eliminan OpenRemote y la fase 7**, junto con `OpenRemoteSource`. El motor lee solo del collector (una sola fuente de verdad).
+- La exportación del modelo canónico a **FIWARE Orion (NGSI-LD, Smart Data Models)** queda como **trabajo futuro** de interoperabilidad en la memoria.
+
+### Datos (§8.5)
+
+**D-11. Dos bases de datos separadas: `sri_sim` y `sri_real`** (mismo Postgres; se eligen con una variable de entorno).
+- Motivo: un backfill de simulación con `building: vivienda-sevilla` no debe poder mezclarse nunca con la campaña real.
+
+**D-12. Tabla `raw_messages`** (marca de tiempo, conector, origen, payload JSON) además de `points`/`measurements`.
+- Motivo: si un mapa de Z2M o Modbus está mal, se corrige y se reprocesa sin perder datos.
+
+**D-13. Calidad del dato:** el adaptador `mqtt-z2m` marca `quality: 'suspect'` con `linkquality` muy bajo. La detección de huecos distingue entre el fallo de **un dispositivo** (cobertura) y el de **todos a la vez** (ordenador o corte de luz), y marca los periodos con `load_power ≈ 0` del inversor (corte de luz) para que MC-3 no tome la vuelta de la luz como un arranque.
+
+### Motor (§9)
+
+**D-14. Confianza por bootstrap de días.** Se remuestrean los días de la ventana (p. ej. 200 veces), se vuelve a ejecutar la regla y la confianza es el % de remuestreos con el mismo nivel: alta ≥ 90 %, media ≥ 70 %, baja < 70 %. Cortes en `umbrales.yaml`.
+- Motivo: una sola definición para las 8 reglas; aprovecha que las reglas son funciones puras; se defiende bien metodológicamente.
+
+**D-15. Cálculo SRI oficial desde el principio.** Fase 1: puntuaciones de impacto y ponderaciones por dominio (zona climática Sur de Europa) en `catalogo.json`. Fase 4: scoring oficial directo, sin versión «nivel / nivel máximo».
+
+**D-16. Nivel efectivo frente a nivel instalado.** El sistema infiere el **nivel de funcionalidad efectivo** (comportamiento observado), no la capacidad instalada. `catalogo.json` incluye, por servicio, el **nivel máximo detectable por datos** además del nivel máximo oficial. Es un punto central de discusión en la memoria.
+
+**D-17. H-1a debe descartar picos cortos de la cocina** (cocinar sube la temperatura sin que actúe el termostato): mediana o exclusión de subidas cortas sin respuesta del equipo. Se resuelve en la fase 3.
+
+### Validación (§9.5, §12 fase 4 y fase 8)
+
+**D-18. Mapa de validación:**
+
+| Servicio | Real | Solo simulación |
+|---|---|---|
+| MC-3 | 0 → 1 (temporizador del split de la oficina) | resto |
+| L-1a | 0 → 2 (bombilla del dormitorio P2 + automatización) | resto |
+| E-4 | 0 → 1 (lavadora programada en horas de sol) | resto |
+| H-1a | 1 fijo (salón + cocina) | 0 y 2 |
+| V-1a | 0 fijo (ventilación por ventana, salón) | por demanda |
+| L-2 | 0 fijo | regulación |
+| DE-2 | 0 fijo (oficina, con evidencia de potencia) | combinado |
+| E-3 | 0 fijo (sin batería) | edificio simulado 2 |
+
+Comprobar los números de nivel (p. ej. L-1a «2») contra el catálogo antes de escribir `escenarios.csv`.
+
+**D-19. Campaña con diseño A-B-A:** línea base A (28/11–11/12), escenario B (12/12–25/12: temporizador del split, luz automática, lavadora en horas de sol) y vuelta a A (26/12–08/01).
+- Motivo: diseño clásico de caso único. Detectar la subida y la bajada demuestra que el motor responde a la configuración y no a una deriva (invierno, ocupación).
+
+**D-20. Criterio de aceptación de la fase 4:** `casa_basica`/`casa_smart` se queda como prueba de que funciona; el resultado de la simulación son **escenarios difíciles** (ocupación irregular, huecos, días nublados seguidos, horario desactivado a mitad de semana) y **curvas de sensibilidad**: aciertos frente a días de datos, % de huecos y ruido. De ahí sale cuántos días hacen falta para inferir cada servicio.
+
+**D-21. Calibración y congelación:** los umbrales se ajustan solo con la semana del 21/11 al 27/11. Las reglas v1 se congelan el puente del 05–08/12 con el **tag de git `reglas-v1`**, antes de evaluar con datos de la campaña.
+
+### Calendario (§12)
+
+**D-22. Calendario revisado** (sustituye al de la v2):
+
+| Fin de semana | Qué |
+|---|---|
+| 2 (07/11) | Fases 0 y 1; pedir el hardware y el Modbus TCP al instalador |
+| 3 (14/11) | Fase 2 |
+| 4 (21/11) | Fase 6: emparejar e iniciar la semana de calibración |
+| 5 (28/11) | Fase 3; empieza la línea base A |
+| 6 (05–08/12) | Fase 4; tag `reglas-v1`; pausar Windows Update |
+| 7 (12/12) | Escenario B; fase 5 |
+| 8 (19/12) | Margen / fase 4b |
+| 9 (26/12) | Vuelta a A |
+| 11 (09/01) | Fin de la campaña; `sri compare` |
+| 12–15 | Memoria |
+
+Orden de recorte si hay retrasos: fase 4b → partes de la web.
+
+---
+
+### Inversor y ACS (07/11/2026, tras las fotos de la instalación)
+
+**D-23. Lectura del inversor.** El equipo es un **SUN2000-5KTL-L1** (monofásico de 5 kW, preparado para batería pero sin ella) **sin SDongle**: se conecta a FusionSolar con su Wi-Fi integrada. Sin SDongle no hay Modbus TCP en la red de casa. Opciones, por orden:
+1. Modbus TCP por el **punto de acceso Wi-Fi del propio inversor** (puerto 6607), con un segundo adaptador Wi-Fi USB en el portátil. En el perfil solo cambian `host` y `port`.
+2. **Exportación de FusionSolar** importada a posteriori con un conector de ficheros. Siempre disponible.
+
+Los datos del inversor no hacen falta en tiempo real (E-3 es 0 fijo; E-4 y la luz natural de L-2 se calculan después), así que la opción 2 garantiza los resultados aunque falle la 1.
+- Seguridad: la Wi-Fi del inversor mantiene la contraseña de fábrica de la etiqueta; cambiarla desde la app FusionSolar (conexión local). No se guarda en el repositorio.
+
+**D-24. Sistema solar térmico de ACS (controlador Chromagen).** Se añade al perfil `vivienda-sevilla` como instalación `dhw_heater` **declarativa** (sin comunicaciones). Entra en la clasificación de aplicabilidad y en la cobertura del SRI; no hay regla de inferencia.
+
+**D-25. Medidor de red confirmado.** La instalación tiene medidor de red y FusionSolar muestra consumo y exportación. El inversor ofrece `grid_power` y `load_power` (por Modbus y en las exportaciones), así que E-4 es viable en real.
+- La cuenta de FusionSolar es de los titulares de la vivienda (los tíos del autor). Para las exportaciones hay que pedirles acceso o que añadan al autor como usuario de la planta.
+- **Consentimiento:** los sensores de ocupación registran el comportamiento de quienes viven en la casa. Hay que pedir consentimiento informado a los convivientes, no publicar datos que permitan identificar horarios personales y mencionarlo en la memoria (aspectos éticos y RGPD).
+
+**D-26. Recorte de presupuesto (de unos 300 € a unos 240 €).** Modifica D-05:
+- **Sin SNZB-02D exterior:** la temperatura exterior y la **radiación solar** salen de [Open-Meteo](https://open-meteo.com/) (gratis, sin clave) con el adaptador `http-poll`. La radiación sustituye a `pv_power` como indicador de luz natural en L-2. Así `http-poll` tiene un uso real en la vivienda y no depende de la fase 4b.
+- **Sin SNZB-02D en el salón:** la temperatura y la humedad del salón las da el HEIMAN. Hay que calibrar su temperatura contra el sensor de la cocina (24 h juntos), porque H-1a compara salón y cocina con un umbral de 1,5 °C.
+- **Dormitorio P2 con Sonoff SNZB-03P** en vez del Aqara P1: L-1a usa la presencia y el estado de la bombilla, no la iluminancia. Queda un único P1, en el salón.
+- **Enchufes:** pack de 4 en oferta.
+- Total: 4× SNZB-02D (cocina, dormitorio P2, oficina, dormitorio P3), 1× P1, 1× SNZB-03P. Detalle en `docs/compras.md`.
+
+## 08/11/2026 — Hardware mínimo
+
+**D-27. Escalón «núcleo» (unos 100 €): todo el montaje real en la planta 3.** Sustituye a la lista de D-05 y a los repetidores de D-06, y deja D-26 como referencia de la ampliación.
+- **Hardware:** receptor + alargador, 2× S60ZBTPF (split de la oficina y lavadora), SNZB-03P y bombilla Hue en el **dormitorio P3** (se usa a diario), SNZB-04P en la ventana de la oficina y SNZB-02D en la oficina. Exterior y radiación desde Open-Meteo. Detalle en `docs/compras.md`.
+- **Motivo:** el experimento central es el A-B-A sobre los servicios que cambian de nivel (MC-3, L-1a, E-4). En una red Zigbee, cada planta tiene un coste fijo (repetidores); concentrar el montaje en la planta del receptor elimina ese coste.
+- **L-1a pasa del dormitorio P2 al dormitorio P3.**
+- **Nuevo mapa de validación** (sustituye a D-18):
+
+| Servicio | Real | Solo simulación |
+|---|---|---|
+| MC-3 | 0 → 1 (temporizador del split de la oficina, potencia del enchufe) | resto |
+| L-1a | 0 → 2 (bombilla del dormitorio P3 + automatización) | resto |
+| E-4 | 0 → 1 (lavadora en horas de sol; medidor del inversor + enchufe) | resto |
+| DE-2 | 0 fijo (ventana + potencia del split en la oficina) | combinado |
+| E-3 | 0 fijo (sin batería) | edificio simulado 2 |
+| H-1a | **no evaluable**: falta un segundo sensor servido por el mismo equipo | 0, 1 y 2 |
+| V-1a | **no evaluable**: falta CO₂ | todos |
+| L-2 | **no evaluable**: falta iluminancia | todos |
+
+- Los tres «no evaluables» los debe detectar `sri applicability` indicando qué faltaría instalar: así el recorte sirve para demostrar ese módulo.
+- Pendiente: confirmar con el tutor que 5 de 8 servicios reales (3 con A-B-A) más la simulación completa es suficiente.
+- La ampliación a la planta baja (unos 120 €) queda descrita en `docs/compras.md` por si se retoma.
+
+**D-28. Modo híbrido: sensores virtuales en la vivienda real, siempre identificados.** Las instalaciones que no se compran (planta baja: CO₂, presencia e iluminancia del salón, temperatura del salón y de la cocina) pueden existir como **instalaciones virtuales**: el simulador publica sus topics nativos (Zigbee2MQTT) junto a los sensores reales, y el resto del sistema las trata igual.
+- **Marcado obligatorio en todo el recorrido:**
+  - Perfil: `origin: measured | simulated` en cada instalación (por defecto `measured`).
+  - Base de datos: columna `origin` en `points`, que se rellena desde el perfil.
+  - Web: etiqueta visible de «simulado» en cada servicio, gráfica y punto que dependa de datos virtuales.
+  - `sri infer`: el resultado indica si la inferencia usa datos simulados.
+  - `sri compare`: las tablas de aciertos de la validación real **excluyen** los servicios con datos simulados.
+- **Coherencia física:** el simulador de las instalaciones virtuales usa como entrada la temperatura exterior y la radiación reales (Open-Meteo), para que respondan al tiempo que hizo de verdad (gemelo digital parcial).
+- **Relación con D-11:** D-11 se mantiene (`sri_sim` y `sri_real` separadas) para impedir que un backfill de simulación contamine la campaña por accidente. Las instalaciones virtuales son declaradas y explícitas, punto a punto, así que viven en `sri_real` con `origin: simulated`.
+- **Límite académico:** los datos virtuales sirven para **demostración** (web, defensa, capturas identificadas), nunca como resultado de validación. Presentarlos como medidos sería fabricación de datos. En la memoria, toda figura con datos virtuales lo indica en su pie.
+- **Motivo:** en la defensa, la web muestra los 8 servicios funcionando sobre la vivienda entera sin comprar el hardware de la planta baja, y sin comprometer la integridad de los resultados.
+- **Sustitución por sensores reales (si se compran más adelante):** es un cambio de configuración, no de código.
+  1. En el perfil, la instalación pasa de `origin: simulated` a `measured`.
+  2. El simulador **lee el perfil** y solo simula las instalaciones `simulated`, así que deja de publicar ese topic por sí solo. Esto evita que el sensor real y el virtual escriban a la vez en el mismo topic.
+  3. Se empareja el sensor real con el **mismo nombre** en Zigbee2MQTT.
+  4. **`origin` forma parte de la clave única de `points`** (`building, zone, installation, metric, origin`): el cambio crea un punto nuevo y el histórico virtual se conserva aparte, sin reescribirse.
+  5. El sensor real pasa su propia semana de calibración antes de entrar en la validación. Las curvas de sensibilidad (D-20) indican si quedan días suficientes en la campaña para incluir ese servicio.
+
+---
+
+## Pendiente de verificar
+
+- **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
+- **Casquillo de la lámpara del dormitorio P3** (E27 o E14) antes de comprar la bombilla Hue (no IKEA: KAJPLATS es Matter/Thread).
+- **Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.
+- **Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.
+- **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23).
+- **Acceso a FusionSolar** de los titulares de la vivienda (D-25).
+- **Consentimiento** de los convivientes (D-25).
+- **Instalador:** buscar la empresa en la factura o la resolución de la subvención FEDER (Junta de Andalucía), o en los datos de la planta en FusionSolar.
+- **Números de nivel** de cada servicio contra el catálogo de Verbeke et al. (2020).
+- **Nuevas partes de la v2 sin revisar a fondo:** capa `connectors`, `applicability` y edificio simulado 2.

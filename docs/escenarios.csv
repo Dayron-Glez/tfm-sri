@@ -1,0 +1,7 @@
+desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
+2026-11-21;2026-11-27;vivienda-sevilla;*;*;calibracion;Semana de calibración (no se evalúa)
+2026-11-28;2026-12-11;vivienda-sevilla;*;*;base;A: vivienda tal como está
+2026-12-12;2026-12-25;vivienda-sevilla;oficina;MC-3;1;B: temporizador del split de la oficina
+2026-12-12;2026-12-25;vivienda-sevilla;dormitorio_p3;L-1a;2;B: luz que se apaga sola sin presencia
+2026-12-12;2026-12-25;vivienda-sevilla;*;E-4;1;B: lavadora programada en horas de sol
+2026-12-26;2027-01-08;vivienda-sevilla;*;*;base;A: vuelta a la línea base
