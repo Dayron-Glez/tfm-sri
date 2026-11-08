@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { loadMaps } from './maps.ts';
+import { ProfileSchema, checkProfileMaps, durationToMilliseconds, isConnected, loadProfile } from './profile.ts';
+
+const base = {
+  building: 'b',
+  timezone: 'Europe/Madrid',
+  location: { lat: 37, lon: -6 },
+  zones: [
+    { id: 'a', kind: 'interior' },
+    { id: 'b', kind: 'interior' },
+    { id: 'fuera', kind: 'exterior' },
+  ],
+};
+
+const errors = (installations: unknown[]): string[] => {
+  const result = ProfileSchema.safeParse({ ...base, installations });
+  return result.success ? [] : result.error.issues.map((issue) => issue.message);
+};
+
+describe('perfil: validación cruzada', () => {
+  it('un equipo de climatización sin serves no valida (D-02)', () => {
+    expect(errors([{ id: 'split', type: 'split_ac', zone: 'a', declarative: true }])).toEqual([
+      expect.stringContaining('serves'),
+    ]);
+  });
+
+  it('serves debe apuntar a zonas interiores que existen', () => {
+    expect(errors([{ id: 'ac', type: 'ducted_ac', zone: 'a', serves: ['a', 'fuera', 'nada'] }])).toHaveLength(2);
+  });
+
+  it('la zona de la instalación debe existir (o ser «*»)', () => {
+    expect(errors([{ id: 'x', type: 'circuit_meter', zone: 'nada', declarative: true }])).toHaveLength(1);
+    expect(errors([{ id: 'x', type: 'circuit_meter', zone: '*', declarative: true }])).toEqual([]);
+  });
+
+  it('un dispositivo Zigbee2MQTT no puede estar en dos instalaciones', () => {
+    const sameDevice = { connector: 'mqtt-z2m', source: { devices: [{ id: 'd1', model: 'SNZB-02D' }] } };
+    const messages = errors([
+      { id: 'x', type: 'environment_sensor', zone: 'a', ...sameDevice },
+      { id: 'y', type: 'environment_sensor', zone: 'b', ...sameDevice },
+    ]);
+    expect(messages).toEqual([expect.stringContaining('d1')]);
+  });
+
+  it('origin vale measured por defecto', () => {
+    const profile = ProfileSchema.parse({
+      ...base,
+      installations: [{ id: 'x', type: 'circuit_meter', zone: 'a', declarative: true }],
+    });
+    expect(profile.installations[0]?.origin).toBe('measured');
+  });
+});
+
+describe('config/edificios/vivienda-sevilla.yaml', () => {
+  const profile = loadProfile('vivienda-sevilla');
+  const find = (id: string) => profile.installations.find((installation) => installation.id === id);
+
+  it('valida y tiene todos sus mapas', () => {
+    expect(profile.building).toBe('vivienda-sevilla');
+    expect(checkProfileMaps(profile, loadMaps())).toEqual([]);
+  });
+
+  it('la planta baja es virtual y la planta 3 es real (D-27, D-28)', () => {
+    expect(find('salon_ambiente')?.origin).toBe('simulated');
+    expect(find('cocina_ambiente')?.origin).toBe('simulated');
+    expect(find('conductos_pb')?.origin).toBe('simulated');
+    expect(find('oficina_ambiente')?.origin).toBe('measured');
+  });
+
+  it('salón y cocina los sirve el mismo equipo (para H-1a)', () => {
+    expect(find('conductos_pb')?.serves).toEqual(['salon', 'cocina']);
+  });
+
+  it('el inversor se lee por Modbus TCP', () => {
+    const inverter = find('inversor');
+    expect(inverter && isConnected(inverter) ? inverter.connector : null).toBe('modbus-tcp');
+  });
+});
+
+describe('durationToMilliseconds', () => {
+  it('convierte s, m y h', () => {
+    expect(durationToMilliseconds('30s')).toBe(30_000);
+    expect(durationToMilliseconds('15m')).toBe(900_000);
+    expect(durationToMilliseconds('1h')).toBe(3_600_000);
+  });
+});

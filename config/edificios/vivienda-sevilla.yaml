@@ -1,0 +1,110 @@
+# Perfil del caso de uso: vivienda de tres plantas en Sevilla (PLAN.md §4, §8.2).
+# Montaje real en la planta 3 (escalón «núcleo», D-27); planta baja virtual
+# (origin: simulated, D-28) hasta que se compre hardware.
+building: vivienda-sevilla
+timezone: Europe/Madrid
+location: { lat: 37.39, lon: -5.98 } # aproximada; para Open-Meteo
+
+zones:
+  - { id: salon, kind: interior, floor: 0, use: living }
+  - { id: cocina, kind: interior, floor: 0, use: kitchen }
+  - { id: dormitorio_p2, kind: interior, floor: 2, use: bedroom }
+  - { id: oficina, kind: interior, floor: 3, use: office }
+  - { id: dormitorio_p3, kind: interior, floor: 3, use: bedroom }
+  - { id: exterior, kind: exterior }
+
+installations:
+  # ── Planta 3: hardware real ────────────────────────────────────────────────
+  - id: split_oficina
+    type: split_ac
+    zone: oficina
+    serves: [oficina]
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: oficina_split, model: S60ZBTPF }] # enchufe del split
+
+  - id: oficina_ambiente
+    type: environment_sensor
+    zone: oficina
+    connector: mqtt-z2m
+    source:
+      devices:
+        - { id: oficina_temp, model: SNZB-02D }
+        - { id: oficina_ventana, model: SNZB-04P }
+
+  - id: luz_dormitorio_p3
+    type: lighting_circuit
+    zone: dormitorio_p3
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: dormitorio_p3_luz, model: hue-white }]
+
+  - id: dormitorio_p3_ambiente
+    type: environment_sensor
+    zone: dormitorio_p3
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: dormitorio_p3_presencia, model: SNZB-03P }]
+
+  - id: lavadora
+    type: circuit_meter
+    zone: dormitorio_p3
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: lavadora, model: S60ZBTPF }]
+
+  # ── Planta baja: virtual (D-28) ────────────────────────────────────────────
+  - id: conductos_pb # sin datos propios: el simulador calienta las zonas que sirve
+    type: ducted_ac
+    zone: salon
+    serves: [salon, cocina]
+    origin: simulated
+
+  - id: salon_ambiente
+    type: environment_sensor
+    zone: salon
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices:
+        - { id: salon_co2, model: HS3AQ-EFA }
+        - { id: salon_presencia, model: RTCGQ14LM }
+
+  - id: cocina_ambiente # segundo sensor del mismo equipo, para H-1a (D-02)
+    type: environment_sensor
+    zone: cocina
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: cocina_temp, model: SNZB-02D }]
+
+  # ── Planta 2: existe, sin sensores ─────────────────────────────────────────
+  - id: conductos_p2
+    type: ducted_ac
+    zone: dormitorio_p2
+    serves: [dormitorio_p2]
+    declarative: true
+
+  # ── Todo el edificio ───────────────────────────────────────────────────────
+  - id: inversor
+    type: pv_inverter
+    zone: '*'
+    ratedPower: 5000
+    connector: modbus-tcp
+    source: { host: 192.168.200.1, port: 6607, unitId: 0, map: huawei-sun2000-l1, every: 30s } # AP propio; verificar en la fase 6 (D-23)
+
+  - id: meteo
+    type: weather_service
+    zone: exterior
+    connector: http-poll
+    source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
+
+  - id: acs_solar # solar térmica con controlador Chromagen, sin comunicaciones (D-24)
+    type: dhw_heater
+    zone: '*'
+    declarative: true
+
+# Respuestas del cuestionario para los servicios declarativos (id de servicio → nivel).
+# Pendiente: el id DHW-1a sale del plan y se confirmará con la hoja oficial.
+declarative:
+  DHW-1a: 0
