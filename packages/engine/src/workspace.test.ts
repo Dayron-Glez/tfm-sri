@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { packageName } from '@sri/shared';
+import { METRICS } from '@sri/shared';
 
-// Prueba de humo de la fase 0: un paquete importa @sri/shared por su nombre
-// (enlace workspace:*), leyendo la fuente .ts sin compilar.
+// Prueba de humo: un paquete importa @sri/shared por su nombre (enlace
+// workspace:*), leyendo la fuente .ts sin compilar (D-30).
 describe('monorepo', () => {
   it('resuelve @sri/shared desde otro paquete', () => {
-    expect(packageName).toBe('@sri/shared');
+    expect(METRICS).toContain('temperature');
   });
 });
