@@ -1,0 +1,4 @@
+pnpm-lock.yaml
+packages/web/dist/
+# Los documentos se editan a mano: Prettier reescribiría sus tablas.
+*.md
