@@ -1,0 +1,32 @@
+{
+  // Configuración común a todos los paquetes. Cada paquete la extiende y solo
+  // añade lo propio de su entorno (Node o navegador). No emite JS: Node 22.18+
+  // ejecuta los .ts quitando los tipos, y Vite/Vitest los transforman (D-29).
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmit": true,
+
+    // Rigor de tipos
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "useUnknownInCatchVariables": true,
+
+    // Compatibilidad con la ejecución directa de .ts en Node (type stripping):
+    // solo sintaxis que se pueda borrar (nada de enum ni namespace), imports
+    // de tipos explícitos e imports relativos con extensión .ts.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"]
+  }
+}

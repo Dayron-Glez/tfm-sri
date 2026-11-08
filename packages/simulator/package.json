@@ -1,0 +1,15 @@
+{
+  "name": "@sri/simulator",
+  "description": "Edificios e instalaciones simuladas en protocolos nativos",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sri/shared": "workspace:*"
+  }
+}

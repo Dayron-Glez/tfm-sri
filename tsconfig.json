@@ -1,0 +1,5 @@
+{
+  // Solo los ficheros de configuración de la raíz; cada paquete tiene el suyo.
+  "extends": "./tsconfig.base.json",
+  "include": ["vitest.config.ts"]
+}

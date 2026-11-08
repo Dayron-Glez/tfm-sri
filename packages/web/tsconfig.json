@@ -1,0 +1,13 @@
+{
+  // La web corre en el navegador y la empaqueta Vite: cambia el entorno
+  // (DOM, JSX, resolución de bundler) pero conserva el rigor de la base.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["vite/client"]
+  },
+  "include": ["src", "vite.config.ts"]
+}

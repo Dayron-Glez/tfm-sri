@@ -1,0 +1,15 @@
+{
+  "name": "@sri/engine",
+  "description": "Motor SRI: aplicabilidad, KPIs, reglas, confianza y cálculo",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sri/shared": "workspace:*"
+  }
+}

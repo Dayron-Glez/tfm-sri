@@ -1,0 +1,12 @@
+{
+  "name": "@sri/shared",
+  "description": "Modelo canónico, esquemas zod y carga de configuración",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
