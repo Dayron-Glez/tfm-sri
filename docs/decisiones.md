@@ -336,6 +336,12 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
   - Se hace en la **fase 5b**, después del núcleo (fases 0–5), porque necesita los topics canónicos (fase 2) y la estimación (fases 4 y 5). Orden de recorte: 5b → 4b → partes de la web.
 - **Cómo extenderlo** (D4 del documento): API temporal con Mintaka + TimescaleDB; otros brokers NGSI-LD (Scorpio, Stellio) cambiando solo la URL; un adaptador de lectura desde un broker existente; conectores de espacios de datos de energía; nuevos tipos de instalación siguiendo los Smart Data Models.
 
+**D-50. La fase 1 sigue abierta hasta tener el catálogo completo** (§12 fase 1; sustituye a «la fase 1 se cierra con el catálogo parcial» de D-34).
+- El criterio de aceptación de la fase 1 exige los **9 dominios** en `config/catalogo.json`, con lo que no esté en la fuente a `null` y «NO ENCONTRADO».
+- **Se mantiene el plazo de D-34:** si la hoja oficial no ha llegado el 13/11/2026, los 8 dominios que faltan se extraen de la tabla 72 y se contrastan con la hoja cuando llegue. La nota del autor proponía esperar a la hoja para no extraerlos dos veces; se descarta para no bloquear la fase.
+- La nota de estado del catálogo se versiona en `docs/estado-catalogo-sri.md`. Comprobado el 08/11/2026: la calefacción de `config/catalogo.json` coincide con `sri_metodoB_01_calefaccion.json`, y los diez servicios ya llevan «NO ENCONTRADO» en `code`, `impacts` y `applies_to`.
+- Motivo: un catálogo con un solo dominio no permite contrastar H1 ni clasificar los servicios de la vivienda (fase 3).
+
 ---
 
 ## Pendiente de verificar

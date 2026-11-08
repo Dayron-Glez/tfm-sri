@@ -570,7 +570,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 ### Fase 1 — Modelo canónico, configuración y simulador básico
 - `shared`: modelo canónico (con `origin`), esquemas zod, carga y validación de perfiles; `catalogo.json` (54 servicios con impactos, ponderaciones y nivel máximo detectable) e `instalaciones.json`.
 - `simulator`: edificio en tiempo real (`casa_basica`), con Zigbee2MQTT simulado y servidor Modbus TCP del inversor.
-- **Aceptación:** perfiles y catálogos validan; `mosquitto_sub -t 'zigbee2mqtt/#'` muestra mensajes válidos; un cliente Modbus lee el inversor simulado.
+- **Aceptación:** perfiles y catálogos validan; **el catálogo tiene los 9 dominios** (de la hoja oficial o, si no ha llegado el 13/11/2026, de la tabla 72, con lo que no esté en la fuente a `null` y «NO ENCONTRADO»); `mosquitto_sub -t 'zigbee2mqtt/#'` muestra mensajes válidos; un cliente Modbus lee el inversor simulado. La fase sigue abierta hasta tener el catálogo completo (D-50).
 
 ### Fase 2 — Adaptadores y collector
 - `connectors`: núcleo, `mqtt-z2m`, `modbus-tcp` y `http-poll` (Open-Meteo), con mapas como datos.
@@ -688,6 +688,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Tema | v3 | v3.1 |
 |---|---|---|
 | FIWARE | Exportación NGSI-LD como trabajo futuro (D-10) | Fase 5b recortable: exportación opcional a Orion-LD (perfil `fiware`); nunca dependencia (D-48, D-49) |
+| Cierre de la fase 1 | Con el catálogo parcial (D-34) | Abierta hasta tener los 9 dominios del catálogo (D-50) |
 | Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
 | Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
 | Campaña | A-B-A (D-19) | Seis semanas: referencia, escenario 1 y escenario 2, sin acumular cambios (D-45) |
