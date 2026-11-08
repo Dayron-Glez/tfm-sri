@@ -1,2 +1,3 @@
-// Punto de entrada de @sri/connectors. Se implementa en la fase 2 (PLAN.md §12).
-export {};
+// Adaptadores por protocolo: datos nativos → lecturas canónicas (PLAN.md §8.3).
+export * from './connector.ts';
+export { z2mReadings, type Z2mTranslationInput } from './z2m.ts';

@@ -38,6 +38,16 @@ importers:
       '@sri/shared':
         specifier: workspace:*
         version: link:../shared
+      modbus-serial:
+        specifier: ^8.0.25
+        version: 8.0.25
+      mqtt:
+        specifier: ^5.16.1
+        version: 5.16.1
+    devDependencies:
+      '@sri/simulator':
+        specifier: workspace:*
+        version: link:../simulator
 
   packages/engine:
     dependencies:
