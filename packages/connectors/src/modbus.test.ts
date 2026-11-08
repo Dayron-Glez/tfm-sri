@@ -1,0 +1,102 @@
+import { isConnected, loadIngestSettings, loadMaps, loadProfile, type Metric, type Reading } from '@sri/shared';
+import { buildRegisterImage, startModbusServer, type ModbusServer } from '@sri/simulator';
+import { afterAll, describe, expect, it } from 'vitest';
+import type { ModbusInstallation } from './connector.ts';
+import { modbusReadings } from './modbus.ts';
+import { createModbusTcpConnector } from './modbus-tcp.ts';
+
+const maps = loadMaps();
+const profile = loadProfile('vivienda-sevilla');
+const inverter = profile.installations
+  .filter(isConnected)
+  .find((installation): installation is ModbusInstallation => installation.connector === 'modbus-tcp')!;
+const inverterMap = maps.modbusById.get(inverter.source.map)!;
+
+// Canónico: grid_power positivo = importación (el medidor de Huawei lo da al revés).
+const simulatedValues: Partial<Record<Metric, number>> = { pv_power: 1800, grid_power: 300, energy: 1234.56 };
+const image = buildRegisterImage(inverterMap, (metric) => simulatedValues[metric]);
+const wordsByAddress = new Map(
+  inverterMap.registers.map((register) => [
+    register.address,
+    [image.get(register.address) ?? 0, image.get(register.address + 1) ?? 0],
+  ]),
+);
+
+const valueOf = (readings: Reading[], metric: Metric) => readings.find((reading) => reading.metric === metric)?.value;
+
+describe('traducción de Modbus', () => {
+  const readings = modbusReadings({
+    building: profile.building,
+    installation: inverter,
+    map: inverterMap,
+    wordsByAddress,
+    timestamp: '2026-11-21T12:00:00.000Z',
+  });
+
+  it('recupera los valores canónicos que expone el simulador, con el signo del medidor corregido', () => {
+    expect(valueOf(readings, 'pv_power')).toBe(1800);
+    expect(valueOf(readings, 'grid_power')).toBe(300);
+    expect(valueOf(readings, 'energy')).toBeCloseTo(1234.56, 2);
+  });
+
+  it('calcula las métricas derivadas: consumo = FV + red', () => {
+    expect(valueOf(readings, 'load_power')).toBe(2100);
+  });
+
+  it('sin un registro no hay su métrica ni las derivadas que dependen de él', () => {
+    const withoutMeter = new Map(wordsByAddress);
+    withoutMeter.delete(37113);
+    const partial = modbusReadings({
+      building: profile.building,
+      installation: inverter,
+      map: inverterMap,
+      wordsByAddress: withoutMeter,
+      timestamp: '2026-11-21T12:00:00.000Z',
+    });
+    expect(partial.map((reading) => reading.metric).sort()).toEqual(['energy', 'pv_power']);
+  });
+});
+
+describe('adaptador modbus-tcp con el servidor del simulador', () => {
+  const testPort = 15_020;
+  let server: ModbusServer | undefined;
+  const testInverter: ModbusInstallation = {
+    ...inverter,
+    source: { ...inverter.source, host: '127.0.0.1', port: testPort, every: '1s' },
+  };
+  const connector = createModbusTcpConnector(
+    { profile, installations: [testInverter], maps, settings: loadIngestSettings() },
+    { settleMilliseconds: 0 },
+  );
+
+  afterAll(async () => {
+    await connector.stop();
+    await server?.close();
+  });
+
+  it('lee el inversor y guarda los registros crudos', async () => {
+    server = await startModbusServer('127.0.0.1', testPort, image);
+    const readings: Reading[] = [];
+    const sources: string[] = [];
+    await connector.start({ reading: (reading) => readings.push(reading), raw: (raw) => sources.push(raw.source) });
+    expect(valueOf(readings, 'load_power')).toBe(2100);
+    expect(readings.every((reading) => reading.origin === 'measured' && reading.zone === '*')).toBe(true);
+    expect(sources).toContain(`127.0.0.1:${testPort}/0`);
+    expect(connector.health()).toMatchObject({ connected: true, errors: 0 });
+  });
+
+  it('si el equipo no responde, cuenta el error y no se cae', async () => {
+    const unreachable = createModbusTcpConnector(
+      {
+        profile,
+        installations: [{ ...testInverter, source: { ...testInverter.source, port: testPort + 1 } }],
+        maps,
+        settings: loadIngestSettings(),
+      },
+      { settleMilliseconds: 0 },
+    );
+    await unreachable.start({ reading: () => {}, raw: () => {} });
+    expect(unreachable.health()).toMatchObject({ connected: false, errors: 1 });
+    await unreachable.stop();
+  });
+});

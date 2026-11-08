@@ -1,0 +1,129 @@
+// Adaptador modbus-tcp: sondea los registros del mapa cada `every` y se
+// reconecta solo, con espera creciente, si el equipo deja de responder.
+import { durationToMilliseconds, registerWordCount, type ModbusMap } from '@sri/shared';
+import Modbus from 'modbus-serial';
+import {
+  HealthTracker,
+  type Connector,
+  type ConnectorContext,
+  type ModbusInstallation,
+  type ReadingSink,
+} from './connector.ts';
+import { modbusReadings } from './modbus.ts';
+
+// modbus-serial es CommonJS: desde ESM, la clase cliente está en `.default` (D-40).
+type ModbusClient = InstanceType<typeof Modbus.default>;
+
+const RECONNECT_FIRST_WAIT_SECONDS = 5;
+const RECONNECT_MAX_WAIT_SECONDS = 300;
+
+interface Poller {
+  installation: ModbusInstallation;
+  map: ModbusMap;
+  client?: ModbusClient;
+  busy: boolean;
+  failures: number;
+  nextAttemptAt: number;
+  timer?: ReturnType<typeof setInterval>;
+}
+
+export interface ModbusTcpOptions {
+  /**
+   * Espera tras conectar antes de la primera petición. Algunos inversores
+   * (Huawei) no responden si se les pregunta nada más abrir la conexión.
+   */
+  settleMilliseconds?: number;
+}
+
+export function createModbusTcpConnector(context: ConnectorContext, options: ModbusTcpOptions = {}): Connector {
+  const now = context.now ?? (() => new Date());
+  const settleMilliseconds = options.settleMilliseconds ?? 1_000;
+  const pollers: Poller[] = context.installations
+    .filter((installation): installation is ModbusInstallation => installation.connector === 'modbus-tcp')
+    .map((installation) => {
+      const map = context.maps.modbusById.get(installation.source.map);
+      if (!map) throw new Error(`${installation.id}: no hay mapa Modbus «${installation.source.map}»`);
+      return { installation, map, busy: false, failures: 0, nextAttemptAt: 0 };
+    });
+  const health = new HealthTracker(
+    'modbus-tcp',
+    pollers.map((poller) => poller.installation.id),
+  );
+
+  async function connect(poller: Poller): Promise<ModbusClient> {
+    const { host, port, unitId } = poller.installation.source;
+    const client = new Modbus.default();
+    await client.connectTCP(host, { port });
+    client.setID(unitId);
+    client.setTimeout(context.settings.modbusTimeoutSeconds * 1_000);
+    await new Promise((resolve) => setTimeout(resolve, settleMilliseconds));
+    return client;
+  }
+
+  function disconnect(poller: Poller, error: unknown): void {
+    health.recordError(error);
+    poller.client?.close(() => {});
+    poller.client = undefined;
+    poller.failures += 1;
+    const waitSeconds = Math.min(RECONNECT_MAX_WAIT_SECONDS, RECONNECT_FIRST_WAIT_SECONDS * 2 ** (poller.failures - 1));
+    poller.nextAttemptAt = Date.now() + waitSeconds * 1_000;
+  }
+
+  async function poll(poller: Poller, sink: ReadingSink): Promise<void> {
+    if (poller.busy || (!poller.client && Date.now() < poller.nextAttemptAt)) return;
+    poller.busy = true;
+    try {
+      poller.client ??= await connect(poller);
+      const wordsByAddress = new Map<number, number[]>();
+      for (const register of poller.map.registers) {
+        const response = await poller.client.readHoldingRegisters(register.address, registerWordCount(register.type));
+        wordsByAddress.set(register.address, response.data);
+      }
+      poller.failures = 0;
+      const timestamp = now().toISOString();
+      const { host, port, unitId } = poller.installation.source;
+      sink.raw({
+        receivedAt: timestamp,
+        connector: 'modbus-tcp',
+        source: `${host}:${port}/${unitId}`,
+        payload: { map: poller.map.id, registers: Object.fromEntries(wordsByAddress) },
+      });
+      const readings = modbusReadings({
+        building: context.profile.building,
+        installation: poller.installation,
+        map: poller.map,
+        wordsByAddress,
+        timestamp,
+      });
+      for (const reading of readings) sink.reading(reading);
+      health.recordReadings(readings.length, timestamp);
+    } catch (error) {
+      disconnect(poller, error);
+    } finally {
+      health.connected = pollers.every((candidate) => candidate.client !== undefined);
+      poller.busy = false;
+    }
+  }
+
+  return {
+    type: 'modbus-tcp',
+    start: async (sink) => {
+      for (const poller of pollers) {
+        await poll(poller, sink);
+        poller.timer = setInterval(
+          () => void poll(poller, sink),
+          durationToMilliseconds(poller.installation.source.every),
+        );
+      }
+    },
+    stop: async () => {
+      for (const poller of pollers) {
+        clearInterval(poller.timer);
+        poller.client?.close(() => {});
+        poller.client = undefined;
+      }
+      health.connected = false;
+    },
+    health: () => health.snapshot(),
+  };
+}
