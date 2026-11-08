@@ -288,7 +288,11 @@ Las referencias (§) son las de `PLAN.md` v3.
 - **Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.
 - **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa.
 - **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25.
-- **Acceso a FusionSolar** de los titulares de la vivienda (D-25).
+- **Acceso a FusionSolar** de los titulares de la vivienda (D-25). *08/11/2026:* concedido, **solo para leer y exportar datos**.
+  - Las credenciales nunca van al repositorio (si algún script las necesitara, irían en `.env`, que no se versiona).
+  - No se cambia ningún ajuste de la planta ni del inversor.
+  - Esto afecta a la opción 1 (D-23): si Modbus TCP no responde en el puerto 6607 tal como viene, activarlo sería cambiar un ajuste del inversor y habría que pedir permiso expreso a los titulares. Si no, se usan las exportaciones.
+- **Equipos de la vivienda:** *08/11/2026:* confirmado que **no hay aerotermia** (D-01 sigue igual). Los conductos y el split, en modo calor, son bombas de calor aire-aire, lo que importará en el triaje de la fase 3 (generador con bomba de calor frente a otros generadores).
 - **Consentimiento** de los convivientes (D-25).
 - **Instalador:** buscar la empresa en la factura o la resolución de la subvención FEDER (Junta de Andalucía), o en los datos de la planta en FusionSolar.
 - **Números de nivel** de cada servicio contra el catálogo de Verbeke et al. (2020).
