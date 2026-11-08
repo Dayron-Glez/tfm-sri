@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "read-inverter": "node src/read-inverter.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
