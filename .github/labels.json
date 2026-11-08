@@ -1,0 +1,79 @@
+{
+  "sections": [
+    {
+      "heading": "Tipo de cambio",
+      "options": [
+        { "key": "feat", "label": "feature", "color": "a2eeef", "description": "Nueva funcionalidad (feat)" },
+        { "key": "fix", "label": "bug", "color": "d73a4a", "description": "Corrección de un error (fix)" },
+        {
+          "key": "refactor",
+          "label": "refactor",
+          "color": "fbca04",
+          "description": "Reestructuración sin cambio de comportamiento (refactor)"
+        },
+        { "key": "test", "label": "test", "color": "bfd4f2", "description": "Tests (test)" },
+        { "key": "docs", "label": "documentation", "color": "0075ca", "description": "Documentación (docs)" },
+        {
+          "key": "chore",
+          "label": "chore",
+          "color": "ededed",
+          "description": "Mantenimiento, build o CI (chore, build, ci)"
+        },
+        { "key": "perf", "label": "performance", "color": "5319e7", "description": "Rendimiento (perf)" }
+      ]
+    },
+    {
+      "heading": "Área",
+      "options": [
+        {
+          "key": "shared",
+          "label": "area: shared",
+          "color": "c5def5",
+          "description": "Modelo canónico, esquemas y configuración"
+        },
+        {
+          "key": "connectors",
+          "label": "area: connectors",
+          "color": "c5def5",
+          "description": "Adaptadores por protocolo"
+        },
+        {
+          "key": "simulator",
+          "label": "area: simulator",
+          "color": "c5def5",
+          "description": "Simulador en protocolos nativos"
+        },
+        {
+          "key": "collector",
+          "label": "area: collector",
+          "color": "c5def5",
+          "description": "Topics canónicos → TimescaleDB"
+        },
+        {
+          "key": "engine",
+          "label": "area: engine",
+          "color": "c5def5",
+          "description": "Motor SRI: aplicabilidad, KPIs, reglas, cálculo"
+        },
+        { "key": "web", "label": "area: web", "color": "c5def5", "description": "Web de resultados" },
+        {
+          "key": "infra",
+          "label": "area: infra",
+          "color": "c5def5",
+          "description": "Docker, Mosquitto, TimescaleDB, Zigbee2MQTT"
+        },
+        {
+          "key": "config",
+          "label": "area: config",
+          "color": "c5def5",
+          "description": "Catálogo, perfiles, mapas y escenarios"
+        },
+        { "key": "docs", "label": "area: docs", "color": "c5def5", "description": "PLAN, decisiones y memoria" }
+      ]
+    }
+  ],
+  "testStatus": {
+    "passed": { "label": "test passed", "color": "0e8a16", "description": "Los tests pasan en CI" },
+    "failed": { "label": "test failed", "color": "b60205", "description": "Los tests fallan en CI" }
+  }
+}
