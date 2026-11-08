@@ -394,6 +394,22 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - Sin servicios, esas pruebas se saltan (`skipIf`) en lugar de fallar. En la CI, el workflow levanta Mosquitto y TimescaleDB con el mismo `docker-compose.dev.yml` antes de los tests.
 - `connectors` y `collector` usan el simulador como dependencia: `connectors` solo en las pruebas; `collector`, también para el backfill.
 
+## 08/11/2026 — Flujo de ramas, issues y PR
+
+**D-59. `main` solo cambia por PR** (§13; amplía D-43). Hasta la fase 2 se trabajó directamente en `main`, así que las plantillas de issue y PR y las etiquetas de D-43 no se usaban.
+- **Ruleset «Proteger main»** (sin excepciones, ni para el administrador):
+  - no se puede borrar la rama ni hacer *force push*;
+  - todos los commits deben ir firmados;
+  - solo se entra por PR, con 0 aprobaciones porque GitHub no deja aprobar los propios PR;
+  - el check «Formato, tipos y tests» tiene que pasar, sobre la rama al día con `main`.
+- **Solo merge commit.** Squash y rebase están desactivados: los dos sustituyen los commits atómicos por otros que firma GitHub, no la clave SSH del autor. El commit de merge marca qué commits forman cada entregable. La rama se borra al fusionar.
+- **Flujo:** issue con su plantilla → rama `tipo/n-descripcion` → PR con `Closes #n` → CI → merge.
+- **Planificación en GitHub:**
+  - un *milestone* por fase abierta, con la fecha del calendario del §12;
+  - una issue por entregable revisable;
+  - los entregables de cada fase se crean al planificarla.
+- **Lo ya hecho no se reescribe:** las fases 0 y 2 quedan en el historial de `main` tal cual.
+
 ---
 
 ## Pendiente de verificar
