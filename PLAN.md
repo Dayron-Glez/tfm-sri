@@ -205,14 +205,16 @@ tfm-sri/
 │  └─ zigbee2mqtt/configuration.example.yaml   (fase 6; la real no se versiona: lleva la clave de red)
 ├─ config/
 │  ├─ catalogo.json                54 servicios SRI + impactos + ponderaciones (datos)
-│  ├─ instalaciones.json           tipos de instalación → métricas → servicios
+│  ├─ instalaciones.json           tipos de instalación → métricas → dominios
+│  ├─ mapas/                       campos Zigbee2MQTT y registros Modbus (D-37)
+│  ├─ escenarios/                  escenarios del simulador: casa_basica… (D-38)
 │  ├─ umbrales.yaml                umbrales de las reglas y cortes de confianza
 │  └─ edificios/
 │     ├─ vivienda-sevilla.yaml     perfil del caso de uso (real + virtual)
 │     └─ edificio-sim-2.yaml       segundo edificio simulado (prueba de generalidad)
 ├─ packages/
 │  ├─ shared/        modelo canónico, esquemas zod, carga de configuración
-│  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll, file-import; interfaz bacnet; maps/
+│  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll, file-import; interfaz bacnet
 │  ├─ simulator/     edificios e instalaciones simuladas en protocolos nativos
 │  ├─ collector/     topics canónicos → base de datos (+ raw_messages)
 │  ├─ engine/        aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación, API, CLI
@@ -331,7 +333,7 @@ declarative:                                   # respuestas del cuestionario par
 
 - `origin` vale `measured` por defecto.
 - `serves` es obligatorio en los equipos de climatización: H-1a solo compara zonas servidas por el mismo equipo (D-02).
-- Los mapas de campos y registros (`huawei-sun2000-l1`, modelos de Zigbee2MQTT) viven en `packages/connectors/maps/` como datos.
+- Los mapas de campos y registros (`huawei-sun2000-l1`, modelos de Zigbee2MQTT) viven en `config/mapas/` como datos; los usan el adaptador y el simulador (D-37). Cada dispositivo declara su `model`.
 
 ### 8.3 Contrato de un adaptador
 
@@ -566,7 +568,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - **Aceptación:** `casa_basica`/`casa_smart` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `diario`, subida y bajada detectadas en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
 
 ### Fase 4b — Prueba de generalidad (recortable)
-- Edificio simulado 2 (bomba de calor por HTTP, ACS, cargador de VE, batería) y adaptador `file-import`.
+- Edificio simulado 2 (bomba de calor por HTTP, ACS, cargador de VE, batería). (`file-import` pasa a la fase 6, D-39.)
 - **Aceptación:** el edificio 2 se incorpora **sin tocar el código del motor**; `sri applicability` lo clasifica y las reglas compatibles se ejecutan.
 
 ### Fase 5 — API y web
@@ -575,7 +577,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 
 ### Fase 6 — Hardware real
 - Zigbee2MQTT nativo en Windows (servicio, `COM`); elegir canal; emparejar con los nombres del perfil; ajustar mapas a los campos reales; OTA del SNZB-02D.
-- Inversor por su punto de acceso Wi-Fi (o, si no llega, importación de FusionSolar).
+- Inversor por su punto de acceso Wi-Fi y adaptador `file-import` de FusionSolar (**no recortable**, D-39).
 - Modo híbrido: la planta baja virtual en `sri_real`.
 - **Aceptación:** 48 h de datos reales sin huecos > 30 min; el motor se ejecuta sobre ellos sin errores.
 

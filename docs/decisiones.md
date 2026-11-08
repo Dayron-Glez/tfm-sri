@@ -219,6 +219,55 @@ Las referencias (§) de estas entradas son las de `PLAN.md` v3.
 - **TimescaleDB sobre PostgreSQL 17** (`latest-pg17`) con **telemetría desactivada**.
 - Las bases las crea `infra/timescaledb/init/10-sri-databases.sql`, que se monta como fichero (montar la carpeta ocultaría los scripts de la imagen) y crea la extensión explícitamente en cada base. Solo se ejecuta con el volumen vacío: **el esquema irá en migraciones del collector (fase 2), no en este script**, porque cambiarlo después obligaría a borrar el volumen y sus datos.
 
+## 08/11/2026 — Fase 1 (modelo canónico, configuración y simulador básico)
+
+Las referencias (§) son las de `PLAN.md` v3.
+
+**D-34. Catálogo SRI con huecos explícitos** (§3.1, §9.4; modifica D-15). El informe de 2020 (Verbeke et al.) no publica las puntuaciones de impacto por nivel, las ponderaciones de Europa del Sur residencial ni la escala de clases: solo están en la hoja de cálculo oficial, que se pidió el 08/11/2026 y aún no ha llegado.
+- En `config/catalogo.json`, los impactos, `domain_weights` y `sri_classes` van a `null`. El esquema lo admite y **un `null` nunca se convierte en 0**: el cálculo (fase 4) informará de «sin puntuación oficial». Si la hoja no llega a tiempo, la versión «nivel / nivel máximo» se etiqueta como provisional.
+- Las reglas que sí da el informe (criterios iguales dentro de cada funcionalidad clave y las tres funcionalidades a 1/3) se guardan como reglas (`equal…`), no como números deducidos.
+- La fase 1 se cierra con el catálogo parcial: solo calefacción (10 servicios, tabla 72, extraída por el autor). Los otros 8 dominios llegarán con la hoja; si no ha llegado el 13/11/2026, se extraen de la tabla 72 y se contrastan después.
+- Los tests de «54 servicios» y «los pesos suman 1» se saltan (`skipIf`) mientras `domain_weights` sea `null`: quedan a la vista sin romper `pnpm test`. La discrepancia 53/54 de la tabla 72 está anotada en `source.notes`.
+- Los números de prueba del cálculo (fase 4) solo existen dentro de los tests, nunca en `config/`.
+- Motivo: no inventar datos oficiales y no bloquear el resto de la fase por una fuente externa.
+
+**D-35. Identificador interno y código oficial, separados** (§3.1). Cada servicio tiene un `id` interno estable, que es lo que usan reglas, perfiles y escenarios, y un `code` oficial que vale `null` hasta tener la hoja. `id_origin` indica de dónde sale el `id`: `plan` (los códigos del PLAN: H-1a, MC-3…, **sin verificar**, porque la tabla 72 no da códigos) u `orden_tabla72` (`heating-03`…, por posición). Los datos propios del TFM (clase I/P/D/N, nivel máximo detectable, D-16) van en un bloque `tfm` aparte, con `reviewed: false` mientras sean un borrador.
+- Motivo: si un código oficial no coincide con el del plan, solo cambia `code`, y nada de lo que apunta al `id` se rompe.
+
+**D-36. Términos de la hoja oficial del SRI.** Leídos el 08/11/2026: no tienen cláusula de licencia ni de redistribución; el paquete solo se obtiene tras registrarse; obligan a aportar estadísticas y a responder encuestas de la CE; y el resultado no da derecho a ninguna puntuación ni certificado oficial.
+- El `.xlsx` **no se versiona**. Los valores extraídos pueden ir en `config/catalogo.json` mientras el repositorio sea privado, citando la versión de la hoja.
+- Antes de hacer público el repositorio o de reproducir tablas de impactos en la memoria, se pide permiso a support@smartreadinessindicator.eu.
+- La web y la memoria dirán que el SRI calculado no es una puntuación ni un certificado oficial.
+
+**D-37. Mapas en `config/mapas/`, en los dos sentidos** (§7, §8.2; sustituye a «`packages/connectors/maps/`»).
+- `config/mapas/z2m/<modelo>.json` (campos de Zigbee2MQTT) y `config/mapas/modbus/<id>.json` (registros), con su esquema zod en `shared`. El adaptador los usa para leer (nativo → canónico) y el simulador para escribir (canónico → nativo); ni `simulator` depende de `connectors` ni al revés.
+- Cada dispositivo del perfil declara su modelo: `devices: [{ id, model }]`. Sin él, el simulador no sabría qué campos publicar.
+- Cada mapa Zigbee2MQTT lleva `reporting` (intervalo mínimo, máximo y umbral de cambio por métrica): cómo informa el dispositivo real. Solo lo usa el simulador.
+- **Unidad canónica fija por métrica** (`METRIC_UNITS`): los mapas convierten y el motor nunca convierte unidades. Convenios: `contact` 1 = cerrada (como Zigbee2MQTT), `grid_power` positivo = importación, `brightness` en %.
+- El mapa del SUN2000-L1 sale de fuentes comunitarias (`verified: false`). El medidor de Huawei (37113) da positivo al exportar, así que el mapa invierte el signo (`sign: -1`). Se verifica en la fase 6. Todos los mapas Zigbee2MQTT están también sin verificar; la bombilla usa el modelo provisional `hue-white` hasta saber cuál se compra.
+- Motivo: un mapa único evita que conector y simulador discrepen; si un campo está mal, se corrige en un sitio.
+
+**D-38. Escenarios de comportamiento del simulador** (§10.1). `casa_basica`, `casa_smart` y `diario` no son edificios: son escenarios que fijan el **nivel efectivo** de cada servicio y se ejecutan sobre cualquier perfil (`--building … --scenario …`).
+- Viven en `config/escenarios/*.yaml`. `diario` será un modo que lea `docs/escenarios.csv` y cambie los niveles por fecha (fase 4).
+- En la fase 1 solo existe `casa_basica` (todo a nivel 0). El simulador rechaza los niveles que aún no implementa, en vez de simular algo distinto sin avisar.
+- Hasta verificar los números de nivel contra la fuente oficial, solo se usan los niveles 0 (manual) y los de H-1a (0 sin control, 1 central, 2 por estancia; tabla 72).
+
+**D-39. `file-import` sale de la fase 4b** (§12; modifica el orden de recorte). Pasa a la fase 6 y **no se puede recortar**: si falla el punto de acceso Wi-Fi del inversor (D-23), es el único camino de los datos reales, y el A-B-A de E-4 depende de él. Va en la fase 6 porque el lector necesita un fichero real exportado de FusionSolar: hay que pedir una muestra a los titulares (D-25).
+
+**D-40. Librerías de la fase 1** (§6). `zod` 4 (esquemas), `yaml` (perfiles y escenarios), `mqtt` 5 (cliente del simulador; no estaba en el §6) y `modbus-serial` (servidor y cliente Modbus TCP).
+- pnpm 10 bloquea el script de instalación de `@serialport/bindings-cpp`, una dependencia de `modbus-serial` que solo hace falta para puertos serie. Para Modbus TCP no hace falta: no se aprueba (comprobado leyendo registros con el servidor y el cliente).
+- `modbus-serial` es CommonJS. Desde ESM, la clase cliente se usa como `Modbus.default` y el servidor como `Modbus.ServerTCP`.
+
+**D-41. Simulador en tiempo real** (§10).
+- **Modelo determinista con semilla:** `BuildingSimulation.step(stepSeconds)` avanza el reloj simulado; los hábitos usan probabilidades por paso de Poisson (`1 − e^(−paso/espera media)`), así que el comportamiento no depende del tamaño del paso. El mismo modelo servirá para el backfill acelerado de la fase 2.
+- **Genérico:** el modelo usa el tipo de cada instalación, `serves` y el **uso de cada zona** (`use: living | kitchen | bedroom | office | other`, campo nuevo del perfil) para elegir los patrones de ocupación. `ratedPower` (opcional) da la potencia nominal (inversor, equipos de clima).
+- **Física mínima:** zona térmica de primer orden (τ = 4 h; 0,5 h con la ventana abierta); CO₂ con ocupantes y renovaciones; radiación de cielo despejado (Haurwitz) por la nubosidad del día; FV = potencia nominal × radiación × 0,82; consumo = base + frigorífico + cocina + equipos; red = consumo − FV.
+- **Zigbee2MQTT:** publica cuando una métrica cambia su umbral, nunca más a menudo que el intervalo mínimo y como latido al llegar al máximo (±10 %); añade `linkquality` y `bridge/state` (`online`/`offline`, retenido), como el real.
+- **Modbus:** servidor en `127.0.0.1` y el **mismo puerto del perfil** (6607): pasar al inversor real solo cambia `host`. Las direcciones fuera del mapa responden «Illegal data address».
+- **Modos:** `full` simula todas las instalaciones con adaptador; `hybrid`, solo las `origin: simulated` (su tiempo exterior será el de Open-Meteo a partir de la fase 2). **Riesgo:** desde la fase 6, `full` sobre `vivienda-sevilla` publicaría en los mismos topics que el Zigbee2MQTT real; antes de esa fase se añadirá una salvaguarda.
+
+**D-42. Cambios en el perfil `vivienda-sevilla` respecto al §8.2.** `cocina_ambiente` virtual (SNZB-02D), para que H-1a se pueda simular con dos zonas del mismo equipo; `conductos_p2` declarativa (existe, sin sensores); `model` en cada dispositivo; `use` en cada zona; `ratedPower: 5000` en el inversor; y `every` en el origen Modbus.
+
 ---
 
 ## Pendiente de verificar
