@@ -80,6 +80,15 @@ PGDATABASE=sri_sim pnpm gaps -- --from 2026-10-01 --to 2026-11-12
 
 ## Flujo de trabajo
 
+- **Ramas y PR** (D-59): `main` está protegida y solo cambia por PR con la CI en verde. Cada entregable es una issue (con el *milestone* de su fase), una rama `tipo/n-descripcion` y un PR con `Closes #n`, que se fusiona con commit de merge.
+
+```bash
+git switch main && git pull
+git switch -c feat/2-catalogo-dominios
+git push -u origin feat/2-catalogo-dominios
+gh pr create --web                 # abre la plantilla: marca tipo y área y pon Closes #n
+```
+
 - **Commits:** Conventional Commits en castellano (`tipo(ámbito): descripción`), atómicos y firmados. El hook `commit-msg` rechaza los que no siguen el formato.
 - **Antes de cada commit** (Husky): Prettier formatea los ficheros preparados y se ejecutan los tests.
 - **CI** (GitHub Actions): formato, tipos y tests en `main` y en cada PR, que recibe la etiqueta `test passed` o `test failed`.
