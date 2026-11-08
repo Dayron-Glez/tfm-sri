@@ -2,3 +2,11 @@
 export { openDatabase, currentDatabase, type Database } from './db.ts';
 export { migrate } from './migrate.ts';
 export { MeasurementWriter, pointKey, type WriterCounts, type WriterOptions } from './writer.ts';
+export {
+  runBackfill,
+  assertBackfillDatabase,
+  BACKFILL_DATABASE,
+  type BackfillOptions,
+  type BackfillSink,
+} from './backfill-run.ts';
+export { expectedSeries, findGaps, type ExpectedSeries, type Gap } from './series.ts';

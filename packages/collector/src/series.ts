@@ -1,0 +1,86 @@
+// Qué series debe producir un perfil y cada cuánto, como mínimo, debe llegar un
+// dato de cada una: el latido del dispositivo (Zigbee2MQTT) o el periodo de
+// sondeo (Modbus, HTTP). Lo usan el informe de huecos y las pruebas del backfill.
+import {
+  durationToMilliseconds,
+  isConnected,
+  mappedFields,
+  type ConnectedInstallation,
+  type Maps,
+  type Metric,
+  type Profile,
+} from '@sri/shared';
+
+export interface ExpectedSeries {
+  installation: ConnectedInstallation;
+  metric: Metric;
+  /** Intervalo máximo esperado entre dos datos, en segundos. */
+  maxIntervalSeconds: number;
+}
+
+export function expectedSeries(profile: Profile, maps: Maps): ExpectedSeries[] {
+  const series: ExpectedSeries[] = [];
+  const add = (installation: ConnectedInstallation, metric: Metric, maxIntervalSeconds: number) => {
+    const existing = series.find((item) => item.installation.id === installation.id && item.metric === metric);
+    if (existing) existing.maxIntervalSeconds = Math.min(existing.maxIntervalSeconds, maxIntervalSeconds);
+    else series.push({ installation, metric, maxIntervalSeconds });
+  };
+  for (const installation of profile.installations.filter(isConnected)) {
+    switch (installation.connector) {
+      case 'mqtt-z2m':
+        for (const device of installation.source.devices) {
+          const map = maps.z2mByModel.get(device.model);
+          if (!map) continue;
+          for (const field of mappedFields(map)) add(installation, field.metric, map.reporting.maxIntervalSeconds);
+        }
+        break;
+      case 'modbus-tcp': {
+        const map = maps.modbusById.get(installation.source.map);
+        if (!map) break;
+        const seconds = durationToMilliseconds(installation.source.every) / 1000;
+        for (const register of map.registers) if (register.metric) add(installation, register.metric, seconds);
+        for (const derived of map.derived) add(installation, derived.metric, seconds);
+        break;
+      }
+      case 'http-poll': {
+        const map = maps.httpById.get(installation.source.provider);
+        if (!map) break;
+        const seconds = durationToMilliseconds(installation.source.every) / 1000;
+        for (const field of map.fields) {
+          if (installation.source.vars.includes(field.var)) add(installation, field.metric, seconds);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  return series;
+}
+
+export interface Gap {
+  from: number;
+  to: number;
+  seconds: number;
+}
+
+/**
+ * Huecos mayores que `maxGapSeconds` en una serie de instantes (ms, ordenados),
+ * contando también el principio y el final de la ventana.
+ */
+export function findGaps(
+  timestamps: readonly number[],
+  windowFrom: number,
+  windowTo: number,
+  maxGapSeconds: number,
+): Gap[] {
+  const edges = [windowFrom, ...timestamps, windowTo];
+  const gaps: Gap[] = [];
+  for (let index = 1; index < edges.length; index++) {
+    const from = edges[index - 1] ?? windowFrom;
+    const to = edges[index] ?? windowTo;
+    const seconds = (to - from) / 1000;
+    if (seconds > maxGapSeconds) gaps.push({ from, to, seconds });
+  }
+  return gaps;
+}

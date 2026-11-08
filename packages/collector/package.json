@@ -8,6 +8,7 @@
   },
   "scripts": {
     "ingest": "node src/ingest.ts",
+    "backfill": "node src/backfill.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
