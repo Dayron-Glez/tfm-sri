@@ -94,7 +94,11 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 | V-1a | no evaluable en real (sin CO₂) | todos; salón virtual |
 | L-2 | no evaluable en real (sin iluminancia) | todos; salón virtual |
 
-- Diseño de campaña **A-B-A** (D-19): línea base, escenario, vuelta a la línea base.
+- **Campaña de seis semanas en invierno, en tres fases de dos semanas** (D-45; sustituye al A-B-A de D-19), después de la semana de calibración:
+  - **Referencia** (28/11–11/12): la vivienda tal como está.
+  - **Escenario 1** (12/12–25/12): temporizador del split de la oficina (MC-3, oficina) y lavadora en horas de sol (E-4, todo el edificio).
+  - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3); MC-3 y E-4 vuelven a la referencia.
+- Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 y E-4 dan subida y bajada (0 → 1 → 0); L-1a, subida tras cuatro semanas de referencia. La lavadora y la luz, que están en el mismo dormitorio, nunca cambian a la vez.
 - Los servicios «no evaluables» los detecta `sri applicability` indicando qué faltaría instalar.
 - **Los datos virtuales nunca entran en la validación real** (D-28).
 
@@ -405,11 +409,12 @@ raw_messages(
 ```
 desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
 2026-11-21;2026-11-27;vivienda-sevilla;*;*;calibracion;Semana de calibración (no se evalúa)
-2026-11-28;2026-12-11;vivienda-sevilla;*;*;base;A: vivienda tal como está
-2026-12-12;2026-12-25;vivienda-sevilla;oficina;MC-3;1;B: temporizador del split de la oficina
-2026-12-12;2026-12-25;vivienda-sevilla;dormitorio_p3;L-1a;2;B: luz que se apaga sola sin presencia
-2026-12-12;2026-12-25;vivienda-sevilla;*;E-4;1;B: lavadora programada en horas de sol
-2026-12-26;2027-01-08;vivienda-sevilla;*;*;base;A: vuelta a la línea base
+2026-11-28;2026-12-11;vivienda-sevilla;*;*;base;Referencia: vivienda tal como está
+2026-12-12;2026-12-25;vivienda-sevilla;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
+2026-12-12;2026-12-25;vivienda-sevilla;oficina;MC-3;1;Escenario 1: temporizador del split de la oficina
+2026-12-12;2026-12-25;vivienda-sevilla;*;E-4;1;Escenario 1: lavadora programada en horas de sol
+2026-12-26;2027-01-08;vivienda-sevilla;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 y E-4 incluidos)
+2026-12-26;2027-01-08;vivienda-sevilla;dormitorio_p3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
 ```
 Comprobar los números de nivel contra el catálogo antes de la campaña. El simulador usa el mismo formato.
 
@@ -494,7 +499,7 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 
 ### 9.5 Comparación y resultados
 
-- **Real (A-B-A):** por servicio, zona y semana, nivel inferido frente a esperado. Aciertos (%), matriz de confusión, detección de la subida (A→B) **y** de la bajada (B→A), semana de estabilización.
+- **Real (referencia, escenario 1, escenario 2; D-45):** por servicio, zona y semana, nivel inferido frente a esperado. Aciertos (%), matriz de confusión, detección de la subida al entrar en un escenario y de la bajada al salir (MC-3 y E-4), y semana de estabilización (contraste de H3: menos de dos semanas).
 - **Simulación (D-20):** escenarios difíciles (ocupación irregular, huecos, días nublados seguidos, horario desactivado a mitad de semana) y **curvas de sensibilidad**: aciertos frente a días de datos, % de huecos y ruido. Resultado clave: días necesarios para inferir cada servicio.
 - `sri compare --export` genera las tablas y gráficas para la memoria.
 
@@ -567,7 +572,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 
 ### Fase 4 — Motor: reglas, confianza, cálculo y comparación
 - Las 8 reglas con capacidades, umbrales en configuración, confianza por bootstrap, `scoring` oficial con cobertura, `compare`, CLI.
-- **Aceptación:** `casa_basica`/`casa_smart` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `diario`, subida y bajada detectadas en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
+- **Aceptación:** `casa_basica`/`casa_smart` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `diario`, los cambios de nivel de la campaña detectados en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
 
 ### Fase 4b — Prueba de generalidad (recortable)
 - Edificio simulado 2 (bomba de calor por HTTP, ACS, cargador de VE, batería). (`file-import` pasa a la fase 6, D-39.)
@@ -584,8 +589,8 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - **Aceptación:** 48 h de datos reales sin huecos > 30 min; el motor se ejecuta sobre ellos sin errores.
 
 ### Fase 7 — Campaña y resultados
-- Calibración (21–27/11), A (28/11–11/12), B (12/12–25/12), A (26/12–08/01), anotado en `docs/escenarios.csv`.
-- **Aceptación:** tabla de aciertos por servicio y semana, detección de subida y bajada, gráfica de estabilidad, tabla de cobertura y curvas de sensibilidad.
+- Calibración (21–27/11) y seis semanas de campaña (D-45): referencia (28/11–11/12), escenario 1 (12/12–25/12) y escenario 2 (26/12–08/01), anotado en `docs/escenarios.csv`.
+- **Aceptación:** tabla de aciertos por servicio y semana, detección de cada cambio de nivel (subida y, en MC-3 y E-4, bajada), gráfica de estabilidad, tabla de cobertura y curvas de sensibilidad.
 
 ### Calendario (fines de semana) (D-22)
 
@@ -594,11 +599,11 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 | 2 (07–08/11) | Plan v3; **pedir el hardware**; fase 0 |
 | 3 (14/11) | Fases 1 y 2 |
 | 4 (21/11) | Fase 6: emparejar e iniciar la calibración; fase 3 |
-| 5 (28/11) | Fase 3; **empieza A** |
+| 5 (28/11) | Fase 3; **empieza la referencia** |
 | 6 (05–08/12) | Fase 4; **tag `reglas-v1`**; pausar Windows Update |
-| 7 (12/12) | **Escenario B**; fase 5 |
+| 7 (12/12) | **Escenario 1**; fase 5 |
 | 8 (19/12) | Margen / fase 4b |
-| 9 (26/12) | **Vuelta a A** |
+| 9 (26/12) | **Escenario 2** |
 | 11 (09/01) | Fin de la campaña; `sri compare` |
 | 12–15 | Memoria |
 
@@ -663,4 +668,5 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 
 | Tema | v3 | v3.1 |
 |---|---|---|
+| Campaña | A-B-A (D-19) | Seis semanas: referencia, escenario 1 y escenario 2, sin acumular cambios (D-45) |
 | Plataforma IoT | OpenRemote eliminada (D-10) | Sin plataforma de terceros; motivos documentados; `DataSource` con una sola implementación (D-44) |

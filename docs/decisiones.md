@@ -291,6 +291,22 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
 - Lo que se pierde (paneles listos para usar) lo cubre la web propia: estado de adaptadores, datos y resultados por servicio. La visualización en vivo y los resultados se ven **solo** en esa web.
 - `DataSource` mantiene una única implementación, `CollectorSource`. `OpenRemoteSource` nunca llegó a existir en el código; no hay nada que borrar.
 
+**D-45. Campaña de seis semanas en invierno, en tres fases de dos semanas** (§3.3, §8.6, §9.5, §12; sustituye al diseño A-B-A de D-19). Tras la semana de calibración (21–27/11, D-21):
+
+| Fase | Fechas | Cambio | Servicio | Zona |
+|---|---|---|---|---|
+| Referencia | 28/11–11/12 | Ninguno: la vivienda tal como está | — | — |
+| Escenario 1 | 12/12–25/12 | Temporizador del split | MC-3 (0 → 1) | oficina |
+| Escenario 1 | 12/12–25/12 | Lavadora en horas de sol | E-4 (0 → 1) | todo el edificio |
+| Escenario 2 | 26/12–08/01 | Luz que se apaga sola sin presencia | L-1a (0 → 2) | dormitorio P3 |
+| Escenario 2 | 26/12–08/01 | MC-3 y E-4 vuelven a la referencia | MC-3, E-4 (1 → 0) | oficina, todo el edificio |
+
+- **Cada cambio afecta a un servicio y una zona distintos** dentro de su escenario, para que un efecto no se atribuya a otro. La lavadora y la luz están en el mismo dormitorio; por eso E-4 y L-1a van en escenarios distintos.
+- **Los escenarios no se acumulan:** MC-3 y E-4 conservan la detección de la subida y de la bajada que daba el A-B-A, y L-1a se compara con cuatro semanas de referencia. Fases de dos semanas para poder contrastar H3 (el nivel se estabiliza en menos de dos semanas).
+- Se valoró reducir la campaña a cuatro semanas y se descartó para tener margen (`Decisiones_tecnologicas_TFM.docx`, §6).
+- Las fechas no cambian respecto a D-19, así que la pausa de Windows Update de D-08 (5 semanas desde el 05/12) sigue cubriendo la campaña.
+- Los números de nivel siguen pendientes de contrastar con la hoja oficial (D-38).
+
 ---
 
 ## Pendiente de verificar
