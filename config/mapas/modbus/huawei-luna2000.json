@@ -1,0 +1,27 @@
+{
+  "id": "huawei-luna2000",
+  "description": "Batería Huawei LUNA2000 leída a través de su inversor SUN2000 por Modbus TCP. Solo la usa el edificio simulado 2 (la vivienda no tiene batería, D-46)",
+  "source": {
+    "reference": "Fuentes comunitarias (biblioteca huawei-solar-lib, wlcrs/huawei_solar): registros de almacenamiento 37760 (estado de carga) y 37765 (potencia de carga y descarga, positivo = carga). Comprobar contra «Solar Inverter Modbus Interface Definitions» de Huawei si algún día se usa con un equipo real",
+    "verified": false
+  },
+  "function": "holding",
+  "registers": [
+    {
+      "name": "storage_state_of_capacity",
+      "address": 37760,
+      "type": "u16",
+      "gain": 10,
+      "unit": "%",
+      "metric": "battery_soc"
+    },
+    {
+      "name": "storage_charge_discharge_power",
+      "address": 37765,
+      "type": "i32",
+      "gain": 1,
+      "unit": "W",
+      "metric": "battery_power"
+    }
+  ]
+}

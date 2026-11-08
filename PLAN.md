@@ -89,7 +89,7 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 | L-1a | **0 → 2** (bombilla del dormitorio P3 + automatización) | resto |
 | E-4 | **0 → 1** (lavadora en horas de sol; medidor del inversor + enchufe) | resto |
 | DE-2 | 0 fijo (ventana + potencia del split, oficina) | combinado |
-| E-3 | 0 fijo (sin batería) | edificio simulado 2 con batería |
+| E-3 | **no presente** en el triaje: la vivienda no tiene batería y no se puntúa (D-46) | edificio simulado 2 con batería |
 | H-1a | no evaluable en real (falta un 2.º sensor del mismo equipo) | 0, 1 y 2; planta baja virtual |
 | V-1a | no evaluable en real (sin CO₂) | todos; salón virtual |
 | L-2 | no evaluable en real (sin iluminancia) | todos; salón virtual |
@@ -99,6 +99,7 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
   - **Escenario 1** (12/12–25/12): temporizador del split de la oficina (MC-3, oficina) y lavadora en horas de sol (E-4, todo el edificio).
   - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3); MC-3 y E-4 vuelven a la referencia.
 - Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 y E-4 dan subida y bajada (0 → 1 → 0); L-1a, subida tras cuatro semanas de referencia. La lavadora y la luz, que están en el mismo dormitorio, nunca cambian a la vez.
+- **En la vivienda se infieren 7 servicios; en simulación, 8** (D-46). De los 7 de la vivienda, 4 se validan con datos reales (MC-3, L-1a, E-4, DE-2) y 3 solo con instalaciones virtuales (H-1a, V-1a, L-2). E-3 sale «no presente».
 - Los servicios «no evaluables» los detecta `sri applicability` indicando qué faltaría instalar.
 - **Los datos virtuales nunca entran en la validación real** (D-28).
 
@@ -426,7 +427,7 @@ Comprobar los números de nivel contra el catálogo antes de la campaña. El sim
 
 | Módulo | Responsabilidad |
 |---|---|
-| `applicability` | Con el perfil, `catalogo.json` e `instalaciones.json`, clasifica los 54 servicios: inferible con regla, inferible sin regla aún, parcial, declarativo, no aplica, **no evaluable por falta de datos (indicando qué instalar)** |
+| `applicability` | Con el perfil, `catalogo.json` e `instalaciones.json`, clasifica los 54 servicios: inferible con regla, inferible sin regla aún, parcial, declarativo, no aplica, **no presente** (el edificio no tiene la instalación de la que trata el servicio, p. ej. E-3 sin `battery`: no se puntúa, D-46), **no evaluable por falta de datos (indicando qué instalar)** |
 | `datasource` | `DataSource.getSeries(point, from, to)` y búsqueda por capacidad; una sola implementación, `CollectorSource`: el motor nunca lee de una plataforma ni de un broker (D-44) |
 | `dataset` | Remuestreo a 5 min, huecos (distinguiendo fallo de un dispositivo y caída general; cortes de luz por `load_power ≈ 0`, D-13), zona horaria, segmentación por día/semana/franja |
 | `kpi` | Funciones puras sobre series. 100 % testeadas |
@@ -487,13 +488,13 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 - **L-1a – Iluminación por ocupación.** KPIs: minutos hasta que la luz se apaga tras el fin de la ocupación (del `state` de la luz si existe; si no, de la caída de iluminancia); % de ausencias con luz > 30 min. Regla: mediana < 10 min → automático; luz frecuente en vacío → manual; pocos eventos → desconocido.
 - **L-2 – Regulación por luz natural.** KPIs: relación entre iluminancia interior ocupada y `solar_radiation` (o `pv_power`), separando la contribución artificial. Regla: la artificial baja con luz natural alta → regulación; sin relación → manual.
 - **DE-2 – Ventana combinada con clima.** KPIs: tras abrir la ventana con el equipo en marcha, tiempo hasta que la potencia cae a reposo. Regla: se detiene en minutos → combinado; sigue igual → no.
-- **E-3 – Almacenamiento.** KPIs: existencia de `battery_soc`; carga con excedente y descarga sin sol. Regla: sin batería → 0; patrón carga-sol/descarga-noche → control básico.
+- **E-3 – Almacenamiento.** KPIs: carga con excedente y descarga sin sol. Regla: patrón carga-sol/descarga-noche → control básico; sin patrón → sin control. Si el edificio no tiene batería, la regla no se ejecuta: `applicability` marca el servicio «no presente» (D-46). Se valida solo con el edificio simulado 2.
 - **E-4 – Autoconsumo.** KPIs: tasa de autoconsumo; fracción del consumo desplazable (circuitos medidos) en horas solares frente a la línea base. Regla: desplazamiento significativo → optimización; sin cambio → ninguna.
 
 ### 9.4 Cálculo SRI
 
 - **Oficial desde el principio** (D-15): puntuaciones de impacto por criterio y ponderaciones por dominio (Sur de Europa) cargadas de `catalogo.json`.
-- «No aplicable» no es nivel 0: cambia el denominador (triaje).
+- «No aplicable» y «no presente» no son nivel 0: cambian el denominador (triaje, D-46).
 - El resultado indica siempre la **cobertura**: servicios aplicables inferidos, declarados, no evaluables y, aparte, los que usan datos simulados.
 - Dos versiones: «vivienda tal como estaba» y «con la plataforma instalada» (efecto observador).
 
@@ -528,7 +529,7 @@ Objetivo: generar datos realistas **con verdad conocida**, **en los protocolos n
 
 ### 10.3 Edificio 2: prueba de generalidad
 
-Edificio ficticio con instalaciones que la vivienda no tiene: **bomba de calor** (por HTTP), **termo de ACS**, **cargador de vehículo eléctrico** y **batería** (para probar E-3). Basta con que `sri applicability` lo clasifique bien y que las reglas existentes funcionen sobre sus capacidades **sin tocar el código del motor**.
+Edificio ficticio con instalaciones que la vivienda no tiene: **bomba de calor** (por HTTP), **termo de ACS**, **cargador de vehículo eléctrico** y **batería** (para probar E-3). El perfil `edificio-sim-2.yaml` existe desde antes de la fase 4b con el inversor y la batería, porque es el único perfil con batería (D-46); la fase 4b le añade el resto. Basta con que `sri applicability` lo clasifique bien y que las reglas existentes funcionen sobre sus capacidades **sin tocar el código del motor**.
 
 ---
 
@@ -668,5 +669,6 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 
 | Tema | v3 | v3.1 |
 |---|---|---|
+| Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
 | Campaña | A-B-A (D-19) | Seis semanas: referencia, escenario 1 y escenario 2, sin acumular cambios (D-45) |
 | Plataforma IoT | OpenRemote eliminada (D-10) | Sin plataforma de terceros; motivos documentados; `DataSource` con una sola implementación (D-44) |

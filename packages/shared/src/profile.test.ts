@@ -78,6 +78,22 @@ describe('config/edificios/vivienda-sevilla.yaml', () => {
   });
 });
 
+describe('almacenamiento de electricidad (D-46)', () => {
+  const hasBattery = (buildingId: string) =>
+    loadProfile(buildingId).installations.some((installation) => installation.type === 'battery');
+
+  it('la vivienda no declara ninguna batería, solo el inversor', () => {
+    expect(hasBattery('vivienda-sevilla')).toBe(false);
+  });
+
+  it('el edificio simulado 2 tiene una batería simulada con todos sus mapas', () => {
+    const profile = loadProfile('edificio-sim-2');
+    const battery = profile.installations.find((installation) => installation.type === 'battery');
+    expect(battery?.origin).toBe('simulated');
+    expect(checkProfileMaps(profile, loadMaps())).toEqual([]);
+  });
+});
+
 describe('durationToMilliseconds', () => {
   it('convierte s, m y h', () => {
     expect(durationToMilliseconds('30s')).toBe(30_000);

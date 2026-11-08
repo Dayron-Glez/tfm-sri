@@ -307,6 +307,15 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
 - Las fechas no cambian respecto a D-19, así que la pausa de Windows Update de D-08 (5 semanas desde el 05/12) sigue cubriendo la campaña.
 - Los números de nivel siguen pendientes de contrastar con la hoja oficial (D-38).
 
+**D-46. La vivienda no tiene batería: E-3 «no presente»** (§3.3, §9.1, §9.3, §9.4, §10.3; sustituye al «E-3 = nivel 0 fijo» de D-04 y de D-27).
+- `vivienda-sevilla.yaml` no declara ninguna batería, solo el inversor.
+- En la vivienda, el almacenamiento de electricidad sale **«no presente»** en el triaje: no se puntúa y no entra en el denominador, igual que «no aplica». Un nivel 0 penalizaría a la vivienda por una instalación que no tiene y que el SRI no le exige. Lo decide `applicability` a partir del perfil, no la regla: la regla de E-3 ni se ejecuta.
+- La regla de E-3 se valida **solo con datos simulados**. El perfil `config/edificios/edificio-sim-2.yaml` se crea ya (antes de la fase 4b) con inversor y batería, y el mapa `config/mapas/modbus/huawei-luna2000.json` (registros 37760 y 37765 de fuentes comunitarias, `verified: false`). Si se recorta la fase 4b, E-3 conserva su perfil.
+- Convenio canónico nuevo: `battery_power` positivo = carga (el mismo que Huawei, así que el mapa no invierte el signo).
+- Hasta la fase 4 el simulador no simula baterías y rechaza el perfil con un error explícito, en vez de publicar valores inventados (D-38).
+- **Recuento:** en la vivienda se infieren 7 servicios (4 con datos reales: MC-3, L-1a, E-4, DE-2; 3 con instalaciones virtuales: H-1a, V-1a, L-2); en simulación, los 8.
+- Pendiente: confirmar con la hoja oficial que el triaje del método permite excluir el almacenamiento cuando no existe.
+
 ---
 
 ## Pendiente de verificar

@@ -62,7 +62,8 @@ export type Metric = z.infer<typeof MetricSchema>;
 /**
  * Unidad canónica de cada métrica: los mapas convierten a ella y el motor nunca
  * convierte unidades (D-37). Convenios de las métricas 0/1:
- * `contact` 1 = ventana cerrada (como Zigbee2MQTT); `grid_power` positivo = importación.
+ * `contact` 1 = ventana cerrada (como Zigbee2MQTT); `grid_power` positivo = importación;
+ * `battery_power` positivo = carga (D-46).
  */
 export const METRIC_UNITS = {
   temperature: '°C',

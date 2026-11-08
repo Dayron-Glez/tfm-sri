@@ -1,0 +1,29 @@
+# Segundo edificio, solo simulado (PLAN.md §10.3): prueba de generalidad.
+# Se crea antes de la fase 4b porque es el único perfil con batería: la regla
+# de E-3 se valida solo con datos simulados (D-46). La fase 4b le añade la
+# bomba de calor (HTTP), el termo de ACS y el cargador de vehículo eléctrico.
+# El simulador aún no simula la batería: hasta la fase 4 rechaza este perfil
+# en lugar de publicar datos inventados (D-38).
+building: edificio-sim-2
+timezone: Europe/Madrid
+location: { lat: 37.39, lon: -5.98 }
+
+zones:
+  - { id: estar, kind: interior, floor: 0, use: living }
+  - { id: exterior, kind: exterior }
+
+installations:
+  - id: inversor
+    type: pv_inverter
+    zone: '*'
+    origin: simulated
+    ratedPower: 5000
+    connector: modbus-tcp
+    source: { host: 127.0.0.1, port: 6607, unitId: 0, map: huawei-sun2000-l1, every: 30s }
+
+  - id: bateria
+    type: battery
+    zone: '*'
+    origin: simulated
+    connector: modbus-tcp
+    source: { host: 127.0.0.1, port: 6608, unitId: 0, map: huawei-luna2000, every: 30s }
