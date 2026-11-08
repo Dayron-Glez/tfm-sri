@@ -353,6 +353,47 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
 - **Compra (08/11/2026):** todo en Amazon.es, **120,95 €** en dos pedidos, con entrega del 9 al 13/11 (antes de la calibración del 21/11). Detalle en `docs/compras.md`. El adaptador Wi-Fi para el inversor no se compra hasta probar la conexión al punto de acceso (D-23).
 - **Planta baja: sigue virtual** (D-27, D-28). Revisados los precios el 08/11/2026: el sensor de CO₂ HEIMAN HS3AQ-EFA no está en Amazon.es (solo en Domadoo, unos 45–51 € más envío) y la ampliación completa saldría por unos 105–110 €.
 
+## 08/11/2026 — Fase 2 (adaptadores y collector)
+
+Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/2026 (§12, fase 2).
+
+**D-52. La ingesta corre en un solo proceso** (§5.2, §5.3). `pnpm ingest --building <id>` arranca los adaptadores del perfil, escribe en la base de `PGDATABASE` y publica cada lectura en su topic canónico (`sri/{edificio}/{zona}/{instalación}/{métrica}`).
+- Frente a dos procesos (adaptadores → MQTT → collector): un solo servicio que mantener vivo en la campaña, y los mensajes crudos de Modbus y HTTP se guardan directamente, sin otro topic. Los topics canónicos siguen existiendo como salida (web en vivo, exportación NGSI-LD).
+- **Contrato `Connector`:** `start(sink)`, `stop()`, `health()`; el `sink` recibe lecturas canónicas y mensajes crudos. Cada adaptador recibe las instalaciones de su protocolo; `createConnectors` los crea desde el perfil e informa de las instalaciones de protocolos sin implementar (`file-import` hasta la fase 6, `bacnet`).
+- **La traducción es una función pura** por protocolo (`z2mReadings`, `modbusReadings`, `httpReadings`), separada de la red: se prueba sin servicios y la reutiliza el backfill. Una prueba recorre todos los mapas de Zigbee2MQTT de ida y vuelta (el simulador codifica y el adaptador recupera los mismos valores), así que simulador y adaptador no pueden discrepar sobre un mapa (D-37).
+- **Hora:** Zigbee2MQTT y Modbus no la traen, así que es la de recepción; Open-Meteo da la suya (`current.time`, UTC), y es la que se guarda.
+- **Modbus:** sondeo cada `every`; reconexión con espera creciente (de 5 s a 5 min) y tiempo máximo para conectar (`modbusTimeoutSeconds`), para que un inversor apagado no bloquee el arranque; espera de 1 s tras conectar, porque algunos inversores Huawei no responden a la primera petición. `--modbus-host` en la ingesta lee los equipos en otra dirección, solo para probar contra el simulador.
+
+**D-53. Esquema, migraciones y escritura** (§8.5; precisa D-12 y D-33).
+- `measurements` tiene clave `(point_id, ts)` y la inserción es `ON CONFLICT DO NOTHING`: una medida repetida se ignora y **la primera nunca se sobrescribe** (no se reescribe el pasado). `quality` vale `ok` por defecto. `measurements` (bloques de 7 días) y `raw_messages` (de 1 día) son hypertables.
+- **Migraciones propias:** ficheros SQL numerados en `packages/collector/migrations/`, aplicados una vez (`schema_migrations`) y bajo un cerrojo de Postgres, por si la ingesta y un backfill arrancan a la vez. Sin herramienta externa. Una migración aplicada no se edita nunca.
+- **Escritura por lotes** cada `flushSeconds`, con caché de puntos. Si la base de datos falla, el lote se reintenta en la siguiente escritura, sin perder el orden, hasta un máximo de 500 000 filas pendientes.
+- `pg` (node-postgres) con las variables de libpq (D-32).
+
+**D-54. Backfill acelerado** (§10.1; aplica D-11). `pnpm backfill` ejecuta la simulación de un perfil y un escenario y escribe en canónico.
+- Reproduce la cadencia irregular de Zigbee2MQTT (`messagesDue`) y el sondeo de Modbus y HTTP (este, a horas redondas del periodo, como la API), y pasa por las **mismas traducciones de los adaptadores**.
+- **Salvaguarda:** pregunta a la base de datos cómo se llama (`current_database()`) y se niega si no es `sri_sim`, lo diga o no `PGDATABASE`. Comprobado contra `sri_real`.
+- Sin mensajes crudos por defecto (`--raw` para guardarlos): en simulación no aportan y ocupan.
+- 6 semanas de la vivienda: 877 752 medidas en 43 s.
+
+**D-55. Informe de huecos** (§12, aceptación de la fase 2). `pnpm gaps` recorre las series que debe producir el perfil y busca huecos mayores que el **intervalo máximo esperado de cada serie** × `gapTolerance` (1,5). Ese intervalo es el latido del dispositivo en Zigbee2MQTT (`reporting.maxIntervalSeconds` del mapa) o el periodo de sondeo (`every`) en Modbus y HTTP.
+- Un umbral fijo (p. ej. 30 min) marcaría como hueco el latido normal de un sensor estable (hasta 1 h) y no vería un inversor parado unos minutos.
+- Cuenta el principio y el final de la ventana; sale con código 1 si hay huecos inesperados o series sin datos.
+
+**D-56. Mapas HTTP y ajustes de la ingesta como datos** (§7; amplía D-37).
+- `config/mapas/http/<proveedor>.json`: plantilla de URL (`{lat}`, `{lon}`, `{vars}`), ruta de la hora y rutas JSON → métrica, con su esquema zod. El de Open-Meteo está **verificado** con una consulta real del 08/11/2026. El perfil comprueba que existen el proveedor y sus variables.
+- `config/ingesta.yaml`: umbral de `linkquality` para `suspect` (30, orientativo; se revisa en la fase 6), escritura cada 2 s, registro de estado cada 60 s, tiempos de espera de Modbus (5 s) y HTTP (15 s) y tolerancia de huecos.
+- `zod` y las funciones de los mapas HTTP viven en `shared`, para que el adaptador y el simulador los usen sin depender el uno del otro.
+
+**D-57. Simulador: salvaguarda del modo `full` y tiempo real en el modo híbrido** (§10.1; cierra el riesgo anotado en D-41).
+- En modo `full`, un perfil con instalaciones `measured` exige `--simulate-measured`; si no, el simulador se niega a arrancar. Así no puede publicar datos inventados en los topics del Zigbee2MQTT real desde la fase 6.
+- En modo `hybrid`, la temperatura exterior y la radiación son las de Open-Meteo (con el mismo mapa HTTP que el adaptador), consultadas cada `every`. Si la API no responde, sigue el último dato o el sintético.
+
+**D-58. Pruebas de integración con servicios reales** (§13).
+- Adaptador `mqtt-z2m` contra Mosquitto, adaptador `modbus-tcp` contra el servidor Modbus del simulador (siempre, en el propio proceso) y collector contra TimescaleDB en una base **`sri_test`** que crean y vacían las propias pruebas (nunca `sri_real` ni `sri_sim`). Todas las pruebas con base de datos van en un solo fichero, porque Vitest ejecuta los ficheros en paralelo.
+- Sin servicios, esas pruebas se saltan (`skipIf`) en lugar de fallar. En la CI, el workflow levanta Mosquitto y TimescaleDB con el mismo `docker-compose.dev.yml` antes de los tests.
+- `connectors` y `collector` usan el simulador como dependencia: `connectors` solo en las pruebas; `collector`, también para el backfill.
+
 ---
 
 ## Pendiente de verificar

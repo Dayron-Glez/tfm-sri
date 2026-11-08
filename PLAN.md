@@ -154,7 +154,7 @@ Escalón «núcleo» (D-27), **comprado el 08/11/2026 por 120,95 €** (D-51), *
 | Dispositivos | Sensores Zigbee, inversor, servicios externos (o el simulador) | — |
 | Conexión | **Adaptadores** por protocolo que leen datos nativos y emiten lecturas canónicas | `connectors` |
 | Mensajería | Mosquitto; topics canónicos | infra |
-| Almacenamiento | Collector → TimescaleDB (`sri_real` / `sri_sim`) + mensajes crudos | `collector` |
+| Almacenamiento | Ingesta (`pnpm ingest`): adaptadores + escritura en TimescaleDB (`sri_real` / `sri_sim`) + mensajes crudos, en un solo proceso (D-52) | `collector` |
 | Evaluación | Aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación | `engine` |
 | Presentación | API y web | `engine/api`, `web` |
 | Interoperabilidad (opcional) | Exportación NGSI-LD del último estado y de la estimación del SRI a Orion-LD (fase 5b, D-49) | `ngsi-ld-export` |
@@ -174,6 +174,8 @@ Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#             
                                                                          ▼
                                                                 API del motor ──▶ Web (React)
 ```
+
+Implementación (D-52): los adaptadores y la escritura en la base de datos corren en un solo proceso, `pnpm ingest`, que además publica cada lectura en su topic canónico. Los topics canónicos son una salida (web en vivo, exportación NGSI-LD); el collector no los vuelve a leer.
 
 Opcional (perfil `fiware`, fase 5b): `topics canónicos sri/#` + `API del motor` ──▶ exportador NGSI-LD ──▶ Orion-LD. Es solo una salida: nada vuelve del broker al motor ni al almacenamiento (D-49).
 
@@ -220,7 +222,8 @@ tfm-sri/
 ├─ config/
 │  ├─ catalogo.json                54 servicios SRI + impactos + ponderaciones (datos)
 │  ├─ instalaciones.json           tipos de instalación → métricas → dominios
-│  ├─ mapas/                       campos Zigbee2MQTT y registros Modbus (D-37)
+│  ├─ mapas/                       campos Zigbee2MQTT, registros Modbus y rutas HTTP (D-37)
+│  ├─ ingesta.yaml                 umbral de linkquality, lotes, tiempos de espera y tolerancia de huecos
 │  ├─ escenarios/                  escenarios del simulador: casa_basica… (D-38)
 │  ├─ ngsi-ld/context.jsonld       @context propio para la exportación NGSI-LD (D-49)
 │  ├─ umbrales.yaml                umbrales de las reglas y cortes de confianza
@@ -231,7 +234,7 @@ tfm-sri/
 │  ├─ shared/        modelo canónico, esquemas zod, carga de configuración
 │  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll, file-import; interfaz bacnet
 │  ├─ simulator/     edificios e instalaciones simuladas en protocolos nativos
-│  ├─ collector/     topics canónicos → base de datos (+ raw_messages)
+│  ├─ collector/     ingesta (adaptadores → base de datos + topics canónicos), migraciones, backfill e informe de huecos
 │  ├─ engine/        aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación, API, CLI
 │  ├─ web/           web de resultados (React)
 │  └─ ngsi-ld-export/ exportación opcional a Orion-LD (fase 5b; ningún paquete del núcleo depende de él)
@@ -398,10 +401,11 @@ points(
   unique(building, zone, installation, metric, origin)
 )
 measurements(
-  ts        timestamptz,
-  point_id  int references points(id),
-  value     double precision,
-  quality   text
+  ts        timestamptz not null,
+  point_id  int not null references points(id),
+  value     double precision not null,
+  quality   text not null default 'ok',             -- 'ok' | 'suspect'
+  primary key (point_id, ts)                        -- una repetida se ignora: nunca se sobrescribe (D-53)
 )                                                   -- hypertable por ts
 raw_messages(
   received_at timestamptz,
@@ -411,6 +415,7 @@ raw_messages(
 )                                                   -- para reprocesar si un mapa estaba mal (D-12)
 ```
 
+- Esquema real en `packages/collector/migrations/` (migraciones SQL numeradas, D-53).
 - **Dos bases de datos:** `sri_real` (vivienda, incluidas sus instalaciones virtuales) y `sri_sim` (backfills y edificios simulados). Se eligen con una variable de entorno (D-11).
 - `origin` en la clave única: pasar una instalación de virtual a real crea un punto nuevo y el histórico no se mezcla (D-28).
 
@@ -578,6 +583,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - `connectors`: núcleo, `mqtt-z2m`, `modbus-tcp` y `http-poll` (Open-Meteo), con mapas como datos.
 - `collector`: topics canónicos → `points` + `measurements` + `raw_messages`; backfill del simulador en `sri_sim`.
 - **Aceptación:** con el perfil de la vivienda, todas las instalaciones llegan en canónico con su `origin`; backfill de 6 semanas sin huecos inesperados.
+- **Estado (08/11/2026): cumplida.** Las 9 instalaciones con datos llegan con su `origin` (simulador en modo `full` + `pnpm ingest`), y `pnpm gaps` no encuentra huecos inesperados en las 26 series de un backfill de 6 semanas (877 752 medidas, 43 s). Decisiones D-52 a D-56.
 
 ### Fase 3 — Motor: aplicabilidad, dataset y KPIs
 - `applicability`, `datasource` por capacidad, `dataset`, KPIs.
@@ -691,6 +697,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 |---|---|---|
 | FIWARE | Exportación NGSI-LD como trabajo futuro (D-10) | Fase 5b recortable: exportación opcional a Orion-LD (perfil `fiware`); nunca dependencia (D-48, D-49) |
 | Códigos de servicio | H-1a, MC-3… sin aclarar su origen | Marcados como identificadores internos hasta la hoja oficial (D-35) |
+| Ingesta | Adaptadores → MQTT canónico → collector | Un solo proceso (`pnpm ingest`) que escribe y publica los topics canónicos (D-52) |
 | Luz del dormitorio P3 | Bombilla Hue en el plafón | Lámpara de mesita con enchufe S60ZBTPF; el plafón no se monitoriza (D-51) |
 | Cierre de la fase 1 | Con el catálogo parcial (D-34) | Abierta hasta tener los 9 dominios del catálogo (D-50) |
 | Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
