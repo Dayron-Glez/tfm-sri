@@ -6,3 +6,4 @@ export { modbusReadings, type ModbusTranslationInput } from './modbus.ts';
 export { createModbusTcpConnector, type ModbusTcpOptions } from './modbus-tcp.ts';
 export { httpReadings, type HttpTranslationInput } from './http.ts';
 export { createHttpPollConnector, type HttpPollOptions } from './http-poll.ts';
+export { createConnectors, type CreatedConnectors, type SkippedInstallation } from './factory.ts';
