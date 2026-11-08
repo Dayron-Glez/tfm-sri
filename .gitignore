@@ -28,3 +28,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Hoja de cálculo oficial del SRI: no se redistribuye (D-36)
+*.xlsx
