@@ -9,6 +9,7 @@
   "scripts": {
     "ingest": "node src/ingest.ts",
     "backfill": "node src/backfill.ts",
+    "gaps": "node src/gaps.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

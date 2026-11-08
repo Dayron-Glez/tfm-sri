@@ -18,6 +18,7 @@
     "sim:inverter": "pnpm --filter @sri/simulator read-inverter",
     "ingest": "pnpm --filter @sri/collector ingest",
     "backfill": "pnpm --filter @sri/collector backfill",
+    "gaps": "pnpm --filter @sri/collector gaps",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
