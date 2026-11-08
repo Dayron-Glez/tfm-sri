@@ -238,7 +238,6 @@ tfm-sri/
    ├─ decisiones.md              registro de decisiones de diseño
    ├─ compras.md                 hardware, enlaces y variantes
    ├─ interoperabilidad-ngsi-ld.md  correspondencia con NGSI-LD, activación y extensiones (D-49)
-   ├─ anexos/                    anexos técnicos de la memoria, generados en parte desde el repositorio (D-50)
    └─ historico/PLAN_v2.md
 ```
 
