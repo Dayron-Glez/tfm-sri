@@ -53,7 +53,25 @@ export function createModbusTcpConnector(context: ConnectorContext, options: Mod
   async function connect(poller: Poller): Promise<ModbusClient> {
     const { host, port, unitId } = poller.installation.source;
     const client = new Modbus.default();
-    await client.connectTCP(host, { port });
+    // Sin límite, conectar con un equipo apagado tarda lo que diga el sistema (≈ 20 s en Windows).
+    const timeoutMilliseconds = context.settings.modbusTimeoutSeconds * 1_000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        client.connectTCP(host, { port }),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`${host}:${port} no responde en ${context.settings.modbusTimeoutSeconds} s`)),
+            timeoutMilliseconds,
+          );
+        }),
+      ]);
+    } catch (error) {
+      client.close(() => {});
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
     client.setID(unitId);
     client.setTimeout(context.settings.modbusTimeoutSeconds * 1_000);
     await new Promise((resolve) => setTimeout(resolve, settleMilliseconds));
