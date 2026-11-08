@@ -4,3 +4,4 @@ export * from './maps.ts';
 export * from './profile.ts';
 export * from './catalog.ts';
 export * from './scenario.ts';
+export * from './ingest.ts';

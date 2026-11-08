@@ -1,0 +1,19 @@
+# Ajustes de la ingesta: adaptadores y collector (fase 2). Valores orientativos;
+# el umbral de linkquality se revisa con el hardware real (fase 6).
+
+# Zigbee2MQTT da linkquality de 0 a 255; por debajo de este valor, la lectura
+# se guarda con quality = suspect (D-13).
+linkqualitySuspectBelow: 30
+
+# El collector escribe por lotes cada tantos segundos.
+flushSeconds: 2
+
+# Cada cuánto se registra el estado de los adaptadores (último dato, errores).
+healthLogSeconds: 60
+
+modbusTimeoutSeconds: 5
+httpTimeoutSeconds: 15
+
+# Informe de huecos: un hueco es inesperado si supera el intervalo máximo
+# esperado del punto (latido del dispositivo o periodo de sondeo) × tolerancia.
+gapTolerance: 1.5
