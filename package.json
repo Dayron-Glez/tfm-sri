@@ -16,6 +16,7 @@
     "dev:web": "pnpm --filter @sri/web dev",
     "sim": "pnpm --filter @sri/simulator start",
     "sim:inverter": "pnpm --filter @sri/simulator read-inverter",
+    "ingest": "pnpm --filter @sri/collector ingest",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
