@@ -1,2 +1,3 @@
-// Punto de entrada de @sri/collector. Se implementa en la fase 2 (PLAN.md §12).
-export {};
+// Collector: lecturas canónicas → TimescaleDB (sri_real | sri_sim), PLAN.md §8.5.
+export { openDatabase, currentDatabase, type Database } from './db.ts';
+export { migrate } from './migrate.ts';

@@ -10,6 +10,13 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@sri/shared": "workspace:*"
+    "@sri/connectors": "workspace:*",
+    "@sri/shared": "workspace:*",
+    "@sri/simulator": "workspace:*",
+    "mqtt": "^5.16.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
   }
 }
