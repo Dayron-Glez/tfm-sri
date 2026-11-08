@@ -342,12 +342,23 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
 - La nota de estado del catálogo se versiona en `docs/estado-catalogo-sri.md`. Comprobado el 08/11/2026: la calefacción de `config/catalogo.json` coincide con `sri_metodoB_01_calefaccion.json`, y los diez servicios ya llevan «NO ENCONTRADO» en `code`, `impacts` y `applies_to`.
 - Motivo: un catálogo con un solo dominio no permite contrastar H1 ni clasificar los servicios de la vivienda (fase 3).
 
+## 08/11/2026 — Compra del hardware
+
+**D-51. La luz de L-1a es una lámpara de mesita con un enchufe S60ZBTPF; el hardware se compra en Amazon** (§3.3, §4, §8.2, §8.4, §9.3; modifica D-27).
+- **Por qué no la bombilla Hue:** el plafón del dormitorio P3 es **LED integrado** (sin casquillo). La alternativa de un módulo Zigbee tras el interruptor (Sonoff ZBMINIL2) se descarta: el plafón se enciende desde **dos interruptores** (conmutada) y no se toca la instalación eléctrica de una vivienda que no es del autor.
+- **Solución:** lámpara de mesita BRILONER (E27, máx. 10 W) con una bombilla LED de filamento de **5 W**, enchufada a un **tercer S60ZBTPF**. Se enciende y se apaga con su interruptor de cable, como cualquier lámpara; el enchufe queda siempre encendido detrás, mide la potencia (luz encendida = `power` por encima de un umbral) y es el actuador del escenario 2. Bombilla de 5 W o más para que el enchufe distinga bien encendido y apagado. Además, hace de repetidor en el dormitorio.
+- **Perfil:** `luz_dormitorio_p3` pasa del modelo provisional `hue-white` a `S60ZBTPF`, con `ratedPower: 5`. Solo configuración: el mapa del S60ZBTPF ya existía y el motor no cambia. El mapa `hue-white` se conserva sin uso.
+- **L-1a** acepta la **potencia** del circuito de luz como alternativa al `state` (y a la iluminancia). No es una regla nueva, sino una alternativa más dentro de las capacidades de la misma regla (fase 4).
+- **Alcance, para la memoria:** «En el dormitorio se evalúa el circuito de la lámpara; el plafón no está monitorizado». La lámpara tiene que usarse a diario (también en la referencia) para que haya eventos suficientes; con pocos, L-1a sale «desconocido».
+- **Compra (08/11/2026):** todo en Amazon.es, **120,95 €** en dos pedidos, con entrega del 9 al 13/11 (antes de la calibración del 21/11). Detalle en `docs/compras.md`. El adaptador Wi-Fi para el inversor no se compra hasta probar la conexión al punto de acceso (D-23).
+- **Planta baja: sigue virtual** (D-27, D-28). Revisados los precios el 08/11/2026: el sensor de CO₂ HEIMAN HS3AQ-EFA no está en Amazon.es (solo en Domadoo, unos 45–51 € más envío) y la ampliación completa saldría por unos 105–110 €.
+
 ---
 
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
-- **Casquillo de la lámpara del dormitorio P3** (E27 o E14) antes de comprar la bombilla Hue (no IKEA: KAJPLATS es Matter/Thread).
+- ~~**Casquillo de la lámpara del dormitorio P3** (E27 o E14) antes de comprar la bombilla Hue.~~ *08/11/2026:* resuelto. El plafón es LED integrado; se usa una lámpara de mesita con enchufe (D-51).
 - **Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.
 - **Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.
 - **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa.

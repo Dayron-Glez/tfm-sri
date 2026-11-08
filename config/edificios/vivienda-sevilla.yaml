@@ -34,12 +34,16 @@ installations:
         - { id: oficina_temp, model: SNZB-02D }
         - { id: oficina_ventana, model: SNZB-04P }
 
+  # Lámpara de mesita (bombilla LED E27 de 5 W) enchufada a un S60ZBTPF: el
+  # plafón es LED integrado y no se toca la instalación (D-51). La potencia
+  # dice si la luz está encendida; el enchufe es el actuador del escenario 2.
   - id: luz_dormitorio_p3
     type: lighting_circuit
     zone: dormitorio_p3
+    ratedPower: 5
     connector: mqtt-z2m
     source:
-      devices: [{ id: dormitorio_p3_luz, model: hue-white }]
+      devices: [{ id: dormitorio_p3_luz, model: S60ZBTPF }]
 
   - id: dormitorio_p3_ambiente
     type: environment_sensor

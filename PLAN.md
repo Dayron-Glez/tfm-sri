@@ -71,7 +71,7 @@ Construir un sistema que:
 | H-1a | Control de emisión de calor | ¿Las estancias **servidas por el mismo equipo** mantienen temperaturas propias o van a la par? | `temperature` en ≥ 2 zonas interiores servidas por el mismo equipo (`serves`) |
 | MC-3 | Gestión horaria de la climatización | ¿El clima arranca a horas repetidas o a mano? | `power` o `state` del equipo (o `temperature` de la zona como alternativa) |
 | V-1a | Control del caudal de aire | ¿El CO₂ se mantiene acotado con ocupación? | `co2` + `occupancy` |
-| L-1a | Iluminación por ocupación | ¿La luz se apaga sola tras la ausencia? | `occupancy` + (`state` del circuito de luz **o** `illuminance`) |
+| L-1a | Iluminación por ocupación | ¿La luz se apaga sola tras la ausencia? | `occupancy` + (`state` o `power` del circuito de luz **o** `illuminance`) |
 | L-2 | Regulación por luz natural | ¿La luz artificial baja con luz natural? | `illuminance` + `solar_radiation` (o `pv_power`) |
 | DE-2 | Ventana combinada con climatización | ¿El clima se detiene al abrir la ventana? | `contact` + `power`/`state` del equipo de la misma zona |
 | E-3 | Almacenamiento de electricidad | ¿Hay batería y cómo se gestiona? | `battery_soc`, `battery_power` |
@@ -88,7 +88,7 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 | Servicio | Validación real | Solo simulación / virtual |
 |---|---|---|
 | MC-3 | **0 → 1** (temporizador del split de la oficina; potencia del enchufe) | resto de niveles |
-| L-1a | **0 → 2** (bombilla del dormitorio P3 + automatización) | resto |
+| L-1a | **0 → 2** (lámpara del dormitorio P3 con enchufe S60ZBTPF + automatización, D-51) | resto |
 | E-4 | **0 → 1** (lavadora en horas de sol; medidor del inversor + enchufe) | resto |
 | DE-2 | 0 fijo (ventana + potencia del split, oficina) | combinado |
 | E-3 | **no presente** en el triaje: la vivienda no tiene batería y no se puntúa (D-46) | edificio simulado 2 con batería |
@@ -109,14 +109,14 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 
 ## 4. Hardware y fuentes de datos
 
-Escalón «núcleo» (D-27), unos 100 €, **todo en la planta 3** junto al receptor; sin repetidores. Detalle, enlaces y variantes a evitar en `docs/compras.md`.
+Escalón «núcleo» (D-27), **comprado el 08/11/2026 por 120,95 €** (D-51), **todo en la planta 3** junto al receptor; sin repetidores. Detalle, enlaces y variantes a evitar en `docs/compras.md`.
 
 | Pieza | Cant. | Ubicación | Uso |
 |---|---|---|---|
 | Sonoff ZBDongle-E + alargador USB 2.0 | 1 | Oficina, en el portátil | Coordinador de Zigbee2MQTT |
-| Sonoff S60ZBTPF | 2 | Split de la oficina; lavadora (dormitorio P3) | MC-3, DE-2; E-4. También repetidores |
+| Sonoff S60ZBTPF | 3 | Split de la oficina; lavadora y lámpara (dormitorio P3) | MC-3, DE-2; E-4; actuador y potencia de la luz (L-1a). También repetidores |
+| Lámpara de mesita E27 + bombilla LED de 5 W | 1 | Dormitorio P3 | La luz que evalúa L-1a; el plafón (LED integrado) no se monitoriza (D-51) |
 | Sonoff SNZB-03P | 1 | Dormitorio P3 | Presencia (L-1a) |
-| Philips Hue White | 1 | Dormitorio P3 | Actuador y estado de la luz (L-1a) |
 | Sonoff SNZB-04P | 1 | Ventana de la oficina | DE-2 |
 | Sonoff SNZB-02D | 1 | Oficina | Temperatura (MC-3, DE-2) |
 
@@ -308,7 +308,7 @@ installations:
     type: lighting_circuit
     zone: dormitorio_p3
     connector: mqtt-z2m
-    source: { devices: [dormitorio_p3_luz] }
+    source: { devices: [dormitorio_p3_luz] }   # enchufe S60ZBTPF de la lámpara (D-51)
   - id: dormitorio_p3_ambiente
     type: environment_sensor
     zone: dormitorio_p3
@@ -378,7 +378,7 @@ interface Connector {
 | `zigbee2mqtt/oficina_split` | S60ZBTPF | `{ "state": "ON", "power": 850.2, "energy": 12.4, "voltage": 231, "current": 3.7 }` |
 | `zigbee2mqtt/lavadora` | S60ZBTPF | igual |
 | `zigbee2mqtt/dormitorio_p3_presencia` | SNZB-03P | `{ "occupancy": true, "battery": 100 }` |
-| `zigbee2mqtt/dormitorio_p3_luz` | Hue White | `{ "state": "ON", "brightness": 254 }` |
+| `zigbee2mqtt/dormitorio_p3_luz` | S60ZBTPF (lámpara) | igual que el del split; luz encendida = `power` > umbral |
 | `zigbee2mqtt/salon_co2` *(virtual)* | HS3AQ | `{ "co2": 712, "temperature": 21.6, "humidity": 50 }` |
 | `zigbee2mqtt/salon_presencia` *(virtual)* | Aqara P1 | `{ "occupancy": true, "illuminance": 184 }` |
 
@@ -495,7 +495,7 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 - **H-1a – Control de emisión de calor.** Solo compara zonas **servidas por el mismo equipo** (`serves`). KPIs: diferencia de temperatura entre esas zonas en horas de uso (mediana, descartando picos cortos sin respuesta del equipo, p. ej. cocinar, D-17); correlación; desviación por zona. Regla: diferencias estables > 1,5 °C → control por estancia; muy correlacionadas y sin diferencia → central; siguen a la exterior → sin control.
 - **MC-3 – Gestión horaria.** KPIs: arranques (encendidos en la potencia o el estado del equipo; si no hay, subidas rápidas de temperatura desacopladas de la exterior); dispersión de la hora de arranque. Regla: misma hora (± 20 min) en ≥ 70 % de los días → programado; irregular → manual. Los arranques tras un corte de luz no cuentan.
 - **V-1a – Control del caudal de aire.** KPIs: CO₂ máximo y percentil 95 con ocupación; pendiente en periodos ocupados; tiempo > 1000 ppm. Regla: acotado con ocupación prolongada → por demanda; crece sostenido → sin control o caudal fijo.
-- **L-1a – Iluminación por ocupación.** KPIs: minutos hasta que la luz se apaga tras el fin de la ocupación (del `state` de la luz si existe; si no, de la caída de iluminancia); % de ausencias con luz > 30 min. Regla: mediana < 10 min → automático; luz frecuente en vacío → manual; pocos eventos → desconocido.
+- **L-1a – Iluminación por ocupación.** KPIs: minutos hasta que la luz se apaga tras el fin de la ocupación (del `state` de la luz o, si la mide un enchufe, de su `power` por encima de un umbral; si no, de la caída de iluminancia); % de ausencias con luz > 30 min. Regla: mediana < 10 min → automático; luz frecuente en vacío → manual; pocos eventos → desconocido.
 - **L-2 – Regulación por luz natural.** KPIs: relación entre iluminancia interior ocupada y `solar_radiation` (o `pv_power`), separando la contribución artificial. Regla: la artificial baja con luz natural alta → regulación; sin relación → manual.
 - **DE-2 – Ventana combinada con clima.** KPIs: tras abrir la ventana con el equipo en marcha, tiempo hasta que la potencia cae a reposo. Regla: se detiene en minutos → combinado; sigue igual → no.
 - **E-3 – Almacenamiento.** KPIs: carga con excedente y descarga sin sol. Regla: patrón carga-sol/descarga-noche → control básico; sin patrón → sin control. Si el edificio no tiene batería, la regla no se ejecuta: `applicability` marca el servicio «no presente» (D-46). Se valida solo con el edificio simulado 2.
@@ -642,7 +642,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 |---|---|---|
 | Lectura del inversor | Punto de acceso Wi-Fi (Modbus 6607) / exportaciones de FusionSolar | Fase 6 (según cobertura en la planta 3) |
 | Suficiencia del escalón «núcleo» | Confirmar con el tutor / ampliar a la planta baja | Antes de comprar |
-| Automatización de la luz en el escenario B | Regla mínima propia / automatización de Zigbee2MQTT | Fase 6 |
+| Automatización de la luz en el escenario 2 (apagar el enchufe de la lámpara) | Regla mínima propia / automatización de Zigbee2MQTT | Fase 6 |
 | Ampliación a la planta baja | Seguir virtual / comprar (unos 120 €) | Cuando haya presupuesto |
 | Histórico en el broker NGSI-LD | Solo último estado / API temporal con Mintaka | Tras la fase 5b, si hay tiempo (D-49) |
 
@@ -691,6 +691,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 |---|---|---|
 | FIWARE | Exportación NGSI-LD como trabajo futuro (D-10) | Fase 5b recortable: exportación opcional a Orion-LD (perfil `fiware`); nunca dependencia (D-48, D-49) |
 | Códigos de servicio | H-1a, MC-3… sin aclarar su origen | Marcados como identificadores internos hasta la hoja oficial (D-35) |
+| Luz del dormitorio P3 | Bombilla Hue en el plafón | Lámpara de mesita con enchufe S60ZBTPF; el plafón no se monitoriza (D-51) |
 | Cierre de la fase 1 | Con el catálogo parcial (D-34) | Abierta hasta tener los 9 dominios del catálogo (D-50) |
 | Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
 | Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
