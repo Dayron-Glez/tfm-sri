@@ -268,6 +268,16 @@ Las referencias (§) son las de `PLAN.md` v3.
 
 **D-42. Cambios en el perfil `vivienda-sevilla` respecto al §8.2.** `cocina_ambiente` virtual (SNZB-02D), para que H-1a se pueda simular con dos zonas del mismo equipo; `conductos_p2` declarativa (existe, sin sensores); `model` en cada dispositivo; `use` en cada zona; `ratedPower: 5000` en el inversor; y `every` en el origen Modbus.
 
+**D-43. Flujo de repositorio: hooks, CI y etiquetas** (§6, §13). Adaptado del de `kanban-dashboard`, con menos piezas:
+- **Husky** con dos hooks:
+  - `pre-commit`: `lint-staged` (Prettier sobre los ficheros preparados) y `pnpm test`;
+  - `commit-msg`: un script de shell, sin commitlint, que exige Conventional Commits con los tipos y ámbitos de `CLAUDE.md` y rechaza cualquier atribución de Claude.
+- **Prettier** solo como formateador (comillas simples, 120 columnas), en código, JSON y YAML. Los `.md` quedan fuera porque se editan a mano y Prettier reescribiría sus tablas. **Sin ESLint** (D-31).
+- **CI** (`ci.yml`, en `main` y en los PR): formato, tipos y tests. No hay build, porque no se compila (D-29). En los PR pone la etiqueta `test passed` o `test failed` y deja un único comentario con el enlace a la ejecución.
+- **Etiquetas automáticas** (`labels.yml`) en **issues y PR**: las casillas de «Tipo de cambio» (`feat`, `fix`… → `feature`, `bug`…) y de «Área» (`shared`, `simulator`… → `area: …`) del cuerpo ponen y quitan las etiquetas; si una etiqueta no existe, se crea con su color. Las plantillas de issue traen marcado su tipo.
+- **Etiquetas como datos:** `.github/labels.json` define las secciones, las claves y los colores; la lógica está en un único script, `.github/scripts/labels.cjs`, que comparten los dos workflows.
+- `*.xlsx` en `.gitignore` (D-36).
+
 ---
 
 ## Pendiente de verificar

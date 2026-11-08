@@ -61,6 +61,17 @@ docker exec -it tfm-sri-timescaledb-1 psql -U sri -d sri_sim       # consola SQL
 
 `docker compose -f docker-compose.dev.yml down -v` elimina los volúmenes: **se pierden todas las mediciones** y las bases se recrean vacías. No usarlo a partir del inicio de la campaña (21/11/2026).
 
+## Flujo de trabajo
+
+- **Commits:** Conventional Commits en castellano (`tipo(ámbito): descripción`), atómicos y firmados. El hook `commit-msg` rechaza los que no siguen el formato.
+- **Antes de cada commit** (Husky): Prettier formatea los ficheros preparados y se ejecutan los tests.
+- **CI** (GitHub Actions): formato, tipos y tests en `main` y en cada PR, que recibe la etiqueta `test passed` o `test failed`.
+- **Etiquetas:** en issues y PR salen solas de las casillas «Tipo de cambio» y «Área» de las plantillas (`.github/labels.json`).
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm format` / `pnpm format:check` | Formatea con Prettier / comprueba el formato (lo que mira la CI) |
+
 ## Estructura
 
 ```
