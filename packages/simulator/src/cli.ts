@@ -3,12 +3,16 @@
 //
 //   node src/cli.ts --building vivienda-sevilla --scenario casa_basica --mode full
 //
-// full: todas las instalaciones con adaptador. hybrid: solo las `origin: simulated` (D-28, D-41).
+// full: todas las instalaciones con adaptador. hybrid: solo las `origin: simulated`,
+// con el tiempo exterior real de Open-Meteo (D-28).
 import { parseArgs } from 'node:util';
 import {
   checkProfileMaps,
+  durationToMilliseconds,
+  httpUrl,
   isConnected,
   loadMaps,
+  readHttpFields,
   loadProfile,
   loadScenario,
   type Metric,
@@ -16,7 +20,7 @@ import {
   type ModbusMap,
 } from '@sri/shared';
 import mqtt from 'mqtt';
-import { BuildingSimulation } from './building.ts';
+import { BuildingSimulation, type OutdoorConditions } from './building.ts';
 import { buildRegisterImage, startModbusServer, type ModbusServer } from './modbus.ts';
 import { createRandom } from './random.ts';
 import { messagesDue, type SimulatedDevice } from './z2m.ts';
@@ -51,8 +55,37 @@ if (missingMaps.length > 0) throw new Error(`Faltan mapas:\n${missingMaps.join('
 const simulatedInstallations = profile.installations
   .filter(isConnected)
   .filter((installation) => options.mode === 'full' || installation.origin === 'simulated');
+// Modo híbrido: el tiempo exterior es el real (Open-Meteo), para que las
+// instalaciones virtuales respondan al tiempo que hace de verdad (D-28).
+let realOutdoor: OutdoorConditions | undefined;
+let weatherTimer: ReturnType<typeof setInterval> | undefined;
+const weather = profile.installations
+  .filter(isConnected)
+  .find((installation) => installation.connector === 'http-poll' && installation.type === 'weather_service');
 if (options.mode === 'hybrid') {
-  console.warn('[sim] modo híbrido: el tiempo exterior es sintético hasta tener Open-Meteo (fase 2)');
+  if (weather?.connector === 'http-poll') {
+    const map = maps.httpById.get(weather.source.provider)!;
+    const url = httpUrl(map, profile.location, weather.source.vars);
+    const refreshWeather = async (): Promise<void> => {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const { values } = readHttpFields(map, await response.json(), weather.source.vars);
+        const temperature = values.find((value) => value.metric === 'temperature')?.value;
+        const solarRadiation = values.find((value) => value.metric === 'solar_radiation')?.value;
+        if (temperature === undefined || solarRadiation === undefined)
+          throw new Error('faltan temperatura o radiación');
+        realOutdoor = { temperature, solarRadiation };
+        console.log(`[sim] tiempo exterior real: ${temperature} °C, ${solarRadiation} W/m²`);
+      } catch (error) {
+        console.warn(`[sim] ${map.id} no responde (${(error as Error).message}): sigue el último dato o el sintético`);
+      }
+    };
+    await refreshWeather();
+    weatherTimer = setInterval(() => void refreshWeather(), durationToMilliseconds(weather.source.every));
+  } else {
+    console.warn('[sim] modo híbrido sin servicio meteorológico en el perfil: tiempo exterior sintético');
+  }
 }
 
 const simulation = new BuildingSimulation({
@@ -60,6 +93,7 @@ const simulation = new BuildingSimulation({
   scenario,
   startTime: Date.now(),
   ...(options.seed ? { seed: Number(options.seed) } : {}),
+  ...(options.mode === 'hybrid' ? { outdoor: () => realOutdoor } : {}),
 });
 const random = createRandom(scenario.seed + 1);
 
@@ -115,6 +149,7 @@ const timer = setInterval(() => {
 
 async function stop(): Promise<void> {
   clearInterval(timer);
+  clearInterval(weatherTimer);
   await Promise.all(inverters.map((inverter) => inverter.server.close()));
   client.publish(BRIDGE_STATE_TOPIC, '{"state":"offline"}', { retain: true, qos: 1 }, () => client.end());
   console.log('[sim] parado');

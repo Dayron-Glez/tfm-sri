@@ -127,18 +127,30 @@ interface InverterState {
   energyKwh: number;
 }
 
+/** Temperatura exterior (°C) y radiación solar (W/m²). */
+export interface OutdoorConditions {
+  temperature: number;
+  solarRadiation: number;
+}
+
 export interface BuildingSimulationOptions {
   profile: Profile;
   scenario: Scenario;
   startTime: Timestamp;
   seed?: number;
   climate?: Climate;
+  /**
+   * Tiempo exterior real (modo híbrido: Open-Meteo, D-28). Si devuelve
+   * `undefined`, se usa el sintético.
+   */
+  outdoor?: () => OutdoorConditions | undefined;
 }
 
 export class BuildingSimulation {
   readonly profile: Profile;
   private readonly random: Random;
   private readonly climate: Climate;
+  private readonly realOutdoor: (() => OutdoorConditions | undefined) | undefined;
   private currentTime: Timestamp;
   private currentDate: string | null = null;
   private dayWeather: DayWeather | undefined;
@@ -156,6 +168,7 @@ export class BuildingSimulation {
     this.profile = options.profile;
     this.random = createRandom(options.seed ?? options.scenario.seed);
     this.climate = options.climate ?? WINTER_MEDITERRANEAN;
+    this.realOutdoor = options.outdoor;
     this.currentTime = options.startTime;
     const local = this.localNow();
     this.startDayIfNeeded(local);
@@ -296,6 +309,11 @@ export class BuildingSimulation {
   }
 
   private updateOutdoor(local: LocalTime): void {
+    const real = this.realOutdoor?.();
+    if (real) {
+      this.outdoor = { ...real };
+      return;
+    }
     const day = this.dayWeather ?? { temperatureOffset: 0, cloudFactor: 1 };
     const { lat, lon } = this.profile.location;
     const radiation = solarRadiation(this.currentTime, lat, lon, local.dayOfYear, day);

@@ -84,3 +84,25 @@ describe('BuildingSimulation (casa_basica)', () => {
     );
   });
 });
+
+describe('tiempo exterior real (modo híbrido, D-28)', () => {
+  it('usa el que recibe en lugar del sintético', () => {
+    const real = { temperature: 3.5, solarRadiation: 420 };
+    const simulation = new BuildingSimulation({ profile, scenario, startTime: MONDAY_MIDNIGHT, outdoor: () => real });
+    simulation.step(60);
+    expect(simulation.value('meteo', 'temperature')).toBe(3.5);
+    expect(simulation.value('meteo', 'solar_radiation')).toBe(420);
+  });
+
+  it('vuelve al sintético si no hay dato real', () => {
+    const simulation = new BuildingSimulation({
+      profile,
+      scenario,
+      startTime: MONDAY_MIDNIGHT,
+      outdoor: () => undefined,
+    });
+    simulation.step(60);
+    expect(simulation.value('meteo', 'temperature')).toBeGreaterThan(-5);
+    expect(simulation.value('meteo', 'solar_radiation')).toBe(0); // medianoche
+  });
+});

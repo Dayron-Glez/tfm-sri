@@ -1,4 +1,4 @@
-export { BuildingSimulation, type BuildingSimulationOptions } from './building.ts';
+export { BuildingSimulation, type BuildingSimulationOptions, type OutdoorConditions } from './building.ts';
 export {
   encodeZ2mPayload,
   messagesDue,
