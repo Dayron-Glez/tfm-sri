@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CRITERIA, METHOD_B_SERVICE_COUNT, loadCatalog } from './catalog.ts';
+import { CRITERIA, METHOD_B_SERVICE_COUNT, loadCatalog, loadInstallationCatalog } from './catalog.ts';
+import { INSTALLATION_TYPES } from './model.ts';
 
 describe('config/catalogo.json', () => {
   const catalog = loadCatalog();
@@ -37,5 +38,11 @@ describe('config/catalogo.json', () => {
       const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
       expect(total).toBeCloseTo(1, 6);
     }
+  });
+});
+
+describe('config/instalaciones.json', () => {
+  it('valida y cubre cada tipo de instalación una vez', () => {
+    expect(loadInstallationCatalog().types).toHaveLength(INSTALLATION_TYPES.length);
   });
 });

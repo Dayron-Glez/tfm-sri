@@ -3,6 +3,7 @@
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CONFIG_DIR, readConfigFile } from './load.ts';
+import { INSTALLATION_TYPES, InstallationTypeSchema, MetricSchema } from './model.ts';
 
 export const CRITERIA = [
   'energy_efficiency',
@@ -165,4 +166,32 @@ export type Catalog = z.infer<typeof CatalogSchema>;
 
 export function loadCatalog(path: string = join(CONFIG_DIR, 'catalogo.json')): Catalog {
   return readConfigFile(path, CatalogSchema);
+}
+
+export const InstallationCatalogSchema = z
+  .object({
+    types: z.array(
+      z
+        .object({
+          type: InstallationTypeSchema,
+          name_es: z.string().min(1),
+          metrics: z.array(MetricSchema).min(1),
+          domains: z.array(DomainSchema).min(1),
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+  .superRefine((catalog, ctx) => {
+    const declaredTypes = catalog.types.map((entry) => entry.type);
+    for (const type of INSTALLATION_TYPES) {
+      const count = declaredTypes.filter((declared) => declared === type).length;
+      if (count !== 1)
+        ctx.addIssue({ code: 'custom', message: `El tipo ${type} aparece ${count} veces (debe aparecer una)` });
+    }
+  });
+export type InstallationCatalog = z.infer<typeof InstallationCatalogSchema>;
+
+export function loadInstallationCatalog(path: string = join(CONFIG_DIR, 'instalaciones.json')): InstallationCatalog {
+  return readConfigFile(path, InstallationCatalogSchema);
 }

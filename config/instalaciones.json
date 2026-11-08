@@ -1,0 +1,88 @@
+{
+  "types": [
+    {
+      "type": "environment_sensor",
+      "name_es": "Sensor ambiental",
+      "metrics": ["temperature", "humidity", "co2", "illuminance", "occupancy", "contact"],
+      "domains": ["heating", "cooling", "ventilation", "lighting", "dynamic_envelope"]
+    },
+    {
+      "type": "heating_emitter",
+      "name_es": "Emisor de calefacción",
+      "metrics": ["state", "setpoint", "power"],
+      "domains": ["heating", "monitoring_control"]
+    },
+    {
+      "type": "split_ac",
+      "name_es": "Split de climatización",
+      "metrics": ["state", "setpoint", "power", "energy", "mode"],
+      "domains": ["heating", "cooling", "monitoring_control"]
+    },
+    {
+      "type": "ducted_ac",
+      "name_es": "Climatización por conductos",
+      "metrics": ["state", "setpoint", "power", "energy", "mode"],
+      "domains": ["heating", "cooling", "monitoring_control"]
+    },
+    {
+      "type": "heat_pump",
+      "name_es": "Bomba de calor (aerotermia)",
+      "metrics": ["power", "energy", "supply_temp", "return_temp", "mode", "state"],
+      "domains": ["heating", "cooling", "dhw", "monitoring_control"]
+    },
+    {
+      "type": "dhw_heater",
+      "name_es": "Producción de ACS (termo, solar térmica)",
+      "metrics": ["power", "energy", "temperature"],
+      "domains": ["dhw"]
+    },
+    {
+      "type": "ventilation_unit",
+      "name_es": "Unidad de ventilación",
+      "metrics": ["state", "power", "mode"],
+      "domains": ["ventilation"]
+    },
+    {
+      "type": "lighting_circuit",
+      "name_es": "Circuito de iluminación",
+      "metrics": ["state", "brightness", "power"],
+      "domains": ["lighting"]
+    },
+    {
+      "type": "pv_inverter",
+      "name_es": "Inversor fotovoltaico",
+      "metrics": ["pv_power", "grid_power", "load_power", "energy"],
+      "domains": ["electricity"]
+    },
+    {
+      "type": "battery",
+      "name_es": "Batería",
+      "metrics": ["battery_soc", "battery_power"],
+      "domains": ["electricity"]
+    },
+    {
+      "type": "ev_charger",
+      "name_es": "Cargador de vehículo eléctrico",
+      "metrics": ["power", "energy", "state"],
+      "domains": ["ev_charging"]
+    },
+    {
+      "type": "circuit_meter",
+      "name_es": "Medidor de circuito (pinza o enchufe con medida)",
+      "metrics": ["power", "energy", "state"],
+      "domains": ["electricity", "monitoring_control"]
+    },
+    {
+      "type": "weather_service",
+      "name_es": "Servicio meteorológico (p. ej. Open-Meteo)",
+      "metrics": ["temperature", "solar_radiation"],
+      "domains": ["heating", "cooling", "lighting"]
+    },
+    {
+      "type": "grid_tariff",
+      "name_es": "Señal de precio de la red (p. ej. PVPC)",
+      "metrics": ["price"],
+      "domains": ["electricity", "monitoring_control"]
+    }
+  ]
+}
