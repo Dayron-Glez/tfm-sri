@@ -1,0 +1,15 @@
+{
+  "model": "SNZB-03P",
+  "vendor": "SONOFF",
+  "description": "Sensor de presencia por infrarrojos (PIR)",
+  "source": {
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
+    "verified": false
+  },
+  "fields": [
+    { "field": "occupancy", "metric": "occupancy", "kind": "boolean" },
+    { "field": "illumination", "metric": null, "example": "dim" },
+    { "field": "battery", "metric": null, "unit": "%", "example": 100 }
+  ],
+  "reporting": { "minIntervalSeconds": 0, "maxIntervalSeconds": 3600, "changeThreshold": { "occupancy": 1 } }
+}

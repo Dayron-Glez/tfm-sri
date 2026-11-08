@@ -1,0 +1,20 @@
+{
+  "model": "HS3AQ-EFA",
+  "vendor": "HEIMAN",
+  "description": "Sensor de CO₂ (NDIR), temperatura y humedad. Instalación virtual en la vivienda (D-28)",
+  "source": {
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
+    "verified": false
+  },
+  "fields": [
+    { "field": "co2", "metric": "co2", "kind": "number" },
+    { "field": "temperature", "metric": "temperature", "kind": "number" },
+    { "field": "humidity", "metric": "humidity", "kind": "number" },
+    { "field": "battery", "metric": null, "unit": "%", "example": 100 }
+  ],
+  "reporting": {
+    "minIntervalSeconds": 30,
+    "maxIntervalSeconds": 600,
+    "changeThreshold": { "co2": 25, "temperature": 0.2, "humidity": 2 }
+  }
+}

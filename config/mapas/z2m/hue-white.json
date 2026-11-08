@@ -1,0 +1,18 @@
+{
+  "model": "hue-white",
+  "vendor": "Philips",
+  "description": "Bombilla Philips Hue White regulable. Provisional: el modelo exacto de Zigbee2MQTT depende de la bombilla que se compre (casquillo E27 o E14 pendiente)",
+  "source": {
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
+    "verified": false
+  },
+  "fields": [
+    { "field": "state", "metric": "state", "kind": "enum", "values": { "ON": 1, "OFF": 0 } },
+    { "field": "brightness", "metric": "brightness", "kind": "number", "scale": 0.39370078740157477 }
+  ],
+  "reporting": {
+    "minIntervalSeconds": 0,
+    "maxIntervalSeconds": 3600,
+    "changeThreshold": { "state": 1, "brightness": 1 }
+  }
+}

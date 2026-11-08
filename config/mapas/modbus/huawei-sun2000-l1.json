@@ -1,0 +1,59 @@
+{
+  "id": "huawei-sun2000-l1",
+  "description": "Inversor Huawei SUN2000-L1 (monofásico) con medidor de red, por Modbus TCP. Valores en unidades canónicas: los registros de potencia de Huawei (kW con ganancia 1000) se expresan aquí en W con ganancia 1, que es el mismo valor bruto",
+  "source": {
+    "reference": "Fuentes comunitarias (biblioteca huawei-solar-lib, wlcrs/huawei_solar); comprobar contra «Solar Inverter Modbus Interface Definitions» de Huawei en la fase 6. El signo del medidor (37113: positivo = exportación) está invertido aquí para cumplir el convenio canónico (grid_power positivo = importación)",
+    "verified": false
+  },
+  "function": "holding",
+  "registers": [
+    {
+      "name": "input_power",
+      "address": 32064,
+      "type": "i32",
+      "gain": 1,
+      "unit": "W",
+      "metric": null
+    },
+    {
+      "name": "active_power",
+      "address": 32080,
+      "type": "i32",
+      "gain": 1,
+      "unit": "W",
+      "metric": "pv_power"
+    },
+    {
+      "name": "device_status",
+      "address": 32089,
+      "type": "u16",
+      "gain": 1,
+      "unit": "",
+      "metric": null,
+      "example": 512
+    },
+    {
+      "name": "accumulated_yield_energy",
+      "address": 32106,
+      "type": "u32",
+      "gain": 100,
+      "unit": "kWh",
+      "metric": "energy"
+    },
+    {
+      "name": "meter_active_power",
+      "address": 37113,
+      "type": "i32",
+      "gain": 1,
+      "unit": "W",
+      "metric": "grid_power",
+      "sign": -1
+    }
+  ],
+  "derived": [
+    {
+      "metric": "load_power",
+      "sumOf": ["pv_power", "grid_power"]
+    }
+  ]
+}

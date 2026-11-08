@@ -1,0 +1,15 @@
+{
+  "model": "SNZB-04P",
+  "vendor": "SONOFF",
+  "description": "Sensor de contacto para puertas y ventanas (contact: true = cerrada)",
+  "source": {
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
+    "verified": false
+  },
+  "fields": [
+    { "field": "contact", "metric": "contact", "kind": "boolean" },
+    { "field": "battery", "metric": null, "unit": "%", "example": 100 },
+    { "field": "tamper", "metric": null, "example": false }
+  ],
+  "reporting": { "minIntervalSeconds": 0, "maxIntervalSeconds": 3600, "changeThreshold": { "contact": 1 } }
+}

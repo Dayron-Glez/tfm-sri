@@ -1,0 +1,20 @@
+{
+  "model": "RTCGQ14LM",
+  "vendor": "Aqara",
+  "description": "Aqara P1: presencia (PIR) e iluminancia. Instalación virtual en la vivienda (D-28)",
+  "source": {
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
+    "verified": false
+  },
+  "fields": [
+    { "field": "occupancy", "metric": "occupancy", "kind": "boolean" },
+    { "field": "illuminance", "metric": "illuminance", "kind": "number" },
+    { "field": "battery", "metric": null, "unit": "%", "example": 100 },
+    { "field": "device_temperature", "metric": null, "unit": "°C", "example": 22 }
+  ],
+  "reporting": {
+    "minIntervalSeconds": 0,
+    "maxIntervalSeconds": 3600,
+    "changeThreshold": { "occupancy": 1, "illuminance": 50 }
+  }
+}

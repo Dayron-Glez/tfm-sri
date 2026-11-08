@@ -1,0 +1,45 @@
+{
+  "model": "S60ZBTPF",
+  "vendor": "SONOFF",
+  "description": "Enchufe con medida de potencia y energía (también hace de repetidor)",
+  "source": {
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
+    "verified": false
+  },
+  "fields": [
+    {
+      "field": "state",
+      "metric": "state",
+      "kind": "enum",
+      "values": {
+        "ON": 1,
+        "OFF": 0
+      }
+    },
+    {
+      "field": "power",
+      "metric": "power",
+      "kind": "number"
+    },
+    {
+      "field": "energy",
+      "metric": "energy",
+      "kind": "number"
+    },
+    {
+      "field": "voltage",
+      "metric": null,
+      "unit": "V",
+      "example": 231
+    }
+  ],
+  "reporting": {
+    "minIntervalSeconds": 10,
+    "maxIntervalSeconds": 300,
+    "changeThreshold": {
+      "state": 1,
+      "power": 10,
+      "energy": 0.1
+    }
+  }
+}
