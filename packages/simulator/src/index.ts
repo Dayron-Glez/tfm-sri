@@ -1,2 +1,3 @@
-// Punto de entrada de @sri/simulator. Se implementa en la fase 1 (PLAN.md §12).
-export {};
+export { BuildingSimulation, type BuildingSimulationOptions } from './building.ts';
+export { createRandom, probabilityInStep, type Random } from './random.ts';
+export type { Timestamp } from './clock.ts';

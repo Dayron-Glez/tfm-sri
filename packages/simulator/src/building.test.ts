@@ -1,0 +1,86 @@
+import { loadProfile, loadScenario, type Metric } from '@sri/shared';
+import { describe, expect, it } from 'vitest';
+import { BuildingSimulation } from './building.ts';
+
+const profile = loadProfile('vivienda-sevilla');
+const scenario = loadScenario('casa_basica');
+const MONDAY_MIDNIGHT = Date.parse('2026-11-30T00:00:00Z');
+
+/** Simula en pasos de un minuto y devuelve una serie por cada (instalación, métrica). */
+function simulateMinutes(hours: number, requested: [installationId: string, metric: Metric][], seed = 7): number[][] {
+  const simulation = new BuildingSimulation({ profile, scenario, startTime: MONDAY_MIDNIGHT, seed });
+  const series = requested.map(() => [] as number[]);
+  for (let minute = 0; minute < hours * 60; minute++) {
+    simulation.step(60);
+    requested.forEach(([installationId, metric], index) => {
+      series[index]!.push(simulation.value(installationId, metric) ?? Number.NaN);
+    });
+  }
+  return series;
+}
+
+const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+
+describe('BuildingSimulation (casa_basica)', () => {
+  it('es determinista con la misma semilla', () => {
+    const first = simulateMinutes(24, [['oficina_ambiente', 'temperature']]);
+    const second = simulateMinutes(24, [['oficina_ambiente', 'temperature']]);
+    expect(first).toEqual(second);
+  });
+
+  it('da valores físicamente plausibles durante una semana', () => {
+    const [officeTemperature, livingRoomCo2, radiation, pv, grid, load] = simulateMinutes(7 * 24, [
+      ['oficina_ambiente', 'temperature'],
+      ['salon_ambiente', 'co2'],
+      ['meteo', 'solar_radiation'],
+      ['inversor', 'pv_power'],
+      ['inversor', 'grid_power'],
+      ['inversor', 'load_power'],
+    ]);
+    expect(Math.min(...officeTemperature!)).toBeGreaterThan(5);
+    expect(Math.max(...officeTemperature!)).toBeLessThan(30);
+    expect(Math.min(...livingRoomCo2!)).toBeGreaterThanOrEqual(400);
+    expect(Math.max(...livingRoomCo2!)).toBeLessThan(2500);
+    expect(Math.max(...radiation!)).toBeLessThan(800);
+    expect(Math.min(...radiation!)).toBe(0);
+    expect(Math.max(...pv!)).toBeLessThanOrEqual(5000);
+    pv!.forEach((pvWatts, index) => expect(load![index]).toBeCloseTo(pvWatts + grid![index]!, 6));
+  });
+
+  it('el split se enciende alguna vez y su potencia lo refleja', () => {
+    const [state, power] = simulateMinutes(3 * 24, [
+      ['split_oficina', 'state'],
+      ['split_oficina', 'power'],
+    ]);
+    expect(state!.some((value) => value === 1)).toBe(true);
+    state!.forEach((value, index) => expect(power![index]! > 100).toBe(value === 1));
+  });
+
+  it('la lavadora hace algún ciclo en una semana y su energía solo crece', () => {
+    const [power, energy] = simulateMinutes(7 * 24, [
+      ['lavadora', 'power'],
+      ['lavadora', 'energy'],
+    ]);
+    expect(Math.max(...power!)).toBeGreaterThan(1500);
+    energy!.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(energy![index]!));
+  });
+
+  it('un equipo calienta todas las zonas que sirve (salón y cocina, H-1a)', () => {
+    const [state, livingRoom, kitchen] = simulateMinutes(3 * 24, [
+      ['conductos_pb', 'state'],
+      ['salon_ambiente', 'temperature'],
+      ['cocina_ambiente', 'temperature'],
+    ]);
+    expect(state!.some((value) => value === 1)).toBe(true);
+    // Mediana: abrir la ventana de una sola zona da picos cortos de varios grados (D-17).
+    const differences = livingRoom!.map((temperature, index) => Math.abs(temperature - kitchen![index]!));
+    expect(median(differences)).toBeLessThan(0.5);
+  });
+
+  it('rechaza niveles que el simulador aún no implementa', () => {
+    const unsupported = { ...scenario, levels: { 'L-1a': 2 } };
+    expect(() => new BuildingSimulation({ profile, scenario: unsupported, startTime: MONDAY_MIDNIGHT })).toThrow(
+      /no está implementado/,
+    );
+  });
+});
