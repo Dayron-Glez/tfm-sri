@@ -195,6 +195,30 @@ Los datos del inversor no hacen falta en tiempo real (E-3 es 0 fijo; E-4 y la lu
   4. **`origin` forma parte de la clave única de `points`** (`building, zone, installation, metric, origin`): el cambio crea un punto nuevo y el histórico virtual se conserva aparte, sin reescribirse.
   5. El sensor real pasa su propia semana de calibración antes de entrar en la validación. Las curvas de sensibilidad (D-20) indican si quedan días suficientes en la campaña para incluir ese servicio.
 
+## 08/11/2026 — Fase 0 (arranque del monorepo)
+
+Las referencias (§) de estas entradas son las de `PLAN.md` v3.
+
+**D-29. TypeScript sin paso de compilación** (§6, §7). Node 22.18+ ejecuta los `.ts` quitando los tipos (*type stripping*), y Vite y Vitest los transforman por su cuenta. No se usa `tsx` ni `tsc` para emitir: `tsc` solo comprueba tipos (`noEmit`).
+- Consecuencias en `tsconfig.base.json`: `erasableSyntaxOnly` (prohíbe `enum`, `namespace` y propiedades de parámetro en constructores), `verbatimModuleSyntax` (`import type` explícito) e imports relativos con extensión `.ts` (`allowImportingTsExtensions`).
+- Motivo: una pieza menos en desarrollo y en la campaña. Comprobado en la fase 0: `node` ejecuta un `.ts` que importa `@sri/shared` a través del enlace del workspace.
+
+**D-30. Paquetes internos consumidos desde la fuente** (§7). Cada paquete se llama `@sri/<nombre>` y su `exports` apunta a `./src/index.ts`; las dependencias entre paquetes son `workspace:*`. No hay carpetas `dist/` ni orden de compilación.
+- Motivo: cambiar `shared` se refleja al instante en los demás paquetes y en la web, sin compilar ni vigilar ficheros.
+
+**D-31. Rigor de tipos sin ESLint** (§6). `strict` + `noUncheckedIndexedAccess` en la base (el acceso a un array devuelve `T | undefined`, útil en los KPIs sobre series). TypeScript 7 (compilador nativo) instalado solo en la raíz; Vitest también, con una configuración única.
+- «Sin `any`»: `noImplicitAny` lo impide implícito; el explícito se vigila en revisión. Si aparece, se añade ESLint solo con `no-explicit-any`.
+- Motivo: menos piezas.
+
+**D-32. Variables de conexión estándar de libpq** (§8.5, D-11). `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE` (`sri_real` | `sri_sim`), que `psql` y el cliente `pg` de Node leen sin código. El compose reutiliza las mismas variables para configurar el contenedor y trae valores por defecto, así que arranca sin `.env`.
+- La salvaguarda de D-11 («un backfill nunca escribe en `sri_real`») la aplicará el propio backfill en la fase 2, sin fiarse de `PGDATABASE`.
+
+**D-33. Infraestructura de desarrollo en Docker** (§5.1).
+- **Volúmenes con nombre** (`mosquitto-data`, `timescaledb-data`), no carpetas del repositorio: en Windows, los datos de Postgres en una carpeta del disco montada en el contenedor dan problemas de permisos y de rendimiento.
+- **Puertos publicados solo en `127.0.0.1`**: todos los clientes (Zigbee2MQTT nativo, simulador, collector) están en el portátil. Por eso Mosquitto acepta conexiones anónimas.
+- **TimescaleDB sobre PostgreSQL 17** (`latest-pg17`) con **telemetría desactivada**.
+- Las bases las crea `infra/timescaledb/init/10-sri-databases.sql`, que se monta como fichero (montar la carpeta ocultaría los scripts de la imagen) y crea la extensión explícitamente en cada base. Solo se ejecuta con el volumen vacío: **el esquema irá en migraciones del collector (fase 2), no en este script**, porque cambiarlo después obligaría a borrar el volumen y sus datos.
+
 ---
 
 ## Pendiente de verificar
