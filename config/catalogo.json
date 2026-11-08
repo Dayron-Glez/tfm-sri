@@ -1,0 +1,941 @@
+{
+  "source": {
+    "documents": [
+      "Verbeke, S., Aerts, D., Reynders, G., Ma, Y. y Waide, P. (2020). Final report on the technical support to the development of a smart readiness indicator for buildings. Comisión Europea, DG ENER. DOI 10.2833/41100. Fichero: MJ0320335ENN.en__2_.pdf (487 pp.)"
+    ],
+    "version": "Informe final, junio de 2020. Catálogo detallado del método B, anexo F (tabla 72, pp. 399-409).",
+    "notes": [
+      "Hoja de cálculo oficial: no está en el proyecto ni en la carpeta compartida. No ha podido contrastarse. Traducciones al castellano: propias, no oficiales.",
+      "Estado (08/11/2026): solo está extraído el dominio de calefacción. Los otros 8 dominios esperan a la hoja de cálculo oficial (solicitada el 08/11/2026 por EUSurvey); si no llega el 13/11/2026, se extraen de la tabla 72 y se contrastan después.",
+      "El informe de 2020 no publica las puntuaciones de impacto por nivel, las ponderaciones de Europa del Sur residencial ni la escala de clases: van a null hasta tener la hoja (D-34). El motor informa de «sin puntuación oficial» y nunca convierte un null en 0.",
+      "Discrepancia 53/54: el informe habla de 54 servicios, pero la tabla 72 tiene 53 filas. En electricidad (p. 406) una fila parece juntar «Reporting information regarding local electricity generation» y «Storage of (locally generated) electricity». Confirmar con la hoja.",
+      "id: identificador interno. id_origin = plan: código del PLAN.md sin verificar; orden_tabla72: posición en la tabla 72. code: código oficial, null hasta la hoja (D-35).",
+      "El bloque tfm (clase I/P/D/N, nivel máximo detectable) es aportación del TFM, no de la fuente oficial (D-16). reviewed = false: borrador pendiente de revisar por el autor."
+    ]
+  },
+  "criteria": [
+    {
+      "id": "energy_efficiency",
+      "name_en": "Energy efficiency",
+      "name_es": "Eficiencia energética",
+      "key_functionality": "energy_performance_operation"
+    },
+    {
+      "id": "maintenance_fault_prediction",
+      "name_en": "Maintenance and fault prediction",
+      "name_es": "Mantenimiento y predicción de fallos",
+      "key_functionality": "energy_performance_operation"
+    },
+    {
+      "id": "comfort",
+      "name_en": "Comfort",
+      "name_es": "Confort",
+      "key_functionality": "response_to_user_needs"
+    },
+    {
+      "id": "convenience",
+      "name_en": "Convenience",
+      "name_es": "Conveniencia",
+      "key_functionality": "response_to_user_needs"
+    },
+    {
+      "id": "health_wellbeing_accessibility",
+      "name_en": "Health, well-being and accessibility",
+      "name_es": "Salud, bienestar y accesibilidad",
+      "key_functionality": "response_to_user_needs"
+    },
+    {
+      "id": "information_to_occupants",
+      "name_en": "Information to occupants",
+      "name_es": "Información a los ocupantes",
+      "key_functionality": "response_to_user_needs"
+    },
+    {
+      "id": "energy_flexibility_storage",
+      "name_en": "Energy flexibility and storage",
+      "name_es": "Flexibilidad energética y almacenamiento",
+      "key_functionality": "energy_flexibility"
+    }
+  ],
+  "domains": [
+    {
+      "id": "heating",
+      "name_en": "Heating",
+      "name_es": "Calefacción"
+    },
+    {
+      "id": "dhw",
+      "name_en": "Domestic hot water",
+      "name_es": "Agua caliente sanitaria"
+    },
+    {
+      "id": "cooling",
+      "name_en": "Cooling",
+      "name_es": "Refrigeración"
+    },
+    {
+      "id": "ventilation",
+      "name_en": "Controlled ventilation",
+      "name_es": "Ventilación controlada"
+    },
+    {
+      "id": "lighting",
+      "name_en": "Lighting",
+      "name_es": "Iluminación"
+    },
+    {
+      "id": "dynamic_envelope",
+      "name_en": "Dynamic building envelope",
+      "name_es": "Envolvente dinámica"
+    },
+    {
+      "id": "electricity",
+      "name_en": "Electricity",
+      "name_es": "Electricidad"
+    },
+    {
+      "id": "ev_charging",
+      "name_en": "Electric vehicle charging",
+      "name_es": "Recarga de vehículos eléctricos"
+    },
+    {
+      "id": "monitoring_control",
+      "name_en": "Monitoring and control",
+      "name_es": "Monitorización y control"
+    }
+  ],
+  "services": [
+    {
+      "id": "H-1a",
+      "id_origin": "plan",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Heat emission control",
+      "name_es": "Control de la emisión de calor",
+      "max_level": 4,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "No automatic control",
+          "description_es": "Sin control automático",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Central automatic control (e.g. central thermostat)",
+          "description_es": "Control automático central (p. ej., termostato central)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Individual room control (e.g. thermostatic valves, or electronic controller)",
+          "description_es": "Control individual por estancia (p. ej., válvulas termostáticas o controlador electrónico)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Individual room control with communication between controllers and to BACS",
+          "description_es": "Control individual por estancia con comunicación entre los controladores y con el BACS",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 4,
+          "description_en": "Individual room control with communication and occupancy detection",
+          "description_es": "Control individual por estancia con comunicación y detección de ocupación",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 1 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "I",
+        "max_detectable_level": 2,
+        "reason": "Niveles 0-2 distinguibles con la temperatura de las zonas servidas por el mismo equipo (D-02). Los niveles 3 y 4 exigen comunicación con el BACS o detección de ocupación integrada en el control, que no se ven en los datos (D-16).",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "H-1b",
+      "id_origin": "plan",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Emission control for TABS (heating mode)",
+      "name_es": "Control de la emisión de los sistemas termoactivos (TABS) (modo calefacción)",
+      "max_level": 3,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "No automatic control",
+          "description_es": "Sin control automático",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Central automatic control",
+          "description_es": "Control automático central",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Advanced central automatic control",
+          "description_es": "Control automático central avanzado",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Advanced central automatic control with intermittent operation and/or room temperature feedback control",
+          "description_es": "Control automático central avanzado con funcionamiento intermitente y/o control por realimentación de la temperatura de la estancia",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 2 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "N",
+        "n_reason": "constructivo",
+        "max_detectable_level": null,
+        "reason": "Sistemas termoactivos integrados en la estructura (TABS): fuera de alcance por constructivo (PLAN §3.1). El motor nunca lo evalúa.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-03",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Control of distribution fluid temperature (supply or return air flow or water flow) - Similar function can be applied to the control of direct electric heating networks",
+      "name_es": "Control de la temperatura del fluido de distribución (caudal de aire o de agua de impulsión o de retorno). Una función similar puede aplicarse al control de las redes de calefacción eléctrica directa",
+      "max_level": 2,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "No automatic control",
+          "description_es": "Sin control automático",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Outside temperature compensated control",
+          "description_es": "Control compensado en función de la temperatura exterior",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Demand based control",
+          "description_es": "Control en función de la demanda",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 3 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "P",
+        "max_detectable_level": null,
+        "reason": "Requiere temperaturas de impulsión y retorno (supply_temp, return_temp), que solo dan algunas instalaciones (p. ej. una bomba de calor con comunicaciones). Si no, se declara.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-04",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Control of distribution pumps in networks",
+      "name_es": "Control de las bombas de distribución en las redes",
+      "max_level": 4,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "No automatic control",
+          "description_es": "Sin control automático",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "On off control",
+          "description_es": "Control todo/nada",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Multi-Stage control",
+          "description_es": "Control multietapa",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Variable speed pump control (pump unit (internal) estimations)",
+          "description_es": "Control de bomba de velocidad variable (estimaciones internas de la unidad de bombeo)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 4,
+          "description_en": "Variable speed pump control (external demand signal)",
+          "description_es": "Control de bomba de velocidad variable (señal de demanda externa)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 4 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "D",
+        "max_detectable_level": null,
+        "reason": "Las instalaciones típicas no informan del estado de las bombas de distribución: se declara por inspección.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-05",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Thermal Energy Storage (TES) for building heating (excluding TABS)",
+      "name_es": "Almacenamiento de energía térmica (TES) para la calefacción del edificio (excluidos los TABS)",
+      "max_level": 3,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "Continuous storage operation",
+          "description_es": "Funcionamiento continuo del almacenamiento",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Time-scheduled storage operation",
+          "description_es": "Funcionamiento del almacenamiento según horario",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Load prediction based storage operation",
+          "description_es": "Funcionamiento del almacenamiento basado en la predicción de la carga",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Heat storage capable of flexible control through grid signals (e.g. DSM)",
+          "description_es": "Almacenamiento de calor con capacidad de control flexible mediante señales de la red (p. ej., DSM)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 5 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "D",
+        "max_detectable_level": null,
+        "reason": "La existencia del depósito y su estrategia de control se declaran por inspección.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-06",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Heat generator control (all except heat pumps)",
+      "name_es": "Control del generador de calor (todos salvo bombas de calor)",
+      "max_level": 2,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "Constant temperature control",
+          "description_es": "Control a temperatura constante",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Variable temperature control depending on outdoor temperature",
+          "description_es": "Control a temperatura variable en función de la temperatura exterior",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Variable temperature control depending on the load (e.g. depending on supply water temperature set point)",
+          "description_es": "Control a temperatura variable en función de la carga (p. ej., en función de la consigna de temperatura del agua de impulsión)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 400, fila 6 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial). La fuente menciona, como ejemplo general de triaje y sin asignarlo a un servicio concreto, que algunos servicios pueden ser mutuamente excluyentes, porque es poco probable que un edificio tenga a la vez calefacción urbana, calefacción por combustión y bomba de calor (Verbeke et al., 2020, apdo. 1.3.5, p. 126).",
+      "tfm": {
+        "class": "P",
+        "max_detectable_level": null,
+        "reason": "La modulación del generador es inferible con su potencia y su temperatura de impulsión si se miden; si no, se declara.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-07",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Heat generator control (for heat pumps)",
+      "name_es": "Control del generador de calor (bombas de calor)",
+      "max_level": 3,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "On/Off-control of heat generator",
+          "description_es": "Control todo/nada del generador de calor",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Multi-stage control of heat generator capacity depending on the load or demand (e.g. on/off of several compressors)",
+          "description_es": "Control multietapa de la capacidad del generador de calor en función de la carga o la demanda (p. ej., encendido/apagado de varios compresores)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Variable control of heat generator capacity depending on the load or demand (e.g. hot gas bypass, inverter frequency control)",
+          "description_es": "Control variable de la capacidad del generador de calor en función de la carga o la demanda (p. ej., bypass de gas caliente, control por frecuencia del inversor)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Variable control of heat generator capacity depending on the load AND external signals from grid",
+          "description_es": "Control variable de la capacidad del generador de calor en función de la carga Y de señales externas de la red",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 400, fila 7 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial). La fuente menciona, como ejemplo general de triaje y sin asignarlo a un servicio concreto, que algunos servicios pueden ser mutuamente excluyentes, porque es poco probable que un edificio tenga a la vez calefacción urbana, calefacción por combustión y bomba de calor (Verbeke et al., 2020, apdo. 1.3.5, p. 126).",
+      "tfm": {
+        "class": "P",
+        "max_detectable_level": null,
+        "reason": "Inferible con la potencia y las temperaturas de la bomba de calor (heat_pump) si se miden; si no, se declara.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-08",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Sequencing in case of different heat generators",
+      "name_es": "Secuenciación en caso de varios generadores de calor",
+      "max_level": 4,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "Priorities only based on running time",
+          "description_es": "Prioridades basadas solo en el tiempo de funcionamiento",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Control according to fixed priority list: e.g. based on rated energy efficiency",
+          "description_es": "Control según una lista de prioridades fija: p. ej., basada en la eficiencia energética nominal",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Control according to dynamic priority list (based on current energy efficiency, carbon emissions and capacity of generators, e.g. solar, geothermal heat, cogeneration plant, fossil fuels)",
+          "description_es": "Control según una lista de prioridades dinámica (basada en la eficiencia energética actual, las emisiones de carbono y la capacidad de los generadores, p. ej., solar, geotermia, cogeneración, combustibles fósiles)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Control according to dynamic priority list (based on current AND predicted load, energy efficiency, carbon emissions and capacity of generators)",
+          "description_es": "Control según una lista de prioridades dinámica (basada en la carga actual Y prevista, la eficiencia energética, las emisiones de carbono y la capacidad de los generadores)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 4,
+          "description_en": "Control according to dynamic priority list (based on current AND predicted load, energy efficiency, carbon emissions, capacity of generators AND external signals from grid)",
+          "description_es": "Control según una lista de prioridades dinámica (basada en la carga actual Y prevista, la eficiencia energética, las emisiones de carbono, la capacidad de los generadores Y las señales externas de la red)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 400, fila 8 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "D",
+        "max_detectable_level": null,
+        "reason": "La secuenciación entre varios generadores se declara: las viviendas típicas tienen un único generador.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-09",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Report information regarding HEATING system performance",
+      "name_es": "Información sobre el rendimiento del sistema de CALEFACCIÓN",
+      "max_level": 4,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "None",
+          "description_es": "Ninguna",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Central or remote reporting of current performance KPIs (e.g. temperatures, submetering energy usage)",
+          "description_es": "Información central o remota de los KPI de rendimiento actuales (p. ej., temperaturas, consumo energético por submedición)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Central or remote reporting of current performance KPIs and historical data",
+          "description_es": "Información central o remota de los KPI de rendimiento actuales y de datos históricos",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Central or remote reporting of performance evaluation including forecasting and/or benchmarking",
+          "description_es": "Información central o remota de la evaluación del rendimiento, con previsión y/o comparación con referencias (benchmarking)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 4,
+          "description_en": "Central or remote reporting of performance evaluation including forecasting and/or benchmarking; also including predictive management and fault detection",
+          "description_es": "Información central o remota de la evaluación del rendimiento, con previsión y/o comparación con referencias (benchmarking); incluye además gestión predictiva y detección de fallos",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 400, fila 9 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "D",
+        "max_detectable_level": null,
+        "reason": "Qué información recibe el ocupante sobre el sistema se comprueba por inspección, no se ve en los datos.",
+        "reviewed": false
+      }
+    },
+    {
+      "id": "heating-10",
+      "id_origin": "orden_tabla72",
+      "code": null,
+      "domain": "heating",
+      "name_en": "Flexibility and grid interaction",
+      "name_es": "Flexibilidad e interacción con la red",
+      "max_level": 4,
+      "applies_to": null,
+      "levels": [
+        {
+          "level": 0,
+          "description_en": "No automatic control",
+          "description_es": "Sin control automático",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 1,
+          "description_en": "Scheduled operation of heating system",
+          "description_es": "Funcionamiento programado del sistema de calefacción",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 2,
+          "description_en": "Self-learning optimal control of heating system",
+          "description_es": "Control óptimo con autoaprendizaje del sistema de calefacción",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 3,
+          "description_en": "Heating system capable of flexible control through grid signals (e.g. DSM)",
+          "description_es": "Sistema de calefacción con capacidad de control flexible mediante señales de la red (p. ej., DSM)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        },
+        {
+          "level": 4,
+          "description_en": "Optimized control of heating system based on local predictions and grid signals (e.g. through model predictive control)",
+          "description_es": "Control optimizado del sistema de calefacción basado en predicciones locales y señales de la red (p. ej., mediante control predictivo basado en modelos)",
+          "impacts": {
+            "energy_efficiency": null,
+            "maintenance_fault_prediction": null,
+            "comfort": null,
+            "convenience": null,
+            "health_wellbeing_accessibility": null,
+            "information_to_occupants": null,
+            "energy_flexibility_storage": null
+          }
+        }
+      ],
+      "source": "Verbeke et al. (2020), Anexo F, tabla 72, pp. 400-401, fila 10 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4).",
+      "notes": "code: NO ENCONTRADO (la tabla 72 no da códigos de servicio). impacts: NO ENCONTRADO (el informe no publica las puntuaciones de impacto por nivel; solo las cita como contenido del catálogo). applies_to: NO ENCONTRADO (la tabla 72 no distingue residencial y no residencial).",
+      "tfm": {
+        "class": "P",
+        "max_detectable_level": null,
+        "reason": "La respuesta a una señal de precio (grid_tariff) es inferible con la potencia del generador; los niveles con agregador o la red se declaran.",
+        "reviewed": false
+      }
+    }
+  ],
+  "weightings": {
+    "climate_zone": "south_europe",
+    "building_type": "residential",
+    "domain_weights": null,
+    "criterion_weights": "equal_within_key_functionality",
+    "key_functionality_weights": "equal",
+    "source": "Reglas: Verbeke et al. (2020), apdo. 1.3.6, pp. 128-131 (ec. 5 y 6; dentro de cada funcionalidad clave los criterios pesan igual, p. 130). Método de ponderación de dominios (híbrido) en pp. 108-113; los valores de Europa del Sur residencial NO están en el informe: domain_weights = null hasta la hoja oficial. España pertenece a Europa del Sur (p. 111)."
+  },
+  "sri_classes": null,
+  "calculation": {
+    "steps": [
+      "Triaje: se omiten los servicios no relevantes para el edificio (p. 128).",
+      "Nivel de funcionalidad de cada servicio relevante (en el TFM, inferido o declarado).",
+      "Puntuación del dominio por criterio, ec. (2): I(d,ic) = Σ_i I_ic(FL(S_i,d)). Con niveles distintos por partes del edificio, media ponderada (p. 129).",
+      "Máximo del dominio, ec. (3): Imax(d,ic) = Σ_i I_ic(FLmax(S_i,d)), solo con los servicios que pasan el triaje.",
+      "Puntuación por criterio, ec. (4): SR_ic = Σ_d W_d,ic·I(d,ic) / Σ_d W_d,ic·Imax(d,ic) × 100. Para cada criterio, los pesos de dominio suman 100 %.",
+      "Puntuación por funcionalidad clave, ec. (5): SR_c = Σ_ic W_c(ic)·SR_ic; cada criterio pertenece a una sola funcionalidad clave y dentro de ella todos pesan igual (p. 130).",
+      "SRI total, ec. (6): SR = Σ_c (1/3)·SR_c.",
+      "Opcional, ec. (7): SR_d,ic = I(d,ic) / Imax(d,ic) × 100.",
+      "Dentro de cada dominio, todos los servicios pesan igual (p. 108)."
+    ],
+    "triage": [
+      "Servicio no presente y no relevante: no se puntúa y su máximo sale de Imax (no penaliza).",
+      "Servicios mutuamente excluyentes (p. ej. calefacción urbana, por combustión y bomba de calor): se excluye el que no está.",
+      "Servicios ausentes pero deseables («smart possible»): se incluyen en la evaluación; las directrices las fija cada organismo de aplicación.",
+      "Nivel 0 = «as non-smart default»: un servicio presente sin funciones inteligentes puntúa con nivel 0 y su máximo sí cuenta."
+    ],
+    "source": "Verbeke et al. (2020), apdos. 1.3.5, 1.3.6 y 5.4, pp. 125-131, y recuadro de la p. 24 del resumen."
+  }
+}

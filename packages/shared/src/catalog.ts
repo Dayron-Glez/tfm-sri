@@ -1,0 +1,168 @@
+// Catálogo SRI del método B y tipos de instalación: datos en `config/`. Lo que
+// no publica la fuente oficial es `null`, y un `null` nunca vale 0 (D-34).
+import { join } from 'node:path';
+import { z } from 'zod';
+import { CONFIG_DIR, readConfigFile } from './load.ts';
+
+export const CRITERIA = [
+  'energy_efficiency',
+  'maintenance_fault_prediction',
+  'comfort',
+  'convenience',
+  'health_wellbeing_accessibility',
+  'information_to_occupants',
+  'energy_flexibility_storage',
+] as const;
+export const CriterionSchema = z.enum(CRITERIA);
+export type Criterion = z.infer<typeof CriterionSchema>;
+
+export const DOMAINS = [
+  'heating',
+  'dhw',
+  'cooling',
+  'ventilation',
+  'lighting',
+  'dynamic_envelope',
+  'electricity',
+  'ev_charging',
+  'monitoring_control',
+] as const;
+export const DomainSchema = z.enum(DOMAINS);
+export type Domain = z.infer<typeof DomainSchema>;
+
+export const KEY_FUNCTIONALITIES = [
+  'energy_performance_operation',
+  'response_to_user_needs',
+  'energy_flexibility',
+] as const;
+
+/** Según el informe; la tabla 72 tiene 53 filas (ver `source.notes`). */
+export const METHOD_B_SERVICE_COUNT = 54;
+
+/** I inferible, P parcial, D declarativo, N no aplica en general (aportación del TFM). */
+export const MEASURABILITY_CLASSES = ['I', 'P', 'D', 'N'] as const;
+export const NOT_APPLICABLE_REASONS = ['constructivo', 'instalacion_atipica'] as const;
+
+const LevelSchema = z
+  .object({
+    level: z.number().int().min(0),
+    description_en: z.string().min(1),
+    description_es: z.string().min(1),
+    impacts: z.record(CriterionSchema, z.number().nullable()),
+  })
+  .strict();
+
+const TfmAssessmentSchema = z
+  .object({
+    class: z.enum(MEASURABILITY_CLASSES),
+    n_reason: z.enum(NOT_APPLICABLE_REASONS).optional(),
+    max_detectable_level: z.number().int().min(0).nullable(),
+    reason: z.string().min(1),
+    reviewed: z.boolean(),
+  })
+  .strict()
+  .refine((assessment) => (assessment.class === 'N') === (assessment.n_reason !== undefined), {
+    message: 'n_reason es obligatorio en la clase N y solo en ella',
+  })
+  .refine((assessment) => assessment.class !== 'I' || assessment.max_detectable_level !== null, {
+    message: 'Un servicio inferible (I) necesita max_detectable_level',
+  });
+
+const ServiceSchema = z
+  .object({
+    id: z.string().min(1),
+    id_origin: z.enum(['plan', 'orden_tabla72']),
+    code: z.string().min(1).nullable(),
+    domain: DomainSchema,
+    name_en: z.string().min(1),
+    name_es: z.string().min(1),
+    max_level: z.number().int().min(0),
+    applies_to: z.enum(['residential', 'non_residential', 'both']).nullable(),
+    levels: z.array(LevelSchema).min(1),
+    source: z.string().min(1),
+    notes: z.string(),
+    tfm: TfmAssessmentSchema,
+  })
+  .strict()
+  .superRefine((service, ctx) => {
+    service.levels.forEach((level, index) => {
+      if (level.level !== index) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${service.id}: los niveles deben ir de 0 en adelante sin huecos`,
+          path: ['levels', index],
+        });
+      }
+    });
+    if (service.levels.length !== service.max_level + 1) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${service.id}: max_level = ${service.max_level} pero hay ${service.levels.length} niveles`,
+      });
+    }
+    const maxDetectable = service.tfm.max_detectable_level;
+    if (maxDetectable !== null && maxDetectable > service.max_level) {
+      ctx.addIssue({ code: 'custom', message: `${service.id}: max_detectable_level supera max_level`, path: ['tfm'] });
+    }
+  });
+export type Service = z.infer<typeof ServiceSchema>;
+
+const DomainWeightsSchema = z.record(CriterionSchema, z.partialRecord(DomainSchema, z.number().min(0).max(1)));
+
+export const CatalogSchema = z
+  .object({
+    source: z
+      .object({ documents: z.array(z.string().min(1)).min(1), version: z.string().min(1), notes: z.array(z.string()) })
+      .strict(),
+    criteria: z
+      .array(
+        z
+          .object({
+            id: CriterionSchema,
+            name_en: z.string(),
+            name_es: z.string(),
+            key_functionality: z.enum(KEY_FUNCTIONALITIES),
+          })
+          .strict(),
+      )
+      .length(CRITERIA.length),
+    domains: z
+      .array(z.object({ id: DomainSchema, name_en: z.string(), name_es: z.string() }).strict())
+      .length(DOMAINS.length),
+    services: z.array(ServiceSchema).max(METHOD_B_SERVICE_COUNT),
+    weightings: z
+      .object({
+        climate_zone: z.literal('south_europe'),
+        building_type: z.literal('residential'),
+        domain_weights: DomainWeightsSchema.nullable(),
+        criterion_weights: z.literal('equal_within_key_functionality'),
+        key_functionality_weights: z.literal('equal'),
+        source: z.string().min(1),
+      })
+      .strict(),
+    sri_classes: z.array(z.object({ class: z.string(), min: z.number(), max: z.number() }).strict()).nullable(),
+    calculation: z
+      .object({
+        steps: z.array(z.string().min(1)).min(1),
+        triage: z.array(z.string().min(1)).min(1),
+        source: z.string().min(1),
+      })
+      .strict(),
+  })
+  .strict()
+  .superRefine((catalog, ctx) => {
+    const serviceIds = catalog.services.map((service) => service.id);
+    serviceIds.forEach((id, index) => {
+      if (serviceIds.indexOf(id) !== index) {
+        ctx.addIssue({ code: 'custom', message: `Servicio repetido: ${id}`, path: ['services', index] });
+      }
+    });
+    for (const ids of [catalog.criteria.map((criterion) => criterion.id), catalog.domains.map((domain) => domain.id)]) {
+      if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Criterio o dominio repetido' });
+    }
+  });
+export type Catalog = z.infer<typeof CatalogSchema>;
+
+export function loadCatalog(path: string = join(CONFIG_DIR, 'catalogo.json')): Catalog {
+  return readConfigFile(path, CatalogSchema);
+}
