@@ -79,7 +79,7 @@ Construir un sistema que:
 
 Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, con alternativas), **nunca nombres de dispositivo**. Así la misma regla funciona en cualquier edificio que tenga esas capacidades.
 
-**Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), plataformas IoT de terceros como OpenRemote (D-44), FIWARE Orion (la exportación NGSI-LD queda como trabajo futuro, D-10), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
+**Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), plataformas IoT de terceros como OpenRemote (D-44), FIWARE como dependencia (solo una exportación NGSI-LD opcional, fase 5b, D-48 y D-49), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
 
 ### 3.3 Validación (D-27, D-28)
 
@@ -155,6 +155,7 @@ Escalón «núcleo» (D-27), unos 100 €, **todo en la planta 3** junto al rece
 | Almacenamiento | Collector → TimescaleDB (`sri_real` / `sri_sim`) + mensajes crudos | `collector` |
 | Evaluación | Aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación | `engine` |
 | Presentación | API y web | `engine/api`, `web` |
+| Interoperabilidad (opcional) | Exportación NGSI-LD del último estado y de la estimación del SRI a Orion-LD (fase 5b, D-49) | `ngsi-ld-export` |
 
 Sin plataforma IoT de terceros (D-44): la visualización en vivo y los resultados se ven solo en la web propia, y el motor lee solo del collector.
 
@@ -172,6 +173,8 @@ Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#             
                                                                 API del motor ──▶ Web (React)
 ```
 
+Opcional (perfil `fiware`, fase 5b): `topics canónicos sri/#` + `API del motor` ──▶ exportador NGSI-LD ──▶ Orion-LD. Es solo una salida: nada vuelve del broker al motor ni al almacenamiento (D-49).
+
 ### 5.4 Principios clave
 
 1. **El simulador habla los protocolos nativos**, no el formato canónico: publica como Zigbee2MQTT, expone un servidor Modbus TCP con los registros del inversor y una API HTTP. Así los adaptadores se prueban de verdad.
@@ -179,6 +182,7 @@ Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#             
 3. **Añadir una instalación nueva = editar configuración**, no código: una entrada en el perfil y, si el protocolo ya existe, un mapa de campos o registros.
 4. **El motor solo conoce el modelo canónico y las capacidades.**
 5. **El origen de cada dato viaja en todo el recorrido** (perfil → lectura → `points` → resultado → web) y nunca se reescribe el pasado.
+6. **FIWARE es opcional: nada del núcleo depende de él** (D-48). El motor y el almacenamiento nunca leen del broker; sin el perfil `fiware`, todo funciona igual.
 
 ---
 
@@ -197,6 +201,7 @@ Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#             
 - **Web:** **React + Vite**. Gráficas con ECharts (`echarts-for-react`).
 - **API del motor:** Fastify, pocas rutas.
 - **Logs:** pino.
+- **Interoperabilidad (opcional, fase 5b):** Orion-LD 1.12.0 y MongoDB 6.0 en el perfil `fiware` de Docker Compose; Smart Data Models y un `@context` propio (`config/ngsi-ld/context.jsonld`). Detalle en `docs/interoperabilidad-ngsi-ld.md` (D-49).
 
 ---
 
@@ -206,7 +211,7 @@ Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#             
 tfm-sri/
 ├─ PLAN.md
 ├─ CLAUDE.md
-├─ docker-compose.dev.yml          mosquitto + timescaledb
+├─ docker-compose.dev.yml          mosquitto + timescaledb (+ perfil opcional fiware: orion-ld + mongo)
 ├─ infra/
 │  ├─ mosquitto/mosquitto.conf
 │  └─ zigbee2mqtt/configuration.example.yaml   (fase 6; la real no se versiona: lleva la clave de red)
@@ -215,6 +220,7 @@ tfm-sri/
 │  ├─ instalaciones.json           tipos de instalación → métricas → dominios
 │  ├─ mapas/                       campos Zigbee2MQTT y registros Modbus (D-37)
 │  ├─ escenarios/                  escenarios del simulador: casa_basica… (D-38)
+│  ├─ ngsi-ld/context.jsonld       @context propio para la exportación NGSI-LD (D-49)
 │  ├─ umbrales.yaml                umbrales de las reglas y cortes de confianza
 │  └─ edificios/
 │     ├─ vivienda-sevilla.yaml     perfil del caso de uso (real + virtual)
@@ -225,11 +231,14 @@ tfm-sri/
 │  ├─ simulator/     edificios e instalaciones simuladas en protocolos nativos
 │  ├─ collector/     topics canónicos → base de datos (+ raw_messages)
 │  ├─ engine/        aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación, API, CLI
-│  └─ web/           web de resultados (React)
+│  ├─ web/           web de resultados (React)
+│  └─ ngsi-ld-export/ exportación opcional a Orion-LD (fase 5b; ningún paquete del núcleo depende de él)
 └─ docs/
    ├─ escenarios.csv             diario de escenarios (verdad conocida)
    ├─ decisiones.md              registro de decisiones de diseño
    ├─ compras.md                 hardware, enlaces y variantes
+   ├─ interoperabilidad-ngsi-ld.md  correspondencia con NGSI-LD, activación y extensiones (D-49)
+   ├─ anexos/                    anexos técnicos de la memoria, generados en parte desde el repositorio (D-50)
    └─ historico/PLAN_v2.md
 ```
 
@@ -585,6 +594,11 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - API (Fastify) y web React con las cinco secciones, etiquetas de «simulado» y selector de edificio.
 - **Aceptación:** del resumen a la evidencia de cada servicio; los datos virtuales se distinguen a simple vista.
 
+### Fase 5b — Interoperabilidad NGSI-LD (recortable)
+- Paquete `ngsi-ld-export`: publica en Orion-LD el último estado de cada instalación (de los topics canónicos) y la última estimación del SRI (de la API del motor), creando o actualizando entidades (`entityOperations/upsert`) según `docs/interoperabilidad-ngsi-ld.md`.
+- Se activa por configuración (**desactivado por defecto**); Orion-LD y su MongoDB solo en el perfil `fiware` (`pnpm fiware:up`).
+- **Aceptación:** con el simulador en marcha, las entidades aparecen y se actualizan en Orion-LD (prueba de integración que se salta sin el perfil); sin el perfil, `pnpm test` y el resto del sistema funcionan igual; ningún paquete del núcleo depende de `ngsi-ld-export`; el documento incluye una consulta curl con la respuesta real del exportador.
+
 ### Fase 6 — Hardware real
 - Zigbee2MQTT nativo en Windows (servicio, `COM`); elegir canal; emparejar con los nombres del perfil; ajustar mapas a los campos reales; OTA del SNZB-02D.
 - Inversor por su punto de acceso Wi-Fi y adaptador `file-import` de FusionSolar (**no recortable**, D-39).
@@ -607,10 +621,11 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 | 7 (12/12) | **Escenario 1**; fase 5 |
 | 8 (19/12) | Margen / fase 4b |
 | 9 (26/12) | **Escenario 2** |
+| 10 (02/01) | Fase 5b (recortable) |
 | 11 (09/01) | Fin de la campaña; `sri compare` |
 | 12–15 | Memoria |
 
-Orden de recorte si hay retrasos: fase 4b → partes de la web.
+Orden de recorte si hay retrasos: fase 5b → fase 4b → partes de la web.
 
 ---
 
@@ -628,6 +643,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Suficiencia del escalón «núcleo» | Confirmar con el tutor / ampliar a la planta baja | Antes de comprar |
 | Automatización de la luz en el escenario B | Regla mínima propia / automatización de Zigbee2MQTT | Fase 6 |
 | Ampliación a la planta baja | Seguir virtual / comprar (unos 120 €) | Cuando haya presupuesto |
+| Histórico en el broker NGSI-LD | Solo último estado / API temporal con Mintaka | Tras la fase 5b, si hay tiempo (D-49) |
 
 ---
 
@@ -643,7 +659,8 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Datos virtuales confundidos con reales | `origin` obligatorio en todo el recorrido; `compare` los excluye; etiqueta en la web y en los pies de figura |
 | Corte de cobertura Zigbee | Todo en la planta 3; alargador USB; canal elegido; `linkquality` vigilado |
 | El portátil se reinicia o suspende | Suspensión, tapa y USB configurados; Windows Update pausado; servicios con arranque automático; huecos visibles |
-| Falta de tiempo | Recortar por este orden: fase 4b, partes de la web. El núcleo es simulador + adaptadores + collector + motor |
+| Dependencia accidental de FIWARE | Paquete aparte del que no depende ningún paquete del núcleo; perfil de Compose aparte; prueba de integración que se salta sin el broker (D-48) |
+| Falta de tiempo | Recortar por este orden: fase 5b, fase 4b, partes de la web. El núcleo es simulador + adaptadores + collector + motor |
 
 ---
 
@@ -671,6 +688,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 
 | Tema | v3 | v3.1 |
 |---|---|---|
+| FIWARE | Exportación NGSI-LD como trabajo futuro (D-10) | Fase 5b recortable: exportación opcional a Orion-LD (perfil `fiware`); nunca dependencia (D-48, D-49) |
 | Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
 | Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
 | Campaña | A-B-A (D-19) | Seis semanas: referencia, escenario 1 y escenario 2, sin acumular cambios (D-45) |

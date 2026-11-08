@@ -1,0 +1,154 @@
+# Interoperabilidad NGSI-LD (FIWARE)
+
+> Decisiones D-48 y D-49 (`docs/decisiones.md`). Fase 5b del `PLAN.md`, **recortable**.
+> **FIWARE es opcional: nada del núcleo depende de él.** El motor y el almacenamiento no leen nunca del broker.
+
+| Pieza | Estado (08/11/2026) |
+|---|---|
+| Correspondencia del modelo canónico con NGSI-LD (este documento) | Hecha |
+| `@context` propio: [`config/ngsi-ld/context.jsonld`](../config/ngsi-ld/context.jsonld) | Hecho |
+| Perfil `fiware` en `docker-compose.dev.yml` (Orion-LD 1.12.0 + MongoDB 6.0) | Hecho y probado (apartado 4) |
+| Adaptador de exportación `packages/ngsi-ld-export` | **PENDIENTE (fase 5b).** Necesita los topics canónicos (fase 2) y la estimación del SRI de la API del motor (fases 4 y 5) |
+| Prueba de integración con el simulador | **PENDIENTE (fase 5b)** |
+| Consulta de ejemplo con la respuesta real **del exportador** | **PENDIENTE (fase 5b).** El apartado 4 trae la respuesta real del broker a entidades de ejemplo con esta misma correspondencia |
+
+---
+
+## 1. Correspondencia del modelo canónico con entidades NGSI-LD
+
+Se usan los **Smart Data Models** cuando existe uno adecuado, y un **`@context` propio** (prefijo `sri:`) para lo que no tienen. Modelos comprobados en smartdatamodels.org (repositorios del 08/11/2026):
+
+- **Building**: [dataModel.Building/Building](https://github.com/smart-data-models/dataModel.Building/blob/master/Building/README.md) (`schema.json`: `https://smart-data-models.github.io/dataModel.Building/Building/schema.json`). Obligatorios: `id`, `type`, `category`, `address`. `category` admite `house` y `residential`.
+- **Device**: [dataModel.Device/Device](https://github.com/smart-data-models/dataModel.Device/blob/master/Device/README.md) (`https://smart-data-models.github.io/dataModel.Device/Device/schema.json`). Obligatorios: `id`, `type`, `controlledProperty`. Relación con el activo que controla: `controlledAsset`.
+- **DeviceMeasurement**: [dataModel.Device/DeviceMeasurement](https://github.com/smart-data-models/dataModel.Device/blob/master/DeviceMeasurement/README.md): `numValue`, `unit` (UN/CEFACT), `controlledProperty`, `refDevice`, `dateObserved`. Se reserva para la extensión con histórico (apartado 3).
+- **KeyPerformanceIndicator**: [dataModel.KeyPerformanceIndicator](https://github.com/smart-data-models/dataModel.KeyPerformanceIndicator) (`https://smart-data-models.github.io/dataModel.KeyPerformanceIndicator/keyPerformanceIndicator/schema.json`): `kpiValue`, `calculationPeriod`, `calculationMethod` (`automatic`), `process` o `product`, `category`.
+- **No hay modelo para una zona o estancia** dentro de un edificio en `dataModel.Building` (solo `Building`, `BuildingOperation`, `BuildingType` y `VibrationsObserved`), así que la zona usa el contexto propio.
+
+| Modelo canónico (`packages/shared`) | Entidad NGSI-LD | Modelo | Atributos |
+|---|---|---|---|
+| Edificio (`Profile.building`, `location`, `timezone`) | `Building` · `urn:ngsi-ld:Building:{building}` | **Smart Data Model** | `category: ["house"]`, `address` (municipio y país, nunca la dirección exacta), `location` (GeoProperty, la aproximada del perfil) |
+| Zona (`Profile.zones[]`) | `Zone` · `urn:ngsi-ld:Zone:{building}:{zone}` | **Contexto propio** (`sri:Zone`) | `kind`, `floor`, `use`, `refBuilding` (Relationship) |
+| Instalación (`Profile.installations[]`), con o sin datos | `Device` · `urn:ngsi-ld:Device:{building}:{installation}` | **Smart Data Model** + atributos propios | `controlledProperty` (métricas canónicas que aporta), `controlledAsset` → `Building`; propios: `installationType`, `origin`, `declarative`, `refZone`, `servedZones` (equipos de clima, `serves`) |
+| Medida (`Reading`): último valor de cada métrica | Propiedad del `Device` con el nombre de la métrica (p. ej. `pv_power`) | **Contexto propio** para el nombre; `observedAt` y `unitCode` son del núcleo NGSI-LD | `value`, `observedAt` (= `Reading.ts`), `unitCode` (tabla de unidades), subpropiedad `quality` si es `suspect` |
+| Estimación del SRI (salida de `scoring`, fase 4) | `KeyPerformanceIndicator` · `urn:ngsi-ld:KeyPerformanceIndicator:{building}:sri` | **Smart Data Model** + atributos propios | `process: "Smart Readiness Indicator"`, `calculationMethod: "automatic"`, `calculationPeriod`, `category: ["quantitative"]`, `kpiValue` **solo si hay ponderaciones oficiales**; propios: `estimateStatus` (`provisional` mientras falte la hoja, D-34), `coverage`, `services` (nivel, confianza y `usesSimulatedData` por servicio), `refBuilding` |
+
+**Reglas de la correspondencia:**
+- **`origin` viaja también aquí** (CLAUDE.md): cada `Device` lleva `origin`, y la estimación, `usesSimulatedData` por servicio. Un consumidor externo distingue siempre lo simulado.
+- **Ningún número del SRI se inventa** (D-47): si la estimación no tiene puntuación (impactos o ponderaciones a `null`), la entidad no lleva `kpiValue`, en lugar de llevar un 0.
+- **Privacidad (D-25):** se exporta el último estado, no series; la ocupación por dormitorio no se exporta (solo agregados, como en la web).
+- **Identificadores**: `urn:ngsi-ld:{Tipo}:{building}[:{id}]`, con los mismos ids del perfil, así que la correspondencia es reversible.
+
+Unidades (`METRIC_UNITS` → código UN/CEFACT, como pide `DeviceMeasurement.unit`):
+
+| Unidad canónica | Métricas | `unitCode` |
+|---|---|---|
+| °C | temperature, setpoint, supply_temp, return_temp | `CEL` |
+| % | humidity, brightness, battery_soc | `P1` |
+| ppm | co2 | `59` |
+| lx | illuminance | `LUX` |
+| W | power, pv_power, grid_power, load_power, battery_power | `WTT` |
+| kWh | energy | `KWH` |
+| W/m² | solar_radiation | `D54` |
+| €/kWh | price | sin código UN/CEFACT: se añade la subpropiedad `unitText: "EUR/kWh"` |
+| (adimensional) | occupancy, contact, state, mode | sin `unitCode` |
+
+Los convenios de signo y de las métricas 0/1 son los canónicos (`packages/shared/src/model.ts`): `grid_power` positivo = importación, `battery_power` positivo = carga, `contact` 1 = cerrada.
+
+## 2. Por qué es opcional y cómo se activa
+
+**Por qué opcional (D-48, D-49).** Un context broker guarda el **estado actual** de las entidades; el histórico necesita más piezas (Mintaka + TimescaleDB). La evaluación del SRI se hace con series temporales en el motor propio, así que el broker no aporta nada a la inferencia y pasar todos los datos por él multiplicaría las piezas que deben aguantar la campaña. Lo que sí aporta es **interoperabilidad**: un estándar abierto de ETSI, encaje con los espacios de datos de energía (FIWARE está en la arquitectura de referencia de Enershare) y que un cliente con una plataforma FIWARE reciba los resultados sin cambiar su sistema.
+
+**Garantías:**
+- El motor y el almacenamiento no leen nunca del broker. El exportador es una salida más, como la web.
+- Ningún paquete del núcleo (`shared`, `connectors`, `simulator`, `collector`, `engine`, `web`) depende de `ngsi-ld-export`.
+- Sin el perfil `fiware`, `docker compose` arranca solo Mosquitto y TimescaleDB, y los resultados no cambian.
+
+**Cómo se activa (fase 5b):**
+1. Arrancar el broker: `pnpm fiware:up` (equivale a `docker compose -f docker-compose.dev.yml --profile fiware up -d orion-ld orion-mongo`). Orion-LD queda en `http://localhost:1026` (solo `127.0.0.1`).
+2. En la configuración del exportador, `enabled: true` (**desactivado por defecto**) y la URL del broker. *(El fichero de configuración se crea en la fase 5b.)*
+3. Arrancar el exportador: se suscribe a los topics canónicos `sri/#` para el último estado de cada instalación y lee la última estimación de la API del motor; crea o actualiza las entidades con `POST /ngsi-ld/v1/entityOperations/upsert`.
+4. Pararlo todo: `pnpm fiware:stop`. El perfil no tiene `restart`, así que no arranca solo.
+
+## 3. Cómo extenderlo
+
+| Extensión | Qué hace falta |
+|---|---|
+| **Histórico en el broker (API temporal)** | Añadir Mintaka y su TimescaleDB al perfil y activar en Orion-LD la escritura temporal (TRoE). Las medidas pasarían a `DeviceMeasurement` (una por lectura) o a la API temporal de cada `Device` |
+| **Otros brokers NGSI-LD** | Scorpio y Stellio implementan el mismo estándar: basta con cambiar la URL del broker en la configuración del exportador. El perfil podría tener un servicio por broker |
+| **Entrada desde FIWARE** | Un adaptador de lectura (`connectors`, contrato `Connector`) que se suscriba a entidades de un broker existente (`POST /ngsi-ld/v1/subscriptions`) y emita lecturas canónicas, para evaluar edificios que ya publican en NGSI-LD. Sería una fuente más del collector: el motor seguiría leyendo solo del collector |
+| **Espacios de datos de energía** | Conectar la salida del broker a un conector de espacio de datos (p. ej. el de Enershare) para compartir la estimación con terceros autorizados |
+| **Nuevos modelos de datos** | Al añadir un tipo de instalación, buscar primero su Smart Data Model (p. ej. `dataModel.Energy` o `dataModel.Environment`) y solo si no existe ampliar `config/ngsi-ld/context.jsonld` |
+
+**Publicar el contexto propio.** En la prueba del apartado 4 el contexto propio va dentro de cada entidad. Una consulta que no lo envía recibe los atributos propios con su IRI completo (`https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#origin`); para nombres cortos, el exportador debería servir `context.jsonld` en una URL y los clientes enviarlo en la cabecera `Link`.
+
+## 4. Prueba de funcionamiento del broker (real, 08/11/2026)
+
+Perfil `fiware` arrancado con `pnpm fiware:up`. Las entidades son **de ejemplo**: siguen la correspondencia del apartado 1, pero las crea un script a mano, no el exportador; el valor `1234` W es un marcador, no una medida (por eso `origin: simulated`). Se borraron tras la prueba.
+
+**Versión:**
+
+```bash
+curl -s http://localhost:1026/version
+```
+
+```json
+{
+  "orionld version": "1.12.0",
+  "orion version":   "1.15.0-next",
+  "uptime":          "0 d, 0 h, 0 m, 12 s",
+  "git_hash":        "2991434c3df28d2690b28e7b194a771e1d0aa3f9",
+  "compile_time":    "Wed Jan 28 11:35:54 UTC 2026",
+  "compiled_by":     "root",
+  "compiled_in":     "",
+  "release_date":    "Wed Jan 28 11:35:54 UTC 2026",
+  "doc":             "https://fiware-orion.readthedocs.org/en/master/"
+}
+```
+
+**Alta o actualización (upsert)** de un `Building` y un `Device`, con `@context` = contexto de `dataModel.Building` + contexto de `dataModel.Device` + `{ "sri": "https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#" }` en cada entidad:
+
+```bash
+curl -s -X POST http://localhost:1026/ngsi-ld/v1/entityOperations/upsert \
+  -H 'Content-Type: application/ld+json' --data @entidades.json
+```
+
+Respuesta: `201` con los ids creados.
+
+```json
+["urn:ngsi-ld:Building:vivienda-sevilla","urn:ngsi-ld:Device:vivienda-sevilla:inversor"]
+```
+
+**Consulta: instalaciones de un edificio** (con el contexto de `dataModel.Device` en `Link`):
+
+```bash
+curl -s -G http://localhost:1026/ngsi-ld/v1/entities \
+  -d type=Device -d 'q=controlledAsset=="urn:ngsi-ld:Building:vivienda-sevilla"' \
+  -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.Device/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
+  -H 'Accept: application/json'
+```
+
+```json
+[{"id":"urn:ngsi-ld:Device:vivienda-sevilla:inversor","type":"Device","controlledProperty":{"type":"Property","value":["pv_power","grid_power","load_power"]},"controlledAsset":{"type":"Relationship","object":"urn:ngsi-ld:Building:vivienda-sevilla"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#installationType":{"type":"Property","value":"pv_inverter"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#origin":{"type":"Property","value":"simulated"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#pv_power":{"type":"Property","value":1234,"unitCode":"WTT","observedAt":"2026-11-08T12:00:00.000Z"}}]
+```
+
+Lo que muestra: los atributos del Smart Data Model salen con su nombre corto porque el cliente envía su contexto; los propios, con el IRI completo (apartado 3, «Publicar el contexto propio»). Sin ningún contexto, el `type` sale expandido (`https://smartdatamodels.org/dataModel.Building/Building`).
+
+## 5. Prueba de integración del exportador — PENDIENTE (fase 5b)
+
+Qué comprobará (Vitest, `describe.skipIf` si `http://localhost:1026/version` no responde, para no romper `pnpm test` sin el perfil):
+1. Con el simulador en marcha (`pnpm sim`) y los adaptadores (fase 2), en unos segundos existen un `Device` por instalación con datos de la vivienda.
+2. Tras otra publicación del simulador, `observedAt` de alguna métrica avanza (las entidades se **actualizan**, no se duplican).
+3. Tras una evaluación, existe el `KeyPerformanceIndicator` del edificio con `estimateStatus` y `coverage`.
+4. Con el exportador desactivado (por defecto), no se crea ninguna entidad.
+
+Al terminar la fase 5b, este apartado incluirá la consulta curl y la respuesta real **del exportador**.
+
+## Fuentes
+
+- FIWARE, catálogo de componentes: <https://github.com/FIWARE/Catalogue>
+- FIWARE Academy, Orion-LD: <https://fiware-academy.readthedocs.io/en/latest/core/orion-ld.html>
+- FIWARE, tutorial NGSI-LD de series temporales (Mintaka): <https://ngsi-ld-tutorials.readthedocs.io/en/latest/time-series-data.html>
+- FIWARE, imagen de Mintaka: <https://hub.docker.com/r/fiware/mintaka/>
+- FIWARE, tutoriales NGSI-LD (versiones de Orion-LD y MongoDB usadas en el perfil): <https://github.com/FIWARE/tutorials.Getting-Started/tree/NGSI-LD>
+- FIWARE, proyecto Enershare: <https://www.fiware.org/project/enershare.html>
+- Smart Data Models: <https://smartdatamodels.org> y los repositorios enlazados en el apartado 1

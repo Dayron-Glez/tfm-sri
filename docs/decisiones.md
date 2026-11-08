@@ -319,6 +319,23 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
 **D-47. El resultado del motor se llama siempre «estimación del SRI»** (§2, §9.4, §11; precisa D-15 y D-36). Ningún dato del SRI se inventa: los códigos de servicio, las puntuaciones de impacto y las ponderaciones salen solo de la hoja oficial de la Comisión (solicitada el 08/11/2026). Aunque el método de cálculo es el oficial, el resultado no es una puntuación ni un certificado oficial: lo calcula el propio sistema, sin evaluador cualificado, y hasta tener la hoja con un cálculo provisional.
 - Se usa el término en la API, la web, la CLI, el README y la memoria (`Decisiones_tecnologicas_TFM.docx`, §6; plantilla de la memoria, §1.5).
 
+**D-48. FIWARE (Orion-LD) no es una pieza del sistema** (§3.2, §5.4, §15; amplía D-10). FIWARE es un ecosistema cuya pieza central es el *context broker*; su API, NGSI, evolucionó de NGSI-v2 al estándar NGSI-LD de ETSI [4], y Orion-LD implementa un subconjunto de sus *endpoints* [5]. No se usa como núcleo porque:
+1. Un *context broker* guarda el estado actual; el histórico necesita más piezas (en Orion-LD, la API temporal la da Mintaka, que depende de TimescaleDB [6, 7]).
+2. Pasar todos los datos por el broker multiplica las piezas que deben funcionar durante la campaña.
+3. La evaluación del SRI se hace con series temporales en el motor propio; el broker no aporta nada a esa parte.
+- Regla permanente en `CLAUDE.md`: **FIWARE es opcional: nada del núcleo depende de él.**
+
+**D-49. Compatibilidad con NGSI-LD y un ejemplo de aplicación, como fase recortable** (§5.2, §5.3, §6, §7, §12 fase 5b, §14). El modelo canónico se hace corresponder con entidades NGSI-LD (Smart Data Models donde existen; `@context` propio donde no) y un exportador opcional publica en Orion-LD el último estado de cada instalación y la última estimación del SRI.
+- **Por qué sí:** interoperabilidad con un estándar abierto de ETSI, que refuerza que el marco es general y no depende de un fabricante; encaje con los espacios de datos de energía (FIWARE está en la arquitectura de referencia de Enershare [8]); y valor comercial: un cliente con FIWARE recibe los resultados sin cambiar su sistema.
+- **Por qué un ejemplo y no solo documentación:** una correspondencia escrita no demuestra que funcione. El ejemplo comprueba con datos del sistema que las entidades se crean y actualizan, y sirve de evidencia en el capítulo 6 y en el anexo L.
+- **Por qué no es una dependencia:** el motor y el almacenamiento no leen nunca del broker; sin el perfil, todo funciona igual y los resultados no cambian; la exportación se activa por configuración (desactivada por defecto).
+- **Diseño:**
+  - Correspondencia en `docs/interoperabilidad-ngsi-ld.md`: `Building`, `Device` y `KeyPerformanceIndicator` (Smart Data Models, comprobados el 08/11/2026) para el edificio, las instalaciones y la estimación; `Zone` y los nombres de las métricas en `config/ngsi-ld/context.jsonld`. El último valor de cada métrica es una propiedad del `Device` con `observedAt` y `unitCode` (UN/CEFACT); `DeviceMeasurement` queda para la extensión con histórico. `origin` viaja también a las entidades, y la estimación no lleva `kpiValue` si no hay ponderaciones oficiales (D-47).
+  - **Perfil `fiware`** en `docker-compose.dev.yml`: `quay.io/fiware/orion-ld:1.12.0` y `mongo:6.0` (las versiones de los tutoriales NGSI-LD de FIWARE), puerto solo en `127.0.0.1`, **sin `restart`** para que no cargue el portátil en la campaña. `pnpm fiware:up` / `pnpm fiware:stop`. Probado el 08/11/2026: `/version`, `upsert` y consulta con entidades de ejemplo (respuestas reales en el documento).
+  - **Exportador** en un paquete propio, `packages/ngsi-ld-export`, no en `connectors`: los adaptadores leen datos nativos y emiten lecturas canónicas; el exportador hace lo contrario. Lee los topics canónicos `sri/#` (último estado) y la API del motor (estimación). Así, «ningún paquete del núcleo depende de él» se comprueba en los `package.json`.
+  - Se hace en la **fase 5b**, después del núcleo (fases 0–5), porque necesita los topics canónicos (fase 2) y la estimación (fases 4 y 5). Orden de recorte: 5b → 4b → partes de la web.
+- **Cómo extenderlo** (D4 del documento): API temporal con Mintaka + TimescaleDB; otros brokers NGSI-LD (Scorpio, Stellio) cambiando solo la URL; un adaptador de lectura desde un broker existente; conectores de espacios de datos de energía; nuevos tipos de instalación siguiendo los Smart Data Models.
+
 ---
 
 ## Pendiente de verificar
