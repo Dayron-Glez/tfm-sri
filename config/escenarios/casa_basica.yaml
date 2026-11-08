@@ -1,0 +1,14 @@
+# Vivienda sin automatizar: todo se hace a mano (nivel efectivo 0 en los
+# servicios con regla). Prueba de que el motor funciona (D-20).
+id: casa_basica
+description: Sin automatización. Clima encendido y apagado a mano, luz que se apaga a mano (a veces se queda encendida), lavadora a cualquier hora, ventana que no para el clima y ventilación natural.
+seed: 42
+levels:
+  H-1a: 0 # sin control automático: el equipo se enciende y se apaga a mano
+  MC-3: 0 # sin horario
+  V-1a: 0 # sin control del caudal
+  L-1a: 0 # interruptor manual
+  L-2: 0 # sin regulación por luz natural
+  DE-2: 0 # la ventana no para el clima
+  E-3: 0 # sin batería
+  E-4: 0 # sin desplazamiento de cargas
