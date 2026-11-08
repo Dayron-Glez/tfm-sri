@@ -1,0 +1,44 @@
+# Infraestructura de desarrollo: Mosquitto y TimescaleDB (PLAN.md §5.1, D-09).
+# Zigbee2MQTT no va aquí: corre nativo en Windows (D-07).
+#   docker compose -f docker-compose.dev.yml up -d
+# Las variables se leen de .env (ver .env.example); los valores por defecto
+# permiten arrancar sin él.
+
+name: tfm-sri
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:-sri}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-sri_dev}
+      # Base de mantenimiento; las de datos (sri_real, sri_sim) las crea el script de init.
+      POSTGRES_DB: postgres
+      # Sin envío de estadísticas de uso a Timescale.
+      TIMESCALEDB_TELEMETRY: "off"
+    ports:
+      - "127.0.0.1:${PGPORT:-5432}:5432"
+    volumes:
+      # Se monta el fichero, no la carpeta: la imagen ya trae sus propios
+      # scripts en /docker-entrypoint-initdb.d y montar la carpeta los ocultaría.
+      - ./infra/timescaledb/init/10-sri-databases.sql:/docker-entrypoint-initdb.d/10-sri-databases.sql:ro
+      - timescaledb-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mosquitto-data:
+  timescaledb-data:
