@@ -79,6 +79,8 @@ Construir un sistema que:
 
 Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, con alternativas), **nunca nombres de dispositivo**. Así la misma regla funciona en cualquier edificio que tenga esas capacidades.
 
+**Los códigos H-1a, MC-3, V-1a, L-1a, L-2, DE-2, E-3 y E-4 son identificadores internos** del plan, sin confirmar con la hoja oficial: la tabla 72 del informe no da códigos de servicio. En el catálogo son el `id` interno (`id_origin: plan`) y el código oficial (`code`) vale `null` hasta tener la hoja (D-35, `docs/estado-catalogo-sri.md`).
+
 **Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), plataformas IoT de terceros como OpenRemote (D-44), FIWARE como dependencia (solo una exportación NGSI-LD opcional, fase 5b, D-48 y D-49), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
 
 ### 3.3 Validación (D-27, D-28)
@@ -688,6 +690,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Tema | v3 | v3.1 |
 |---|---|---|
 | FIWARE | Exportación NGSI-LD como trabajo futuro (D-10) | Fase 5b recortable: exportación opcional a Orion-LD (perfil `fiware`); nunca dependencia (D-48, D-49) |
+| Códigos de servicio | H-1a, MC-3… sin aclarar su origen | Marcados como identificadores internos hasta la hoja oficial (D-35) |
 | Cierre de la fase 1 | Con el catálogo parcial (D-34) | Abierta hasta tener los 9 dominios del catálogo (D-50) |
 | Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
 | Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
