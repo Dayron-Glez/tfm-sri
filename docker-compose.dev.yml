@@ -3,6 +3,11 @@
 #   docker compose -f docker-compose.dev.yml up -d
 # Las variables se leen de .env (ver .env.example); los valores por defecto
 # permiten arrancar sin él.
+#
+# Perfil opcional «fiware» (D-49): Orion-LD y su MongoDB, solo para la
+# exportación NGSI-LD de la fase 5b. Sin el perfil no se arrancan y todo
+# funciona igual: ni el motor ni el almacenamiento leen nunca del broker.
+#   docker compose -f docker-compose.dev.yml --profile fiware up -d
 
 name: tfm-sri
 
@@ -39,6 +44,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # ── Perfil fiware (opcional, D-49) ─────────────────────────────────────────
+  # Sin «restart»: es una pieza de demostración y no debe cargar el portátil
+  # durante la campaña si nadie la ha arrancado a propósito.
+  orion-ld:
+    image: quay.io/fiware/orion-ld:1.12.0
+    profiles: [fiware]
+    depends_on: [orion-mongo]
+    # -mongocOnly: el controlador de MongoDB actual (el de los tutoriales de FIWARE).
+    command: -dbhost orion-mongo -logLevel WARN -mongocOnly
+    ports:
+      - '127.0.0.1:${ORION_LD_PORT:-1026}:1026'
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '-s', 'http://localhost:1026/version']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  orion-mongo:
+    image: mongo:6.0
+    profiles: [fiware]
+    volumes:
+      - orion-mongo-data:/data/db
+
 volumes:
   mosquitto-data:
   timescaledb-data:
+  orion-mongo-data:

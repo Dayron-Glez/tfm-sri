@@ -42,6 +42,7 @@ Con Docker Desktop abierto, la infraestructura arranca sola (`restart: unless-st
 | `pnpm infra:ps` | Estado de los contenedores |
 | `pnpm infra:logs` | Logs de los contenedores en directo |
 | `pnpm infra:stop` | Para los contenedores **sin borrar datos** |
+| `pnpm fiware:up` / `pnpm fiware:stop` | Arranca o para el perfil opcional `fiware` (Orion-LD en `localhost:1026` + MongoDB). Nada del sistema lo necesita ([`docs/interoperabilidad-ngsi-ld.md`](docs/interoperabilidad-ngsi-ld.md)) |
 | `pnpm dev:web` | Web en modo desarrollo (recarga al guardar) |
 | `pnpm sim` | Simulador en tiempo real (`--building`, `--scenario`, `--mode full\|hybrid`, `--step-seconds`, `--seed`) |
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |

@@ -11,6 +11,8 @@
     "infra:stop": "docker compose -f docker-compose.dev.yml stop",
     "infra:ps": "docker compose -f docker-compose.dev.yml ps",
     "infra:logs": "docker compose -f docker-compose.dev.yml logs -f --tail=50",
+    "fiware:up": "docker compose -f docker-compose.dev.yml --profile fiware up -d orion-ld orion-mongo",
+    "fiware:stop": "docker compose -f docker-compose.dev.yml --profile fiware stop orion-ld orion-mongo",
     "dev:web": "pnpm --filter @sri/web dev",
     "sim": "pnpm --filter @sri/simulator start",
     "sim:inverter": "pnpm --filter @sri/simulator read-inverter",
