@@ -3,7 +3,7 @@
 > Documento de arranque para cada sesión de Claude Code. Léelo entero antes de escribir código.
 > El porqué de cada decisión está en `docs/decisiones.md` (citadas como D-nn). La compra de hardware, en `docs/compras.md`.
 >
-> **Versión 3 (08/11/2026).** Fusiona la v2 (31/10/2026) con las decisiones D-01 a D-28 de la revisión del 07–08/11/2026. Resumen de cambios en la sección 16. La v2 se conserva en `docs/historico/PLAN_v2.md`.
+> **Versión 3.1 (08/11/2026).** La v3 fusionó la v2 (31/10/2026) con las decisiones D-01 a D-28 de la revisión del 07–08/11/2026 (sección 16). La v3.1 incorpora las decisiones D-44 en adelante, tomadas al redactar la memoria (sección 17). La v2 se conserva en `docs/historico/PLAN_v2.md`.
 
 ---
 
@@ -79,7 +79,7 @@ Construir un sistema que:
 
 Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, con alternativas), **nunca nombres de dispositivo**. Así la misma regla funciona en cualquier edificio que tenga esas capacidades.
 
-**Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), OpenRemote y FIWARE Orion (la exportación NGSI-LD queda como trabajo futuro, D-10), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
+**Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), plataformas IoT de terceros como OpenRemote (D-44), FIWARE Orion (la exportación NGSI-LD queda como trabajo futuro, D-10), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
 
 ### 3.3 Validación (D-27, D-28)
 
@@ -150,6 +150,8 @@ Escalón «núcleo» (D-27), unos 100 €, **todo en la planta 3** junto al rece
 | Almacenamiento | Collector → TimescaleDB (`sri_real` / `sri_sim`) + mensajes crudos | `collector` |
 | Evaluación | Aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación | `engine` |
 | Presentación | API y web | `engine/api`, `web` |
+
+Sin plataforma IoT de terceros (D-44): la visualización en vivo y los resultados se ven solo en la web propia, y el motor lee solo del collector.
 
 ### 5.3 Flujo de datos
 
@@ -420,7 +422,7 @@ Comprobar los números de nivel contra el catálogo antes de la campaña. El sim
 | Módulo | Responsabilidad |
 |---|---|
 | `applicability` | Con el perfil, `catalogo.json` e `instalaciones.json`, clasifica los 54 servicios: inferible con regla, inferible sin regla aún, parcial, declarativo, no aplica, **no evaluable por falta de datos (indicando qué instalar)** |
-| `datasource` | `DataSource.getSeries(point, from, to)` y búsqueda por capacidad; `CollectorSource` (única fuente) |
+| `datasource` | `DataSource.getSeries(point, from, to)` y búsqueda por capacidad; una sola implementación, `CollectorSource`: el motor nunca lee de una plataforma ni de un broker (D-44) |
 | `dataset` | Remuestreo a 5 min, huecos (distinguiendo fallo de un dispositivo y caída general; cortes de luz por `load_power ≈ 0`, D-13), zona horaria, segmentación por día/semana/franja |
 | `kpi` | Funciones puras sobre series. 100 % testeadas |
 | `rules` | Una regla por servicio: KPIs → nivel y evidencia |
@@ -654,3 +656,11 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Inversor | Modbus TCP del instalador | AP Wi-Fi propio o FusionSolar; sin batería; con medidor (D-23, D-25) |
 | Web | Vue o React | React + Vite; etiquetas «simulado»; evidencias agregadas |
 | Fases | 0–8 con OpenRemote | 0–7 sin OpenRemote; calendario revisado (D-22) |
+
+---
+
+## 17. Cambios de la v3.1 (decisiones de la memoria, 08/11/2026)
+
+| Tema | v3 | v3.1 |
+|---|---|---|
+| Plataforma IoT | OpenRemote eliminada (D-10) | Sin plataforma de terceros; motivos documentados; `DataSource` con una sola implementación (D-44) |

@@ -278,6 +278,19 @@ Las referencias (§) son las de `PLAN.md` v3.
 - **Etiquetas como datos:** `.github/labels.json` define las secciones, las claves y los colores; la lógica está en un único script, `.github/scripts/labels.cjs`, que comparten los dos workflows.
 - `*.xlsx` en `.gitignore` (D-36).
 
+## 08/11/2026 — Decisiones tecnológicas tomadas al redactar la memoria
+
+Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está en `Decisiones_tecnologicas_TFM.docx` (carpeta compartida del TFM, 08/11/2026), cuyas decisiones D1–D5 corresponden a D-44 a D-49. Fuentes citadas en ese documento:
+[1] <https://openremote.io/product/> · [2] <https://github.com/openremote/openremote> · [3] <https://openremote.io/open-source/> · [4] <https://github.com/FIWARE/Catalogue> · [5] <https://fiware-academy.readthedocs.io/en/latest/core/orion-ld.html> · [6] <https://ngsi-ld-tutorials.readthedocs.io/en/latest/time-series-data.html> · [7] <https://hub.docker.com/r/fiware/mintaka/> · [8] <https://www.fiware.org/project/enershare.html>
+
+**D-44. Sin plataforma IoT de terceros (OpenRemote)** (§3.2, §5.2, §9.1; amplía D-10 con los motivos). OpenRemote es una plataforma IoT completa: agentes de protocolo, histórico, reglas, paneles e identidades con Keycloak [1, 2]. No se adopta porque:
+1. No participa en lo que el TFM evalúa: el motor deduce los niveles del histórico del collector propio.
+2. Duplica lo que ya está resuelto: el almacenamiento de series temporales y la web de resultados.
+3. Añade servicios pesados (Java, Keycloak, PostgreSQL) que tendrían que funcionar sin interrupción las seis semanas de campaña en el portátil.
+4. Se distribuye con AGPLv3 y el software que interactúa estrechamente con él debe publicarse con la misma licencia [3], lo que condiciona convertir el sistema en un servicio comercial.
+- Lo que se pierde (paneles listos para usar) lo cubre la web propia: estado de adaptadores, datos y resultados por servicio. La visualización en vivo y los resultados se ven **solo** en esa web.
+- `DataSource` mantiene una única implementación, `CollectorSource`. `OpenRemoteSource` nunca llegó a existir en el código; no hay nada que borrar.
+
 ---
 
 ## Pendiente de verificar
