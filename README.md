@@ -1,6 +1,6 @@
 # TFM SRI — Evaluación automatizada del Smart Readiness Indicator con datos IoT
 
-Infiere el nivel de los servicios del SRI europeo a partir de datos medidos (sensores Zigbee, inversor fotovoltaico, Open-Meteo) de una vivienda en Sevilla, y calcula la puntuación SRI oficial. El plan completo está en [`PLAN.md`](PLAN.md) y el porqué de cada decisión, en [`docs/decisiones.md`](docs/decisiones.md).
+Infiere el nivel de los servicios del SRI europeo a partir de datos medidos (sensores Zigbee, inversor fotovoltaico, Open-Meteo) de una vivienda en Sevilla, y calcula con el método oficial una **estimación del SRI** (no es una puntuación ni un certificado oficial). El plan completo está en [`PLAN.md`](PLAN.md) y el porqué de cada decisión, en [`docs/decisiones.md`](docs/decisiones.md).
 
 ## Requisitos
 
@@ -82,7 +82,7 @@ packages/
   connectors/  adaptadores por protocolo (mqtt-z2m, modbus-tcp, http-poll, file-import)
   simulator/   edificios simulados en protocolos nativos
   collector/   topics canónicos → TimescaleDB
-  engine/      aplicabilidad, KPIs, reglas, confianza, cálculo SRI, API y CLI
+  engine/      aplicabilidad, KPIs, reglas, confianza, estimación del SRI, API y CLI
   web/         web de resultados (React + Vite)
 docs/          decisiones, compras y diario de escenarios
 ```

@@ -316,6 +316,9 @@ Las referencias (§) son las de `PLAN.md` v3.1. El resumen para el tutor está e
 - **Recuento:** en la vivienda se infieren 7 servicios (4 con datos reales: MC-3, L-1a, E-4, DE-2; 3 con instalaciones virtuales: H-1a, V-1a, L-2); en simulación, los 8.
 - Pendiente: confirmar con la hoja oficial que el triaje del método permite excluir el almacenamiento cuando no existe.
 
+**D-47. El resultado del motor se llama siempre «estimación del SRI»** (§2, §9.4, §11; precisa D-15 y D-36). Ningún dato del SRI se inventa: los códigos de servicio, las puntuaciones de impacto y las ponderaciones salen solo de la hoja oficial de la Comisión (solicitada el 08/11/2026). Aunque el método de cálculo es el oficial, el resultado no es una puntuación ni un certificado oficial: lo calcula el propio sistema, sin evaluador cualificado, y hasta tener la hoja con un cálculo provisional.
+- Se usa el término en la API, la web, la CLI, el README y la memoria (`Decisiones_tecnologicas_TFM.docx`, §6; plantilla de la memoria, §1.5).
+
 ---
 
 ## Pendiente de verificar

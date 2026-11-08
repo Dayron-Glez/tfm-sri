@@ -4,7 +4,7 @@
 - Principio: lo general cubre cualquier edificio; la vivienda es solo configuración (`config/edificios/*.yaml`).
 - El motor nunca usa nombres de dispositivo ni de zona fijos: solo el modelo canónico y capacidades. H-1a compara solo zonas servidas por el mismo equipo (`serves`).
 - Añadir una instalación o un protocolo ya soportado = configuración y mapas, no código del motor.
-- El catálogo de 54 servicios, los impactos y las ponderaciones son datos (`config/`), nunca código. El cálculo SRI es el oficial.
+- El catálogo de 54 servicios, los impactos y las ponderaciones son datos (`config/`), nunca código. El método de cálculo es el oficial, pero el resultado del motor se llama siempre «estimación del SRI» (nunca puntuación ni certificado oficial).
 - Hay reglas para 8 servicios; no añadas reglas nuevas sin preguntar. Nada constructivo (transmitancias, aislamiento...) entra en el sistema.
 - **`origin` (`measured` | `simulated`) viaja en todo el recorrido**: perfil → `Reading` → `points` (parte de la clave única) → `RuleResult` → web. Los datos simulados nunca entran en las tablas de validación real y siempre se etiquetan en la web.
 - Nunca reescribas el pasado: no se modifican mediciones guardadas; los cambios de origen crean puntos nuevos; los umbrales se congelan con el tag `reglas-v1`.

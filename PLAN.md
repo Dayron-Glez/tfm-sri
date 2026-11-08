@@ -35,7 +35,7 @@ Construir un sistema que:
 3. **Determine automáticamente qué servicios del catálogo de 54 son aplicables** y cuáles se pueden inferir con los datos disponibles, indicando qué faltaría instalar para los demás.
 4. **Almacene** las mediciones con histórico y con su **origen** (medido o simulado) en todo el recorrido.
 5. **Infiera el nivel de funcionalidad** de los servicios con regla implementada (8), con confianza (bootstrap) y evidencia por servicio.
-6. **Calcule la puntuación SRI oficial** (impactos y ponderaciones de la metodología) con la cobertura de servicios evaluados.
+6. **Calcule una estimación del SRI** con el método oficial (impactos y ponderaciones de la metodología) y la cobertura de servicios evaluados. El resultado se llama siempre **«estimación del SRI»**: no es una puntuación ni un certificado oficial (D-36, D-47).
 7. **Lo muestre en una web sencilla** (React).
 8. **Se pueda desarrollar y probar entero con datos simulados**, incluido un segundo edificio simulado para demostrar la generalidad, y permita un **modo híbrido** con sensores virtuales identificados junto a los reales (D-28).
 
@@ -433,7 +433,7 @@ Comprobar los números de nivel contra el catálogo antes de la campaña. El sim
 | `kpi` | Funciones puras sobre series. 100 % testeadas |
 | `rules` | Una regla por servicio: KPIs → nivel y evidencia |
 | `confidence` | Bootstrap por días: % de remuestreos con el mismo nivel (D-14) |
-| `scoring` | Niveles (inferidos + declarativos) → SRI oficial con cobertura |
+| `scoring` | Niveles (inferidos + declarativos) → estimación del SRI con el método oficial y su cobertura |
 | `compare` | Inferencia frente al diario de escenarios; excluye servicios con datos simulados |
 | `api` | Expone resultados a la web |
 | `cli` | `sri applicability`, `sri infer`, `sri compare` (todos con `--building`) |
@@ -491,7 +491,9 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 - **E-3 – Almacenamiento.** KPIs: carga con excedente y descarga sin sol. Regla: patrón carga-sol/descarga-noche → control básico; sin patrón → sin control. Si el edificio no tiene batería, la regla no se ejecuta: `applicability` marca el servicio «no presente» (D-46). Se valida solo con el edificio simulado 2.
 - **E-4 – Autoconsumo.** KPIs: tasa de autoconsumo; fracción del consumo desplazable (circuitos medidos) en horas solares frente a la línea base. Regla: desplazamiento significativo → optimización; sin cambio → ninguna.
 
-### 9.4 Cálculo SRI
+### 9.4 Cálculo de la estimación del SRI
+
+- El resultado del motor se llama siempre **«estimación del SRI»**, en la API, en la web, en la CLI y en la memoria (D-47).
 
 - **Oficial desde el principio** (D-15): puntuaciones de impacto por criterio y ponderaciones por dominio (Sur de Europa) cargadas de `catalogo.json`.
 - «No aplicable» y «no presente» no son nivel 0: cambian el denominador (triaje, D-46).
@@ -537,7 +539,7 @@ Edificio ficticio con instalaciones que la vivienda no tiene: **bomba de calor**
 
 Una sola página con secciones:
 
-1. **Resumen:** SRI (%), cobertura y niveles de los servicios evaluados con su confianza.
+1. **Resumen:** estimación del SRI (%), cobertura y niveles de los servicios evaluados con su confianza.
 2. **Edificio:** zonas, plantas, instalaciones (medidas, virtuales, declarativas) y la clasificación de los 54 servicios.
 3. **Servicio:** explicación en castellano y gráfica de evidencia.
 4. **Escenarios:** inferido frente a esperado por semana; aciertos.
@@ -669,6 +671,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 
 | Tema | v3 | v3.1 |
 |---|---|---|
+| Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
 | Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
 | Campaña | A-B-A (D-19) | Seis semanas: referencia, escenario 1 y escenario 2, sin acumular cambios (D-45) |
 | Plataforma IoT | OpenRemote eliminada (D-10) | Sin plataforma de terceros; motivos documentados; `DataSource` con una sola implementación (D-44) |
