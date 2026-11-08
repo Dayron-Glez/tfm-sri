@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  checks:
+    name: Formato, tipos y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Antes que setup-node: su caché necesita que pnpm ya exista. La versión sale de packageManager.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.18
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Formato (Prettier)
+        run: pnpm format:check
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      - name: Tests
+        id: tests
+        continue-on-error: true
+        run: pnpm test
+
+      - name: Etiqueta del resultado de los tests
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          TESTS_PASSED: ${{ steps.tests.outcome == 'success' }}
+        with:
+          script: |
+            const { markTestStatus } = require('./.github/scripts/labels.cjs');
+            await markTestStatus({ github, context }, process.env.TESTS_PASSED === 'true');
+
+      - name: Fallar si los tests fallan
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
