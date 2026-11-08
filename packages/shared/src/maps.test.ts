@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ModbusMapSchema, decodeRegister, encodeRegister, loadMaps, type ModbusRegister } from './maps.ts';
+import {
+  ModbusMapSchema,
+  decodeRegister,
+  encodeRegister,
+  httpUrl,
+  loadMaps,
+  readHttpFields,
+  type ModbusRegister,
+} from './maps.ts';
 
 const registerOf = (type: ModbusRegister['type'], gain = 1, sign: 1 | -1 = 1): ModbusRegister => ({
   name: 'r',
@@ -52,5 +60,42 @@ describe('config/mapas', () => {
     const maps = loadMaps();
     expect(maps.z2mByModel.size).toBeGreaterThan(0);
     expect(maps.modbusById.has('huawei-sun2000-l1')).toBe(true);
+    expect(maps.httpById.has('open-meteo')).toBe(true);
+  });
+});
+
+describe('mapa HTTP de Open-Meteo', () => {
+  const openMeteo = loadMaps().httpById.get('open-meteo')!;
+  const vars = ['temperature_2m', 'shortwave_radiation'];
+  // Respuesta real del 08/11/2026 (anexo L).
+  const response = {
+    latitude: 37.364082,
+    longitude: -5.956622,
+    timezone: 'GMT',
+    current_units: { time: 'iso8601', interval: 'seconds', temperature_2m: '°C', shortwave_radiation: 'W/m²' },
+    current: { time: '2026-11-08T17:30', interval: 900, temperature_2m: 22.8, shortwave_radiation: 0.0 },
+  };
+
+  it('forma la URL con la ubicación y las variables del perfil', () => {
+    expect(httpUrl(openMeteo, { lat: 37.39, lon: -5.98 }, vars)).toBe(
+      'https://api.open-meteo.com/v1/forecast?latitude=37.39&longitude=-5.98&current=temperature_2m,shortwave_radiation&timezone=UTC',
+    );
+  });
+
+  it('lee los valores en canónico y la hora en UTC', () => {
+    expect(readHttpFields(openMeteo, response, vars)).toEqual({
+      observedAt: '2026-11-08T17:30:00.000Z',
+      values: [
+        { metric: 'temperature', value: 22.8 },
+        { metric: 'solar_radiation', value: 0 },
+      ],
+    });
+  });
+
+  it('solo lee las variables pedidas y descarta las que no son números', () => {
+    const partial = { current: { time: '2026-11-08T17:30', temperature_2m: null, shortwave_radiation: 12 } };
+    expect(readHttpFields(openMeteo, partial, vars).values).toEqual([{ metric: 'solar_radiation', value: 12 }]);
+    expect(readHttpFields(openMeteo, response, ['temperature_2m']).values).toHaveLength(1);
+    expect(readHttpFields(openMeteo, 'no es JSON', vars)).toEqual({ observedAt: null, values: [] });
   });
 });

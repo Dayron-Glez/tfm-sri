@@ -1,0 +1,15 @@
+{
+  "id": "open-meteo",
+  "description": "API de pronóstico de Open-Meteo, bloque «current» (medias de 15 min), sin clave. Da la temperatura exterior y la radiación solar de la vivienda (D-26)",
+  "source": {
+    "reference": "https://open-meteo.com/en/docs. Nombres, rutas y unidades comprobados con una consulta real el 08/11/2026 (current_units: °C y W/m²)",
+    "verified": true
+  },
+  "url": "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current={vars}&timezone=UTC",
+  "timePath": "current.time",
+  "timeZone": "UTC",
+  "fields": [
+    { "var": "temperature_2m", "path": "current.temperature_2m", "metric": "temperature", "unit": "°C" },
+    { "var": "shortwave_radiation", "path": "current.shortwave_radiation", "metric": "solar_radiation", "unit": "W/m²" }
+  ]
+}

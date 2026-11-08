@@ -219,11 +219,87 @@ export function encodeRegister(register: ModbusRegister, value: number): number[
   return bits === 16 ? [unsigned] : [Math.floor(unsigned / 0x10000), unsigned % 0x10000];
 }
 
+// ─── HTTP ───────────────────────────────────────────────────────────────────
+
+const HttpFieldSchema = z
+  .object({
+    /** Nombre de la variable en la API; el perfil pide las suyas en `source.vars`. */
+    var: z.string().min(1),
+    /** Ruta del valor en el JSON de respuesta, con puntos: `current.temperature_2m`. */
+    path: z.string().min(1),
+    metric: MetricSchema,
+    unit: z.string(),
+  })
+  .strict()
+  .refine((field) => field.unit === METRIC_UNITS[field.metric], {
+    message: 'La unidad del campo no es la canónica de su métrica',
+    path: ['unit'],
+  });
+
+export const HttpMapSchema = z
+  .object({
+    /** Lo que el perfil llama `source.provider`. */
+    id: z.string().min(1),
+    description: z.string().min(1),
+    source: MapSourceSchema,
+    /** Plantilla con `{lat}`, `{lon}` y `{vars}` (las variables separadas por comas). */
+    url: z.string().startsWith('https://'),
+    /** Ruta de la marca de tiempo de los valores en la respuesta. */
+    timePath: z.string().min(1),
+    /** La API devuelve la hora sin zona; se interpreta en UTC. */
+    timeZone: z.literal('UTC'),
+    fields: z.array(HttpFieldSchema).min(1),
+  })
+  .strict();
+export type HttpMap = z.infer<typeof HttpMapSchema>;
+
+export function httpUrl(map: HttpMap, location: { lat: number; lon: number }, vars: readonly string[]): string {
+  return map.url
+    .replace('{lat}', String(location.lat))
+    .replace('{lon}', String(location.lon))
+    .replace('{vars}', vars.map(encodeURIComponent).join(','));
+}
+
+export interface HttpFieldValues {
+  /** ISO UTC, o `null` si la respuesta no trae hora. */
+  observedAt: string | null;
+  values: { metric: Metric; value: number }[];
+}
+
+/** Respuesta JSON → valores canónicos de las variables pedidas; ignora las que no vienen o no son números. */
+export function readHttpFields(map: HttpMap, body: unknown, vars: readonly string[]): HttpFieldValues {
+  const values = map.fields
+    .filter((field) => vars.includes(field.var))
+    .flatMap((field) => {
+      const value = valueAtPath(body, field.path);
+      return typeof value === 'number' && Number.isFinite(value) ? [{ metric: field.metric, value }] : [];
+    });
+  const time = valueAtPath(body, map.timePath);
+  return { observedAt: typeof time === 'string' ? toUtcIso(time) : null, values };
+}
+
+function valueAtPath(body: unknown, path: string): unknown {
+  let current = body;
+  for (const key of path.split('.')) {
+    if (typeof current !== 'object' || current === null || !(key in current)) return undefined;
+    current = (current as Record<string, unknown>)[key];
+  }
+  return current;
+}
+
+/** «2026-11-08T17:30» (sin zona, en UTC) → «2026-11-08T17:30:00.000Z». */
+function toUtcIso(time: string): string | null {
+  const hasZone = /(Z|[+-]\d{2}:\d{2})$/.test(time);
+  const date = new Date(hasZone ? time : `${time}Z`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 // ─── Carga ──────────────────────────────────────────────────────────────────
 
 export interface Maps {
   z2mByModel: Map<string, Z2mModelMap>;
   modbusById: Map<string, ModbusMap>;
+  httpById: Map<string, HttpMap>;
 }
 
 export function loadMaps(directory: string = MAPS_DIR): Maps {
@@ -237,7 +313,12 @@ export function loadMaps(directory: string = MAPS_DIR): Maps {
     const map = readConfigFile(file, ModbusMapSchema);
     modbusById.set(map.id, map);
   }
-  return { z2mByModel, modbusById };
+  const httpById = new Map<string, HttpMap>();
+  for (const file of jsonFilesIn(join(directory, 'http'))) {
+    const map = readConfigFile(file, HttpMapSchema);
+    httpById.set(map.id, map);
+  }
+  return { z2mByModel, modbusById, httpById };
 }
 
 function jsonFilesIn(directory: string): string[] {

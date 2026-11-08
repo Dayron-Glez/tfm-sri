@@ -192,6 +192,18 @@ export function checkProfileMaps(profile: Profile, maps: Maps): string[] {
     if (installation.connector === 'modbus-tcp' && !maps.modbusById.has(installation.source.map)) {
       problems.push(`${installation.id}: no hay mapa Modbus «${installation.source.map}»`);
     }
+    if (installation.connector === 'http-poll') {
+      const map = maps.httpById.get(installation.source.provider);
+      if (!map) {
+        problems.push(`${installation.id}: no hay mapa HTTP «${installation.source.provider}»`);
+      } else {
+        for (const variable of installation.source.vars) {
+          if (!map.fields.some((field) => field.var === variable)) {
+            problems.push(`${installation.id}: el mapa «${map.id}» no tiene la variable «${variable}»`);
+          }
+        }
+      }
+    }
   }
   return problems;
 }
