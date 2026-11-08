@@ -227,7 +227,8 @@ Las referencias (§) de estas entradas son las de `PLAN.md` v3.
 - **Casquillo de la lámpara del dormitorio P3** (E27 o E14) antes de comprar la bombilla Hue (no IKEA: KAJPLATS es Matter/Thread).
 - **Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.
 - **Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.
-- **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23).
+- **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa.
+- **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25.
 - **Acceso a FusionSolar** de los titulares de la vivienda (D-25).
 - **Consentimiento** de los convivientes (D-25).
 - **Instalador:** buscar la empresa en la factura o la resolución de la subvención FEDER (Junta de Andalucía), o en los datos de la planta en FusionSolar.
