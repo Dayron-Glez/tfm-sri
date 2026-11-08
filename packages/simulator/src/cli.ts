@@ -1,9 +1,10 @@
 // Simulador en tiempo real: dispositivos Zigbee2MQTT en `zigbee2mqtt/<id>` e
 // inversor como servidor Modbus TCP.
 //
-//   node src/cli.ts --building vivienda-sevilla --scenario casa_basica --mode full
+//   node src/cli.ts --building vivienda-sevilla --scenario casa_basica --mode full --simulate-measured
 //
-// full: todas las instalaciones con adaptador. hybrid: solo las `origin: simulated`,
+// full: todas las instalaciones con adaptador; si el perfil tiene instalaciones
+// reales, exige --simulate-measured (D-41). hybrid: solo las `origin: simulated`,
 // con el tiempo exterior real de Open-Meteo (D-28).
 import { parseArgs } from 'node:util';
 import {
@@ -38,6 +39,7 @@ const { values: options } = parseArgs({
     'modbus-host': { type: 'string', default: '127.0.0.1' },
     'step-seconds': { type: 'string', default: '5' },
     seed: { type: 'string' },
+    'simulate-measured': { type: 'boolean', default: false },
   },
 });
 
@@ -55,6 +57,17 @@ if (missingMaps.length > 0) throw new Error(`Faltan mapas:\n${missingMaps.join('
 const simulatedInstallations = profile.installations
   .filter(isConnected)
   .filter((installation) => options.mode === 'full' || installation.origin === 'simulated');
+const measuredIds = simulatedInstallations
+  .filter((installation) => installation.origin === 'measured')
+  .map((installation) => installation.id);
+if (measuredIds.length > 0 && !options['simulate-measured']) {
+  throw new Error(
+    `--mode full publicaría datos inventados en los topics de instalaciones reales (${measuredIds.join(', ')}). ` +
+      'Si el Zigbee2MQTT y el inversor reales no están en marcha y la ingesta escribe en sri_sim, añade ' +
+      '--simulate-measured; si no, usa --mode hybrid (D-41).',
+  );
+}
+
 // Modo híbrido: el tiempo exterior es el real (Open-Meteo), para que las
 // instalaciones virtuales respondan al tiempo que hace de verdad (D-28).
 let realOutdoor: OutdoorConditions | undefined;
