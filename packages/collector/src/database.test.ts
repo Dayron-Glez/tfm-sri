@@ -1,16 +1,31 @@
 // Integración con TimescaleDB (sri_test). Se salta si no hay Postgres (pnpm infra:up).
 // Todas las pruebas con base de datos van en este fichero: comparten sri_test y
 // Vitest ejecuta los ficheros en paralelo.
+import type { Reading } from '@sri/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { currentDatabase } from './db.ts';
 import { migrate } from './migrate.ts';
 import { TEST_DATABASE, openTestDatabase } from './test-database.ts';
+import { MeasurementWriter } from './writer.ts';
 
 const database = await openTestDatabase();
+afterAll(() => database?.end());
+
+const reading = (overrides: Partial<Reading>): Reading => ({
+  ts: '2026-11-21T10:00:00.000Z',
+  building: 'vivienda-sevilla',
+  zone: 'salon',
+  installation: 'salon_ambiente',
+  installationType: 'environment_sensor',
+  metric: 'temperature',
+  value: 21,
+  unit: '°C',
+  origin: 'simulated',
+  quality: 'ok',
+  ...overrides,
+});
 
 describe.skipIf(!database)('migraciones', () => {
-  afterAll(() => database?.end());
-
   it('crean el esquema una sola vez', async () => {
     expect(await currentDatabase(database!)).toBe(TEST_DATABASE);
     expect(await migrate(database!)).toEqual(['001_esquema.sql']);
@@ -22,5 +37,54 @@ describe.skipIf(!database)('migraciones', () => {
       'SELECT hypertable_name FROM timescaledb_information.hypertables ORDER BY hypertable_name',
     );
     expect(result.rows.map((row) => row.hypertable_name)).toEqual(['measurements', 'raw_messages']);
+  });
+});
+
+describe.skipIf(!database)('escritura', () => {
+  const writer = database ? new MeasurementWriter(database, { flushMilliseconds: 60_000 }) : undefined;
+
+  it('crea un punto por serie y escribe las medidas', async () => {
+    writer!.add(reading({ value: 21 }));
+    writer!.add(reading({ ts: '2026-11-21T10:05:00.000Z', value: 21.4, quality: 'suspect' }));
+    writer!.add(reading({ metric: 'humidity', unit: '%', value: 50 }));
+    await writer!.flush();
+    expect(writer!.counts.measurements).toBe(3);
+    const points = await database!.query('SELECT metric, origin FROM points ORDER BY metric');
+    expect(points.rows).toEqual([
+      { metric: 'humidity', origin: 'simulated' },
+      { metric: 'temperature', origin: 'simulated' },
+    ]);
+  });
+
+  it('una medida repetida no sobrescribe la primera', async () => {
+    writer!.add(reading({ value: 99 }));
+    await writer!.flush();
+    const result = await database!.query<{ value: number }>(
+      `SELECT value FROM measurements m JOIN points p ON p.id = m.point_id
+       WHERE p.metric = 'temperature' AND m.ts = '2026-11-21T10:00:00Z'`,
+    );
+    expect(result.rows).toEqual([{ value: 21 }]);
+    expect(writer!.counts.measurements).toBe(3);
+  });
+
+  it('el mismo sensor medido y simulado son dos puntos: el histórico no se mezcla (D-28)', async () => {
+    writer!.add(reading({ origin: 'measured', value: 20.8 }));
+    await writer!.flush();
+    const result = await database!.query<{ origin: string }>(
+      `SELECT origin FROM points WHERE installation = 'salon_ambiente' AND metric = 'temperature' ORDER BY origin`,
+    );
+    expect(result.rows.map((row) => row.origin)).toEqual(['measured', 'simulated']);
+  });
+
+  it('guarda los mensajes crudos tal como llegaron', async () => {
+    writer!.addRaw({
+      receivedAt: '2026-11-21T10:00:00.000Z',
+      connector: 'mqtt-z2m',
+      source: 'zigbee2mqtt/salon_co2',
+      payload: { co2: 712, linkquality: 120 },
+    });
+    await writer!.close();
+    const result = await database!.query<{ payload: unknown }>('SELECT payload FROM raw_messages');
+    expect(result.rows).toEqual([{ payload: { co2: 712, linkquality: 120 } }]);
   });
 });
