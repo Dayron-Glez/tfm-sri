@@ -125,6 +125,9 @@ interface InverterState {
   loadWatts: number;
   gridWatts: number;
   energyKwh: number;
+  /** Contadores del medidor de red: lo que entra (importación) y lo que sale (exportación). */
+  gridImportKwh: number;
+  gridExportKwh: number;
 }
 
 /** Temperatura exterior (°C) y radiación solar (W/m²). */
@@ -196,7 +199,14 @@ export class BuildingSimulation {
         this.washingMachines.set(id, { on: true, powerWatts: 0.5, energyKwh: 0, cycleStartedAt: null });
       }
       if (installation.type === 'pv_inverter') {
-        this.inverters.set(id, { pvWatts: 0, loadWatts: 0, gridWatts: 0, energyKwh: 0 });
+        this.inverters.set(id, {
+          pvWatts: 0,
+          loadWatts: 0,
+          gridWatts: 0,
+          energyKwh: 0,
+          gridImportKwh: 0,
+          gridExportKwh: 0,
+        });
       }
     }
     this.step(0); // calcula el estado derivado (consumo, iluminancia…) del instante inicial
@@ -263,6 +273,8 @@ export class BuildingSimulation {
           grid_power: inverter.gridWatts,
           load_power: inverter.loadWatts,
           energy: inverter.energyKwh,
+          grid_import_energy: inverter.gridImportKwh,
+          grid_export_energy: inverter.gridExportKwh,
         });
       }
       case 'weather_service':
@@ -456,6 +468,9 @@ export class BuildingSimulation {
       inverter.loadWatts = loadWatts;
       inverter.gridWatts = loadWatts - inverter.pvWatts;
       inverter.energyKwh += (inverter.pvWatts * stepSeconds) / 3_600_000;
+      const gridKwh = (inverter.gridWatts * stepSeconds) / 3_600_000;
+      if (gridKwh > 0) inverter.gridImportKwh += gridKwh;
+      else inverter.gridExportKwh -= gridKwh;
     }
   }
 }

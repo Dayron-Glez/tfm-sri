@@ -65,6 +65,22 @@ describe('BuildingSimulation (casa_basica)', () => {
     energy!.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(energy![index]!));
   });
 
+  it('los contadores de la red cuadran el balance: FV + importado = consumo + exportado', () => {
+    const [pvEnergy, imported, exported] = simulateMinutes(7 * 24, [
+      ['inversor', 'energy'],
+      ['inversor', 'grid_import_energy'],
+      ['inversor', 'grid_export_energy'],
+    ]);
+    for (const counter of [imported!, exported!]) {
+      counter.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(counter[index]!));
+    }
+    expect(exported!.at(-1)).toBeGreaterThan(0);
+    // Consumo de la semana integrando la potencia de la carga, paso a paso.
+    const [load] = simulateMinutes(7 * 24, [['inversor', 'load_power']]);
+    const loadKwh = load!.reduce((total, watts) => total + watts / 60_000, 0);
+    expect(pvEnergy!.at(-1)! + imported!.at(-1)! - exported!.at(-1)!).toBeCloseTo(loadKwh, 6);
+  });
+
   it('un equipo calienta todas las zonas que sirve (salón y cocina, H-1a)', () => {
     const [state, livingRoom, kitchen] = simulateMinutes(3 * 24, [
       ['conductos_pb', 'state'],
