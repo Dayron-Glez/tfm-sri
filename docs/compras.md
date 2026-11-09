@@ -31,17 +31,17 @@ Exterior y radiación solar: [Open-Meteo](https://open-meteo.com/), sin compra (
 - **Lámpara con enchufe en vez de bombilla Hue** (D-51): el plafón del dormitorio es LED integrado y se enciende desde dos interruptores; no se toca la instalación eléctrica.
 - **Bombilla de 5 W**: con menos, el enchufe distingue mal encendido y apagado; con más de 10 W se supera el máximo de la lámpara (ojo: «100 W» en una LED es el equivalente en luz, no el consumo).
 
-## No comprado (condicional)
+## Pendiente de comprar
 
-**Adaptador Wi-Fi USB para leer el inversor por su punto de acceso** (D-23). No se compra hasta probar la conexión:
-- El 08/11/2026 el portátil ve la red `SUN2000-…` desde la planta 3 con un 18 % de señal. Si hace falta, el adaptador debe tener **antena externa** (un nano como el TL-WN725N no basta).
-- El acceso de los titulares es de **solo lectura**: si Modbus no responde en el puerto 6607 tal como viene, activarlo es cambiar un ajuste del inversor y requiere su permiso expreso.
-- Alternativa siempre disponible: las exportaciones de FusionSolar con `file-import` (D-39).
+**Adaptador Wi-Fi USB** (D-60). El 09/11/2026 se hizo la prueba con la tarjeta del propio portátil: desde la planta 3, la señal del inversor es del 77 % y Modbus responde en el puerto 6607 tal como viene.
+- **Para qué hace falta:** para que el portátil siga en la Wi-Fi de casa (internet y Open-Meteo) mientras su tarjeta está conectada al inversor. No hay forma de llevar un cable de red al router.
+- **Modelo:** **TP-Link TL-WN722N** (antena externa de 4 dBi). Con estas señales también vale uno sin antena, como el TL-WN725N. Basta con que sea de 2,4 GHz.
+- **Controlador:** en Windows 11, el de Windows 10 x64 de TP-Link para su versión de hardware (V3 o V4, en la etiqueta).
 
 ## Al recibirlo (fase 6)
 
 1. Comprobar en casa que la clavija del split llega al enchufe y que el S60ZBTPF cabe detrás de la lavadora.
-2. Elegir el canal Zigbee lejos del canal Wi-Fi de casa **antes** de emparejar nada (candidatos: 15 o 25).
+2. Elegir el canal Zigbee lejos del canal Wi-Fi de casa **antes** de emparejar nada. La Wi-Fi de casa está en el canal 11, así que el candidato es el **15** (D-60).
 3. Emparejar primero los **3 enchufes**, ya colocados en su sitio; después, los sensores de pilas **en su ubicación final**. Usar los `friendly_name` del perfil (`oficina_split`, `lavadora`, `dormitorio_p3_luz`, `oficina_temp`, `oficina_ventana`, `dormitorio_p3_presencia`).
 4. Actualizar por OTA el SNZB-02D (firmware ≥ v2.3.0): Zigbee2MQTT avisa de que a veces deja de informar.
 5. Revisar el mapa de red y el `linkquality` en Zigbee2MQTT.
