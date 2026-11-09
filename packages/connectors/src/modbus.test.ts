@@ -13,7 +13,13 @@ const inverter = profile.installations
 const inverterMap = maps.modbusById.get(inverter.source.map)!;
 
 // Canónico: grid_power positivo = importación (el medidor de Huawei lo da al revés).
-const simulatedValues: Partial<Record<Metric, number>> = { pv_power: 1800, grid_power: 300, energy: 1234.56 };
+const simulatedValues: Partial<Record<Metric, number>> = {
+  pv_power: 1800,
+  grid_power: 300,
+  energy: 1234.56,
+  grid_import_energy: 24707.33,
+  grid_export_energy: 23611,
+};
 const image = buildRegisterImage(inverterMap, (metric) => simulatedValues[metric]);
 const wordsByAddress = new Map(
   inverterMap.registers.map((register) => [
@@ -37,6 +43,19 @@ describe('traducción de Modbus', () => {
     expect(valueOf(readings, 'pv_power')).toBe(1800);
     expect(valueOf(readings, 'grid_power')).toBe(300);
     expect(valueOf(readings, 'energy')).toBeCloseTo(1234.56, 2);
+    expect(valueOf(readings, 'grid_import_energy')).toBeCloseTo(24707.33, 2);
+    expect(valueOf(readings, 'grid_export_energy')).toBeCloseTo(23611, 2);
+  });
+
+  it('los registros sin métrica (alarmas, temperatura) no generan lecturas', () => {
+    expect(readings.map((reading) => reading.metric).sort()).toEqual([
+      'energy',
+      'grid_export_energy',
+      'grid_import_energy',
+      'grid_power',
+      'load_power',
+      'pv_power',
+    ]);
   });
 
   it('calcula las métricas derivadas: consumo = FV + red', () => {
@@ -53,7 +72,12 @@ describe('traducción de Modbus', () => {
       wordsByAddress: withoutMeter,
       timestamp: '2026-11-21T12:00:00.000Z',
     });
-    expect(partial.map((reading) => reading.metric).sort()).toEqual(['energy', 'pv_power']);
+    expect(partial.map((reading) => reading.metric).sort()).toEqual([
+      'energy',
+      'grid_export_energy',
+      'grid_import_energy',
+      'pv_power',
+    ]);
   });
 });
 

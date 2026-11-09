@@ -1,12 +1,40 @@
 {
   "id": "huawei-sun2000-l1",
-  "description": "Inversor Huawei SUN2000-L1 (monofásico) con medidor de red, por Modbus TCP. Valores en unidades canónicas: los registros de potencia de Huawei (kW con ganancia 1000) se expresan aquí en W con ganancia 1, que es el mismo valor bruto",
+  "description": "Inversor Huawei SUN2000-L1 (monofásico) con medidor de red, por Modbus TCP. Valores en unidades canónicas: los registros de potencia de Huawei (kW con ganancia 1000) se expresan aquí en W con ganancia 1, que es el mismo valor bruto. Los registros sin métrica (alarmas, temperatura interna, energía del día) no generan lecturas: se guardan en raw_messages para diagnosticar huecos y datos raros",
   "source": {
-    "reference": "Fuentes comunitarias (biblioteca huawei-solar-lib, wlcrs/huawei_solar); comprobar contra «Solar Inverter Modbus Interface Definitions» de Huawei en la fase 6. El signo del medidor (37113: positivo = exportación) está invertido aquí para cumplir el convenio canónico (grid_power positivo = importación)",
+    "reference": "Fuentes comunitarias (biblioteca huawei-solar-lib, wlcrs/huawei_solar). Comprobado el 09/11/2026 con el SUN2000-5KTL-L1 real por su punto de acceso, sin cambiar ningún ajuste (D-60): unidad 0, puerto 6607 y 3 s de espera tras conectar; 30000 da el modelo, y 32080 y 37113 dan valores coherentes con FusionSolar. La exportación de FusionSolar del mismo día confirma los convenios del medidor: potencia negativa al importar (de ahí sign = -1 en 37113) y energía «positiva» = exportada (37119), «negativa» = importada (37121). Falta cuadrar 37119 y 37121 con una exportación del mismo rato",
     "verified": false
   },
   "function": "holding",
+  "connectSettleSeconds": 3,
   "registers": [
+    {
+      "name": "alarm_1",
+      "address": 32008,
+      "type": "u16",
+      "gain": 1,
+      "unit": "",
+      "metric": null,
+      "example": 0
+    },
+    {
+      "name": "alarm_2",
+      "address": 32009,
+      "type": "u16",
+      "gain": 1,
+      "unit": "",
+      "metric": null,
+      "example": 0
+    },
+    {
+      "name": "alarm_3",
+      "address": 32010,
+      "type": "u16",
+      "gain": 1,
+      "unit": "",
+      "metric": null,
+      "example": 0
+    },
     {
       "name": "input_power",
       "address": 32064,
@@ -22,6 +50,15 @@
       "gain": 1,
       "unit": "W",
       "metric": "pv_power"
+    },
+    {
+      "name": "internal_temperature",
+      "address": 32087,
+      "type": "i16",
+      "gain": 10,
+      "unit": "°C",
+      "metric": null,
+      "example": 350
     },
     {
       "name": "device_status",
@@ -41,6 +78,15 @@
       "metric": "energy"
     },
     {
+      "name": "daily_yield_energy",
+      "address": 32114,
+      "type": "u32",
+      "gain": 100,
+      "unit": "kWh",
+      "metric": null,
+      "example": 590
+    },
+    {
       "name": "meter_active_power",
       "address": 37113,
       "type": "i32",
@@ -48,6 +94,22 @@
       "unit": "W",
       "metric": "grid_power",
       "sign": -1
+    },
+    {
+      "name": "grid_exported_energy",
+      "address": 37119,
+      "type": "i32",
+      "gain": 100,
+      "unit": "kWh",
+      "metric": "grid_export_energy"
+    },
+    {
+      "name": "grid_accumulated_energy",
+      "address": 37121,
+      "type": "i32",
+      "gain": 100,
+      "unit": "kWh",
+      "metric": "grid_import_energy"
     }
   ],
   "derived": [
