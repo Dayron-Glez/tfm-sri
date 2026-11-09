@@ -31,21 +31,30 @@ Exterior y radiación solar: [Open-Meteo](https://open-meteo.com/), sin compra (
 - **Lámpara con enchufe en vez de bombilla Hue** (D-51): el plafón del dormitorio es LED integrado y se enciende desde dos interruptores; no se toca la instalación eléctrica.
 - **Bombilla de 5 W**: con menos, el enchufe distingue mal encendido y apagado; con más de 10 W se supera el máximo de la lámpara (ojo: «100 W» en una LED es el equivalente en luz, no el consumo).
 
-## Pendiente de comprar
+## Segundo pedido: inversor y puertos
 
-**Adaptador Wi-Fi USB** (D-60). El 09/11/2026 se hizo la prueba con la tarjeta del propio portátil: desde la planta 3, la señal del inversor es del 77 % y Modbus responde en el puerto 6607 tal como viene.
-- **Para qué hace falta:** para que el portátil siga en la Wi-Fi de casa (internet y Open-Meteo) mientras su tarjeta está conectada al inversor. No hay forma de llevar un cable de red al router.
-- **Modelo:** **TP-Link TL-WN722N** (antena externa de 4 dBi). Con estas señales también vale uno sin antena, como el TL-WN725N. Basta con que sea de 2,4 GHz.
-- **Controlador:** en Windows 11, el de Windows 10 x64 de TP-Link para su versión de hardware (V3 o V4, en la etiqueta).
+**Pedido el 09/11/2026 en Amazon.es: 20,94 €.** Pendiente de recibir. Con él, **el hardware del escalón «núcleo» está completo: 141,89 € en total.**
+
+| # | Pieza | Cant. | Precio | Uso |
+|---|---|---|---|---|
+| 9 | Adaptador Wi-Fi USB **TP-Link TL-WN722N** (2,4 GHz, antena externa de 4 dBi) | 1 | 10,95 € | Conectar con el punto de acceso del inversor sin dejar la Wi-Fi de casa (D-60) |
+| 10 | Hub USB **Hoppac de 7 puertos** (6 USB 2.0 y 1 USB 3.0, cable de 1 m, interruptor por puerto) | 1 | 9,99 € | El portátil se queda sin puertos: ratón, ventilador, receptor Zigbee y adaptador Wi-Fi |
+| | **Total** | | **20,94 €** | |
+
+- **Por qué el adaptador:** el 09/11/2026 se hizo la prueba con la tarjeta del propio portátil. Desde la planta 3, la señal del inversor es del 77 % y Modbus responde en el puerto 6607 tal como viene. Pero, mientras la tarjeta está conectada al inversor, el portátil se queda sin internet (ni Open-Meteo), y no hay forma de llevar un cable de red al router. Con el adaptador, cada red va por una tarjeta.
+- **Controlador del adaptador:** en Windows 11, el de Windows 10 x64 de TP-Link para su versión de hardware (V3 o V4, en la etiqueta).
+- **Qué va en el hub:** el adaptador Wi-Fi, en un puerto **USB 2.0** con su interruptor **encendido** (si se apaga, se pierde el inversor, aunque FusionSolar rellenaría el hueco). **El receptor Zigbee no va en el hub:** sigue en el alargador USB 2.0, enchufado directamente al portátil.
+- **Repetidores Zigbee, no:** se descartó poner enchufes en los calefactores de los baños de la planta 2. No hay ningún sensor real en esa planta, ninguna regla los evalúa y el uso del baño revela rutinas personales (D-25). Si al emparejar algo sale con poca señal, se añade un S60ZBTPF sin carga en un pasillo, decidido con el mapa de red delante.
 
 ## Al recibirlo (fase 6)
 
-1. Comprobar en casa que la clavija del split llega al enchufe y que el S60ZBTPF cabe detrás de la lavadora.
-2. Elegir el canal Zigbee lejos del canal Wi-Fi de casa **antes** de emparejar nada. La Wi-Fi de casa está en el canal 11, así que el candidato es el **15** (D-60).
-3. Emparejar primero los **3 enchufes**, ya colocados en su sitio; después, los sensores de pilas **en su ubicación final**. Usar los `friendly_name` del perfil (`oficina_split`, `lavadora`, `dormitorio_p3_luz`, `oficina_temp`, `oficina_ventana`, `dormitorio_p3_presencia`).
-4. Actualizar por OTA el SNZB-02D (firmware ≥ v2.3.0): Zigbee2MQTT avisa de que a veces deja de informar.
-5. Revisar el mapa de red y el `linkquality` en Zigbee2MQTT.
-6. **Los enchufes del split y de la lavadora no se apagan nunca**: solo miden. El único que apaga una automatización, y solo en el escenario 2, es el de la lámpara.
+1. Instalar el controlador del TL-WN722N y comprobar que el portátil está a la vez en la Wi-Fi de casa y en la del inversor (`pnpm sim:inverter --host 192.168.200.1`).
+2. Comprobar en casa que la clavija del split llega al enchufe y que el S60ZBTPF cabe detrás de la lavadora.
+3. Elegir el canal Zigbee lejos del canal Wi-Fi de casa **antes** de emparejar nada. La Wi-Fi de casa está en el canal 11, así que el candidato es el **15** (D-60).
+4. Emparejar primero los **3 enchufes**, ya colocados en su sitio; después, los sensores de pilas **en su ubicación final**. Usar los `friendly_name` del perfil (`oficina_split`, `lavadora`, `dormitorio_p3_luz`, `oficina_temp`, `oficina_ventana`, `dormitorio_p3_presencia`).
+5. Actualizar por OTA el SNZB-02D (firmware ≥ v2.3.0): Zigbee2MQTT avisa de que a veces deja de informar.
+6. Revisar el mapa de red y el `linkquality` en Zigbee2MQTT.
+7. **Los enchufes del split y de la lavadora no se apagan nunca**: solo miden. El único que apaga una automatización, y solo en el escenario 2, es el de la lámpara.
 
 ---
 
