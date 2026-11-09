@@ -29,15 +29,14 @@ interface Poller {
 
 export interface ModbusTcpOptions {
   /**
-   * Espera tras conectar antes de la primera petición. Algunos inversores
-   * (Huawei) no responden si se les pregunta nada más abrir la conexión.
+   * Sustituye la espera tras conectar del mapa (`connectSettleSeconds`). Solo
+   * para las pruebas contra el simulador, que responde al instante.
    */
   settleMilliseconds?: number;
 }
 
 export function createModbusTcpConnector(context: ConnectorContext, options: ModbusTcpOptions = {}): Connector {
   const now = context.now ?? (() => new Date());
-  const settleMilliseconds = options.settleMilliseconds ?? 1_000;
   const pollers: Poller[] = context.installations
     .filter((installation): installation is ModbusInstallation => installation.connector === 'modbus-tcp')
     .map((installation) => {
@@ -74,6 +73,7 @@ export function createModbusTcpConnector(context: ConnectorContext, options: Mod
     }
     client.setID(unitId);
     client.setTimeout(context.settings.modbusTimeoutSeconds * 1_000);
+    const settleMilliseconds = options.settleMilliseconds ?? poller.map.connectSettleSeconds * 1_000;
     await new Promise((resolve) => setTimeout(resolve, settleMilliseconds));
     return client;
   }
