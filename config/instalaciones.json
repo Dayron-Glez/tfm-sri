@@ -51,7 +51,7 @@
     {
       "type": "pv_inverter",
       "name_es": "Inversor fotovoltaico",
-      "metrics": ["pv_power", "grid_power", "load_power", "energy"],
+      "metrics": ["pv_power", "grid_power", "load_power", "energy", "grid_import_energy", "grid_export_energy"],
       "domains": ["electricity"]
     },
     {

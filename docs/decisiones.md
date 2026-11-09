@@ -410,6 +410,28 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
   - los entregables de cada fase se crean al planificarla.
 - **Lo ya hecho no se reescribe:** las fases 0 y 2 quedan en el historial de `main` tal cual.
 
+## 09/11/2026 — Inversor real por Modbus
+
+**D-60. El inversor se lee por Modbus a través de su punto de acceso, tal como viene** (§8.2, §12 fase 6; resuelve la opción 1 de D-23). Probado el 09/11/2026 desde la planta 3, con la tarjeta Wi-Fi del portátil conectada a `SUN2000-…`. Solo se hicieron lecturas (función 3), sin cambiar ningún ajuste del inversor (D-25).
+- **Conexión:**
+  - señal del 77 % y ping de 2 ms;
+  - el puerto **6607** acepta conexiones y el 502 las rechaza;
+  - responde la **unidad 0** (no la 1, la 2 ni la 16);
+  - el registro 30000 devuelve `SUN2000-5KTL-L1`.
+- **Espera tras conectar:** con 1 s caduca la primera petición, y con **3 s** responden todas. La espera es una propiedad del equipo, así que pasa al mapa (`connectSettleSeconds`). La usan el adaptador y `read-inverter`.
+- **Convenios del medidor,** confirmados con la exportación de FusionSolar del mismo día:
+  - la potencia es negativa al importar (37113 lleva `sign: -1` para cumplir el convenio canónico);
+  - la energía «positiva» es la exportada (37119) y la «negativa», la importada (37121).
+- **Mapa ampliado:**
+  - **Energías importada y exportada** como métricas canónicas (`grid_import_energy` y `grid_export_energy`, contadores en kWh). Para E-4, la energía de un intervalo sale exacta con una resta, sin integrar muestras de potencia.
+  - **Alarmas (32008-32010), temperatura interna (32087) y energía del día (32114)** se leen sin métrica. No generan lecturas, pero quedan en `raw_messages` para explicar huecos y datos raros.
+  - **El resto de registros** (strings, tensión de red, aislamiento) no aporta al SRI y no se lee.
+- **El adaptador Wi-Fi USB sí se compra,** aunque no por la señal, que basta. El portátil tiene una sola tarjeta Wi-Fi y no hay forma de llevar un cable de red al router. Sin el adaptador, al conectarse al inversor el portátil se queda sin internet (y sin Open-Meteo). Con estas señales vale un adaptador sin antena externa.
+- **FusionSolar sigue haciendo falta** (D-39):
+  - rellena los huecos de Modbus (portátil apagado, Wi-Fi caída);
+  - sirve para validar las lecturas.
+  - El inversor queda como una instalación con dos fuentes que escriben en las mismas series (issue #6).
+
 ---
 
 ## Pendiente de verificar
@@ -417,9 +439,9 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
 - ~~**Casquillo de la lámpara del dormitorio P3** (E27 o E14) antes de comprar la bombilla Hue.~~ *08/11/2026:* resuelto. El plafón es LED integrado; se usa una lámpara de mesita con enchufe (D-51).
 - **Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.
-- **Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.
-- **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa.
-- **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25.
+- ~~**Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.~~ *09/11/2026:* resuelto. La Wi-Fi de casa emite en el canal 11 de 2,4 GHz.
+- **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa. *09/11/2026:* resuelto (D-60). Con el portátil en la planta 3, la señal es del 77 % y Modbus responde.
+- **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25. *09/11/2026:* la Wi-Fi de casa está en el 11, así que el candidato es el **canal Zigbee 15**. Se confirma con el mapa de red de Zigbee2MQTT.
 - **Acceso a FusionSolar** de los titulares de la vivienda (D-25). *08/11/2026:* concedido, **solo para leer y exportar datos**.
   - Las credenciales nunca van al repositorio (si algún script las necesitara, irían en `.env`, que no se versiona).
   - No se cambia ningún ajuste de la planta ni del inversor.

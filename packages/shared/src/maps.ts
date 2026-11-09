@@ -143,6 +143,11 @@ export const ModbusMapSchema = z
     description: z.string().min(1),
     source: MapSourceSchema,
     function: z.literal('holding'),
+    /**
+     * Espera tras abrir la conexión antes de la primera petición. Es del equipo:
+     * el Huawei SUN2000 no contesta a lo que llega en los primeros segundos (D-60).
+     */
+    connectSettleSeconds: z.number().min(0).default(1),
     registers: z.array(ModbusRegisterSchema).min(1),
     derived: z.array(DerivedMetricSchema).default([]),
   })

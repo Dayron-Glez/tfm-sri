@@ -30,7 +30,9 @@ const port = options.port ? Number(options.port) : inverter.source.port;
 const client = new Modbus.default();
 await client.connectTCP(options.host, { port });
 client.setID(inverter.source.unitId);
-client.setTimeout(3000);
+client.setTimeout(5000);
+// Lo que pida el mapa: el inversor real ignora lo que llega en los primeros segundos.
+await new Promise((resolve) => setTimeout(resolve, map.connectSettleSeconds * 1000));
 
 const wordsByAddress = new Map<number, number[]>();
 for (const register of map.registers) {

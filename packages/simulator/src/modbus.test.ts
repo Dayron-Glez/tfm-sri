@@ -7,7 +7,13 @@ const maps = loadMaps();
 
 describe('inversor Modbus TCP', () => {
   const inverterMap = maps.modbusById.get('huawei-sun2000-l1')!;
-  const canonicalValues: Partial<Record<Metric, number>> = { pv_power: 3200, grid_power: -2650, energy: 8123.45 };
+  const canonicalValues: Partial<Record<Metric, number>> = {
+    pv_power: 3200,
+    grid_power: -2650,
+    energy: 8123.45,
+    grid_import_energy: 24707.33,
+    grid_export_energy: 23611,
+  };
   const valueOf = (metric: Metric) => canonicalValues[metric];
 
   it('la imagen de registros se decodifica a los valores canónicos', () => {
@@ -18,6 +24,9 @@ describe('inversor Modbus TCP', () => {
     expect(values.active_power).toBe(3200);
     expect(values.meter_active_power).toBe(-2650);
     expect(values.accumulated_yield_energy).toBeCloseTo(8123.45, 2);
+    expect(values.grid_accumulated_energy).toBeCloseTo(24707.33, 2);
+    expect(values.grid_exported_energy).toBeCloseTo(23611, 2);
+    expect(values.internal_temperature).toBe(35);
   });
 
   it('un cliente Modbus lee el servidor simulado', async () => {
