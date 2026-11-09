@@ -51,6 +51,8 @@ export const METRICS = [
   'pv_power',
   'grid_power',
   'load_power',
+  'grid_import_energy',
+  'grid_export_energy',
   'battery_soc',
   'battery_power',
   'solar_radiation',
@@ -63,7 +65,8 @@ export type Metric = z.infer<typeof MetricSchema>;
  * Unidad canónica de cada métrica: los mapas convierten a ella y el motor nunca
  * convierte unidades (D-37). Convenios de las métricas 0/1:
  * `contact` 1 = ventana cerrada (como Zigbee2MQTT); `grid_power` positivo = importación;
- * `battery_power` positivo = carga (D-46).
+ * `battery_power` positivo = carga (D-46). `energy`, `grid_import_energy` y
+ * `grid_export_energy` son contadores acumulados: la energía de un intervalo es una resta.
  */
 export const METRIC_UNITS = {
   temperature: '°C',
@@ -83,6 +86,8 @@ export const METRIC_UNITS = {
   pv_power: 'W',
   grid_power: 'W',
   load_power: 'W',
+  grid_import_energy: 'kWh',
+  grid_export_energy: 'kWh',
   battery_soc: '%',
   battery_power: 'W',
   solar_radiation: 'W/m²',
