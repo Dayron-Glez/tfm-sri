@@ -1,0 +1,46 @@
+# Zigbee2MQTT de la vivienda (fase 6, D-61). Corre nativo en Windows, fuera del
+# repositorio (C:\zigbee2mqtt); la configuración real está en su carpeta data/
+# y no se versiona: al primer arranque las claves GENERATE se sustituyen por la
+# clave de red, que permite unirse a la red Zigbee.
+#
+# Uso: copiar a C:\zigbee2mqtt\data\configuration.yaml y ajustar `serial.port`
+# al COM que muestre el Administrador de dispositivos.
+version: 5
+
+homeassistant:
+  enabled: false
+
+# Interfaz web solo en el propio portátil: emparejar, renombrar, OTA y mapa de red.
+frontend:
+  enabled: true
+  host: 127.0.0.1
+  port: 8080
+
+# El Mosquitto de docker-compose.dev.yml. El adaptador mqtt-z2m escucha
+# zigbee2mqtt/<friendly_name>, así que la base no se cambia.
+mqtt:
+  base_topic: zigbee2mqtt
+  server: mqtt://localhost:1883
+
+# Sonoff ZBDongle-E (EFR32MG21): adaptador `ember`. El puerto depende del USB
+# en el que esté; en la vivienda, COM3 (puente CP210x).
+serial:
+  port: COM3
+  adapter: ember
+
+# Marca los dispositivos que dejan de informar (enchufes a los 10 min; pilas a las 25 h).
+availability:
+  enabled: true
+
+advanced:
+  # Canal 15, lejos del canal 11 de la Wi-Fi de casa (D-60). Se fija antes de
+  # emparejar: cambiarlo después obliga a emparejarlo todo otra vez.
+  channel: 15
+  network_key: GENERATE
+  pan_id: GENERATE
+  ext_pan_id: GENERATE
+  last_seen: ISO_8601
+  log_level: info
+  log_output:
+    - console
+    - file
