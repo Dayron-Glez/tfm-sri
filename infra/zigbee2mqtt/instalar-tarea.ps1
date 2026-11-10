@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 # Registra Zigbee2MQTT como tarea programada que arranca con Windows, sin iniciar
 # sesión, y lo relanza a los 30 s si se cierra (D-61). Se ejecuta una vez, en una
 # terminal de administrador:
