@@ -434,6 +434,31 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 
 ---
 
+## 10/11/2026 — Zigbee2MQTT en Windows
+
+### D-61 · Zigbee2MQTT nativo, arrancado por una tarea programada de Windows
+
+**Decisión.** Zigbee2MQTT 2.14.3 se instala desde su repositorio oficial en `C:\zigbee2mqtt`, fuera de este repositorio, y arranca con una **tarea programada** de Windows:
+- se dispara al iniciar el equipo;
+- corre como SYSTEM, sin iniciar sesión;
+- usa un bucle que lo relanza a los 30 s si se cierra (`infra/zigbee2mqtt/instalar-tarea.ps1`).
+
+**Motivo.**
+- El Programador de tareas viene con Windows. Un servicio de verdad necesitaría una herramienta externa (NSSM, WinSW), que es una pieza más que descargar y mantener.
+- El bucle cubre el único fallo esperable. Tras un reinicio, Mosquitto no está disponible hasta que Docker Desktop arranca, al iniciar sesión, y Zigbee2MQTT se cierra si no encuentra el broker. Con el bucle, se conecta solo en cuanto aparece.
+
+**Configuración** (`infra/zigbee2mqtt/configuration.example.yaml`; la real no se versiona):
+- **Receptor:** Sonoff ZBDongle-E con el adaptador `ember`. Esta unidad lleva el puente USB CP2102N (`VID_10C4&PID_EA60`), no el CH9102, y necesita el controlador CP210x de Silicon Labs. En la vivienda está en `COM3`. Firmware de fábrica EmberZNet 7.4.4, válido para `ember`.
+- **Canal 15**, fijado antes de emparejar (D-60). La red se formó en ese canal el 10/11/2026.
+- **Interfaz web** solo en `127.0.0.1:8080`.
+- **`availability`** activada, para que el informe de huecos tenga también el estado del dispositivo.
+
+**Consecuencias.**
+- La clave de red y `coordinator_backup.json` quedan en `C:\zigbee2mqtt\data\`. Hay que guardar una copia fuera del portátil: si se pierden, se empareja todo de nuevo.
+- Mientras no se inicie sesión, Mosquitto no está, y Zigbee2MQTT reintenta cada 30 s. Los datos de ese rato se pierden y aparecen en el informe de huecos.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
@@ -441,7 +466,7 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - **Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.
 - ~~**Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.~~ *09/11/2026:* resuelto. La Wi-Fi de casa emite en el canal 11 de 2,4 GHz.
 - **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa. *09/11/2026:* resuelto (D-60). Con el portátil en la planta 3, la señal es del 77 % y Modbus responde.
-- **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25. *09/11/2026:* la Wi-Fi de casa está en el 11, así que el candidato es el **canal Zigbee 15**. Se confirma con el mapa de red de Zigbee2MQTT.
+- **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25. *09/11/2026:* la Wi-Fi de casa está en el 11, así que el candidato es el **canal Zigbee 15**. Se confirma con el mapa de red de Zigbee2MQTT. *10/11/2026:* la red se formó en el canal 15 (D-61). Falta revisar el `linkquality` con los dispositivos emparejados.
 - **Acceso a FusionSolar** de los titulares de la vivienda (D-25). *08/11/2026:* concedido, **solo para leer y exportar datos**.
   - Las credenciales nunca van al repositorio (si algún script las necesitara, irían en `.env`, que no se versiona).
   - No se cambia ningún ajuste de la planta ni del inversor.
