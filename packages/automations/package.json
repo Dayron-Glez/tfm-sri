@@ -1,0 +1,17 @@
+{
+  "name": "@sri/automations",
+  "description": "Automatizaciones locales configurables: sensores Zigbee que cortan enchufes",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node src/run.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@sri/shared": "workspace:*",
+    "mqtt": "^5.16.1"
+  }
+}
