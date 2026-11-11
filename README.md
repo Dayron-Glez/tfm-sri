@@ -31,9 +31,23 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Backfill acelerado en `sri_sim` e informe de huecos | `pnpm backfill`, `pnpm gaps` | Fase 2 ✅ |
 | Motor (CLI `sri applicability`, `sri infer`, `sri compare`) | — | Fases 3 y 4 |
 | API del motor (la web lee de aquí) | — | Fase 5 |
-| Zigbee2MQTT nativo en Windows (hardware real) | — | Fase 6 |
+| Zigbee2MQTT nativo en Windows (hardware real), interfaz en <http://localhost:8080> | tarea programada `Zigbee2MQTT` | Fase 6 ✅ |
 
 Con Docker Desktop abierto, la infraestructura arranca sola (`restart: unless-stopped`).
+
+### Zigbee2MQTT (hardware real)
+
+Corre nativo en Windows en `C:\zigbee2mqtt`, fuera del repositorio (D-61). Instalación, una sola vez:
+
+1. `git clone --depth 1 https://github.com/Koenkk/zigbee2mqtt.git C:\zigbee2mqtt`, y dentro `pnpm install --frozen-lockfile` y `pnpm run build`.
+2. Copiar [`infra/zigbee2mqtt/configuration.example.yaml`](infra/zigbee2mqtt/configuration.example.yaml) a `C:\zigbee2mqtt\data\configuration.yaml` y poner el `COM` del receptor (Administrador de dispositivos → Puertos).
+3. En una terminal de administrador: `powershell -ExecutionPolicy Bypass -File infra\zigbee2mqtt\instalar-tarea.ps1`. Registra la tarea programada `Zigbee2MQTT`, que arranca con Windows sin iniciar sesión.
+
+Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `configuration.yaml`. **Guarda una copia de `C:\zigbee2mqtt\data\` fuera del portátil**: sin la clave y `coordinator_backup.json` hay que volver a emparejar todos los dispositivos. Nunca se sube al repositorio.
+
+- Parar: `Stop-ScheduledTask Zigbee2MQTT` y después cerrar el `node` que queda (`Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*zigbee2mqtt*' | Invoke-CimMethod -MethodName Terminate`).
+- Arrancar: `Start-ScheduledTask Zigbee2MQTT`.
+- Registros: `C:\zigbee2mqtt\data\log\`.
 
 ## Comandos
 
