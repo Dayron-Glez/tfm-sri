@@ -64,6 +64,7 @@ Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `confi
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`) |
 | `pnpm gaps` | Informe de huecos de un perfil (`--building`, `--from`, `--to`); sale con código 1 si hay huecos inesperados |
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |
+| `pnpm automations` | Automatizaciones locales de [`config/automatizaciones.yaml`](config/automatizaciones.yaml) con `enabled: true` (D-62). `-- --force <id>` prueba una regla desactivada |
 | `pnpm test` / `pnpm test:watch` | Tests (Vitest) una vez / en continuo |
 | `pnpm typecheck` | Comprobación de tipos de todo el monorepo |
 | `pnpm --filter @sri/<paquete> add <lib>` | Añade una dependencia a un paquete |
