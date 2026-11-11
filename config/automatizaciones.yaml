@@ -1,0 +1,15 @@
+# Automatizaciones locales (pnpm automations). Cada regla se activa según el
+# calendario de la campaña (docs/escenarios.csv); fuera de su escenario queda
+# desactivada para no cambiar el nivel de referencia del servicio.
+
+rules:
+  # DE-2, ventana combinada con la climatización. Desactivada hasta el
+  # escenario 2. El calefactor del baño, al recibir corriente, queda en espera
+  # y no arranca solo (comprobado el 11/11/2026), así que devolverle la
+  # corriente al cerrar es seguro.
+  - id: ventana-bano-corta-calefactor
+    description: Corta el calefactor del baño de la planta 2 si la ventana lleva 30 s abierta mientras calienta
+    enabled: false
+    when: { device: baño_p2_ventana, field: contact, equals: false, forSeconds: 30 }
+    target: { device: baño_p2_calefactor, onlyIfPowerAtLeast: 300 }
+    restoreWhenCleared: true
