@@ -13,3 +13,18 @@ rules:
     when: { device: baño_p2_ventana, field: contact, equals: false, forSeconds: 30 }
     target: { device: baño_p2_calefactor, onlyIfPowerAtLeast: 300 }
     restoreWhenCleared: true
+
+  # L-1a, iluminación por ocupación. Desactivada hasta el escenario 2. El sensor
+  # pasa a «sin ocupación» 60 s después del último movimiento, así que la
+  # lámpara se apaga unos 6 min después de irse, por debajo de los 10 min que la
+  # regla L-1a considera automático. Si alguien vuelve en menos de 30 min, la
+  # lámpara se enciende de nuevo. Pasado ese plazo queda cortada, para no
+  # encenderla de madrugada; se enciende con el botón del enchufe o desde la
+  # web. Con la lámpara apagada en su interruptor (0 W), la regla no actúa.
+  - id: dormitorio-sin-presencia-apaga-lampara
+    description: Apaga la lámpara del dormitorio de la planta 3 tras 5 min sin presencia
+    enabled: false
+    when: { device: dormitorio_p3_presencia, field: occupancy, equals: false, forSeconds: 300 }
+    target: { device: dormitorio_p3_luz, onlyIfPowerAtLeast: 2 }
+    restoreWhenCleared: true
+    restoreWithinSeconds: 1800
