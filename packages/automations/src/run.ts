@@ -1,0 +1,92 @@
+// Servicio de automatizaciones locales: escucha los dispositivos de las reglas
+// activas en Zigbee2MQTT y corta o devuelve la corriente a sus enchufes.
+//
+//   pnpm automations                                       → reglas con enabled: true
+//   pnpm automations -- --force ventana-bano-corta-calefactor → prueba una regla desactivada
+import { parseArgs } from 'node:util';
+import { loadAutomationSettings, type AutomationRule } from '@sri/shared';
+import mqtt from 'mqtt';
+import { evaluate, INITIAL_RULE_STATE, observe, type RuleAction, type RuleState } from './rule.ts';
+
+const Z2M_BASE_TOPIC = 'zigbee2mqtt';
+const EVENTS_BASE_TOPIC = 'sri/automations';
+const EVALUATE_EVERY_MILLISECONDS = 1_000;
+
+const { values: options } = parseArgs({
+  // pnpm 10 reenvía el «--» de `pnpm automations -- …` como argumento.
+  args: process.argv.slice(2).filter((argument) => argument !== '--'),
+  options: {
+    mqtt: { type: 'string', default: process.env.MQTT_URL ?? 'mqtt://localhost:1883' },
+    force: { type: 'string', multiple: true, default: [] },
+  },
+});
+
+const settings = loadAutomationSettings();
+const unknownForced = options.force.filter((id) => !settings.rules.some((rule) => rule.id === id));
+if (unknownForced.length > 0) throw new Error(`No hay ninguna regla con id ${unknownForced.join(', ')}`);
+
+const rules = settings.rules.filter((rule) => rule.enabled || options.force.includes(rule.id));
+if (rules.length === 0) {
+  console.log('Ninguna regla activa (todas tienen enabled: false en config/automatizaciones.yaml).');
+  console.log('Para probar una sin activarla: pnpm automations -- --force <id>');
+  process.exit(0);
+}
+
+const states = new Map<string, RuleState>(rules.map((rule) => [rule.id, INITIAL_RULE_STATE]));
+const devices = new Set(rules.flatMap((rule) => [rule.when.device, rule.target.device]));
+const client = mqtt.connect(options.mqtt);
+
+const log = (message: string) => console.log(`${new Date().toISOString()} ${message}`);
+
+function act(actions: RuleAction[]): void {
+  for (const action of actions) {
+    client.publish(`${Z2M_BASE_TOPIC}/${action.device}/set`, JSON.stringify({ state: action.state }));
+    client.publish(
+      `${EVENTS_BASE_TOPIC}/${action.rule}`,
+      JSON.stringify({
+        at: new Date().toISOString(),
+        device: action.device,
+        state: action.state,
+        reason: action.reason,
+      }),
+    );
+    log(`[${action.rule}] ${action.device} → ${action.state} (${action.reason})`);
+  }
+}
+
+function step(rule: AutomationRule, run: (state: RuleState) => { state: RuleState; actions: RuleAction[] }): void {
+  const result = run(states.get(rule.id) ?? INITIAL_RULE_STATE);
+  states.set(rule.id, result.state);
+  act(result.actions);
+}
+
+client.on('connect', () => {
+  client.subscribe([...devices].map((device) => `${Z2M_BASE_TOPIC}/${device}`));
+  const labels = rules.map((rule) => `${rule.id}${rule.enabled ? '' : ' (forzada)'}`);
+  log(`conectado a ${options.mqtt}; reglas: ${labels.join(', ')}`);
+});
+
+client.on('message', (topic, buffer) => {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(buffer.toString());
+  } catch {
+    return;
+  }
+  if (typeof payload !== 'object' || payload === null) return;
+  const message = { device: topic.slice(Z2M_BASE_TOPIC.length + 1), payload: payload as Record<string, unknown> };
+  const now = Date.now();
+  for (const rule of rules) step(rule, (state) => observe(rule, state, message, now));
+});
+
+client.on('error', (error) => log(`MQTT: ${error.message}`));
+
+const timer = setInterval(() => {
+  const now = Date.now();
+  for (const rule of rules) step(rule, (state) => evaluate(rule, state, now));
+}, EVALUATE_EVERY_MILLISECONDS);
+
+process.on('SIGINT', () => {
+  clearInterval(timer);
+  client.end(false, {}, () => process.exit(0));
+});
