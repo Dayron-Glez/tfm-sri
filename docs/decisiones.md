@@ -490,13 +490,32 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 
 **Pendiente.** El perfil `vivienda-sevilla` (zona `baño_p2`, calefactor y ventana) y `docs/escenarios.csv` se actualizan en una issue aparte.
 
+### D-63 · Ajustes de los dispositivos Zigbee que no se versionan: `retain` y umbrales de informe
+
+**Contexto.** Hay dos ajustes que no viven en este repositorio:
+- **`retain`** en la configuración real de Zigbee2MQTT. Sin él, el servicio de automatizaciones arranca sin saber nada: el sensor de presencia solo envía un mensaje cuando algo cambia, y una regla podía quedarse esperando con el cuarto ocupado y con poca luz.
+- **Los umbrales de informe**, que se guardan dentro de cada sensor. Al emparejarlo, Zigbee2MQTT le configura al SNZB-02D que informe solo con cambios de **1 °C y 1 %**. El mapa del modelo y el simulador suponen **0,2 °C y 2 %**. Con 1 °C, una oscilación de ±0,8 °C alrededor de la consigna no se vería.
+
+**Decisión.**
+- **`retain: true`** en los dispositivos de las automatizaciones (`device_options` en `infra/zigbee2mqtt/configuration.example.yaml`). La ingesta ignora los mensajes retenidos, salvo el estado del puente: con la hora de llegada, un estado de hace horas se guardaría como una medición nueva.
+- **SNZB-02D a 0,2 °C y 2 %**, con un informe como mínimo cada hora (latido para el informe de huecos). Aplicado a `oficina_temp` el 11/11/2026, con respuesta `ok` del sensor y comprobado en la base de datos de Zigbee2MQTT. El mapa queda verificado (`verified: true`) y su intervalo mínimo pasa a 10 s, el real.
+
+**Cómo volver a aplicarlos.** Si se empareja de nuevo un SNZB-02D o se pulsa «Reconfigurar» en Zigbee2MQTT, vuelve a 1 °C y 1 %. Se reaplica justo después de pulsar el botón del sensor (dormido no escucha), publicando en `zigbee2mqtt/bridge/request/device/configure_reporting`:
+
+```json
+{"id":"oficina_temp","endpoint":1,"cluster":"msTemperatureMeasurement","attribute":"measuredValue","minimum_report_interval":10,"maximum_report_interval":3600,"reportable_change":20}
+{"id":"oficina_temp","endpoint":1,"cluster":"msRelativeHumidity","attribute":"measuredValue","minimum_report_interval":10,"maximum_report_interval":3600,"reportable_change":200}
+```
+
+**Consecuencia.** El sensor informa más a menudo y la pila dura menos, pero sigue siendo cuestión de meses, y la campaña dura semanas.
+
 ---
 
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
 - ~~**Casquillo de la lámpara del dormitorio P3** (E27 o E14) antes de comprar la bombilla Hue.~~ *08/11/2026:* resuelto. El plafón es LED integrado; se usa una lámpara de mesita con enchufe (D-51).
-- **Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.
+- ~~**Firmware del SNZB-02D:** Zigbee2MQTT avisa de que a veces deja de informar; actualizar por OTA a ≥ v2.3.0 antes de la calibración.~~ *11/11/2026:* resuelto. El sensor ya trae la v2.3.0 (8960); no hace falta OTA.
 - ~~**Canal Wi-Fi de casa**, para elegir el canal Zigbee antes de emparejar.~~ *09/11/2026:* resuelto. La Wi-Fi de casa emite en el canal 11 de 2,4 GHz.
 - **Cobertura de la Wi-Fi del inversor en la planta 3**, si se elige la opción del punto de acceso (D-23). *08/11/2026:* el portátil ve el AP `SUN2000-…` desde la planta 3, pero con señal débil (18 %, 2,4 GHz, canal 11, 802.11n). Falta comprobar que una conexión se mantiene estable y que Modbus responde en el puerto 6607; con esa señal, el segundo adaptador Wi-Fi debería tener antena externa. FusionSolar sigue siendo la alternativa. *09/11/2026:* resuelto (D-60). Con el portátil en la planta 3, la señal es del 77 % y Modbus responde.
 - **Canal Zigbee:** en la planta 3 hay Wi-Fi de 2,4 GHz en los canales 6, 8 y 11 (este último, el del inversor). Falta ver en el router en qué canal de 2,4 GHz emite la Wi-Fi de casa. Si nada ocupa los canales 1–3, el candidato es el canal Zigbee 15; si la Wi-Fi de casa está en 1–6, el 25. *09/11/2026:* la Wi-Fi de casa está en el 11, así que el candidato es el **canal Zigbee 15**. Se confirma con el mapa de red de Zigbee2MQTT. *10/11/2026:* la red se formó en el canal 15 (D-61). Falta revisar el `linkquality` con los dispositivos emparejados.
