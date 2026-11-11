@@ -48,6 +48,7 @@ Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `confi
 - Parar: `Stop-ScheduledTask Zigbee2MQTT` y después cerrar el `node` que queda (`Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*zigbee2mqtt*' | Invoke-CimMethod -MethodName Terminate`).
 - Arrancar: `Start-ScheduledTask Zigbee2MQTT`.
 - Registros: `C:\zigbee2mqtt\data\log\`.
+- **Tras emparejar o reconfigurar un SNZB-02D**, volver a aplicarle los umbrales de informe de 0,2 °C y 2 % (D-63): Zigbee2MQTT le pone 1 °C y 1 %.
 
 ## Comandos
 
