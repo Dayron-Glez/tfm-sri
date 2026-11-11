@@ -33,6 +33,7 @@ Qué hay que hacer.
 - [ ] `connectors`
 - [ ] `simulator`
 - [ ] `collector`
+- [ ] `automations`
 - [ ] `engine`
 - [ ] `web`
 - [ ] `infra`

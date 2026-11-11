@@ -7,7 +7,7 @@ case "$first_line" in
 esac
 
 types='feat|fix|refactor|test|docs|chore|build|ci|perf'
-scopes='shared|connectors|simulator|collector|engine|web|infra|config|docs'
+scopes='shared|connectors|simulator|collector|automations|engine|web|infra|config|docs'
 if ! printf '%s' "$first_line" | grep -Eq "^($types)(\(($scopes)\))?!?: [^ ].*[^.]$"; then
   echo "✖ El mensaje no sigue Conventional Commits: «$first_line»"
   echo "  Formato: tipo(ámbito): descripción en imperativo y sin punto final"

@@ -50,6 +50,12 @@
           "description": "Topics canónicos → TimescaleDB"
         },
         {
+          "key": "automations",
+          "label": "area: automations",
+          "color": "c5def5",
+          "description": "Automatizaciones locales: sensores que cortan enchufes"
+        },
+        {
           "key": "engine",
           "label": "area: engine",
           "color": "c5def5",
