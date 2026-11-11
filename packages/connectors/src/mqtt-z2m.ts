@@ -40,7 +40,11 @@ export function createMqttZ2mConnector(context: ConnectorContext, options: { url
   let bridgeState = 'desconocido';
   let client: MqttClient | undefined;
 
-  function handleMessage(sink: ReadingSink, topic: string, message: Buffer): void {
+  function handleMessage(sink: ReadingSink, topic: string, message: Buffer, retained: boolean): void {
+    // Un mensaje retenido es el último estado que guardó el broker, quizá de hace
+    // horas: con la hora de llegada sería una medición inventada. El del puente
+    // sí vale, porque solo dice si Zigbee2MQTT está en marcha.
+    if (retained && topic !== BRIDGE_STATE_TOPIC) return;
     const receivedAt = now().toISOString();
     const text = message.toString();
     let payload: unknown = text;
@@ -93,7 +97,7 @@ export function createMqttZ2mConnector(context: ConnectorContext, options: { url
           health.connected = false;
         });
         client.on('error', (error) => health.recordError(error));
-        client.on('message', (topic, message) => handleMessage(sink, topic, message));
+        client.on('message', (topic, message, packet) => handleMessage(sink, topic, message, packet.retain));
       }),
     stop: async () => {
       await client?.endAsync();
