@@ -10,9 +10,11 @@ export interface RuleState {
   targetWatts: number | null;
   /** La regla cortó el enchufe y aún no ha devuelto la corriente. */
   cutByRule: boolean;
+  /** Cuándo cortó (ms), para el plazo de `restoreWithinSeconds`. */
+  cutAt: number | null;
 }
 
-export const INITIAL_RULE_STATE: RuleState = { conditionSince: null, targetWatts: null, cutByRule: false };
+export const INITIAL_RULE_STATE: RuleState = { conditionSince: null, targetWatts: null, cutByRule: false, cutAt: null };
 
 export interface RuleAction {
   rule: string;
@@ -47,9 +49,14 @@ export function observe(rule: AutomationRule, state: RuleState, message: DeviceM
       next = { ...next, conditionSince: now };
     } else if (!conditionHolds && next.conditionSince !== null) {
       next = { ...next, conditionSince: null };
-      if (next.cutByRule && rule.restoreWhenCleared) {
-        next = { ...next, cutByRule: false };
-        actions.push({ rule: rule.id, device: rule.target.device, state: 'ON', reason: 'la condición ha terminado' });
+      if (next.cutByRule) {
+        const cutAgoSeconds = next.cutAt === null ? 0 : (now - next.cutAt) / 1_000;
+        const withinLimit = rule.restoreWithinSeconds === undefined || cutAgoSeconds <= rule.restoreWithinSeconds;
+        next = { ...next, cutByRule: false, cutAt: null };
+        // Pasado el plazo, el enchufe sigue cortado hasta que alguien lo encienda.
+        if (rule.restoreWhenCleared && withinLimit) {
+          actions.push({ rule: rule.id, device: rule.target.device, state: 'ON', reason: 'la condición ha terminado' });
+        }
       }
     }
   }
@@ -71,7 +78,7 @@ export function evaluate(rule: AutomationRule, state: RuleState, now: number): R
   const heldSeconds = Math.round((now - state.conditionSince) / 1_000);
   const power = state.targetWatts === null ? '' : ` con ${state.targetWatts} W`;
   return {
-    state: { ...state, cutByRule: true },
+    state: { ...state, cutByRule: true, cutAt: now },
     actions: [
       {
         rule: rule.id,

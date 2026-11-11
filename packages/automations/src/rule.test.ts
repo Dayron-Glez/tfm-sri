@@ -110,6 +110,33 @@ describe('regla ventana → calefactor', () => {
     expect(states(actions)).toEqual(['OFF']);
   });
 
+  it('con restoreWithinSeconds, devuelve la corriente si la condición termina a tiempo', () => {
+    const { actions } = run(
+      [
+        [0, heaterPower(1500)],
+        [1, windowContact(false)],
+        [31, 'tick'],
+        [600, windowContact(true)],
+      ],
+      { ...windowToHeater, restoreWithinSeconds: 1800 },
+    );
+    expect(states(actions)).toEqual(['OFF', 'ON']);
+  });
+
+  it('con restoreWithinSeconds, deja el enchufe cortado si la condición termina tarde', () => {
+    const { state, actions } = run(
+      [
+        [0, heaterPower(1500)],
+        [1, windowContact(false)],
+        [31, 'tick'],
+        [31 + 1801, windowContact(true)],
+      ],
+      { ...windowToHeater, restoreWithinSeconds: 1800 },
+    );
+    expect(states(actions)).toEqual(['OFF']);
+    expect(state.cutByRule).toBe(false);
+  });
+
   it('ignora los mensajes del sensor que no traen el campo (por ejemplo, solo la batería)', () => {
     const { state } = run([
       [0, windowContact(false)],
