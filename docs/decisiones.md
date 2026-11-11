@@ -470,7 +470,7 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - **MC-3 se prueba con el calefactor.** En el escenario 1 se activa su **programador semanal propio** (P3). El enchufe solo mide y nunca lo enciende: el manual prohíbe encenderlo con dispositivos externos.
 - **El contacto de ventana pasa a la ventana del baño** (`baño_p2_ventana`), en la esquina superior del marco. **DE-2 se prueba en el escenario 2**, con una automatización que corta el calefactor si la ventana lleva 30 s abierta mientras calienta.
 - **El sensor de temperatura se queda en la oficina.** En un baño pequeño, el vapor de la ducha se condensaría en él (admite hasta un 95 % de humedad sin condensación).
-- **L-1a en el escenario 2.** La lámpara del dormitorio se apaga a los 2 min sin presencia. Se enciende al entrar si el sensor marca poca luz (`illumination: dim`), salvo de 0:00 a 8:00. Se maneja con su interruptor del cable, con el enchufe siempre en ON.
+- **L-1a en el escenario 2.** La lámpara del dormitorio se apaga a los 5 min sin presencia (con 2 min se apagaba con alguien quieto en la cama). Se enciende al entrar si el sensor marca poca luz (`illumination: dim`), salvo de 0:00 a 8:00. Se maneja con su interruptor del cable, con el enchufe siempre en ON.
 - **Automatizaciones propias** (`pnpm automations`, reglas en `config/automatizaciones.yaml`). Todas quedan **desactivadas** (`enabled: false`) hasta el escenario 2.
 
 **Motivo.**
