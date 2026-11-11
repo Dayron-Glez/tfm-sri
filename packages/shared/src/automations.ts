@@ -36,6 +36,12 @@ export const AutomationRuleSchema = z
      * al recibir corriente quedan en espera y no arrancan solos.
      */
     restoreWhenCleared: z.boolean(),
+    /**
+     * Solo devolver la corriente si la condición termina antes de este tiempo
+     * desde el corte. Pasado, el enchufe queda cortado hasta que alguien lo
+     * encienda: así no se enciende una luz de madrugada porque alguien se mueve.
+     */
+    restoreWithinSeconds: z.number().positive().optional(),
   })
   .strict();
 export type AutomationRule = z.infer<typeof AutomationRuleSchema>;
