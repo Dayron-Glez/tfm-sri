@@ -1,12 +1,13 @@
 // Servicio de automatizaciones locales: escucha los dispositivos de las reglas
-// activas en Zigbee2MQTT y corta o devuelve la corriente a sus enchufes.
+// activas en Zigbee2MQTT y enciende o apaga sus enchufes.
 //
 //   pnpm automations                                       → reglas con enabled: true
 //   pnpm automations -- --force ventana-bano-corta-calefactor → prueba una regla desactivada
 import { parseArgs } from 'node:util';
-import { loadAutomationSettings, type AutomationRule } from '@sri/shared';
+import { loadAutomationSettings, loadProfile, type AutomationRule } from '@sri/shared';
 import mqtt from 'mqtt';
 import { evaluate, INITIAL_RULE_STATE, observe, type RuleAction, type RuleState } from './rule.ts';
+import { autoOnViolations } from './safety.ts';
 
 const Z2M_BASE_TOPIC = 'zigbee2mqtt';
 const EVENTS_BASE_TOPIC = 'sri/automations';
@@ -32,8 +33,13 @@ if (rules.length === 0) {
   process.exit(0);
 }
 
+const profile = loadProfile(settings.building);
+const violations = autoOnViolations(rules, profile);
+if (violations.length > 0) throw new Error(`Reglas no permitidas:\n${violations.join('\n')}`);
+const timeZone = profile.timezone;
+
 const states = new Map<string, RuleState>(rules.map((rule) => [rule.id, INITIAL_RULE_STATE]));
-const devices = new Set(rules.flatMap((rule) => [rule.when.device, rule.target.device]));
+const devices = new Set(rules.flatMap((rule) => [rule.when.device, rule.then.device]));
 const client = mqtt.connect(options.mqtt);
 
 const log = (message: string) => console.log(`${new Date().toISOString()} ${message}`);
@@ -76,14 +82,14 @@ client.on('message', (topic, buffer) => {
   if (typeof payload !== 'object' || payload === null) return;
   const message = { device: topic.slice(Z2M_BASE_TOPIC.length + 1), payload: payload as Record<string, unknown> };
   const now = Date.now();
-  for (const rule of rules) step(rule, (state) => observe(rule, state, message, now));
+  for (const rule of rules) step(rule, (state) => observe(rule, state, message, now, timeZone));
 });
 
 client.on('error', (error) => log(`MQTT: ${error.message}`));
 
 const timer = setInterval(() => {
   const now = Date.now();
-  for (const rule of rules) step(rule, (state) => evaluate(rule, state, now));
+  for (const rule of rules) step(rule, (state) => evaluate(rule, state, now, timeZone));
 }, EVALUATE_EVERY_MILLISECONDS);
 
 process.on('SIGINT', () => {
