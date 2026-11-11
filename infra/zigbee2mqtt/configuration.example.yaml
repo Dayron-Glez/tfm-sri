@@ -28,6 +28,12 @@ serial:
   port: COM3
   adapter: ember
 
+# El broker guarda el último estado de cada dispositivo y se lo da a quien se
+# suscribe: las automatizaciones saben al arrancar si el cuarto está ocupado
+# sin esperar al siguiente movimiento. La ingesta ignora esos mensajes retenidos.
+device_options:
+  retain: true
+
 # Marca los dispositivos que dejan de informar (enchufes a los 10 min; pilas a las 25 h).
 availability:
   enabled: true

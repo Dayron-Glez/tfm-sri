@@ -58,4 +58,32 @@ describe.skipIf(!brokerAvailable)('adaptador mqtt-z2m con Mosquitto', () => {
     expect(rawMessages.some((raw) => raw.source === 'zigbee2mqtt/oficina_temp')).toBe(true);
     expect(connector.health()).toMatchObject({ connected: true, errors: 0 });
   });
+
+  it('ignora el último estado retenido al suscribirse: no es una medición nueva', async () => {
+    const publisher = await mqtt.connectAsync(TEST_MQTT_URL);
+    const sensor = maps.z2mByModel.get('SNZB-02D')!;
+    await publisher.publishAsync(
+      'zigbee2mqtt/oficina_temp',
+      JSON.stringify(encodeZ2mPayload(sensor, { temperature: 30.5, humidity: 40 }, 120)),
+      // QoS 1 espera la confirmación del broker: así ya está guardado cuando el adaptador se suscribe.
+      { retain: true, qos: 1 },
+    );
+    const lateReadings: Reading[] = [];
+    const lateConnector = createMqttZ2mConnector(
+      { profile, installations: profile.installations.filter(isConnected), maps, settings: loadIngestSettings() },
+      { url: TEST_MQTT_URL },
+    );
+    try {
+      await lateConnector.start({ reading: (reading) => lateReadings.push(reading), raw: () => {} });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Otros tests publican en vivo en el mismo broker: solo importa que no aparezca el valor retenido.
+      expect(lateReadings).not.toContainEqual(expect.objectContaining({ metric: 'temperature', value: 30.5 }));
+    } finally {
+      await lateConnector.stop();
+      await connector.stop();
+      // Un mensaje vacío retenido borra el que se guardó.
+      await publisher.publishAsync('zigbee2mqtt/oficina_temp', '', { retain: true });
+      await publisher.endAsync();
+    }
+  });
 });

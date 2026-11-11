@@ -30,6 +30,7 @@ Las casillas marcadas ponen las etiquetas del PR.
 - [ ] `connectors`
 - [ ] `simulator`
 - [ ] `collector`
+- [ ] `automations`
 - [ ] `engine`
 - [ ] `web`
 - [ ] `infra`

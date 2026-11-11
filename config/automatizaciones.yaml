@@ -1,0 +1,54 @@
+# Automatizaciones locales (pnpm automations). Cada regla se activa según el
+# calendario de la campaña (docs/escenarios.csv); fuera de su escenario queda
+# desactivada para no cambiar el nivel de referencia del servicio. Una regla
+# solo puede encender luces (lighting_circuit en el perfil): encender a
+# distancia un aparato de calor va contra su manual.
+building: vivienda-sevilla
+
+rules:
+  # DE-2, ventana combinada con la climatización. Desactivada hasta el
+  # escenario 2. El calefactor del baño, al recibir corriente, queda en espera
+  # y no arranca solo (comprobado el 11/11/2026), así que devolverle la
+  # corriente al cerrar es seguro.
+  - id: ventana-bano-corta-calefactor
+    description: Corta el calefactor del baño de la planta 2 si la ventana lleva 30 s abierta mientras calienta
+    enabled: false
+    when:
+      device: baño_p2_ventana
+      conditions: [{ field: contact, equals: false }]
+      forSeconds: 30
+    then: { device: baño_p2_calefactor, state: 'OFF', onlyIfPowerAtLeast: 300 }
+    restoreWhenCleared: true
+
+  # L-1a, iluminación por ocupación (escenario 2). Las dos reglas de la lámpara
+  # del dormitorio van juntas. La lámpara se maneja con su interruptor del cable
+  # y el enchufe queda en ON: así la regla solo corta o devuelve la corriente, y
+  # con la lámpara apagada en su interruptor (0 W) no pasa nada.
+  #
+  # Apagado: el sensor pasa a «sin ocupación» 60 s después del último
+  # movimiento; con 240 s más, la lámpara se apaga 5 min después de irse, por
+  # debajo de los 10 min que la regla L-1a considera automático. Con 2 min se
+  # apagaba con alguien quieto en la cama (el PIR solo ve movimiento).
+  - id: dormitorio-sin-presencia-apaga-lampara
+    description: Apaga la lámpara del dormitorio de la planta 3 a los 5 min de irse
+    enabled: false
+    when:
+      device: dormitorio_p3_presencia
+      conditions: [{ field: occupancy, equals: false }]
+      forSeconds: 240
+    then: { device: dormitorio_p3_luz, state: 'OFF', onlyIfPowerAtLeast: 2 }
+    restoreWhenCleared: false
+
+  # Encendido: al entrar con poca luz (el SNZB-03P da «dim» o «bright» con cada
+  # detección; el umbral es del propio sensor). Actúa una vez por entrada, para
+  # no pelearse con quien la apague a mano, y nunca de 0:00 a 8:00.
+  - id: dormitorio-presencia-con-poca-luz-enciende-lampara
+    description: Enciende la lámpara del dormitorio de la planta 3 al entrar si hay poca luz
+    enabled: false
+    when:
+      device: dormitorio_p3_presencia
+      conditions: [{ field: occupancy, equals: true }, { field: illumination, equals: dim }]
+      forSeconds: 0
+    then: { device: dormitorio_p3_luz, state: 'ON' }
+    restoreWhenCleared: false
+    quietHours: { from: '00:00', to: '08:00' }

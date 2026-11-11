@@ -43,6 +43,7 @@ Qué debería pasar.
 - [ ] `connectors`
 - [ ] `simulator`
 - [ ] `collector`
+- [ ] `automations`
 - [ ] `engine`
 - [ ] `web`
 - [ ] `infra`

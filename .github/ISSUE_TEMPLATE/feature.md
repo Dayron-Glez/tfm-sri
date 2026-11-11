@@ -38,6 +38,7 @@ Qué problema resuelve o qué fase del PLAN cubre (§12).
 - [ ] `connectors`
 - [ ] `simulator`
 - [ ] `collector`
+- [ ] `automations`
 - [ ] `engine`
 - [ ] `web`
 - [ ] `infra`

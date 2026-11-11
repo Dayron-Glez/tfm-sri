@@ -33,6 +33,7 @@ Qué documentación se crea o se cambia.
 - [ ] `connectors`
 - [ ] `simulator`
 - [ ] `collector`
+- [ ] `automations`
 - [ ] `engine`
 - [ ] `web`
 - [ ] `infra`

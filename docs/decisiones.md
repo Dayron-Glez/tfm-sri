@@ -459,6 +459,39 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 
 ---
 
+## 11/11/2026 — Calefactor del baño y automatizaciones locales
+
+### D-62 · El calefactor del baño sustituye al split, y el escenario 2 se prueba con automatizaciones propias
+
+**Contexto.** En invierno el split de la oficina casi no se enciende: la oficina se calienta sola por sus cristales. Con él, MC-3 y DE-2 apenas tendrían datos reales. En cambio, el calefactor eléctrico de pared del baño de la planta 2 (Mellerware Homy Wall) se usa a diario. Este baño está justo debajo del receptor, con `linkquality` de 111 a 138 en enlace directo.
+
+**Decisión.**
+- **El enchufe del split pasa al calefactor del baño** (`baño_p2_calefactor`). El split deja de medirse.
+- **MC-3 se prueba con el calefactor.** En el escenario 1 se activa su **programador semanal propio** (P3). El enchufe solo mide y nunca lo enciende: el manual prohíbe encenderlo con dispositivos externos.
+- **El contacto de ventana pasa a la ventana del baño** (`baño_p2_ventana`), en la esquina superior del marco. **DE-2 se prueba en el escenario 2**, con una automatización que corta el calefactor si la ventana lleva 30 s abierta mientras calienta.
+- **El sensor de temperatura se queda en la oficina.** En un baño pequeño, el vapor de la ducha se condensaría en él (admite hasta un 95 % de humedad sin condensación).
+- **L-1a en el escenario 2.** La lámpara del dormitorio se apaga a los 5 min sin presencia (con 2 min se apagaba con alguien quieto en la cama). Se enciende al entrar si el sensor marca poca luz (`illumination: dim`), salvo de 0:00 a 8:00. Se maneja con su interruptor del cable, con el enchufe siempre en ON.
+- **Automatizaciones propias** (`pnpm automations`, reglas en `config/automatizaciones.yaml`). Todas quedan **desactivadas** (`enabled: false`) hasta el escenario 2.
+
+**Motivo.**
+- **Un servicio con un nivel de referencia que cambia de verdad.** En la vivienda ninguno de los dos servicios está automatizado. Las automatizaciones solo se activan en el escenario 2, así que la referencia mide la vivienda tal como es.
+- **Seguridad.**
+  - El 11/11/2026 se comprobó que, cuando el enchufe le devuelve la corriente, el calefactor queda en espera y no arranca solo. Por eso devolverle la corriente al cerrar la ventana es seguro.
+  - Una salvaguarda con el perfil impide que una regla encienda algo que no sea una luz.
+  - El enchufe del baño va directo a la pared. Detrás de él va el ladrón de la casa, de 16 A, que es el que ya usaban. Tiene la protección de sobrecarga a 2500 W y el botón bloqueado.
+- **Encender actúa una vez por entrada;** apagar vigila todo el rato. Así la regla no vuelve a encender una luz que alguien acaba de apagar a mano, y el corte del calefactor no se pierde si empieza a calentar con la ventana ya abierta.
+
+**Consentimiento** (D-25). El 11/11/2026, los convivientes aceptan que se mida el baño (potencia del calefactor y apertura de la ventana), sin imagen ni sonido. Como en el resto del sistema, la web solo muestra evidencias agregadas.
+
+**Limitaciones conocidas.**
+- **MC-3 puede confundir una rutina regular** (la ducha a la misma hora) con una programación.
+- **DE-2 puede confundir el apagado manual** al abrir la ventana con el automático.
+- Las dos se analizarán con los datos de la referencia y forman parte de los resultados.
+
+**Pendiente.** El perfil `vivienda-sevilla` (zona `baño_p2`, calefactor y ventana) y `docs/escenarios.csv` se actualizan en una issue aparte.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
