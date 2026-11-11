@@ -3,8 +3,8 @@
   "vendor": "SONOFF",
   "description": "Sensor de temperatura y humedad con pantalla",
   "source": {
-    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
-    "verified": false
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices). Campos comprobados el 11/11/2026 con el sensor real (firmware v2.3.0); los umbrales de informe se le aplican a mano, porque Zigbee2MQTT le pone 1 °C y 1 % al emparejarlo (D-63)",
+    "verified": true
   },
   "fields": [
     { "field": "temperature", "metric": "temperature", "kind": "number" },
@@ -12,7 +12,7 @@
     { "field": "battery", "metric": null, "unit": "%", "example": 100 }
   ],
   "reporting": {
-    "minIntervalSeconds": 5,
+    "minIntervalSeconds": 10,
     "maxIntervalSeconds": 3600,
     "changeThreshold": { "temperature": 0.2, "humidity": 2 }
   }
