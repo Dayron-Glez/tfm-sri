@@ -26,15 +26,15 @@ rules:
   # con la lámpara apagada en su interruptor (0 W) no pasa nada.
   #
   # Apagado: el sensor pasa a «sin ocupación» 60 s después del último
-  # movimiento; con 240 s más, la lámpara se apaga 5 min después de irse, por
+  # movimiento; con 60 s más, la lámpara se apaga 2 min después de irse, por
   # debajo de los 10 min que la regla L-1a considera automático.
   - id: dormitorio-sin-presencia-apaga-lampara
-    description: Apaga la lámpara del dormitorio de la planta 3 a los 5 min de irse
+    description: Apaga la lámpara del dormitorio de la planta 3 a los 2 min de irse
     enabled: false
     when:
       device: dormitorio_p3_presencia
       conditions: [{ field: occupancy, equals: false }]
-      forSeconds: 240
+      forSeconds: 60
     then: { device: dormitorio_p3_luz, state: 'OFF', onlyIfPowerAtLeast: 2 }
     restoreWhenCleared: false
 
