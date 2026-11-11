@@ -65,7 +65,8 @@ describe.skipIf(!brokerAvailable)('adaptador mqtt-z2m con Mosquitto', () => {
     await publisher.publishAsync(
       'zigbee2mqtt/oficina_temp',
       JSON.stringify(encodeZ2mPayload(sensor, { temperature: 30.5, humidity: 40 }, 120)),
-      { retain: true },
+      // QoS 1 espera la confirmación del broker: así ya está guardado cuando el adaptador se suscribe.
+      { retain: true, qos: 1 },
     );
     const lateReadings: Reading[] = [];
     const lateConnector = createMqttZ2mConnector(
@@ -75,7 +76,8 @@ describe.skipIf(!brokerAvailable)('adaptador mqtt-z2m con Mosquitto', () => {
     try {
       await lateConnector.start({ reading: (reading) => lateReadings.push(reading), raw: () => {} });
       await new Promise((resolve) => setTimeout(resolve, 500));
-      expect(lateReadings).toEqual([]);
+      // Otros tests publican en vivo en el mismo broker: solo importa que no aparezca el valor retenido.
+      expect(lateReadings).not.toContainEqual(expect.objectContaining({ metric: 'temperature', value: 30.5 }));
     } finally {
       await lateConnector.stop();
       await connector.stop();
