@@ -41,7 +41,7 @@ Corre nativo en Windows en `C:\zigbee2mqtt`, fuera del repositorio (D-61). Insta
 
 1. `git clone --depth 1 https://github.com/Koenkk/zigbee2mqtt.git C:\zigbee2mqtt`, y dentro `pnpm install --frozen-lockfile` y `pnpm run build`.
 2. Copiar [`infra/zigbee2mqtt/configuration.example.yaml`](infra/zigbee2mqtt/configuration.example.yaml) a `C:\zigbee2mqtt\data\configuration.yaml` y poner el `COM` del receptor (Administrador de dispositivos → Puertos).
-3. En una terminal de administrador: `powershell -ExecutionPolicy Bypass -File infra\zigbee2mqtt\instalar-tarea.ps1`. Registra la tarea programada `Zigbee2MQTT`, que arranca con Windows sin iniciar sesión.
+3. En una terminal de administrador: `powershell -ExecutionPolicy Bypass -File infra\zigbee2mqtt\instalar-tarea.ps1`. Registra la tarea programada `Zigbee2MQTT`, que arranca con Windows sin iniciar sesión y espera a que Mosquitto acepte conexiones antes de lanzar Zigbee2MQTT. Si el script cambia, se vuelve a ejecutar igual.
 
 Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `configuration.yaml`. **Guarda una copia de `C:\zigbee2mqtt\data\` fuera del portátil**: sin la clave y `coordinator_backup.json` hay que volver a emparejar todos los dispositivos. Nunca se sube al repositorio.
 
