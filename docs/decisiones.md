@@ -457,7 +457,13 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - La clave de red y `coordinator_backup.json` quedan en `C:\zigbee2mqtt\data\`. Hay que guardar una copia fuera del portátil: si se pierden, se empareja todo de nuevo.
 - Mientras no se inicie sesión, Mosquitto no está y Zigbee2MQTT no arranca. Los datos de ese rato se pierden y aparecen en el informe de huecos.
 
-**Cambio (12/11/2026): el lanzador espera al broker.** Tras el reinicio por Windows Update, el bucle relanzó Zigbee2MQTT 10 veces, de 10:06 a 10:12, mientras Docker Desktop levantaba Mosquitto. Cada intento abre una carpeta de log nueva y Zigbee2MQTT solo guarda las 10 últimas, así que los reintentos borraron el log de la noche anterior. Ahora el lanzador comprueba antes de cada arranque que `localhost:1883` acepta conexiones, cada 10 s, y solo entonces arranca Zigbee2MQTT. El relanzado a los 30 s se mantiene para los cierres posteriores. Tras actualizar el script hay que volver a ejecutarlo como administrador para que reescriba `arrancar.cmd`.
+**Cambio (12/11/2026): el lanzador espera al broker.** Windows Update reinició el portátil a las 03:32 y nadie inició sesión hasta las 10:06, así que el bucle estuvo relanzando Zigbee2MQTT cada 30 s durante más de 6 h, hasta que Docker Desktop levantó Mosquitto a las 10:12. Cada intento abre una carpeta de log nueva y Zigbee2MQTT solo guarda las 10 últimas, así que los reintentos borraron el log de la noche anterior. Ahora el lanzador comprueba antes de cada arranque que `localhost:1883` acepta conexiones, cada 10 s, y solo entonces arranca Zigbee2MQTT. El relanzado a los 30 s se mantiene para los cierres posteriores. Tras actualizar el script hay que volver a ejecutarlo como administrador para que reescriba `arrancar.cmd`.
+
+**Cambio (13/11/2026): el portátil inicia sesión solo tras un reinicio.** La espera evita perder logs, pero no los datos: sin sesión no hay Docker Desktop, y sin él no hay Mosquitto. El 12/11 se perdieron así unas 6,5 h (03:31–10:12). Docker Desktop solo arranca con una sesión abierta, así que se descarta convertirlo en servicio y se usan dos piezas de Windows:
+- **Inicio de sesión automático** con Autologon (Sysinternals, de Microsoft). Guarda la contraseña de la cuenta cifrada en el sistema, nunca en el repositorio. Con una cuenta de Microsoft, el usuario es el correo y el dominio `MicrosoftAccount`. Exige desactivar «Para mejorar la seguridad, permitir solo el inicio de sesión de Windows Hello…»; el PIN sigue sirviendo para desbloquear.
+- **Bloqueo un minuto después de entrar:** una tarea programada `BloquearTrasInicio` (al iniciar sesión, con un retraso de 1 min, ejecuta `rundll32.exe user32.dll,LockWorkStation`), para que el portátil no quede abierto. Docker sigue corriendo con la sesión bloqueada.
+
+Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: funcionaría sin sesión, pero es otra instalación de Docker que mantener. Probado el 13/11/2026: reinicio a las 00:07:59, Mosquitto en marcha hacia las 00:09:38 y Zigbee2MQTT conectado a las 00:09:52, al primer intento y con una sola carpeta de log.
 
 ---
 
@@ -472,7 +478,7 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - **MC-3 se prueba con el calefactor.** En el escenario 1 se activa su **programador semanal propio** (P3). El enchufe solo mide y nunca lo enciende: el manual prohíbe encenderlo con dispositivos externos.
 - **El contacto de ventana pasa a la ventana del baño** (`baño_p2_ventana`), en la esquina superior del marco. **DE-2 se prueba en el escenario 2**, con una automatización que corta el calefactor si la ventana lleva 30 s abierta mientras calienta.
 - **El sensor de temperatura se queda en la oficina.** En un baño pequeño, el vapor de la ducha se condensaría en él (admite hasta un 95 % de humedad sin condensación).
-- **L-1a en el escenario 2.** La lámpara del dormitorio se apaga a los 5 min sin presencia (con 2 min se apagaba con alguien quieto en la cama). Se enciende al entrar si el sensor marca poca luz (`illumination: dim`), salvo de 0:00 a 8:00. Se maneja con su interruptor del cable, con el enchufe siempre en ON.
+- **L-1a en el escenario 2.** La lámpara del dormitorio se apaga a los 5 min sin presencia (con 2 min se apagaba con alguien quieto en la cama). Se enciende al entrar si el sensor marca poca luz (`illumination: dim`), salvo de 22:30 a 7:30 (*13/11/2026:* antes era de 0:00 a 8:00, pero el 11/11 entre las 22:51 y las 23:58 se encendía cada vez que alguien se movía en la cama). Se maneja con su interruptor del cable, con el enchufe siempre en ON.
 - **Automatizaciones propias** (`pnpm automations`, reglas en `config/automatizaciones.yaml`). Todas quedan **desactivadas** (`enabled: false`) hasta el escenario 2. *13/11/2026:* las dos de la lámpara se activan hasta el 20/11 para probarlas a diario antes de la campaña; aún no hay referencia que alterar. Se desactivan antes del escenario 1 (21/11).
 
 **Motivo.**
@@ -491,6 +497,8 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 - Las dos se analizarán con los datos de la referencia y forman parte de los resultados.
 
 **Pendiente.** El perfil `vivienda-sevilla` (zona `baño_p2`, calefactor y ventana) y `docs/escenarios.csv` se actualizan en una issue aparte.
+
+**Cambio (13/11/2026): el servicio arranca con Windows.** Hasta ahora solo corría si se lanzaba a mano, y el reinicio del 12/11 lo dejó parado. Ahora lo arranca una tarea programada `Automatizaciones` (`infra/automatizaciones/instalar-tarea.ps1`), con el mismo lanzador que Zigbee2MQTT (D-61): corre como SYSTEM, espera a que Mosquitto acepte conexiones y lo relanza si se cae. La salida va a `%ProgramData%\tfm-sri\automatizaciones.log`, fuera del repositorio. Si no hay ninguna regla activa, el servicio termina y el lanzador vuelve a mirar a los 5 min, así que activar una regla en la configuración y reiniciar la tarea basta para el cambio de escenario. Nunca lleva `--force`: lo que actúa es lo que dice `enabled` en la configuración versionada.
 
 ### D-63 · Ajustes de los dispositivos Zigbee que no se versionan: `retain` y umbrales de informe
 
