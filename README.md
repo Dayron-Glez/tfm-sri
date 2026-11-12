@@ -50,6 +50,13 @@ Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `confi
 - Registros: `C:\zigbee2mqtt\data\log\`.
 - **Tras emparejar o reconfigurar un SNZB-02D**, volver a aplicarle los umbrales de informe de 0,2 °C y 2 % (D-63): Zigbee2MQTT le pone 1 °C y 1 %.
 
+### Automatizaciones (vivienda)
+
+Las arranca con Windows la tarea programada `Automatizaciones` (D-62), que espera a Mosquitto igual que Zigbee2MQTT. Instalación, una vez y otra si cambia el script, en una terminal de administrador: `powershell -ExecutionPolicy Bypass -File infra\automatizaciones\instalar-tarea.ps1`.
+
+- Solo actúan las reglas con `enabled: true`. Tras cambiar la configuración: `Stop-ScheduledTask Automatizaciones`, cerrar el `node` que queda (`Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*run.ts*' | Invoke-CimMethod -MethodName Terminate`) y `Start-ScheduledTask Automatizaciones`.
+- Registro de lo que hacen: `%ProgramData%\tfm-sri\automatizaciones.log`.
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -65,7 +72,7 @@ Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `confi
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`) |
 | `pnpm gaps` | Informe de huecos de un perfil (`--building`, `--from`, `--to`); sale con código 1 si hay huecos inesperados |
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |
-| `pnpm automations` | Automatizaciones locales de [`config/automatizaciones.yaml`](config/automatizaciones.yaml) con `enabled: true` (D-62). `-- --force <id>` prueba una regla desactivada |
+| `pnpm automations` | Automatizaciones locales de [`config/automatizaciones.yaml`](config/automatizaciones.yaml) con `enabled: true` (D-62). `-- --force <id>` prueba una regla desactivada. En la vivienda las arranca con Windows la tarea `Automatizaciones` (ver abajo) |
 | `pnpm test` / `pnpm test:watch` | Tests (Vitest) una vez / en continuo |
 | `pnpm typecheck` | Comprobación de tipos de todo el monorepo |
 | `pnpm --filter @sri/<paquete> add <lib>` | Añade una dependencia a un paquete |
