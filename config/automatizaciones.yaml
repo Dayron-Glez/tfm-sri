@@ -41,7 +41,8 @@ rules:
 
   # Encendido: al entrar con poca luz (el SNZB-03P da «dim» o «bright» con cada
   # detección; el umbral es del propio sensor). Actúa una vez por entrada, para
-  # no pelearse con quien la apague a mano, y nunca de 0:00 a 8:00.
+  # no pelearse con quien la apague a mano, y nunca de 22:30 a 7:30: de noche,
+  # cada movimiento en la cama la volvía a encender.
   - id: dormitorio-presencia-con-poca-luz-enciende-lampara
     description: Enciende la lámpara del dormitorio de la planta 3 al entrar si hay poca luz
     enabled: false
@@ -51,4 +52,4 @@ rules:
       forSeconds: 0
     then: { device: dormitorio_p3_luz, state: 'ON' }
     restoreWhenCleared: false
-    quietHours: { from: '00:00', to: '08:00' }
+    quietHours: { from: '22:30', to: '07:30' }

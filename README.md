@@ -42,6 +42,12 @@ Corre nativo en Windows en `C:\zigbee2mqtt`, fuera del repositorio (D-61). Insta
 1. `git clone --depth 1 https://github.com/Koenkk/zigbee2mqtt.git C:\zigbee2mqtt`, y dentro `pnpm install --frozen-lockfile` y `pnpm run build`.
 2. Copiar [`infra/zigbee2mqtt/configuration.example.yaml`](infra/zigbee2mqtt/configuration.example.yaml) a `C:\zigbee2mqtt\data\configuration.yaml` y poner el `COM` del receptor (Administrador de dispositivos → Puertos).
 3. En una terminal de administrador: `powershell -ExecutionPolicy Bypass -File infra\zigbee2mqtt\instalar-tarea.ps1`. Registra la tarea programada `Zigbee2MQTT`, que arranca con Windows sin iniciar sesión y espera a que Mosquitto acepte conexiones antes de lanzar Zigbee2MQTT. Si el script cambia, se vuelve a ejecutar igual.
+4. Para que todo vuelva solo tras un reinicio (D-61): Docker Desktop solo arranca con la sesión abierta.
+   - Docker Desktop → *Settings* → *General* → «Start Docker Desktop when you sign in to your computer».
+   - Configuración → Cuentas → Opciones de inicio de sesión → desactivar «permitir solo el inicio de sesión de Windows Hello».
+   - [Autologon](https://learn.microsoft.com/sysinternals/downloads/autologon) como administrador → contraseña de la cuenta (no el PIN) → *Enable*. Con cuenta de Microsoft: usuario = correo, dominio = `MicrosoftAccount`.
+   - Bloqueo un minuto después de entrar, en una terminal de administrador:
+     `$a = New-ScheduledTaskAction -Execute 'rundll32.exe' -Argument 'user32.dll,LockWorkStation'; $t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME; $t.Delay = 'PT1M'; Register-ScheduledTask -TaskName 'BloquearTrasInicio' -Action $a -Trigger $t`
 
 Al primer arranque, Zigbee2MQTT genera la clave de red y la escribe en su `configuration.yaml`. **Guarda una copia de `C:\zigbee2mqtt\data\` fuera del portátil**: sin la clave y `coordinator_backup.json` hay que volver a emparejar todos los dispositivos. Nunca se sube al repositorio.
 
