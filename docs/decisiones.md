@@ -455,7 +455,9 @@ Las referencias (§) son las de `PLAN.md` v3.1. Aceptación cumplida el 08/11/20
 
 **Consecuencias.**
 - La clave de red y `coordinator_backup.json` quedan en `C:\zigbee2mqtt\data\`. Hay que guardar una copia fuera del portátil: si se pierden, se empareja todo de nuevo.
-- Mientras no se inicie sesión, Mosquitto no está, y Zigbee2MQTT reintenta cada 30 s. Los datos de ese rato se pierden y aparecen en el informe de huecos.
+- Mientras no se inicie sesión, Mosquitto no está y Zigbee2MQTT no arranca. Los datos de ese rato se pierden y aparecen en el informe de huecos.
+
+**Cambio (12/11/2026): el lanzador espera al broker.** Tras el reinicio por Windows Update, el bucle relanzó Zigbee2MQTT 10 veces, de 10:06 a 10:12, mientras Docker Desktop levantaba Mosquitto. Cada intento abre una carpeta de log nueva y Zigbee2MQTT solo guarda las 10 últimas, así que los reintentos borraron el log de la noche anterior. Ahora el lanzador comprueba antes de cada arranque que `localhost:1883` acepta conexiones, cada 10 s, y solo entonces arranca Zigbee2MQTT. El relanzado a los 30 s se mantiene para los cierres posteriores. Tras actualizar el script hay que volver a ejecutarlo como administrador para que reescriba `arrancar.cmd`.
 
 ---
 

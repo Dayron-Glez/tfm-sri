@@ -14,13 +14,21 @@ $taskName = 'Zigbee2MQTT'
 $nodePath = (Get-Command node).Source
 if (-not (Test-Path "$installDir\index.js")) { throw "No está Zigbee2MQTT en $installDir" }
 
-# Bucle de relanzado: si Zigbee2MQTT se cierra (por ejemplo, porque Mosquitto aún no
-# ha arrancado tras un reinicio), vuelve a intentarlo a los 30 s.
+# Antes de cada arranque espera a que Mosquitto acepte conexiones: tras un reinicio no
+# está hasta que Docker Desktop lo levanta, y cada intento fallido de Zigbee2MQTT abre
+# una carpeta de log nueva que empuja fuera las anteriores (solo guarda 10). Si
+# Zigbee2MQTT se cierra después, vuelve a esperar y lo relanza a los 30 s.
 $launcher = "$installDir\arrancar.cmd"
 @"
 @echo off
 cd /d $installDir
 :loop
+:wait_broker
+powershell -NoProfile -Command "try { (New-Object Net.Sockets.TcpClient('127.0.0.1', 1883)).Close() } catch { exit 1 }" >nul 2>&1
+if errorlevel 1 (
+  timeout /t 10 /nobreak >nul
+  goto wait_broker
+)
 "$nodePath" index.js
 timeout /t 30 /nobreak >nul
 goto loop
