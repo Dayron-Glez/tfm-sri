@@ -498,6 +498,8 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 
 **Pendiente.** El perfil `vivienda-sevilla` (zona `baño_p2`, calefactor y ventana) y `docs/escenarios.csv` se actualizan en una issue aparte.
 
+**Cambio (13/11/2026): el servicio arranca con Windows.** Hasta ahora solo corría si se lanzaba a mano, y el reinicio del 12/11 lo dejó parado. Ahora lo arranca una tarea programada `Automatizaciones` (`infra/automatizaciones/instalar-tarea.ps1`), con el mismo lanzador que Zigbee2MQTT (D-61): corre como SYSTEM, espera a que Mosquitto acepte conexiones y lo relanza si se cae. La salida va a `%ProgramData%\tfm-sri\automatizaciones.log`, fuera del repositorio. Si no hay ninguna regla activa, el servicio termina y el lanzador vuelve a mirar a los 5 min, así que activar una regla en la configuración y reiniciar la tarea basta para el cambio de escenario. Nunca lleva `--force`: lo que actúa es lo que dice `enabled` en la configuración versionada.
+
 ### D-63 · Ajustes de los dispositivos Zigbee que no se versionan: `retain` y umbrales de informe
 
 **Contexto.** Hay dos ajustes que no viven en este repositorio:
