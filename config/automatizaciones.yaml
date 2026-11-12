@@ -25,13 +25,17 @@ rules:
   # y el enchufe queda en ON: así la regla solo corta o devuelve la corriente, y
   # con la lámpara apagada en su interruptor (0 W) no pasa nada.
   #
+  # Activadas del 13/11 al 20/11/2026 para probarlas antes de la campaña.
+  # DESACTIVAR ANTES DEL 21/11: el escenario 1 necesita la referencia sin
+  # automatizar (D-62).
+  #
   # Apagado: el sensor pasa a «sin ocupación» 60 s después del último
   # movimiento; con 240 s más, la lámpara se apaga 5 min después de irse, por
   # debajo de los 10 min que la regla L-1a considera automático. Con 2 min se
   # apagaba con alguien quieto en la cama (el PIR solo ve movimiento).
   - id: dormitorio-sin-presencia-apaga-lampara
     description: Apaga la lámpara del dormitorio de la planta 3 a los 5 min de irse
-    enabled: false
+    enabled: true
     when:
       device: dormitorio_p3_presencia
       conditions: [{ field: occupancy, equals: false }]
@@ -45,7 +49,7 @@ rules:
   # cada movimiento en la cama la volvía a encender.
   - id: dormitorio-presencia-con-poca-luz-enciende-lampara
     description: Enciende la lámpara del dormitorio de la planta 3 al entrar si hay poca luz
-    enabled: false
+    enabled: true
     when:
       device: dormitorio_p3_presencia
       conditions: [{ field: occupancy, equals: true }, { field: illumination, equals: dim }]
