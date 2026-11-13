@@ -3,13 +3,15 @@
   "vendor": "SONOFF",
   "description": "Sensor de presencia por infrarrojos (PIR)",
   "source": {
-    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
-    "verified": false
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices). Campos e intervalos comprobados del 12 al 13/11/2026 con el sensor real del dormitorio P3 (firmware 8705): unos 500 mensajes, latido máximo medido de 2633 s. illumination solo dice dim o bright, lo decide el propio sensor y solo llega con los mensajes de movimiento: no es una iluminancia en lux, así que no se traduce (las automatizaciones lo leen del mensaje original, D-62). Se ignoran los campos generales de Zigbee2MQTT (linkquality, last_seen y update)",
+    "verified": true
   },
   "fields": [
     { "field": "occupancy", "metric": "occupancy", "kind": "boolean" },
     { "field": "illumination", "metric": null, "example": "dim" },
-    { "field": "battery", "metric": null, "unit": "%", "example": 100 }
+    { "field": "motion_timeout", "metric": null, "unit": "s", "example": 60 },
+    { "field": "battery", "metric": null, "unit": "%", "example": 100 },
+    { "field": "voltage", "metric": null, "unit": "mV", "example": 3100 }
   ],
   "reporting": { "minIntervalSeconds": 0, "maxIntervalSeconds": 3600, "changeThreshold": { "occupancy": 1 } }
 }
