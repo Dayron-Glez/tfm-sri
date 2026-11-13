@@ -3,8 +3,8 @@
   "vendor": "SONOFF",
   "description": "Enchufe con medida de potencia y energía (también hace de repetidor)",
   "source": {
-    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
-    "verified": false
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices). Campos e intervalos comprobados del 12 al 13/11/2026 con los tres enchufes reales (lámpara, calefactor y lavadora; firmware 4098): unos 2100 mensajes, energía en kWh y en todos los mensajes, potencia con resolución de 0,01 W. Sin mensajes nuevos, Zigbee2MQTT lo vuelve a leer cada 10 min (latido de 630 s como máximo). Se ignoran overload_protection (un objeto de ajustes) y los campos generales de Zigbee2MQTT (linkquality, que usa el adaptador para la calidad, last_seen y update)",
+    "verified": true
   },
   "fields": [
     {
@@ -30,16 +30,55 @@
       "field": "voltage",
       "metric": null,
       "unit": "V",
-      "example": 231
+      "example": 234
+    },
+    {
+      "field": "current",
+      "metric": null,
+      "unit": "A",
+      "example": 0.02
+    },
+    {
+      "field": "energy_today",
+      "metric": null,
+      "unit": "kWh",
+      "example": 0.01
+    },
+    {
+      "field": "energy_yesterday",
+      "metric": null,
+      "unit": "kWh",
+      "example": 0.01
+    },
+    {
+      "field": "energy_month",
+      "metric": null,
+      "unit": "kWh",
+      "example": 0.06
+    },
+    {
+      "field": "power_on_behavior",
+      "metric": null,
+      "example": "previous"
+    },
+    {
+      "field": "outlet_control_protect",
+      "metric": null,
+      "example": false
+    },
+    {
+      "field": "network_indicator",
+      "metric": null,
+      "example": true
     }
   ],
   "reporting": {
-    "minIntervalSeconds": 10,
-    "maxIntervalSeconds": 300,
+    "minIntervalSeconds": 5,
+    "maxIntervalSeconds": 660,
     "changeThreshold": {
       "state": 1,
-      "power": 10,
-      "energy": 0.1
+      "power": 0.1,
+      "energy": 0.01
     }
   }
 }
