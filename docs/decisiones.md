@@ -562,6 +562,17 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 - Los dispositivos reales se renombran en Zigbee2MQTT con su `friendly_name` nuevo; los umbrales de informe de D-63 no cambian, porque van ligados a la dirección IEEE del dispositivo.
 - Los puntos guardados en `sri_real` con `vivienda-sevilla` no se tocan (no se reescribe el pasado) y quedan fuera de la campaña.
 
+### D-66 · Un Mosquitto aparte para los tests y el simulador
+
+**Contexto.** Los tests de integración de `mqtt-z2m` publicaban en el broker de la vivienda (`localhost:1883`), en `zigbee2mqtt/office_temp` y `zigbee2mqtt/living_room_co2`. Con la tarea `Ingesta` en marcha (D-64), el 13/11 entre las 10:11:20 y las 10:13:58, mientras el hook de pre-commit ejecutaba los tests, entraron en `sri_real` 18 mensajes crudos y 42 medidas falsas: la oficina a 21,4 °C / 52 % y 30,5 °C / 40 %, y el salón virtual con 712 ppm de CO₂. Todos llevan `linkquality` 120, el valor fijo de los tests. El simulador en modo `full` tenía el mismo problema.
+
+**Decisión.** Un segundo Mosquitto, `mosquitto-test` (`localhost:1884`, sin persistencia), solo para los tests y el simulador. Se elige frente a publicar con otro prefijo de topic porque aísla del todo: nada de lo que se pruebe puede llegar al broker que escucha la ingesta real.
+- Los tests usan `MQTT_TEST_URL` (por defecto el 1884), nunca `MQTT_URL`.
+- El simulador en modo `full` publica por defecto en el broker de pruebas. En `hybrid` sigue en el de la vivienda, porque solo publica instalaciones virtuales (`origin: simulated`), que sí van a `sri_real` (D-28).
+- La CI levanta `mosquitto-test` en lugar del broker de la vivienda.
+
+**Las lecturas falsas se quedan.** No se reescribe el pasado: las 42 medidas y los 18 crudos siguen en `sri_real`, identificados por su ventana (13/11/2026, 10:11:20–10:13:58) y por `linkquality` 120 en el crudo. Son anteriores a la calibración (21/11), así que ninguna entra en la campaña.
+
 ---
 
 ## Pendiente de verificar
