@@ -31,8 +31,8 @@ jobs:
       # Las pruebas de integración (adaptadores con Mosquitto, collector con
       # TimescaleDB) se saltan sin estos servicios; aquí se levantan con el mismo
       # compose del desarrollo. Se arrancan pronto para que estén listos al llegar a los tests.
-      - name: Mosquitto y TimescaleDB para las pruebas de integración
-        run: docker compose -f docker-compose.dev.yml up -d --wait mosquitto timescaledb
+      - name: Mosquitto de pruebas y TimescaleDB para las pruebas de integración
+        run: docker compose -f docker-compose.dev.yml up -d --wait mosquitto-test timescaledb
 
       - name: Formato (Prettier)
         run: pnpm format:check

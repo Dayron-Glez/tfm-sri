@@ -21,6 +21,16 @@ services:
       - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto-data:/mosquitto/data
 
+  # Broker de pruebas (D-66): tests de integración y simulador. Nunca lo escucha
+  # la ingesta de la vivienda, así que lo que publiquen no llega a sri_real.
+  mosquitto-test:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${MQTT_TEST_PORT:-1884}:1883'
+    volumes:
+      - ./infra/mosquitto/mosquitto-test.conf:/mosquitto/config/mosquitto.conf:ro
+
   timescaledb:
     image: timescale/timescaledb:latest-pg17
     restart: unless-stopped
