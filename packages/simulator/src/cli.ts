@@ -130,12 +130,19 @@ const devices: SimulatedDevice[] = simulatedInstallations.flatMap((installation)
     : [],
 );
 
-const client = mqtt.connect(mqttUrl, {
-  will: { topic: BRIDGE_STATE_TOPIC, payload: Buffer.from('{"state":"offline"}'), retain: true, qos: 1 },
-});
+// En full el simulador hace de Zigbee2MQTT y anuncia su puente. En hybrid el
+// puente es el del Zigbee2MQTT real: si el simulador lo tocara, al cerrarse
+// dejaría «offline» encima del real (D-68).
+const ownsBridgeState = options.mode === 'full';
+const client = mqtt.connect(
+  mqttUrl,
+  ownsBridgeState
+    ? { will: { topic: BRIDGE_STATE_TOPIC, payload: Buffer.from('{"state":"offline"}'), retain: true, qos: 1 } }
+    : {},
+);
 client.on('connect', () => {
   console.log(`[sim] MQTT conectado a ${mqttUrl}: ${devices.length} dispositivos`);
-  client.publish(BRIDGE_STATE_TOPIC, '{"state":"online"}', { retain: true, qos: 1 });
+  if (ownsBridgeState) client.publish(BRIDGE_STATE_TOPIC, '{"state":"online"}', { retain: true, qos: 1 });
 });
 client.on('error', (error) => console.error(`[sim] MQTT: ${error.message}`));
 
@@ -173,7 +180,11 @@ async function stop(): Promise<void> {
   clearInterval(timer);
   clearInterval(weatherTimer);
   await Promise.all(inverters.map((inverter) => inverter.server.close()));
-  client.publish(BRIDGE_STATE_TOPIC, '{"state":"offline"}', { retain: true, qos: 1 }, () => client.end());
+  if (ownsBridgeState) {
+    client.publish(BRIDGE_STATE_TOPIC, '{"state":"offline"}', { retain: true, qos: 1 }, () => client.end());
+  } else {
+    client.end();
+  }
   console.log('[sim] parado');
 }
 process.on('SIGINT', () => void stop());
