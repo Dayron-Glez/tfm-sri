@@ -63,6 +63,14 @@ Las arranca con Windows la tarea programada `Automatizaciones` (D-62), que esper
 - Solo actúan las reglas con `enabled: true`. Tras cambiar la configuración: `Stop-ScheduledTask Automatizaciones`, cerrar el `node` que queda (`Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*run.ts*' | Invoke-CimMethod -MethodName Terminate`) y `Start-ScheduledTask Automatizaciones`.
 - Registro de lo que hacen: `%ProgramData%\tfm-sri\automatizaciones.log`.
 
+### Ingesta (vivienda)
+
+La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosquitto y a TimescaleDB y escribe siempre en `sri_real`. Instalación, una vez y otra si cambia el script, en una terminal de administrador: `powershell -ExecutionPolicy Bypass -File infra\ingesta\instalar-tarea.ps1`.
+
+- Tras cambiar el perfil o los mapas: `Stop-ScheduledTask Ingesta`, cerrar el `node` que queda (igual que arriba, con `'*ingest.ts*'`) y `Start-ScheduledTask Ingesta`.
+- Estado de los adaptadores, cada minuto: `%ProgramData%\tfm-sri\ingesta.log`.
+- Durante la campaña, esta copia del repositorio se queda en `main`: las tres tareas leen de aquí la configuración.
+
 ## Comandos
 
 | Comando | Qué hace |
@@ -74,7 +82,7 @@ Las arranca con Windows la tarea programada `Automatizaciones` (D-62), que esper
 | `pnpm fiware:up` / `pnpm fiware:stop` | Arranca o para el perfil opcional `fiware` (Orion-LD en `localhost:1026` + MongoDB). Nada del sistema lo necesita ([`docs/interoperabilidad-ngsi-ld.md`](docs/interoperabilidad-ngsi-ld.md)) |
 | `pnpm dev:web` | Web en modo desarrollo (recarga al guardar) |
 | `pnpm sim` | Simulador en tiempo real (`--building`, `--scenario`, `--mode full\|hybrid`, `--step-seconds`, `--seed`). En `full`, un perfil con instalaciones reales exige `--simulate-measured` (D-57); `hybrid` simula solo las virtuales, con el tiempo real de Open-Meteo |
-| `pnpm ingest` | Ingesta del perfil (`--building`): lee los adaptadores, escribe en la base de `PGDATABASE` y publica `sri/#`. `--modbus-host 127.0.0.1` lee el inversor del simulador |
+| `pnpm ingest` | Ingesta del perfil (`--building`): lee los adaptadores, escribe en la base de `PGDATABASE` y publica `sri/#`. `--modbus-host 127.0.0.1` lee el inversor del simulador. En la vivienda la arranca con Windows la tarea `Ingesta` (D-64) |
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`) |
 | `pnpm gaps` | Informe de huecos de un perfil (`--building`, `--from`, `--to`); sale con código 1 si hay huecos inesperados |
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |
