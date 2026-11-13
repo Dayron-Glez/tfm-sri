@@ -32,7 +32,7 @@ Prioridad: si el informe y la hoja no coinciden, manda la hoja y se documenta la
 | Procedimiento de cálculo y fórmulas | Sí, completo | Apdo. 1.3.6, pp. 128-131 |
 | Triaje (servicios no aplicables) | Sí | Apdos. 1.3.5 y 5.4, pp. 125-127 |
 
-**Discrepancia que hay que verificar:** el informe habla de 54 servicios, pero la tabla 72 tiene 53 filas. En el dominio de electricidad (p. 406), una fila parece juntar dos servicios: «Reporting information regarding local electricity generation» y «Storage of (locally generated) electricity». Hay que confirmarlo sobre la página o con la hoja.
+~~**Discrepancia que hay que verificar:** el informe habla de 54 servicios, pero la tabla 72 tiene 53 filas.~~ **[Repositorio]** *13/11/2026:* resuelta. La tabla 72 tiene 54 filas: «Storage of (locally generated) electricity» es una fila propia en la p. 406, con la celda de dominio vacía.
 
 **Códigos del PLAN.md:** los códigos que usa el plan (H-1a, MC-3, V-1a, L-1a, L-2, DE-2, E-3, E-4) están **pendientes de confirmar con la hoja oficial**. Mientras tanto, las reglas pueden seguir usándolos como identificadores internos, pero el catálogo no los da por oficiales.
 
@@ -40,10 +40,11 @@ Prioridad: si el informe y la hoja no coinciden, manda la hoja y se documenta la
 
 - `sri_metodoB_01_calefaccion.json`: dominio de calefacción, 10 servicios. Tabla 72, pp. 399-401, revisada contra las páginas del PDF. Textos oficiales en inglés y traducción propia al castellano. `code`, `impacts` y `applies_to` van a `null` con "NO ENCONTRADO".
 - Resto de dominios: **en espera de la hoja**, para no extraerlos dos veces.
+- **[Repositorio]** *13/11/2026:* cumplido el plazo de D-34 sin la hoja, los 8 dominios restantes (44 servicios) se extraen de la tabla 72, pp. 401-409, directamente a `config/catalogo.json`, con el mismo criterio: textos de nivel en inglés tal como vienen (corrigiendo solo erratas evidentes, anotadas en `notes`), traducción propia y `code`, `impacts` y `applies_to` a `null` con «NO ENCONTRADO». El bloque `tfm` de cada servicio es un borrador (`reviewed: false`). Total: 54 servicios.
 - **[Repositorio]** Plazo (D-34, confirmado por el autor el 08/11/2026): si la hoja no ha llegado el **13/11/2026**, los 8 dominios se extraen de la tabla 72 y se contrastan con la hoja cuando llegue. La fase 1 sigue abierta hasta tener el catálogo completo (D-50).
 - **[Repositorio]** El dominio de calefacción de `config/catalogo.json` coincide con `sri_metodoB_01_calefaccion.json` (comprobado el 08/11/2026: nombres, niveles, textos e impactos idénticos).
 
-Recuento de filas de la tabla 72 por dominio, sin verificar: calefacción 10, ACS 5, refrigeración 10, ventilación 6, iluminación 2, envolvente dinámica 3, electricidad 6 (probablemente 7, ver la discrepancia), recarga de VE 3, monitorización y control 8.
+Recuento de filas de la tabla 72 por dominio, **verificado el 13/11/2026**: calefacción 10, ACS 5, refrigeración 10, ventilación 6, iluminación 2, envolvente dinámica 3, electricidad 7, recarga de VE 3, monitorización y control 8. Total, 54.
 
 Estructura JSON acordada para el catálogo:
 
@@ -94,6 +95,6 @@ Dentro de cada dominio, todos los servicios pesan igual (p. 108).
 1. Recibir la hoja y guardarla en `2.2_SRI_documentacion_oficial`.
 2. Extraerla celda a celda con código (openpyxl), citando hoja y rango para cada dato: códigos, impactos por nivel, ponderaciones de Europa del Sur residencial y clases.
 3. Contrastar los textos de nivel con la tabla 72 y documentar las diferencias.
-4. Rehacer calefacción y extraer los otros 8 dominios. Comprobar que salen 54 servicios.
+4. Contrastar con la hoja los 54 servicios ya extraídos de la tabla 72 (nombres y textos de nivel) y documentar las diferencias.
 5. Revisar la licencia antes de subir `catalogo.json` al repositorio.
 6. Hasta entonces, `scoring` debe aceptar impactos y pesos a `null` y documentar la versión simplificada (nivel / nivel máximo, §9.4 del PLAN) como provisional.
