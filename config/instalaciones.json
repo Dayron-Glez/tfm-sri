@@ -9,7 +9,7 @@
     {
       "type": "heating_emitter",
       "name_es": "Emisor de calefacción",
-      "metrics": ["state", "setpoint", "power"],
+      "metrics": ["state", "setpoint", "power", "energy"],
       "domains": ["heating", "monitoring_control"]
     },
     {
