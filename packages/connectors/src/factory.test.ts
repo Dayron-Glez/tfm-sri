@@ -1,10 +1,11 @@
 import { loadIngestSettings, loadMaps, loadProfile, ProfileSchema } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { createConnectors } from './factory.ts';
+import { TEST_MQTT_URL } from './test-services.ts';
 
 const maps = loadMaps();
 const settings = loadIngestSettings();
-const options = { mqttUrl: 'mqtt://localhost:1883' };
+const options = { mqttUrl: TEST_MQTT_URL };
 
 describe('createConnectors', () => {
   it('la vivienda usa un adaptador por protocolo, sin instalaciones pendientes', () => {
