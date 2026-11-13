@@ -87,10 +87,10 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 
 | Servicio | Validación real | Solo simulación / virtual |
 |---|---|---|
-| MC-3 | **0 → 1** (temporizador del split de la oficina; potencia del enchufe) | resto de niveles |
+| MC-3 | **0 → 1** (programador semanal del calefactor del baño P2; potencia del enchufe, D-62) | resto de niveles |
 | L-1a | **0 → 2** (lámpara del dormitorio P3 con enchufe S60ZBTPF + automatización, D-51) | resto |
 | E-4 | **0 → 1** (lavadora en horas de sol; medidor del inversor + enchufe) | resto |
-| DE-2 | 0 fijo (ventana + potencia del split, oficina) | combinado |
+| DE-2 | **0 → 1** (ventana del baño P2 que corta el calefactor, con automatización propia, D-62) | resto |
 | E-3 | **no presente** en el triaje: la vivienda no tiene batería y no se puntúa (D-46) | edificio simulado 2 con batería |
 | H-1a | no evaluable en real (falta un 2.º sensor del mismo equipo) | 0, 1 y 2; planta baja virtual |
 | V-1a | no evaluable en real (sin CO₂) | todos; salón virtual |
@@ -98,9 +98,9 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 
 - **Campaña de seis semanas en invierno, en tres fases de dos semanas** (D-45; sustituye al A-B-A de D-19), después de la semana de calibración:
   - **Referencia** (28/11–11/12): la vivienda tal como está.
-  - **Escenario 1** (12/12–25/12): temporizador del split de la oficina (MC-3, oficina) y lavadora en horas de sol (E-4, todo el edificio).
-  - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3); MC-3 y E-4 vuelven a la referencia.
-- Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 y E-4 dan subida y bajada (0 → 1 → 0); L-1a, subida tras cuatro semanas de referencia. La lavadora y la luz, que están en el mismo dormitorio, nunca cambian a la vez.
+  - **Escenario 1** (12/12–25/12): programador semanal del calefactor del baño (MC-3, baño P2) y lavadora en horas de sol (E-4, todo el edificio).
+  - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3) y ventana del baño que corta el calefactor (DE-2, baño P2); MC-3 y E-4 vuelven a la referencia.
+- Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 y E-4 dan subida y bajada (0 → 1 → 0); L-1a y DE-2, subida tras cuatro semanas de referencia. La lavadora y la luz, que están en el mismo dormitorio, nunca cambian a la vez.
 - **En la vivienda se infieren 7 servicios; en simulación, 8** (D-46). De los 7 de la vivienda, 4 se validan con datos reales (MC-3, L-1a, E-4, DE-2) y 3 solo con instalaciones virtuales (H-1a, V-1a, L-2). E-3 sale «no presente».
 - Los servicios «no evaluables» los detecta `sri applicability` indicando qué faltaría instalar.
 - **Los datos virtuales nunca entran en la validación real** (D-28).
@@ -109,16 +109,16 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 
 ## 4. Hardware y fuentes de datos
 
-Escalón «núcleo» (D-27), **comprado el 08/11/2026 por 120,95 €** (D-51), **todo en la planta 3** junto al receptor; sin repetidores. Detalle, enlaces y variantes a evitar en `docs/compras.md`.
+Escalón «núcleo» (D-27), **comprado el 08/11/2026 por 120,95 €** (D-51), en la planta 3 junto al receptor salvo el enchufe y el contacto del baño de la planta 2 (D-62); sin repetidores. Detalle, enlaces y variantes a evitar en `docs/compras.md`.
 
 | Pieza | Cant. | Ubicación | Uso |
 |---|---|---|---|
 | Sonoff ZBDongle-E + alargador USB 2.0 | 1 | Oficina, en el portátil | Coordinador de Zigbee2MQTT |
-| Sonoff S60ZBTPF | 3 | Split de la oficina; lavadora y lámpara (dormitorio P3) | MC-3, DE-2; E-4; actuador y potencia de la luz (L-1a). También repetidores |
+| Sonoff S60ZBTPF | 3 | Calefactor del baño P2; lavadora y lámpara (dormitorio P3) | MC-3, DE-2; E-4; actuador y potencia de la luz (L-1a). También repetidores |
 | Lámpara de mesita E27 + bombilla LED de 5 W | 1 | Dormitorio P3 | La luz que evalúa L-1a; el plafón (LED integrado) no se monitoriza (D-51) |
 | Sonoff SNZB-03P | 1 | Dormitorio P3 | Presencia (L-1a) |
-| Sonoff SNZB-04P | 1 | Ventana de la oficina | DE-2 |
-| Sonoff SNZB-02D | 1 | Oficina | Temperatura (MC-3, DE-2) |
+| Sonoff SNZB-04P | 1 | Ventana del baño P2 | DE-2 |
+| Sonoff SNZB-02D | 1 | Oficina | Temperatura interior (el vapor del baño lo estropearía, D-62) |
 
 **Otras fuentes:**
 - **Inversor SUN2000-5KTL-L1** (sin SDongle, con medidor de red): Modbus TCP por su **punto de acceso Wi-Fi propio** (puerto 6607) con un segundo adaptador Wi-Fi USB; si no llega, **exportaciones de FusionSolar** importadas a posteriori (D-23, D-25).
@@ -132,7 +132,8 @@ Escalón «núcleo» (D-27), **comprado el 08/11/2026 por 120,95 €** (D-51), *
 |---|---|---|---|
 | Baja | Salón, cocina | Conductos PB | Un termostato para la planta |
 | 2 | Dormitorio | Conductos P2 | Un termostato para la planta |
-| 3 | Oficina | Split (enchufado, con temporizador) | Mando propio |
+| 2 | Baño | Calefactor eléctrico de pared (enchufado) | Programador semanal propio |
+| 3 | Oficina | Split (no se mide desde D-62) | Mando propio |
 | 3 | Dormitorio con lavadora | — | — |
 
 ---
@@ -269,8 +270,8 @@ type Origin = 'measured' | 'simulated';
 interface Reading {
   ts: string;                // ISO UTC; si el origen no trae marca, la pone el adaptador
   building: string;          // 'seville-house'
-  zone: string;              // 'oficina' | '*' para todo el edificio
-  installation: string;      // id del perfil, p. ej. 'office_split'
+  zone: string;              // 'office' | '*' para todo el edificio
+  installation: string;      // id del perfil, p. ej. 'bathroom_f2_heater'
   installationType: InstallationType;
   metric: Metric;
   value: number;             // booleanos como 0/1
@@ -292,21 +293,27 @@ zones:
   - { id: living_room,    kind: interior, floor: 0 }
   - { id: kitchen,        kind: interior, floor: 0 }
   - { id: bedroom_f2,     kind: interior, floor: 2 }
+  - { id: bathroom_f2,    kind: interior, floor: 2 }
   - { id: office,         kind: interior, floor: 3 }
   - { id: bedroom_f3,     kind: interior, floor: 3 }
   - { id: exterior,       kind: exterior }
 installations:
-  - id: office_split
-    type: split_ac
-    zone: office
-    serves: [office]
+  - id: bathroom_f2_heater
+    type: heating_emitter
+    zone: bathroom_f2
+    serves: [bathroom_f2]
     connector: mqtt-z2m
-    source: { devices: [office_split] }        # enchufe S60ZBTPF
+    source: { devices: [bathroom_f2_heater] }  # enchufe S60ZBTPF (D-62)
+  - id: bathroom_f2_environment
+    type: environment_sensor
+    zone: bathroom_f2
+    connector: mqtt-z2m
+    source: { devices: [bathroom_f2_window] }
   - id: office_environment
     type: environment_sensor
     zone: office
     connector: mqtt-z2m
-    source: { devices: [office_temp, office_window] }
+    source: { devices: [office_temp] }
   - id: bedroom_f3_light
     type: lighting_circuit
     zone: bedroom_f3
@@ -377,11 +384,11 @@ interface Connector {
 | Topic | Dispositivo | Payload (JSON, campos principales) |
 |---|---|---|
 | `zigbee2mqtt/office_temp` | SNZB-02D | `{ "temperature": 21.4, "humidity": 52.1, "battery": 98, "linkquality": 120 }` |
-| `zigbee2mqtt/office_window` | SNZB-04P | `{ "contact": true, "battery": 100 }` (`true` = cerrada) |
-| `zigbee2mqtt/office_split` | S60ZBTPF | `{ "state": "ON", "power": 850.2, "energy": 12.4, "voltage": 231, "current": 3.7 }` |
+| `zigbee2mqtt/bathroom_f2_window` | SNZB-04P | `{ "contact": true, "battery": 100 }` (`true` = cerrada) |
+| `zigbee2mqtt/bathroom_f2_heater` | S60ZBTPF | `{ "state": "ON", "power": 1850.2, "energy": 12.4, "voltage": 231, "current": 8.0 }` |
 | `zigbee2mqtt/washing_machine` | S60ZBTPF | igual |
 | `zigbee2mqtt/bedroom_f3_presence` | SNZB-03P | `{ "occupancy": true, "battery": 100 }` |
-| `zigbee2mqtt/bedroom_f3_lamp` | S60ZBTPF (lámpara) | igual que el del split; luz encendida = `power` > umbral |
+| `zigbee2mqtt/bedroom_f3_lamp` | S60ZBTPF (lámpara) | igual que el del calefactor; luz encendida = `power` > umbral |
 | `zigbee2mqtt/living_room_co2` *(virtual)* | HS3AQ | `{ "co2": 712, "temperature": 21.6, "humidity": 50 }` |
 | `zigbee2mqtt/living_room_presence` *(virtual)* | Aqara P1 | `{ "occupancy": true, "illuminance": 184 }` |
 
@@ -427,10 +434,11 @@ desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
 2026-11-21;2026-11-27;seville-house;*;*;calibracion;Semana de calibración (no se evalúa)
 2026-11-28;2026-12-11;seville-house;*;*;base;Referencia: vivienda tal como está
 2026-12-12;2026-12-25;seville-house;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
-2026-12-12;2026-12-25;seville-house;office;MC-3;1;Escenario 1: temporizador del split de la oficina
+2026-12-12;2026-12-25;seville-house;bathroom_f2;MC-3;1;Escenario 1: programador semanal del calefactor del baño de la planta 2
 2026-12-12;2026-12-25;seville-house;*;E-4;1;Escenario 1: lavadora programada en horas de sol
 2026-12-26;2027-01-08;seville-house;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 y E-4 incluidos)
 2026-12-26;2027-01-08;seville-house;bedroom_f3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
+2026-12-26;2027-01-08;seville-house;bathroom_f2;DE-2;1;Escenario 2: la ventana del baño corta el calefactor (automatización)
 ```
 Comprobar los números de nivel contra el catálogo antes de la campaña. El simulador usa el mismo formato.
 
