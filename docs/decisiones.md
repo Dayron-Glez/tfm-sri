@@ -573,6 +573,22 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 
 **Las lecturas falsas se quedan.** No se reescribe el pasado: las 42 medidas y los 18 crudos siguen en `sri_real`, identificados por su ventana (13/11/2026, 10:11:20–10:13:58) y por `linkquality` 120 en el crudo. Son anteriores a la calibración (21/11), así que ninguna entra en la campaña.
 
+### D-67 · El punto de acceso del inversor, en uso continuo, y el TP-Link solo para él
+
+**Contexto.** El 11/11 el punto de acceso `SUN2000-…` desapareció de 12:08 a 17:51 y volvió al anochecer, con el inversor ya en reposo. Se sospechó que el inversor apaga su Wi-Fi a las pocas horas sin uso. Esa noche, consultándolo por Modbus cada minuto durante 8 h, respondió siempre. Tras el reinicio del 12/11, el TP-Link se conectó a la Wi-Fi de casa y el inversor dejó de leerse.
+
+**Datos del 13/11** (ingesta en `sri_real` cada 30 s, D-64): de 01:51 a 13:32 el inversor respondió en el 98,1 % de los intervalos. El único hueco (09:52–10:06) fue la parada de la ingesta para el cambio de D-65. El punto de acceso aguantó el amanecer y la producción, de 0 a más de 3 kW, sin cortes. El corte del 11/11 coincidió con días sin nadie que lo consultara; desde que la ingesta lo lee sin parar no se ha repetido. Se sigue vigilando con el informe de huecos.
+
+**Decisión.** El adaptador TP-Link queda dedicado al inversor y el portátil sigue en la Wi-Fi de casa con su tarjeta interna. Son ajustes de Windows que no se versionan (como D-63), así que se apuntan aquí:
+- perfil `SUN2000-…` en el TP-Link: **conexión automática** y **primero en prioridad**;
+- perfil de la Wi-Fi de casa en el TP-Link: **manual**, para que tras un reinicio no se quede con la de casa y deje el inversor sin leer.
+
+Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN2000-…` con IP `192.168.200.2`.
+
+**`read-inverter.ts` no se colgaba.** El 13/11 termina solo: en 4 s contra el inversor, 6 s a través de `pnpm` y 22 s con error si el host no responde. Los cuelgues del 11/11 coincidieron con el punto de acceso yendo y viniendo, así que no se cambia el código.
+
+**Consecuencia.** La validación de los convenios contra FusionSolar ya se hizo el 09/11 (D-60). Las exportaciones de FusionSolar (#6) quedan para rellenar los huecos que pueda haber durante la campaña, no como fuente principal.
+
 ---
 
 ## Pendiente de verificar
