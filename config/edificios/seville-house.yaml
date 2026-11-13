@@ -1,6 +1,7 @@
 # Perfil del caso de uso: vivienda de tres plantas en Sevilla (PLAN.md §4, §8.2).
-# Montaje real en la planta 3 (escalón «núcleo», D-27); planta baja virtual
-# (origin: simulated, D-28) hasta que se compre hardware.
+# Montaje real en la planta 3 (escalón «núcleo», D-27) y en el baño de la
+# planta 2 (D-62); planta baja virtual (origin: simulated, D-28) hasta que se
+# compre hardware.
 # Sin batería, solo el inversor: el almacenamiento de electricidad (E-3) sale
 # «no presente» en el triaje y no se puntúa (D-46).
 building: seville-house
@@ -11,28 +12,21 @@ zones:
   - { id: living_room, kind: interior, floor: 0, use: living }
   - { id: kitchen, kind: interior, floor: 0, use: kitchen }
   - { id: bedroom_f2, kind: interior, floor: 2, use: bedroom }
+  - { id: bathroom_f2, kind: interior, floor: 2, use: bathroom }
   - { id: office, kind: interior, floor: 3, use: office }
   - { id: bedroom_f3, kind: interior, floor: 3, use: bedroom }
   - { id: exterior, kind: exterior }
 
 installations:
   # ── Planta 3: hardware real ────────────────────────────────────────────────
-  - id: office_split
-    type: split_ac
-    zone: office
-    serves: [office]
-    connector: mqtt-z2m
-    source:
-      devices: [{ id: office_split, model: S60ZBTPF }] # enchufe del split
-
+  # El split de la oficina ya no se mide: su enchufe y el contacto de ventana
+  # pasaron al baño de la planta 2 (D-62).
   - id: office_environment
     type: environment_sensor
     zone: office
     connector: mqtt-z2m
     source:
-      devices:
-        - { id: office_temp, model: SNZB-02D }
-        - { id: office_window, model: SNZB-04P }
+      devices: [{ id: office_temp, model: SNZB-02D }]
 
   # Lámpara de mesita (bombilla LED E27 de 5 W) enchufada a un S60ZBTPF: el
   # plafón es LED integrado y no se toca la instalación (D-51). La potencia
@@ -84,12 +78,30 @@ installations:
     source:
       devices: [{ id: kitchen_temp, model: SNZB-02D }]
 
-  # ── Planta 2: existe, sin sensores ─────────────────────────────────────────
+  # ── Planta 2: dormitorio sin sensores; baño con hardware real (D-62) ──────
   - id: ducted_ac_f2
     type: ducted_ac
     zone: bedroom_f2
     serves: [bedroom_f2]
     declarative: true
+
+  # Calefactor eléctrico de pared con programador semanal propio (MC-3, escenario
+  # 1). El enchufe S60ZBTPF solo mide y, en el escenario 2, corta la corriente
+  # con la ventana abierta (DE-2): nunca lo enciende (su manual lo prohíbe).
+  - id: bathroom_f2_heater
+    type: heating_emitter
+    zone: bathroom_f2
+    serves: [bathroom_f2]
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: bathroom_f2_heater, model: S60ZBTPF }]
+
+  - id: bathroom_f2_environment
+    type: environment_sensor
+    zone: bathroom_f2
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: bathroom_f2_window, model: SNZB-04P }]
 
   # ── Todo el edificio ───────────────────────────────────────────────────────
   - id: inverter

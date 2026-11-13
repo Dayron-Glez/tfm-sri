@@ -47,10 +47,10 @@ describe('BuildingSimulation (basic_house)', () => {
     pv!.forEach((pvWatts, index) => expect(load![index]).toBeCloseTo(pvWatts + grid![index]!, 6));
   });
 
-  it('el split se enciende alguna vez y su potencia lo refleja', () => {
+  it('el calefactor del baño se enciende alguna vez y su potencia lo refleja', () => {
     const [state, power] = simulateMinutes(3 * 24, [
-      ['office_split', 'state'],
-      ['office_split', 'power'],
+      ['bathroom_f2_heater', 'state'],
+      ['bathroom_f2_heater', 'power'],
     ]);
     expect(state!.some((value) => value === 1)).toBe(true);
     state!.forEach((value, index) => expect(power![index]! > 100).toBe(value === 1));

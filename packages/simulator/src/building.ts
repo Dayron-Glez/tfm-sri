@@ -86,6 +86,17 @@ const OCCUPANCY_BY_USE: Record<ZoneUse, { workday: HourRange[]; weekend: HourRan
       [23, 23.9],
     ],
   },
+  // Ratos cortos: la ducha de la mañana y la de la noche.
+  bathroom: {
+    workday: [
+      [7.25, 7.75],
+      [21.5, 22],
+    ],
+    weekend: [
+      [9.5, 10],
+      [21.75, 22.25],
+    ],
+  },
   office: {
     workday: [
       [9, 14],

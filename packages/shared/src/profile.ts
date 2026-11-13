@@ -11,7 +11,7 @@ const IdSchema = z.string().regex(/^[a-z0-9][a-z0-9_-]*$/, 'Solo minúsculas, d�
 export const ZONE_KINDS = ['interior', 'exterior'] as const;
 
 /** El simulador elige con él el patrón de ocupación (D-41). */
-export const ZONE_USES = ['living', 'kitchen', 'bedroom', 'office', 'other'] as const;
+export const ZONE_USES = ['living', 'kitchen', 'bedroom', 'bathroom', 'office', 'other'] as const;
 export type ZoneUse = (typeof ZONE_USES)[number];
 
 const ZoneSchema = z
