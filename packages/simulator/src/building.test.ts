@@ -2,8 +2,8 @@ import { loadProfile, loadScenario, type Metric } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { BuildingSimulation } from './building.ts';
 
-const profile = loadProfile('vivienda-sevilla');
-const scenario = loadScenario('casa_basica');
+const profile = loadProfile('seville-house');
+const scenario = loadScenario('basic_house');
 const MONDAY_MIDNIGHT = Date.parse('2026-11-30T00:00:00Z');
 
 /** Simula en pasos de un minuto y devuelve una serie por cada (instalación, métrica). */
@@ -21,21 +21,21 @@ function simulateMinutes(hours: number, requested: [installationId: string, metr
 
 const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
 
-describe('BuildingSimulation (casa_basica)', () => {
+describe('BuildingSimulation (basic_house)', () => {
   it('es determinista con la misma semilla', () => {
-    const first = simulateMinutes(24, [['oficina_ambiente', 'temperature']]);
-    const second = simulateMinutes(24, [['oficina_ambiente', 'temperature']]);
+    const first = simulateMinutes(24, [['office_environment', 'temperature']]);
+    const second = simulateMinutes(24, [['office_environment', 'temperature']]);
     expect(first).toEqual(second);
   });
 
   it('da valores físicamente plausibles durante una semana', () => {
     const [officeTemperature, livingRoomCo2, radiation, pv, grid, load] = simulateMinutes(7 * 24, [
-      ['oficina_ambiente', 'temperature'],
-      ['salon_ambiente', 'co2'],
-      ['meteo', 'solar_radiation'],
-      ['inversor', 'pv_power'],
-      ['inversor', 'grid_power'],
-      ['inversor', 'load_power'],
+      ['office_environment', 'temperature'],
+      ['living_room_environment', 'co2'],
+      ['weather', 'solar_radiation'],
+      ['inverter', 'pv_power'],
+      ['inverter', 'grid_power'],
+      ['inverter', 'load_power'],
     ]);
     expect(Math.min(...officeTemperature!)).toBeGreaterThan(5);
     expect(Math.max(...officeTemperature!)).toBeLessThan(30);
@@ -49,8 +49,8 @@ describe('BuildingSimulation (casa_basica)', () => {
 
   it('el split se enciende alguna vez y su potencia lo refleja', () => {
     const [state, power] = simulateMinutes(3 * 24, [
-      ['split_oficina', 'state'],
-      ['split_oficina', 'power'],
+      ['office_split', 'state'],
+      ['office_split', 'power'],
     ]);
     expect(state!.some((value) => value === 1)).toBe(true);
     state!.forEach((value, index) => expect(power![index]! > 100).toBe(value === 1));
@@ -58,8 +58,8 @@ describe('BuildingSimulation (casa_basica)', () => {
 
   it('la lavadora hace algún ciclo en una semana y su energía solo crece', () => {
     const [power, energy] = simulateMinutes(7 * 24, [
-      ['lavadora', 'power'],
-      ['lavadora', 'energy'],
+      ['washing_machine', 'power'],
+      ['washing_machine', 'energy'],
     ]);
     expect(Math.max(...power!)).toBeGreaterThan(1500);
     energy!.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(energy![index]!));
@@ -67,25 +67,25 @@ describe('BuildingSimulation (casa_basica)', () => {
 
   it('los contadores de la red cuadran el balance: FV + importado = consumo + exportado', () => {
     const [pvEnergy, imported, exported] = simulateMinutes(7 * 24, [
-      ['inversor', 'energy'],
-      ['inversor', 'grid_import_energy'],
-      ['inversor', 'grid_export_energy'],
+      ['inverter', 'energy'],
+      ['inverter', 'grid_import_energy'],
+      ['inverter', 'grid_export_energy'],
     ]);
     for (const counter of [imported!, exported!]) {
       counter.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(counter[index]!));
     }
     expect(exported!.at(-1)).toBeGreaterThan(0);
     // Consumo de la semana integrando la potencia de la carga, paso a paso.
-    const [load] = simulateMinutes(7 * 24, [['inversor', 'load_power']]);
+    const [load] = simulateMinutes(7 * 24, [['inverter', 'load_power']]);
     const loadKwh = load!.reduce((total, watts) => total + watts / 60_000, 0);
     expect(pvEnergy!.at(-1)! + imported!.at(-1)! - exported!.at(-1)!).toBeCloseTo(loadKwh, 6);
   });
 
   it('un equipo calienta todas las zonas que sirve (salón y cocina, H-1a)', () => {
     const [state, livingRoom, kitchen] = simulateMinutes(3 * 24, [
-      ['conductos_pb', 'state'],
-      ['salon_ambiente', 'temperature'],
-      ['cocina_ambiente', 'temperature'],
+      ['ducted_ac_f0', 'state'],
+      ['living_room_environment', 'temperature'],
+      ['kitchen_environment', 'temperature'],
     ]);
     expect(state!.some((value) => value === 1)).toBe(true);
     // Mediana: abrir la ventana de una sola zona da picos cortos de varios grados (D-17).
@@ -106,8 +106,8 @@ describe('tiempo exterior real (modo híbrido, D-28)', () => {
     const real = { temperature: 3.5, solarRadiation: 420 };
     const simulation = new BuildingSimulation({ profile, scenario, startTime: MONDAY_MIDNIGHT, outdoor: () => real });
     simulation.step(60);
-    expect(simulation.value('meteo', 'temperature')).toBe(3.5);
-    expect(simulation.value('meteo', 'solar_radiation')).toBe(420);
+    expect(simulation.value('weather', 'temperature')).toBe(3.5);
+    expect(simulation.value('weather', 'solar_radiation')).toBe(420);
   });
 
   it('vuelve al sintético si no hay dato real', () => {
@@ -118,7 +118,7 @@ describe('tiempo exterior real (modo híbrido, D-28)', () => {
       outdoor: () => undefined,
     });
     simulation.step(60);
-    expect(simulation.value('meteo', 'temperature')).toBeGreaterThan(-5);
-    expect(simulation.value('meteo', 'solar_radiation')).toBe(0); // medianoche
+    expect(simulation.value('weather', 'temperature')).toBeGreaterThan(-5);
+    expect(simulation.value('weather', 'solar_radiation')).toBe(0); // medianoche
   });
 });

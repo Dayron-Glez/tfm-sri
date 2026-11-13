@@ -510,11 +510,11 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 - **`retain: true`** en los dispositivos de las automatizaciones (`device_options` en `infra/zigbee2mqtt/configuration.example.yaml`). La ingesta ignora los mensajes retenidos, salvo el estado del puente: con la hora de llegada, un estado de hace horas se guardaría como una medición nueva.
 - **SNZB-02D a 0,2 °C y 2 %**, con un informe como mínimo cada hora (latido para el informe de huecos). Aplicado a `oficina_temp` el 11/11/2026, con respuesta `ok` del sensor y comprobado en la base de datos de Zigbee2MQTT. El mapa queda verificado (`verified: true`) y su intervalo mínimo pasa a 10 s, el real.
 
-**Cómo volver a aplicarlos.** Si se empareja de nuevo un SNZB-02D o se pulsa «Reconfigurar» en Zigbee2MQTT, vuelve a 1 °C y 1 %. Se reaplica justo después de pulsar el botón del sensor (dormido no escucha), publicando en `zigbee2mqtt/bridge/request/device/configure_reporting`:
+**Cómo volver a aplicarlos.** Si se empareja de nuevo un SNZB-02D o se pulsa «Reconfigurar» en Zigbee2MQTT, vuelve a 1 °C y 1 %. Se reaplica justo después de pulsar el botón del sensor (dormido no escucha), publicando en `zigbee2mqtt/bridge/request/device/configure_reporting` (el sensor se llama `office_temp` desde D-65):
 
 ```json
-{"id":"oficina_temp","endpoint":1,"cluster":"msTemperatureMeasurement","attribute":"measuredValue","minimum_report_interval":10,"maximum_report_interval":3600,"reportable_change":20}
-{"id":"oficina_temp","endpoint":1,"cluster":"msRelativeHumidity","attribute":"measuredValue","minimum_report_interval":10,"maximum_report_interval":3600,"reportable_change":200}
+{"id":"office_temp","endpoint":1,"cluster":"msTemperatureMeasurement","attribute":"measuredValue","minimum_report_interval":10,"maximum_report_interval":3600,"reportable_change":20}
+{"id":"office_temp","endpoint":1,"cluster":"msRelativeHumidity","attribute":"measuredValue","minimum_report_interval":10,"maximum_report_interval":3600,"reportable_change":200}
 ```
 
 **Consecuencia.** El sensor informa más a menudo y la pila dura menos, pero sigue siendo cuestión de meses, y la campaña dura semanas.
@@ -537,6 +537,30 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 - Solo se ingieren los dispositivos del perfil. Mientras no se haga #16, el calefactor y la ventana del baño no llegan a `sri_real`, y el split y `oficina_ventana`, que ya no existen, aparecen como huecos.
 - El inversor depende de que el portátil esté conectado a su punto de acceso Wi-Fi (#11). Si no lo está, la ingesta lo marca como desconectado y sigue con lo demás.
 - El log de estado crece unos pocos MB al día; se puede borrar con la tarea parada.
+
+### D-65 · Los ids de configuración, en inglés
+
+**Contexto.** Los ids de zona e instalación solo admiten minúsculas ASCII, cifras, `_` y `-`, así que la zona del baño no podía llamarse `baño_p2`. Además, esos ids viajan en los topics MQTT, la clave de `points` y las URLs de la web.
+
+**Decisión.** Todos los ids de configuración pasan a inglés: edificios, escenarios simulados, zonas, instalaciones, dispositivos y reglas. Las plantas se escriben `f0`, `f2` y `f3`. Los ficheros que se llaman como su id cambian con él (`config/edificios/seville-house.yaml`, `config/escenarios/basic_house.yaml`). No cambian los nombres de carpetas y ficheros de configuración (`config/edificios`, `automatizaciones.yaml`…), las cabeceras de `docs/escenarios.csv` ni el texto de las decisiones anteriores, que conserva los nombres de su fecha.
+
+| Antes | Ahora |
+|---|---|
+| `vivienda-sevilla`, `edificio-sim-2`, `casa_basica` (y los futuros `casa_smart`, `diario`) | `seville-house`, `sim-building-2`, `basic_house` (`smart_house`, `journal`) |
+| zonas `salon`, `cocina`, `dormitorio_p2`, `oficina`, `dormitorio_p3`, `estar` | `living_room`, `kitchen`, `bedroom_f2`, `office`, `bedroom_f3`, `living_room` |
+| `split_oficina`, `oficina_ambiente`, `luz_dormitorio_p3`, `dormitorio_p3_ambiente`, `lavadora` | `office_split`, `office_environment`, `bedroom_f3_light`, `bedroom_f3_environment`, `washing_machine` |
+| `conductos_pb`, `conductos_p2`, `salon_ambiente`, `cocina_ambiente` | `ducted_ac_f0`, `ducted_ac_f2`, `living_room_environment`, `kitchen_environment` |
+| `inversor`, `meteo`, `acs_solar`, `bateria` | `inverter`, `weather`, `solar_dhw`, `battery` |
+| dispositivos `oficina_temp`, `dormitorio_p3_luz`, `dormitorio_p3_presencia`, `lavadora` | `office_temp`, `bedroom_f3_lamp`, `bedroom_f3_presence`, `washing_machine` |
+| dispositivos `baño_p2_calefactor`, `baño_p2_ventana` | `bathroom_f2_heater`, `bathroom_f2_window` |
+| dispositivos `oficina_split`, `oficina_ventana`, `salon_co2`, `salon_presencia`, `cocina_temp` | `office_split`, `office_window`, `living_room_co2`, `living_room_presence`, `kitchen_temp` |
+| reglas `ventana-bano-corta-calefactor`, `dormitorio-sin-presencia-apaga-lampara`, `dormitorio-presencia-con-poca-luz-enciende-lampara` | `bathroom-window-cuts-heater`, `bedroom-no-presence-turns-lamp-off`, `bedroom-dim-presence-turns-lamp-on` |
+
+**Motivo.** Un solo idioma y un solo alfabeto para todo lo que es un identificador, como el código (CLAUDE.md). Se hace el 13/11, antes de la calibración, cuando `sri_real` solo tiene unas horas de datos.
+
+**Consecuencias.**
+- Los dispositivos reales se renombran en Zigbee2MQTT con su `friendly_name` nuevo; los umbrales de informe de D-63 no cambian, porque van ligados a la dirección IEEE del dispositivo.
+- Los puntos guardados en `sri_real` con `vivienda-sevilla` no se tocan (no se reescribe el pasado) y quedan fuera de la campaña.
 
 ---
 

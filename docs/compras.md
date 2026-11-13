@@ -51,7 +51,7 @@ Exterior y radiación solar: [Open-Meteo](https://open-meteo.com/), sin compra (
 1. Instalar el controlador del TL-WN722N y comprobar que el portátil está a la vez en la Wi-Fi de casa y en la del inversor (`pnpm sim:inverter --host 192.168.200.1`).
 2. Comprobar en casa que la clavija del split llega al enchufe y que el S60ZBTPF cabe detrás de la lavadora.
 3. Elegir el canal Zigbee lejos del canal Wi-Fi de casa **antes** de emparejar nada. La Wi-Fi de casa está en el canal 11, así que el candidato es el **15** (D-60).
-4. Emparejar primero los **3 enchufes**, ya colocados en su sitio; después, los sensores de pilas **en su ubicación final**. Usar los `friendly_name` del perfil (`oficina_split`, `lavadora`, `dormitorio_p3_luz`, `oficina_temp`, `oficina_ventana`, `dormitorio_p3_presencia`).
+4. Emparejar primero los **3 enchufes**, ya colocados en su sitio; después, los sensores de pilas **en su ubicación final**. Usar los `friendly_name` del perfil (`office_split`, `washing_machine`, `bedroom_f3_lamp`, `office_temp`, `office_window`, `bedroom_f3_presence`).
 5. Actualizar por OTA el SNZB-02D (firmware ≥ v2.3.0): Zigbee2MQTT avisa de que a veces deja de informar.
 6. Revisar el mapa de red y el `linkquality` en Zigbee2MQTT.
 7. **Los enchufes del split y de la lavadora no se apagan nunca**: solo miden. El único que apaga una automatización, y solo en el escenario 2, es el de la lámpara.

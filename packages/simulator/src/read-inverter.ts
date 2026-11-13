@@ -11,7 +11,7 @@ const { values: options } = parseArgs({
   // pnpm 10 reenvía el «--» de `pnpm sim -- …` como argumento.
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
   options: {
-    building: { type: 'string', default: 'vivienda-sevilla' },
+    building: { type: 'string', default: 'seville-house' },
     host: { type: 'string', default: '127.0.0.1' },
     port: { type: 'string' },
   },

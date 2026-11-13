@@ -4,9 +4,9 @@ import { pointKey } from './writer.ts';
 
 const reading: Reading = {
   ts: '2026-11-21T10:00:00.000Z',
-  building: 'vivienda-sevilla',
-  zone: 'salon',
-  installation: 'salon_ambiente',
+  building: 'seville-house',
+  zone: 'living_room',
+  installation: 'living_room_environment',
   installationType: 'environment_sensor',
   metric: 'temperature',
   value: 21,

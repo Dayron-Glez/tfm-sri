@@ -13,9 +13,9 @@ afterAll(() => database?.end());
 
 const reading = (overrides: Partial<Reading>): Reading => ({
   ts: '2026-11-21T10:00:00.000Z',
-  building: 'vivienda-sevilla',
-  zone: 'salon',
-  installation: 'salon_ambiente',
+  building: 'seville-house',
+  zone: 'living_room',
+  installation: 'living_room_environment',
   installationType: 'environment_sensor',
   metric: 'temperature',
   value: 21,
@@ -71,7 +71,7 @@ describe.skipIf(!database)('escritura', () => {
     writer!.add(reading({ origin: 'measured', value: 20.8 }));
     await writer!.flush();
     const result = await database!.query<{ origin: string }>(
-      `SELECT origin FROM points WHERE installation = 'salon_ambiente' AND metric = 'temperature' ORDER BY origin`,
+      `SELECT origin FROM points WHERE installation = 'living_room_environment' AND metric = 'temperature' ORDER BY origin`,
     );
     expect(result.rows.map((row) => row.origin)).toEqual(['measured', 'simulated']);
   });
@@ -80,7 +80,7 @@ describe.skipIf(!database)('escritura', () => {
     writer!.addRaw({
       receivedAt: '2026-11-21T10:00:00.000Z',
       connector: 'mqtt-z2m',
-      source: 'zigbee2mqtt/salon_co2',
+      source: 'zigbee2mqtt/living_room_co2',
       payload: { co2: 712, linkquality: 120 },
     });
     await writer!.close();

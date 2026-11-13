@@ -2,7 +2,7 @@
 // mayores que su intervalo máximo esperado × la tolerancia de config/ingesta.yaml.
 // Sale con código 1 si hay huecos inesperados o series sin datos.
 //
-//   pnpm gaps -- --building vivienda-sevilla --from 2026-10-01 --to 2026-11-12
+//   pnpm gaps -- --building seville-house --from 2026-10-01 --to 2026-11-12
 import { parseArgs } from 'node:util';
 import { loadIngestSettings, loadMaps, loadProfile } from '@sri/shared';
 import { currentDatabase, openDatabase } from './db.ts';
@@ -11,7 +11,7 @@ import { expectedSeries, findGaps } from './series.ts';
 const { values: options } = parseArgs({
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
   options: {
-    building: { type: 'string', default: 'vivienda-sevilla' },
+    building: { type: 'string', default: 'seville-house' },
     from: { type: 'string' },
     to: { type: 'string' },
   },

@@ -36,7 +36,7 @@ if errorlevel 1 (
   timeout /t 10 /nobreak >nul
   goto wait_services
 )
-"$nodePath" src\ingest.ts --building vivienda-sevilla >> "$logFile" 2>&1
+"$nodePath" src\ingest.ts --building seville-house >> "$logFile" 2>&1
 timeout /t 30 /nobreak >nul
 goto loop
 "@ | Set-Content -Encoding ascii $launcher

@@ -3,9 +3,9 @@ import { ReadingSchema, canonicalTopic, type Reading } from './model.ts';
 
 const reading: Reading = {
   ts: '2026-11-08T10:00:00.000Z',
-  building: 'vivienda-sevilla',
-  zone: 'oficina',
-  installation: 'oficina_ambiente',
+  building: 'seville-house',
+  zone: 'office',
+  installation: 'office_environment',
   installationType: 'environment_sensor',
   metric: 'temperature',
   value: 21.4,
@@ -32,6 +32,6 @@ describe('Reading', () => {
   });
 
   it('forma el topic canónico', () => {
-    expect(canonicalTopic(reading)).toBe('sri/vivienda-sevilla/oficina/oficina_ambiente/temperature');
+    expect(canonicalTopic(reading)).toBe('sri/seville-house/office/office_environment/temperature');
   });
 });

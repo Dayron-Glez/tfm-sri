@@ -2,7 +2,7 @@
 // escribe lecturas y mensajes crudos en la base de datos de PGDATABASE y
 // publica cada lectura canónica en sri/{edificio}/{zona}/{instalación}/{métrica}.
 //
-//   pnpm ingest -- --building vivienda-sevilla
+//   pnpm ingest -- --building seville-house
 import { parseArgs } from 'node:util';
 import { createConnectors } from '@sri/connectors';
 import { canonicalTopic, checkProfileMaps, isConnected, loadIngestSettings, loadMaps, loadProfile } from '@sri/shared';
@@ -15,7 +15,7 @@ const { values: options } = parseArgs({
   // pnpm 10 reenvía el «--» de `pnpm ingest -- …` como argumento.
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
   options: {
-    building: { type: 'string', default: 'vivienda-sevilla' },
+    building: { type: 'string', default: 'seville-house' },
     mqtt: { type: 'string', default: process.env.MQTT_URL ?? 'mqtt://localhost:1883' },
     // Solo para pruebas: leer los equipos Modbus en otra dirección (el simulador, 127.0.0.1).
     'modbus-host': { type: 'string' },
