@@ -1,7 +1,7 @@
 // Simulador en tiempo real: dispositivos Zigbee2MQTT en `zigbee2mqtt/<id>` e
 // inversor como servidor Modbus TCP.
 //
-//   node src/cli.ts --building vivienda-sevilla --scenario casa_basica --mode full --simulate-measured
+//   node src/cli.ts --building seville-house --scenario basic_house --mode full --simulate-measured
 //
 // full: todas las instalaciones con adaptador; si el perfil tiene instalaciones
 // reales, exige --simulate-measured (D-41). hybrid: solo las `origin: simulated`,
@@ -32,8 +32,8 @@ const { values: options } = parseArgs({
   // pnpm 10 reenvía el «--» de `pnpm sim -- …` como argumento.
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
   options: {
-    building: { type: 'string', default: 'vivienda-sevilla' },
-    scenario: { type: 'string', default: 'casa_basica' },
+    building: { type: 'string', default: 'seville-house' },
+    scenario: { type: 'string', default: 'basic_house' },
     mode: { type: 'string', default: 'full' },
     mqtt: { type: 'string', default: process.env.MQTT_URL ?? 'mqtt://localhost:1883' },
     'modbus-host': { type: 'string', default: '127.0.0.1' },

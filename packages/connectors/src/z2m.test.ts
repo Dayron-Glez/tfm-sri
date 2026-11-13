@@ -10,7 +10,7 @@ const receivedAt = '2026-11-21T10:00:00.000Z';
 const installationFor = (model: string): Z2mInstallation => ({
   id: 'prueba',
   type: 'environment_sensor',
-  zone: 'oficina',
+  zone: 'office',
   origin: 'measured',
   connector: 'mqtt-z2m',
   source: { devices: [{ id: 'dispositivo', model }] },
@@ -18,7 +18,7 @@ const installationFor = (model: string): Z2mInstallation => ({
 
 const translate = (map: Z2mModelMap, payload: unknown, linkqualitySuspectBelow = 30) =>
   z2mReadings({
-    building: 'vivienda-sevilla',
+    building: 'seville-house',
     installation: installationFor(map.model),
     map,
     payload,
@@ -45,7 +45,7 @@ describe('traducción de Zigbee2MQTT', () => {
     expect(readings.map((reading) => reading.metric).sort()).toEqual(Object.keys(values).sort());
     for (const reading of readings) {
       expect(reading.value).toBeCloseTo(values[reading.metric] ?? Number.NaN, 0);
-      expect(reading).toMatchObject({ ts: receivedAt, origin: 'measured', quality: 'ok', zone: 'oficina' });
+      expect(reading).toMatchObject({ ts: receivedAt, origin: 'measured', quality: 'ok', zone: 'office' });
     }
   });
 

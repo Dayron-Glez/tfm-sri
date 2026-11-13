@@ -8,7 +8,7 @@ const options = { mqttUrl: 'mqtt://localhost:1883' };
 
 describe('createConnectors', () => {
   it('la vivienda usa un adaptador por protocolo, sin instalaciones pendientes', () => {
-    const { connectors, skipped } = createConnectors(loadProfile('vivienda-sevilla'), maps, settings, options);
+    const { connectors, skipped } = createConnectors(loadProfile('seville-house'), maps, settings, options);
     expect(connectors.map((connector) => connector.type).sort()).toEqual(['http-poll', 'modbus-tcp', 'mqtt-z2m']);
     expect(skipped).toEqual([]);
   });

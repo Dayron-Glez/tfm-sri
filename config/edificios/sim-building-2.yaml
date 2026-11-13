@@ -4,16 +4,16 @@
 # bomba de calor (HTTP), el termo de ACS y el cargador de vehículo eléctrico.
 # El simulador aún no simula la batería: hasta la fase 4 rechaza este perfil
 # en lugar de publicar datos inventados (D-38).
-building: edificio-sim-2
+building: sim-building-2
 timezone: Europe/Madrid
 location: { lat: 37.39, lon: -5.98 }
 
 zones:
-  - { id: estar, kind: interior, floor: 0, use: living }
+  - { id: living_room, kind: interior, floor: 0, use: living }
   - { id: exterior, kind: exterior }
 
 installations:
-  - id: inversor
+  - id: inverter
     type: pv_inverter
     zone: '*'
     origin: simulated
@@ -21,7 +21,7 @@ installations:
     connector: modbus-tcp
     source: { host: 127.0.0.1, port: 6607, unitId: 0, map: huawei-sun2000-l1, every: 30s }
 
-  - id: bateria
+  - id: battery
     type: battery
     zone: '*'
     origin: simulated

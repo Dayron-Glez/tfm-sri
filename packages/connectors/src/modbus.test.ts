@@ -6,7 +6,7 @@ import { modbusReadings } from './modbus.ts';
 import { createModbusTcpConnector } from './modbus-tcp.ts';
 
 const maps = loadMaps();
-const profile = loadProfile('vivienda-sevilla');
+const profile = loadProfile('seville-house');
 const inverter = profile.installations
   .filter(isConnected)
   .find((installation): installation is ModbusInstallation => installation.connector === 'modbus-tcp')!;

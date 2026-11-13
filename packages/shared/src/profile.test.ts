@@ -52,28 +52,28 @@ describe('perfil: validación cruzada', () => {
   });
 });
 
-describe('config/edificios/vivienda-sevilla.yaml', () => {
-  const profile = loadProfile('vivienda-sevilla');
+describe('config/edificios/seville-house.yaml', () => {
+  const profile = loadProfile('seville-house');
   const find = (id: string) => profile.installations.find((installation) => installation.id === id);
 
   it('valida y tiene todos sus mapas', () => {
-    expect(profile.building).toBe('vivienda-sevilla');
+    expect(profile.building).toBe('seville-house');
     expect(checkProfileMaps(profile, loadMaps())).toEqual([]);
   });
 
   it('la planta baja es virtual y la planta 3 es real (D-27, D-28)', () => {
-    expect(find('salon_ambiente')?.origin).toBe('simulated');
-    expect(find('cocina_ambiente')?.origin).toBe('simulated');
-    expect(find('conductos_pb')?.origin).toBe('simulated');
-    expect(find('oficina_ambiente')?.origin).toBe('measured');
+    expect(find('living_room_environment')?.origin).toBe('simulated');
+    expect(find('kitchen_environment')?.origin).toBe('simulated');
+    expect(find('ducted_ac_f0')?.origin).toBe('simulated');
+    expect(find('office_environment')?.origin).toBe('measured');
   });
 
   it('salón y cocina los sirve el mismo equipo (para H-1a)', () => {
-    expect(find('conductos_pb')?.serves).toEqual(['salon', 'cocina']);
+    expect(find('ducted_ac_f0')?.serves).toEqual(['living_room', 'kitchen']);
   });
 
   it('el inversor se lee por Modbus TCP', () => {
-    const inverter = find('inversor');
+    const inverter = find('inverter');
     expect(inverter && isConnected(inverter) ? inverter.connector : null).toBe('modbus-tcp');
   });
 });
@@ -83,11 +83,11 @@ describe('almacenamiento de electricidad (D-46)', () => {
     loadProfile(buildingId).installations.some((installation) => installation.type === 'battery');
 
   it('la vivienda no declara ninguna batería, solo el inversor', () => {
-    expect(hasBattery('vivienda-sevilla')).toBe(false);
+    expect(hasBattery('seville-house')).toBe(false);
   });
 
   it('el edificio simulado 2 tiene una batería simulada con todos sus mapas', () => {
-    const profile = loadProfile('edificio-sim-2');
+    const profile = loadProfile('sim-building-2');
     const battery = profile.installations.find((installation) => installation.type === 'battery');
     expect(battery?.origin).toBe('simulated');
     expect(checkProfileMaps(profile, loadMaps())).toEqual([]);

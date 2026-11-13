@@ -5,11 +5,11 @@ import { httpReadings } from './http.ts';
 import { createHttpPollConnector } from './http-poll.ts';
 
 const maps = loadMaps();
-const profile = loadProfile('vivienda-sevilla');
-const meteo = profile.installations
+const profile = loadProfile('seville-house');
+const weather = profile.installations
   .filter(isConnected)
   .find((installation): installation is HttpPollInstallation => installation.connector === 'http-poll')!;
-const openMeteo = maps.httpById.get(meteo.source.provider)!;
+const openMeteo = maps.httpById.get(weather.source.provider)!;
 
 // Respuesta real de Open-Meteo del 08/11/2026 (anexo L).
 const response = {
@@ -23,7 +23,7 @@ describe('traducción HTTP (Open-Meteo)', () => {
   it('da temperatura y radiación en la zona exterior, con la hora de la API', () => {
     const readings = httpReadings({
       building: profile.building,
-      installation: meteo,
+      installation: weather,
       map: openMeteo,
       body: response,
       receivedAt: '2026-11-08T17:41:12.000Z',
@@ -37,7 +37,7 @@ describe('traducción HTTP (Open-Meteo)', () => {
 });
 
 describe('adaptador http-poll', () => {
-  const context = { profile, installations: [meteo], maps, settings: loadIngestSettings() };
+  const context = { profile, installations: [weather], maps, settings: loadIngestSettings() };
 
   it('consulta la URL del perfil al arrancar y entrega las lecturas', async () => {
     const requestedUrls: string[] = [];

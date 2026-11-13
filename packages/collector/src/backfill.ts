@@ -1,6 +1,6 @@
 // Backfill acelerado en sri_sim (D-11): semanas de simulación escritas en canónico.
 //
-//   pnpm backfill -- --building vivienda-sevilla --scenario casa_basica --from 2026-10-01 --days 42
+//   pnpm backfill -- --building seville-house --scenario basic_house --from 2026-10-01 --days 42
 //
 // Se niega a escribir en otra base que no sea sri_sim, lo diga o no PGDATABASE.
 import { parseArgs } from 'node:util';
@@ -15,8 +15,8 @@ const DAY_MILLISECONDS = 86_400_000;
 const { values: options } = parseArgs({
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
   options: {
-    building: { type: 'string', default: 'vivienda-sevilla' },
-    scenario: { type: 'string', default: 'casa_basica' },
+    building: { type: 'string', default: 'seville-house' },
+    scenario: { type: 'string', default: 'basic_house' },
     from: { type: 'string' },
     days: { type: 'string', default: '42' },
     'step-seconds': { type: 'string', default: '5' },

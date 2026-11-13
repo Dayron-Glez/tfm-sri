@@ -1,6 +1,6 @@
 # Vivienda sin automatizar: todo se hace a mano (nivel efectivo 0 en los
 # servicios con regla). Prueba de que el motor funciona (D-20).
-id: casa_basica
+id: basic_house
 description: Sin automatización. Clima encendido y apagado a mano, luz que se apaga a mano (a veces se queda encendida), lavadora a cualquier hora, ventana que no para el clima y ventilación natural.
 seed: 42
 levels:

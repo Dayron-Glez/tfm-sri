@@ -2,7 +2,7 @@
 // activas en Zigbee2MQTT y enciende o apaga sus enchufes.
 //
 //   pnpm automations                                       → reglas con enabled: true
-//   pnpm automations -- --force ventana-bano-corta-calefactor → prueba una regla desactivada
+//   pnpm automations -- --force bathroom-window-cuts-heater → prueba una regla desactivada
 import { parseArgs } from 'node:util';
 import { loadAutomationSettings, loadProfile, type AutomationRule } from '@sri/shared';
 import mqtt from 'mqtt';

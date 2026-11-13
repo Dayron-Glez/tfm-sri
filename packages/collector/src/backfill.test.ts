@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { assertBackfillDatabase, runBackfill } from './backfill-run.ts';
 import { expectedSeries, findGaps } from './series.ts';
 
-const profile = loadProfile('vivienda-sevilla');
+const profile = loadProfile('seville-house');
 const maps = loadMaps();
 const settings = loadIngestSettings();
 const from = new Date('2026-12-01T00:00:00Z');
@@ -14,7 +14,7 @@ async function oneDay(seed?: number): Promise<Reading[]> {
   await runBackfill(
     {
       profile,
-      scenario: loadScenario('casa_basica'),
+      scenario: loadScenario('basic_house'),
       maps,
       settings,
       from,
@@ -70,9 +70,9 @@ describe('backfill de un día de la vivienda', async () => {
   });
 
   it('el tiempo exterior llega a horas de 15 min, como de la API', () => {
-    const meteo = readings.filter((reading) => reading.installation === 'meteo');
+    const weather = readings.filter((reading) => reading.installation === 'weather');
     expect(
-      meteo.every((reading) => reading.ts.endsWith(':00:00.000Z') || /:(15|30|45):00\.000Z$/.test(reading.ts)),
+      weather.every((reading) => reading.ts.endsWith(':00:00.000Z') || /:(15|30|45):00\.000Z$/.test(reading.ts)),
     ).toBe(true);
   });
 
