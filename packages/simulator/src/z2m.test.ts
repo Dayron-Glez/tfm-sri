@@ -6,11 +6,18 @@ const maps = loadMaps();
 const z2mMap = (model: string) => maps.z2mByModel.get(model)!;
 
 describe('payload Zigbee2MQTT', () => {
-  it('SNZB-02D: el formato nativo de §8.4', () => {
+  it('SNZB-02D: el formato nativo del sensor real', () => {
     expect(encodeZ2mPayload(z2mMap('SNZB-02D'), { temperature: 21.4321, humidity: 52.1 }, 120)).toEqual({
       temperature: 21.43,
       humidity: 52.1,
       battery: 100,
+      temperature_calibration: 0,
+      humidity_calibration: 0,
+      temperature_units: 'celsius',
+      comfort_temperature_min: 19,
+      comfort_temperature_max: 27,
+      comfort_humidity_min: 40,
+      comfort_humidity_max: 60,
       linkquality: 120,
     });
   });
