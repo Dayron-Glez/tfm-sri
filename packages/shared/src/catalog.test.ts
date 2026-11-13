@@ -26,12 +26,18 @@ describe('config/catalogo.json', () => {
     expect(find('H-1a')).toMatchObject({ max_level: 4, tfm: { class: 'I', max_detectable_level: 2 } });
   });
 
-  // Se activan cuando llegue la hoja de cálculo oficial (D-34).
-  const official = catalog.weightings.domain_weights !== null;
-
-  it.skipIf(!official)(`tiene los ${METHOD_B_SERVICE_COUNT} servicios del método B`, () => {
+  it(`tiene los ${METHOD_B_SERVICE_COUNT} servicios del método B`, () => {
     expect(catalog.services).toHaveLength(METHOD_B_SERVICE_COUNT);
   });
+
+  it('los 8 servicios con regla tienen su id del PLAN y son inferibles', () => {
+    for (const id of ['H-1a', 'MC-3', 'V-1a', 'L-1a', 'L-2', 'DE-2', 'E-3', 'E-4']) {
+      expect(find(id)?.tfm.class).toBe('I');
+    }
+  });
+
+  // Se activa cuando llegue la hoja de cálculo oficial (D-34).
+  const official = catalog.weightings.domain_weights !== null;
 
   it.skipIf(!official)('los pesos de dominio de cada criterio suman 1', () => {
     for (const weights of Object.values(catalog.weightings.domain_weights ?? {})) {

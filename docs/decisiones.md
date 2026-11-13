@@ -230,6 +230,7 @@ Las referencias (§) son las de `PLAN.md` v3.
 - Los tests de «54 servicios» y «los pesos suman 1» se saltan (`skipIf`) mientras `domain_weights` sea `null`: quedan a la vista sin romper `pnpm test`. La discrepancia 53/54 de la tabla 72 está anotada en `source.notes`.
 - Los números de prueba del cálculo (fase 4) solo existen dentro de los tests, nunca en `config/`.
 - Motivo: no inventar datos oficiales y no bloquear el resto de la fase por una fuente externa.
+- *13/11/2026:* la hoja no ha llegado en el plazo, así que los 8 dominios restantes se extraen de la tabla 72 (issue #2): el catálogo tiene los 54 servicios. La tabla tiene 54 filas (la discrepancia 53/54 era una fila con la celda de dominio vacía), y el test de los 54 servicios ya no depende de la hoja. El de los pesos sigue saltándose. Los impactos, las ponderaciones y las clases siguen a `null`; no se deducen.
 
 **D-35. Identificador interno y código oficial, separados** (§3.1). Cada servicio tiene un `id` interno estable, que es lo que usan reglas, perfiles y escenarios, y un `code` oficial que vale `null` hasta tener la hoja. `id_origin` indica de dónde sale el `id`: `plan` (los códigos del PLAN: H-1a, MC-3…, **sin verificar**, porque la tabla 72 no da códigos) u `orden_tabla72` (`heating-03`…, por posición). Los datos propios del TFM (clase I/P/D/N, nivel máximo detectable, D-16) van en un bloque `tfm` aparte, con `reviewed: false` mientras sean un borrador.
 - Motivo: si un código oficial no coincide con el del plan, solo cambia `code`, y nada de lo que apunta al `id` se rompe.
