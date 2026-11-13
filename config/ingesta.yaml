@@ -1,8 +1,9 @@
-# Ajustes de la ingesta: adaptadores y collector (fase 2). Valores orientativos;
-# el umbral de linkquality se revisa con el hardware real (fase 6).
+# Ajustes de la ingesta: adaptadores y collector (fase 2).
 
 # Zigbee2MQTT da linkquality de 0 a 255; por debajo de este valor, la lectura
-# se guarda con quality = suspect (D-13).
+# se guarda con quality = suspect (D-13). Revisado el 13/11/2026 con unos 2700
+# mensajes reales: mínimo de 116 (enchufes) y media de 239. Se mantiene en 30,
+# que solo marca un enlace a punto de caerse.
 linkqualitySuspectBelow: 30
 
 # El collector escribe por lotes cada tantos segundos.
