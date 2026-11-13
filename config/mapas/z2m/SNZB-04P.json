@@ -3,13 +3,15 @@
   "vendor": "SONOFF",
   "description": "Sensor de contacto para puertas y ventanas (contact: true = cerrada)",
   "source": {
-    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
-    "verified": false
+    "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices). Campos comprobados del 11 al 13/11/2026 con el sensor real de la ventana del baño P2 (firmware 8704): contact cambia al abrir y cerrar, y el latido máximo medido fue de 2445 s. tamper avisa si se abre la carcasa. Se ignoran los campos generales de Zigbee2MQTT (linkquality, last_seen y update)",
+    "verified": true
   },
   "fields": [
     { "field": "contact", "metric": "contact", "kind": "boolean" },
     { "field": "battery", "metric": null, "unit": "%", "example": 100 },
-    { "field": "tamper", "metric": null, "example": false }
+    { "field": "battery_low", "metric": null, "example": false },
+    { "field": "tamper", "metric": null, "example": false },
+    { "field": "voltage", "metric": null, "unit": "mV", "example": 3100 }
   ],
   "reporting": { "minIntervalSeconds": 0, "maxIntervalSeconds": 3600, "changeThreshold": { "contact": 1 } }
 }
