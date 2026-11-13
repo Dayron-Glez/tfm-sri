@@ -224,12 +224,12 @@ tfm-sri/
 │  ├─ instalaciones.json           tipos de instalación → métricas → dominios
 │  ├─ mapas/                       campos Zigbee2MQTT, registros Modbus y rutas HTTP (D-37)
 │  ├─ ingesta.yaml                 umbral de linkquality, lotes, tiempos de espera y tolerancia de huecos
-│  ├─ escenarios/                  escenarios del simulador: casa_basica… (D-38)
+│  ├─ escenarios/                  escenarios del simulador: basic_house… (D-38)
 │  ├─ ngsi-ld/context.jsonld       @context propio para la exportación NGSI-LD (D-49)
 │  ├─ umbrales.yaml                umbrales de las reglas y cortes de confianza
 │  └─ edificios/
-│     ├─ vivienda-sevilla.yaml     perfil del caso de uso (real + virtual)
-│     └─ edificio-sim-2.yaml       segundo edificio simulado (prueba de generalidad)
+│     ├─ seville-house.yaml     perfil del caso de uso (real + virtual)
+│     └─ sim-building-2.yaml       segundo edificio simulado (prueba de generalidad)
 ├─ packages/
 │  ├─ shared/        modelo canónico, esquemas zod, carga de configuración
 │  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll, file-import; interfaz bacnet
@@ -268,9 +268,9 @@ type Origin = 'measured' | 'simulated';
 
 interface Reading {
   ts: string;                // ISO UTC; si el origen no trae marca, la pone el adaptador
-  building: string;          // 'vivienda-sevilla'
+  building: string;          // 'seville-house'
   zone: string;              // 'oficina' | '*' para todo el edificio
-  installation: string;      // id del perfil, p. ej. 'split_oficina'
+  installation: string;      // id del perfil, p. ej. 'office_split'
   installationType: InstallationType;
   metric: Metric;
   value: number;             // booleanos como 0/1
@@ -285,65 +285,65 @@ Topic canónico: `sri/{building}/{zone}/{installation}/{metric}` con el `Reading
 ### 8.2 Perfil del edificio (ejemplo resumido)
 
 ```yaml
-building: vivienda-sevilla
+building: seville-house
 timezone: Europe/Madrid
 location: { lat: 37.39, lon: -5.98 }      # aproximada; para Open-Meteo
 zones:
-  - { id: salon,          kind: interior, floor: 0 }
-  - { id: cocina,         kind: interior, floor: 0 }
-  - { id: dormitorio_p2,  kind: interior, floor: 2 }
-  - { id: oficina,        kind: interior, floor: 3 }
-  - { id: dormitorio_p3,  kind: interior, floor: 3 }
+  - { id: living_room,    kind: interior, floor: 0 }
+  - { id: kitchen,        kind: interior, floor: 0 }
+  - { id: bedroom_f2,     kind: interior, floor: 2 }
+  - { id: office,         kind: interior, floor: 3 }
+  - { id: bedroom_f3,     kind: interior, floor: 3 }
   - { id: exterior,       kind: exterior }
 installations:
-  - id: split_oficina
+  - id: office_split
     type: split_ac
-    zone: oficina
-    serves: [oficina]
+    zone: office
+    serves: [office]
     connector: mqtt-z2m
-    source: { devices: [oficina_split] }        # enchufe S60ZBTPF
-  - id: oficina_ambiente
+    source: { devices: [office_split] }        # enchufe S60ZBTPF
+  - id: office_environment
     type: environment_sensor
-    zone: oficina
+    zone: office
     connector: mqtt-z2m
-    source: { devices: [oficina_temp, oficina_ventana] }
-  - id: luz_dormitorio_p3
+    source: { devices: [office_temp, office_window] }
+  - id: bedroom_f3_light
     type: lighting_circuit
-    zone: dormitorio_p3
+    zone: bedroom_f3
     connector: mqtt-z2m
-    source: { devices: [dormitorio_p3_luz] }   # enchufe S60ZBTPF de la lámpara (D-51)
-  - id: dormitorio_p3_ambiente
+    source: { devices: [bedroom_f3_lamp] }   # enchufe S60ZBTPF de la lámpara (D-51)
+  - id: bedroom_f3_environment
     type: environment_sensor
-    zone: dormitorio_p3
+    zone: bedroom_f3
     connector: mqtt-z2m
-    source: { devices: [dormitorio_p3_presencia] }
-  - id: lavadora
+    source: { devices: [bedroom_f3_presence] }
+  - id: washing_machine
     type: circuit_meter
-    zone: dormitorio_p3
+    zone: bedroom_f3
     connector: mqtt-z2m
-    source: { devices: [lavadora] }
-  - id: conductos_pb                           # virtual hasta que se compre hardware
+    source: { devices: [washing_machine] }
+  - id: ducted_ac_f0                           # virtual hasta que se compre hardware
     type: ducted_ac
-    zone: salon
-    serves: [salon, cocina]
+    zone: living_room
+    serves: [living_room, kitchen]
     origin: simulated
-  - id: salon_ambiente
+  - id: living_room_environment
     type: environment_sensor
-    zone: salon
+    zone: living_room
     origin: simulated
     connector: mqtt-z2m
-    source: { devices: [salon_co2, salon_presencia] }
-  - id: inversor
+    source: { devices: [living_room_co2, living_room_presence] }
+  - id: inverter
     type: pv_inverter
     zone: '*'
     connector: modbus-tcp
     source: { host: 192.168.200.1, port: 6607, unitId: 0, map: huawei-sun2000-l1 }   # AP propio; verificar en fase 6
-  - id: meteo
+  - id: weather
     type: weather_service
     zone: exterior
     connector: http-poll
     source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
-  - id: acs_solar
+  - id: solar_dhw
     type: dhw_heater
     zone: '*'
     declarative: true                          # sin comunicaciones (D-24)
@@ -376,14 +376,14 @@ interface Connector {
 
 | Topic | Dispositivo | Payload (JSON, campos principales) |
 |---|---|---|
-| `zigbee2mqtt/oficina_temp` | SNZB-02D | `{ "temperature": 21.4, "humidity": 52.1, "battery": 98, "linkquality": 120 }` |
-| `zigbee2mqtt/oficina_ventana` | SNZB-04P | `{ "contact": true, "battery": 100 }` (`true` = cerrada) |
-| `zigbee2mqtt/oficina_split` | S60ZBTPF | `{ "state": "ON", "power": 850.2, "energy": 12.4, "voltage": 231, "current": 3.7 }` |
-| `zigbee2mqtt/lavadora` | S60ZBTPF | igual |
-| `zigbee2mqtt/dormitorio_p3_presencia` | SNZB-03P | `{ "occupancy": true, "battery": 100 }` |
-| `zigbee2mqtt/dormitorio_p3_luz` | S60ZBTPF (lámpara) | igual que el del split; luz encendida = `power` > umbral |
-| `zigbee2mqtt/salon_co2` *(virtual)* | HS3AQ | `{ "co2": 712, "temperature": 21.6, "humidity": 50 }` |
-| `zigbee2mqtt/salon_presencia` *(virtual)* | Aqara P1 | `{ "occupancy": true, "illuminance": 184 }` |
+| `zigbee2mqtt/office_temp` | SNZB-02D | `{ "temperature": 21.4, "humidity": 52.1, "battery": 98, "linkquality": 120 }` |
+| `zigbee2mqtt/office_window` | SNZB-04P | `{ "contact": true, "battery": 100 }` (`true` = cerrada) |
+| `zigbee2mqtt/office_split` | S60ZBTPF | `{ "state": "ON", "power": 850.2, "energy": 12.4, "voltage": 231, "current": 3.7 }` |
+| `zigbee2mqtt/washing_machine` | S60ZBTPF | igual |
+| `zigbee2mqtt/bedroom_f3_presence` | SNZB-03P | `{ "occupancy": true, "battery": 100 }` |
+| `zigbee2mqtt/bedroom_f3_lamp` | S60ZBTPF (lámpara) | igual que el del split; luz encendida = `power` > umbral |
+| `zigbee2mqtt/living_room_co2` *(virtual)* | HS3AQ | `{ "co2": 712, "temperature": 21.6, "humidity": 50 }` |
+| `zigbee2mqtt/living_room_presence` *(virtual)* | Aqara P1 | `{ "occupancy": true, "illuminance": 184 }` |
 
 Notas:
 - Los sensores Zigbee **no envían a intervalo fijo**: el simulador debe imitarlo.
@@ -424,13 +424,13 @@ raw_messages(
 `docs/escenarios.csv`:
 ```
 desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
-2026-11-21;2026-11-27;vivienda-sevilla;*;*;calibracion;Semana de calibración (no se evalúa)
-2026-11-28;2026-12-11;vivienda-sevilla;*;*;base;Referencia: vivienda tal como está
-2026-12-12;2026-12-25;vivienda-sevilla;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
-2026-12-12;2026-12-25;vivienda-sevilla;oficina;MC-3;1;Escenario 1: temporizador del split de la oficina
-2026-12-12;2026-12-25;vivienda-sevilla;*;E-4;1;Escenario 1: lavadora programada en horas de sol
-2026-12-26;2027-01-08;vivienda-sevilla;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 y E-4 incluidos)
-2026-12-26;2027-01-08;vivienda-sevilla;dormitorio_p3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
+2026-11-21;2026-11-27;seville-house;*;*;calibracion;Semana de calibración (no se evalúa)
+2026-11-28;2026-12-11;seville-house;*;*;base;Referencia: vivienda tal como está
+2026-12-12;2026-12-25;seville-house;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
+2026-12-12;2026-12-25;seville-house;office;MC-3;1;Escenario 1: temporizador del split de la oficina
+2026-12-12;2026-12-25;seville-house;*;E-4;1;Escenario 1: lavadora programada en horas de sol
+2026-12-26;2027-01-08;seville-house;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 y E-4 incluidos)
+2026-12-26;2027-01-08;seville-house;bedroom_f3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
 ```
 Comprobar los números de nivel contra el catálogo antes de la campaña. El simulador usa el mismo formato.
 
@@ -529,7 +529,7 @@ Objetivo: generar datos realistas **con verdad conocida**, **en los protocolos n
 
 ### 10.1 Modos
 
-- **Edificio simulado completo** (`sri_sim`): perfiles `casa_basica`, `casa_smart`, `diario` (lee `docs/escenarios.csv`) y escenarios difíciles.
+- **Edificio simulado completo** (`sri_sim`): perfiles `basic_house`, `smart_house`, `journal` (lee `docs/escenarios.csv`) y escenarios difíciles.
 - **Híbrido** (`sri_real`): simula **solo las instalaciones `origin: simulated`** del perfil de la vivienda (planta baja), usando como entrada la **temperatura exterior y la radiación reales de Open-Meteo** (gemelo digital parcial, D-28).
 - **Tiempo real** (publica al ritmo real) y **acelerado / backfill** (semanas en segundos, escritas en canónico directamente en `sri_sim`).
 - Semilla aleatoria configurable.
@@ -546,7 +546,7 @@ Objetivo: generar datos realistas **con verdad conocida**, **en los protocolos n
 
 ### 10.3 Edificio 2: prueba de generalidad
 
-Edificio ficticio con instalaciones que la vivienda no tiene: **bomba de calor** (por HTTP), **termo de ACS**, **cargador de vehículo eléctrico** y **batería** (para probar E-3). El perfil `edificio-sim-2.yaml` existe desde antes de la fase 4b con el inversor y la batería, porque es el único perfil con batería (D-46); la fase 4b le añade el resto. Basta con que `sri applicability` lo clasifique bien y que las reglas existentes funcionen sobre sus capacidades **sin tocar el código del motor**.
+Edificio ficticio con instalaciones que la vivienda no tiene: **bomba de calor** (por HTTP), **termo de ACS**, **cargador de vehículo eléctrico** y **batería** (para probar E-3). El perfil `sim-building-2.yaml` existe desde antes de la fase 4b con el inversor y la batería, porque es el único perfil con batería (D-46); la fase 4b le añade el resto. Basta con que `sri applicability` lo clasifique bien y que las reglas existentes funcionen sobre sus capacidades **sin tocar el código del motor**.
 
 ---
 
@@ -576,7 +576,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 
 ### Fase 1 — Modelo canónico, configuración y simulador básico
 - `shared`: modelo canónico (con `origin`), esquemas zod, carga y validación de perfiles; `catalogo.json` (54 servicios con impactos, ponderaciones y nivel máximo detectable) e `instalaciones.json`.
-- `simulator`: edificio en tiempo real (`casa_basica`), con Zigbee2MQTT simulado y servidor Modbus TCP del inversor.
+- `simulator`: edificio en tiempo real (`basic_house`), con Zigbee2MQTT simulado y servidor Modbus TCP del inversor.
 - **Aceptación:** perfiles y catálogos validan; **el catálogo tiene los 9 dominios** (de la hoja oficial o, si no ha llegado el 13/11/2026, de la tabla 72, con lo que no esté en la fuente a `null` y «NO ENCONTRADO»); `mosquitto_sub -t 'zigbee2mqtt/#'` muestra mensajes válidos; un cliente Modbus lee el inversor simulado. La fase sigue abierta hasta tener el catálogo completo (D-50).
 
 ### Fase 2 — Adaptadores y collector
@@ -587,11 +587,11 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 
 ### Fase 3 — Motor: aplicabilidad, dataset y KPIs
 - `applicability`, `datasource` por capacidad, `dataset`, KPIs.
-- **Aceptación:** `sri applicability --building vivienda-sevilla` clasifica los 54 servicios e indica qué falta para H-1a, V-1a y L-2 en real; cobertura de `kpi` ≥ 90 %; los KPIs distinguen `casa_basica` de `casa_smart`.
+- **Aceptación:** `sri applicability --building seville-house` clasifica los 54 servicios e indica qué falta para H-1a, V-1a y L-2 en real; cobertura de `kpi` ≥ 90 %; los KPIs distinguen `basic_house` de `smart_house`.
 
 ### Fase 4 — Motor: reglas, confianza, cálculo y comparación
 - Las 8 reglas con capacidades, umbrales en configuración, confianza por bootstrap, `scoring` oficial con cobertura, `compare`, CLI.
-- **Aceptación:** `casa_basica`/`casa_smart` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `diario`, los cambios de nivel de la campaña detectados en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
+- **Aceptación:** `basic_house`/`smart_house` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `journal`, los cambios de nivel de la campaña detectados en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
 
 ### Fase 4b — Prueba de generalidad (recortable)
 - Edificio simulado 2 (bomba de calor por HTTP, ACS, cargador de VE, batería). (`file-import` pasa a la fase 6, D-39.)
@@ -701,6 +701,6 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Luz del dormitorio P3 | Bombilla Hue en el plafón | Lámpara de mesita con enchufe S60ZBTPF; el plafón no se monitoriza (D-51) |
 | Cierre de la fase 1 | Con el catálogo parcial (D-34) | Abierta hasta tener los 9 dominios del catálogo (D-50) |
 | Resultado | «SRI» | Siempre «estimación del SRI», nunca puntuación oficial (D-47) |
-| Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `edificio-sim-2` con batería (D-46) |
+| Almacenamiento (E-3) | 0 fijo en la vivienda (D-04) | «No presente» en la vivienda; 7 servicios en la vivienda y 8 en simulación; perfil `sim-building-2` con batería (D-46) |
 | Campaña | A-B-A (D-19) | Seis semanas: referencia, escenario 1 y escenario 2, sin acumular cambios (D-45) |
 | Plataforma IoT | OpenRemote eliminada (D-10) | Sin plataforma de terceros; motivos documentados; `DataSource` con una sola implementación (D-44) |

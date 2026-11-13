@@ -26,7 +26,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 |---|---|---|
 | Infraestructura (Mosquitto en `localhost:1883`, TimescaleDB en `localhost:5432`) | `pnpm infra:up` | Fase 0 ✅ |
 | Web (React + Vite) en <http://localhost:5173> | `pnpm dev:web` | Fase 0 ✅ (esqueleto) |
-| Simulador en tiempo real (`casa_basica`): Zigbee2MQTT en `zigbee2mqtt/#` + inversor Modbus TCP en `127.0.0.1:6607` | `pnpm sim -- --simulate-measured` | Fase 1 ✅ |
+| Simulador en tiempo real (`basic_house`): Zigbee2MQTT en `zigbee2mqtt/#` + inversor Modbus TCP en `127.0.0.1:6607` | `pnpm sim -- --simulate-measured` | Fase 1 ✅ |
 | Ingesta: adaptadores → `sri_real` / `sri_sim` + topics canónicos `sri/#` | `pnpm ingest` | Fase 2 ✅ |
 | Backfill acelerado en `sri_sim` e informe de huecos | `pnpm backfill`, `pnpm gaps` | Fase 2 ✅ |
 | Motor (CLI `sri applicability`, `sri infer`, `sri compare`) | — | Fases 3 y 4 |

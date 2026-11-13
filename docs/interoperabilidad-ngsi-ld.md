@@ -115,20 +115,20 @@ curl -s -X POST http://localhost:1026/ngsi-ld/v1/entityOperations/upsert \
 Respuesta: `201` con los ids creados.
 
 ```json
-["urn:ngsi-ld:Building:vivienda-sevilla","urn:ngsi-ld:Device:vivienda-sevilla:inversor"]
+["urn:ngsi-ld:Building:seville-house","urn:ngsi-ld:Device:seville-house:inverter"]
 ```
 
 **Consulta: instalaciones de un edificio** (con el contexto de `dataModel.Device` en `Link`):
 
 ```bash
 curl -s -G http://localhost:1026/ngsi-ld/v1/entities \
-  -d type=Device -d 'q=controlledAsset=="urn:ngsi-ld:Building:vivienda-sevilla"' \
+  -d type=Device -d 'q=controlledAsset=="urn:ngsi-ld:Building:seville-house"' \
   -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.Device/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
   -H 'Accept: application/json'
 ```
 
 ```json
-[{"id":"urn:ngsi-ld:Device:vivienda-sevilla:inversor","type":"Device","controlledProperty":{"type":"Property","value":["pv_power","grid_power","load_power"]},"controlledAsset":{"type":"Relationship","object":"urn:ngsi-ld:Building:vivienda-sevilla"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#installationType":{"type":"Property","value":"pv_inverter"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#origin":{"type":"Property","value":"simulated"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#pv_power":{"type":"Property","value":1234,"unitCode":"WTT","observedAt":"2026-11-08T12:00:00.000Z"}}]
+[{"id":"urn:ngsi-ld:Device:seville-house:inverter","type":"Device","controlledProperty":{"type":"Property","value":["pv_power","grid_power","load_power"]},"controlledAsset":{"type":"Relationship","object":"urn:ngsi-ld:Building:seville-house"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#installationType":{"type":"Property","value":"pv_inverter"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#origin":{"type":"Property","value":"simulated"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#pv_power":{"type":"Property","value":1234,"unitCode":"WTT","observedAt":"2026-11-08T12:00:00.000Z"}}]
 ```
 
 Lo que muestra: los atributos del Smart Data Model salen con su nombre corto porque el cliente envía su contexto; los propios, con el IRI completo (apartado 3, «Publicar el contexto propio»). Sin ningún contexto, el `type` sale expandido (`https://smartdatamodels.org/dataModel.Building/Building`).
