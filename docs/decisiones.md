@@ -589,6 +589,20 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 
 **Consecuencia.** La validación de los convenios contra FusionSolar ya se hizo el 09/11 (D-60). Las exportaciones de FusionSolar (#6) quedan para rellenar los huecos que pueda haber durante la campaña, no como fuente principal.
 
+### D-68 · La planta baja virtual, en marcha con Windows (modo híbrido)
+
+**Contexto.** H-1a, V-1a y L-2 solo se pueden evaluar en la vivienda con las instalaciones virtuales de la planta baja (PLAN §3.3, D-28). Hasta ahora el simulador en modo `hybrid` solo corría si se lanzaba a mano. Además, en ese modo comparte broker con el Zigbee2MQTT real, y publicaba su propio `zigbee2mqtt/bridge/state`: al cerrarse dejaba `offline` retenido encima del puente real.
+
+**Decisión.**
+- **Cada topic tiene un único dueño.** En `hybrid` el estado del puente es del Zigbee2MQTT real y el simulador no lo publica. En `full` lo sigue anunciando, porque ahí hace de Zigbee2MQTT (y va al broker de pruebas, D-66).
+- **Una tarea programada `Simulador`** (`infra/simulador/instalar-tarea.ps1`) lo arranca con Windows en modo `hybrid`, con el mismo lanzador que las otras tres: como SYSTEM, esperando a Mosquitto y relanzándolo a los 30 s si se cae. La salida va a `%ProgramData%\tfm-sri\simulador.log`.
+- Solo publica las instalaciones `origin: simulated` (CO₂ y presencia del salón, temperatura de la cocina) con el tiempo exterior real de Open-Meteo. La ingesta las guarda en `sri_real` como `simulated`, y nunca entran en la validación real.
+
+**Consecuencias.**
+- Cada arranque empieza la simulación de cero (temperaturas, ocupación). Es aceptable para instalaciones virtuales, que no se comparan con nada medido.
+- Los dispositivos simulados llevan `linkquality` 120, igual que los de los tests. Para identificar las lecturas falsas de D-66 manda su ventana (10:11–10:13 del 13/11), no ese valor.
+- Quedan dos criterios de la issue #7 que dependen de lo que viene: 48 h de datos sin huecos de más de 30 min con todo en marcha, y que el motor (fases 3 y 4) se ejecute sobre ellos.
+
 ---
 
 ## Pendiente de verificar
