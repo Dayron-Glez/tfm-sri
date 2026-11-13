@@ -519,6 +519,25 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 
 **Consecuencia.** El sensor informa más a menudo y la pila dura menos, pero sigue siendo cuestión de meses, y la campaña dura semanas.
 
+## 13/11/2026 — Servicios de la vivienda
+
+### D-64 · La ingesta en `sri_real` arranca con Windows
+
+**Contexto.** Hasta el 13/11, `sri_real` no tenía ni tablas: la ingesta (D-52) solo corría si se lanzaba a mano, y los datos de los sensores solo quedaban en el log de Zigbee2MQTT, que rota. La aceptación de la fase 6 pide 48 h de datos reales sin huecos de más de 30 min, y la calibración empieza el 21/11.
+
+**Decisión.** Una tarea programada `Ingesta` (`infra/ingesta/instalar-tarea.ps1`) arranca `src/ingest.ts` del paquete `collector` con Windows, como SYSTEM y con `PGDATABASE=sri_real`. El lanzador es el mismo que el de Zigbee2MQTT (D-61) y el de las automatizaciones (D-62): espera a que Mosquitto (1883) y TimescaleDB (5432) acepten conexiones y la relanza a los 30 s si se cae. La salida va a `%ProgramData%\tfm-sri\ingesta.log`, fuera del repositorio.
+
+**Motivo.**
+- Es la única de las tres piezas cuyo retraso no se recupera: un día sin ingesta es un día sin datos en `sri_real`.
+- Fijar `sri_real` en el lanzador, y no en un `.env`, deja claro que solo esta tarea escribe ahí (D-11). Los backfills y las pruebas siguen yendo a `sri_sim`.
+- Tres tareas con el mismo lanzador, en vez de un gestor de procesos: cero piezas nuevas.
+
+**Consecuencias.**
+- La tarea lee el perfil y los mapas de la copia local del repositorio. Esa copia debe quedarse en `main` durante la campaña, y tras cambiar el perfil hay que reiniciar la tarea.
+- Solo se ingieren los dispositivos del perfil. Mientras no se haga #16, el calefactor y la ventana del baño no llegan a `sri_real`, y el split y `oficina_ventana`, que ya no existen, aparecen como huecos.
+- El inversor depende de que el portátil esté conectado a su punto de acceso Wi-Fi (#11). Si no lo está, la ingesta lo marca como desconectado y sigue con lo demás.
+- El log de estado crece unos pocos MB al día; se puede borrar con la tarea parada.
+
 ---
 
 ## Pendiente de verificar
