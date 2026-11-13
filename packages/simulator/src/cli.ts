@@ -1,4 +1,5 @@
-// Simulador en tiempo real: dispositivos Zigbee2MQTT en `zigbee2mqtt/<id>` e
+// Simulador en tiempo real: dispositivos Zigbee2MQTT en `zigbee2mqtt/<id>` (en el
+// broker de pruebas, salvo en hybrid; D-66) e
 // inversor como servidor Modbus TCP.
 //
 //   node src/cli.ts --building seville-house --scenario basic_house --mode full --simulate-measured
@@ -35,7 +36,7 @@ const { values: options } = parseArgs({
     building: { type: 'string', default: 'seville-house' },
     scenario: { type: 'string', default: 'basic_house' },
     mode: { type: 'string', default: 'full' },
-    mqtt: { type: 'string', default: process.env.MQTT_URL ?? 'mqtt://localhost:1883' },
+    mqtt: { type: 'string' },
     'modbus-host': { type: 'string', default: '127.0.0.1' },
     'step-seconds': { type: 'string', default: '5' },
     seed: { type: 'string' },
@@ -46,6 +47,14 @@ const { values: options } = parseArgs({
 if (options.mode !== 'full' && options.mode !== 'hybrid') {
   throw new Error(`--mode debe ser full o hybrid (es ${options.mode})`);
 }
+// full inventa también las instalaciones reales: va al broker de pruebas, que la
+// ingesta de la vivienda no escucha. hybrid solo publica las virtuales (origin:
+// simulated), que sí van a sri_real, así que va al broker de la vivienda (D-66).
+const mqttUrl =
+  options.mqtt ??
+  (options.mode === 'hybrid'
+    ? (process.env.MQTT_URL ?? 'mqtt://localhost:1883')
+    : (process.env.MQTT_TEST_URL ?? 'mqtt://localhost:1884'));
 const stepSeconds = Number(options['step-seconds']);
 
 const profile = loadProfile(options.building);
@@ -121,11 +130,11 @@ const devices: SimulatedDevice[] = simulatedInstallations.flatMap((installation)
     : [],
 );
 
-const client = mqtt.connect(options.mqtt, {
+const client = mqtt.connect(mqttUrl, {
   will: { topic: BRIDGE_STATE_TOPIC, payload: Buffer.from('{"state":"offline"}'), retain: true, qos: 1 },
 });
 client.on('connect', () => {
-  console.log(`[sim] MQTT conectado a ${options.mqtt}: ${devices.length} dispositivos`);
+  console.log(`[sim] MQTT conectado a ${mqttUrl}: ${devices.length} dispositivos`);
   client.publish(BRIDGE_STATE_TOPIC, '{"state":"online"}', { retain: true, qos: 1 });
 });
 client.on('error', (error) => console.error(`[sim] MQTT: ${error.message}`));

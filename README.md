@@ -24,9 +24,9 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 
 | Pieza | Comando | Disponible desde |
 |---|---|---|
-| Infraestructura (Mosquitto en `localhost:1883`, TimescaleDB en `localhost:5432`) | `pnpm infra:up` | Fase 0 ✅ |
+| Infraestructura (Mosquitto de la vivienda en `localhost:1883`, Mosquitto de pruebas en `localhost:1884`, TimescaleDB en `localhost:5432`) | `pnpm infra:up` | Fase 0 ✅ |
 | Web (React + Vite) en <http://localhost:5173> | `pnpm dev:web` | Fase 0 ✅ (esqueleto) |
-| Simulador en tiempo real (`basic_house`): Zigbee2MQTT en `zigbee2mqtt/#` + inversor Modbus TCP en `127.0.0.1:6607` | `pnpm sim -- --simulate-measured` | Fase 1 ✅ |
+| Simulador en tiempo real (`basic_house`): Zigbee2MQTT en `zigbee2mqtt/#` del broker de pruebas + inversor Modbus TCP en `127.0.0.1:6607` | `pnpm sim -- --simulate-measured` | Fase 1 ✅ |
 | Ingesta: adaptadores → `sri_real` / `sri_sim` + topics canónicos `sri/#` | `pnpm ingest` | Fase 2 ✅ |
 | Backfill acelerado en `sri_sim` e informe de huecos | `pnpm backfill`, `pnpm gaps` | Fase 2 ✅ |
 | Motor (CLI `sri applicability`, `sri infer`, `sri compare`) | — | Fases 3 y 4 |
@@ -75,13 +75,13 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm infra:up` | Levanta Mosquitto y TimescaleDB |
+| `pnpm infra:up` | Levanta los dos Mosquitto (vivienda y pruebas) y TimescaleDB |
 | `pnpm infra:ps` | Estado de los contenedores |
 | `pnpm infra:logs` | Logs de los contenedores en directo |
 | `pnpm infra:stop` | Para los contenedores **sin borrar datos** |
 | `pnpm fiware:up` / `pnpm fiware:stop` | Arranca o para el perfil opcional `fiware` (Orion-LD en `localhost:1026` + MongoDB). Nada del sistema lo necesita ([`docs/interoperabilidad-ngsi-ld.md`](docs/interoperabilidad-ngsi-ld.md)) |
 | `pnpm dev:web` | Web en modo desarrollo (recarga al guardar) |
-| `pnpm sim` | Simulador en tiempo real (`--building`, `--scenario`, `--mode full\|hybrid`, `--step-seconds`, `--seed`). En `full`, un perfil con instalaciones reales exige `--simulate-measured` (D-57); `hybrid` simula solo las virtuales, con el tiempo real de Open-Meteo |
+| `pnpm sim` | Simulador en tiempo real (`--building`, `--scenario`, `--mode full\|hybrid`, `--step-seconds`, `--seed`). En `full`, un perfil con instalaciones reales exige `--simulate-measured` (D-57); `hybrid` simula solo las virtuales, con el tiempo real de Open-Meteo. `full` publica en el broker de pruebas (`localhost:1884`) y `hybrid` en el de la vivienda (D-66); `--mqtt` lo cambia |
 | `pnpm ingest` | Ingesta del perfil (`--building`): lee los adaptadores, escribe en la base de `PGDATABASE` y publica `sri/#`. `--modbus-host 127.0.0.1` lee el inversor del simulador. En la vivienda la arranca con Windows la tarea `Ingesta` (D-64) |
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`) |
 | `pnpm gaps` | Informe de huecos de un perfil (`--building`, `--from`, `--to`); sale con código 1 si hay huecos inesperados |
@@ -97,16 +97,17 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 docker exec tfm-sri-mosquitto-1 mosquitto_sub -t "#" -v          # todos los mensajes MQTT
 docker exec tfm-sri-mosquitto-1 mosquitto_sub -t "zigbee2mqtt/#" -v   # solo los de Zigbee2MQTT (real o simulado)
 docker exec tfm-sri-mosquitto-1 mosquitto_sub -t "sri/#" -v           # lecturas canónicas que publica la ingesta
+docker exec tfm-sri-mosquitto-test-1 mosquitto_sub -t "#" -v     # broker de pruebas: tests y simulador (D-66)
 docker exec -it tfm-sri-timescaledb-1 psql -U sri -d sri_sim       # consola SQL (o -d sri_real)
 ```
 
 ### Probar la ingesta con el simulador
 
-Siempre en `sri_sim`: el simulador en modo `full` inventa también las instalaciones reales.
+Siempre en `sri_sim` y con el broker de pruebas: el simulador en modo `full` inventa también las instalaciones reales, y en el broker de la vivienda la tarea `Ingesta` las guardaría en `sri_real` (D-66).
 
 ```bash
 pnpm sim -- --simulate-measured                                   # terminal 1
-PGDATABASE=sri_sim pnpm ingest -- --modbus-host 127.0.0.1         # terminal 2
+PGDATABASE=sri_sim pnpm ingest -- --mqtt mqtt://localhost:1884 --modbus-host 127.0.0.1   # terminal 2
 PGDATABASE=sri_sim pnpm backfill -- --from 2026-10-01 --days 42  # o 6 semanas de golpe
 PGDATABASE=sri_sim pnpm gaps -- --from 2026-10-01 --to 2026-11-12
 ```
