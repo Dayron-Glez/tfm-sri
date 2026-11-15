@@ -72,7 +72,7 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 - Durante la campaña, esta copia del repositorio se queda en `main`: las tres tareas leen de aquí la configuración.
 - **La planta baja virtual** (D-68) la publica la tarea `Simulador`, en modo `hybrid`: `powershell -ExecutionPolicy Bypass -File infra\simulador\instalar-tarea.ps1` en una terminal de administrador. Log en `%ProgramData%\tfm-sri\simulador.log`; para reiniciarla, como las demás, con `'*cli.ts*'`.
 - **El inversor** se lee por su punto de acceso con el adaptador USB (TP-Link), dedicado a él (D-67). Con `<SSID>` = el nombre `SUN2000-…` del inversor y `<adaptador>` = el nombre del TP-Link en `netsh wlan show interfaces`:
-  `netsh wlan set profileparameter name="<SSID>" interface="<adaptador>" connectionmode=auto` y `netsh wlan set profileorder name="<SSID>" interface="<adaptador>" priority=1`. La Wi-Fi de casa, en ese adaptador, en conexión manual.
+  `netsh wlan set profileparameter name="<SSID>" interface="<adaptador>" connectionmode=auto` y `netsh wlan set profileorder name="<SSID>" interface="<adaptador>" priority=1`. El TP-Link no debe tener el perfil de la Wi-Fi de casa (`netsh wlan show profiles interface="<adaptador>"`): si lo tiene, tras un corte del punto de acceso se queda en la de casa. Ojo: al borrarlo en el TP-Link, Windows lo borró también del adaptador interno; ten la contraseña a mano (D-67).
 
 ## Comandos
 

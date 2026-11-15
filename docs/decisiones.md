@@ -582,9 +582,15 @@ Se descarta instalar Docker Engine dentro de WSL 2 y arrancarlo como SYSTEM: fun
 
 **Decisión.** El adaptador TP-Link queda dedicado al inversor y el portátil sigue en la Wi-Fi de casa con su tarjeta interna. Son ajustes de Windows que no se versionan (como D-63), así que se apuntan aquí:
 - perfil `SUN2000-…` en el TP-Link: **conexión automática** y **primero en prioridad**;
-- perfil de la Wi-Fi de casa en el TP-Link: **manual**, para que tras un reinicio no se quede con la de casa y deje el inversor sin leer.
+- el TP-Link **sin perfil de la Wi-Fi de casa** (cambio del 15/11, abajo).
 
-Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN2000-…` con IP `192.168.200.2`.
+Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN2000-…` con IP `192.168.200.2`, y `netsh wlan show profiles interface="<TP-Link>"` no debe listar la Wi-Fi de casa.
+
+**Cambio (15/11/2026): el TP-Link sin el perfil de casa.** Dejarlo en manual no bastaba. El inversor dejó de leerse dos veces: el 14/11 de 07:33 a 14:44, y desde las 18:48 del 14/11 hasta las 16:00 del 15/11. Las dos veces el punto de acceso se cortó unos segundos al cambiar de modo el inversor (al amanecer y al anochecer). El TP-Link se pasó a la Wi-Fi de casa y se quedó ahí, porque Windows no vuelve a una red preferida mientras sigue conectado a otra. El perfil de casa de ese adaptador había vuelto a la conexión automática sin que nadie lo cambiara a propósito. En las 48 h de prueba de #7, el inversor cubrió así solo un 44 %.
+- Se quitó el perfil de casa del TP-Link. Así, tras un corte, solo puede volver a `SUN2000-…`.
+- **Cuidado:** en este Windows, borrar el perfil en el TP-Link (`netsh wlan delete profile … interface=…`) lo borró también del adaptador interno, y hubo que volver a poner la contraseña de la Wi-Fi normal. Los perfiles con el mismo nombre de red parecen compartirse entre adaptadores, y eso explicaría que el «manual» se deshiciera. Si el perfil de casa vuelve a aparecer en el TP-Link, se quita teniendo la contraseña a mano, y después se comprueba que el adaptador interno sigue conectado.
+- No hay que conectarse a la Wi-Fi de casa desde la lista del TP-Link, porque crearía de nuevo el perfil.
+- La prueba de 48 h del inversor se repite del 15/11 16:10 al 17/11 16:10.
 
 **`read-inverter.ts` no se colgaba.** El 13/11 termina solo: en 4 s contra el inversor, 6 s a través de `pnpm` y 22 s con error si el host no responde. Los cuelgues del 11/11 coincidieron con el punto de acceso yendo y viniendo, así que no se cambia el código.
 
