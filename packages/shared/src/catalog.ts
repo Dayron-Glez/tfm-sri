@@ -1,5 +1,5 @@
-// Catálogo SRI del método B y tipos de instalación: datos en `config/`. Lo que
-// no publica la fuente oficial es `null`, y un `null` nunca vale 0 (D-34).
+// Catálogo SRI del método B y tipos de instalación: datos en `config/`. Los
+// impactos, las ponderaciones y las clases vienen de la hoja oficial (D-69).
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CONFIG_DIR, readConfigFile } from './load.ts';
@@ -37,8 +37,10 @@ export const KEY_FUNCTIONALITIES = [
   'energy_flexibility',
 ] as const;
 
-/** Según el informe; la tabla 72 tiene 53 filas (ver `source.notes`). */
 export const METHOD_B_SERVICE_COUNT = 54;
+
+/** Código oficial de la hoja del SRI, p. ej. H-1a, DHW-2b o MC-13. */
+const OFFICIAL_CODE = /^(H|DHW|C|V|L|DE|E|EV|MC)-\d+[a-z]?$/;
 
 /** I inferible, P parcial, D declarativo, N no aplica en general (aportación del TFM). */
 export const MEASURABILITY_CLASSES = ['I', 'P', 'D', 'N'] as const;
@@ -49,7 +51,7 @@ const LevelSchema = z
     level: z.number().int().min(0),
     description_en: z.string().min(1),
     description_es: z.string().min(1),
-    impacts: z.record(CriterionSchema, z.number().nullable()),
+    impacts: z.record(CriterionSchema, z.number()),
   })
   .strict();
 
@@ -71,14 +73,13 @@ const TfmAssessmentSchema = z
 
 const ServiceSchema = z
   .object({
-    id: z.string().min(1),
-    id_origin: z.enum(['plan', 'orden_tabla72']),
-    code: z.string().min(1).nullable(),
+    id: z.string().regex(OFFICIAL_CODE),
     domain: DomainSchema,
     name_en: z.string().min(1),
     name_es: z.string().min(1),
     max_level: z.number().int().min(0),
-    applies_to: z.enum(['residential', 'non_residential', 'both']).nullable(),
+    /** Triaje de la hoja: si cuenta en el máximo aunque el edificio no tenga el servicio. */
+    counts_when_absent: z.boolean(),
     levels: z.array(LevelSchema).min(1),
     source: z.string().min(1),
     notes: z.string(),
@@ -108,7 +109,13 @@ const ServiceSchema = z
   });
 export type Service = z.infer<typeof ServiceSchema>;
 
-const DomainWeightsSchema = z.record(CriterionSchema, z.partialRecord(DomainSchema, z.number().min(0).max(1)));
+const WeightSchema = z.number().min(0).max(1);
+const DomainWeightsSchema = z.record(CriterionSchema, z.record(DomainSchema, WeightSchema));
+
+const SriClassSchema = z
+  .object({ class: z.string().min(1), min: z.number().min(0), max: z.number().max(100) })
+  .strict()
+  .refine((sriClass) => sriClass.min < sriClass.max, { message: 'min debe ser menor que max' });
 
 export const CatalogSchema = z
   .object({
@@ -135,13 +142,12 @@ export const CatalogSchema = z
       .object({
         climate_zone: z.literal('south_europe'),
         building_type: z.literal('residential'),
-        domain_weights: DomainWeightsSchema.nullable(),
-        criterion_weights: z.literal('equal_within_key_functionality'),
-        key_functionality_weights: z.literal('equal'),
+        domain_weights: DomainWeightsSchema,
+        criterion_weights: z.record(CriterionSchema, WeightSchema),
         source: z.string().min(1),
       })
       .strict(),
-    sri_classes: z.array(z.object({ class: z.string(), min: z.number(), max: z.number() }).strict()).nullable(),
+    sri_classes: z.array(SriClassSchema).min(1),
     calculation: z
       .object({
         steps: z.array(z.string().min(1)).min(1),

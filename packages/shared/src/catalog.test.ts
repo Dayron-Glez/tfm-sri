@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CRITERIA, METHOD_B_SERVICE_COUNT, loadCatalog, loadInstallationCatalog } from './catalog.ts';
+import {
+  CRITERIA,
+  KEY_FUNCTIONALITIES,
+  METHOD_B_SERVICE_COUNT,
+  loadCatalog,
+  loadInstallationCatalog,
+} from './catalog.ts';
 import { INSTALLATION_TYPES } from './model.ts';
 
 describe('config/catalogo.json', () => {
@@ -30,20 +36,43 @@ describe('config/catalogo.json', () => {
     expect(catalog.services).toHaveLength(METHOD_B_SERVICE_COUNT);
   });
 
-  it('los 8 servicios con regla tienen su id del PLAN y son inferibles', () => {
+  it('los 8 servicios con regla existen con su código oficial y son inferibles', () => {
     for (const id of ['H-1a', 'MC-3', 'V-1a', 'L-1a', 'L-2', 'DE-2', 'E-3', 'E-4']) {
       expect(find(id)?.tfm.class).toBe('I');
     }
   });
 
-  // Se activa cuando llegue la hoja de cálculo oficial (D-34).
-  const official = catalog.weightings.domain_weights !== null;
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
-  it.skipIf(!official)('los pesos de dominio de cada criterio suman 1', () => {
-    for (const weights of Object.values(catalog.weightings.domain_weights ?? {})) {
-      const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
-      expect(total).toBeCloseTo(1, 6);
+  it('los pesos de dominio de cada criterio suman 1', () => {
+    for (const weights of Object.values(catalog.weightings.domain_weights)) {
+      expect(sum(Object.values(weights))).toBeCloseTo(1, 6);
     }
+  });
+
+  it('los pesos de criterio repiten la regla del informe: 1/3 por funcionalidad clave, a partes iguales dentro', () => {
+    const { criterion_weights: weights } = catalog.weightings;
+    expect(sum(Object.values(weights))).toBeCloseTo(1, 6);
+    for (const keyFunctionality of KEY_FUNCTIONALITIES) {
+      const criteria = catalog.criteria.filter((criterion) => criterion.key_functionality === keyFunctionality);
+      for (const criterion of criteria) expect(weights[criterion.id]).toBeCloseTo(1 / 3 / criteria.length, 9);
+    }
+  });
+
+  it('las clases del SRI cubren de 0 a 100 sin huecos ni solapes', () => {
+    const classes = [...catalog.sri_classes].sort((a, b) => a.min - b.min);
+    expect(classes[0]?.min).toBe(0);
+    expect(classes.at(-1)?.max).toBe(100);
+    classes.slice(1).forEach((sriClass, index) => expect(sriClass.min).toBe(classes[index]?.max));
+  });
+
+  // La hoja tiene impactos negativos (EV-16 nivel 0, MC-29 nivel 1): el motor no puede suponer que son ≥ 0.
+  it('los impactos son enteros entre -2 y 3, y hay negativos', () => {
+    const impacts = catalog.services.flatMap((service) =>
+      service.levels.flatMap((level) => Object.values(level.impacts)),
+    );
+    expect(impacts.every((impact) => Number.isInteger(impact) && impact >= -2 && impact <= 3)).toBe(true);
+    expect(impacts.some((impact) => impact < 0)).toBe(true);
   });
 });
 
