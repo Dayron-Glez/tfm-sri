@@ -231,14 +231,17 @@ Las referencias (§) son las de `PLAN.md` v3.
 - Los números de prueba del cálculo (fase 4) solo existen dentro de los tests, nunca en `config/`.
 - Motivo: no inventar datos oficiales y no bloquear el resto de la fase por una fuente externa.
 - *13/11/2026:* la hoja no ha llegado en el plazo, así que los 8 dominios restantes se extraen de la tabla 72 (issue #2): el catálogo tiene los 54 servicios. La tabla tiene 54 filas (la discrepancia 53/54 era una fila con la celda de dominio vacía), y el test de los 54 servicios ya no depende de la hoja. El de los pesos sigue saltándose. Los impactos, las ponderaciones y las clases siguen a `null`; no se deducen.
+- *17/11/2026:* llega la hoja v4.6 y se cargan los impactos, las ponderaciones, las clases y el triaje (D-69). Ya no queda ningún `null` en el catálogo y el test de los pesos deja de saltarse.
 
 **D-35. Identificador interno y código oficial, separados** (§3.1). Cada servicio tiene un `id` interno estable, que es lo que usan reglas, perfiles y escenarios, y un `code` oficial que vale `null` hasta tener la hoja. `id_origin` indica de dónde sale el `id`: `plan` (los códigos del PLAN: H-1a, MC-3…, **sin verificar**, porque la tabla 72 no da códigos) u `orden_tabla72` (`heating-03`…, por posición). Los datos propios del TFM (clase I/P/D/N, nivel máximo detectable, D-16) van en un bloque `tfm` aparte, con `reviewed: false` mientras sean un borrador.
 - Motivo: si un código oficial no coincide con el del plan, solo cambia `code`, y nada de lo que apunta al `id` se rompe.
+- *17/11/2026:* sustituida en parte por D-69. Los 8 códigos del plan coinciden con los oficiales, así que el `id` pasa a ser el código oficial en los 54 servicios y desaparecen `code` e `id_origin`. El bloque `tfm` sigue igual.
 
 **D-36. Términos de la hoja oficial del SRI.** Leídos el 08/11/2026: no tienen cláusula de licencia ni de redistribución; el paquete solo se obtiene tras registrarse; obligan a aportar estadísticas y a responder encuestas de la CE; y el resultado no da derecho a ninguna puntuación ni certificado oficial.
 - El `.xlsx` **no se versiona**. Los valores extraídos pueden ir en `config/catalogo.json` mientras el repositorio sea privado, citando la versión de la hoja.
 - Antes de hacer público el repositorio o de reproducir tablas de impactos en la memoria, se pide permiso a support@smartreadinessindicator.eu.
 - La web y la memoria dirán que el SRI calculado no es una puntuación ni un certificado oficial.
+- *17/11/2026:* el paquete v4.6 está ahora en una carpeta **pública** de CIRCABC, sin registro (el soporte remitió allí el 17/11). Se mantiene todo lo anterior: el `.xlsx` no se versiona y se pide permiso antes de hacer público el repositorio.
 
 **D-37. Mapas en `config/mapas/`, en los dos sentidos** (§7, §8.2; sustituye a «`packages/connectors/maps/`»).
 - `config/mapas/z2m/<modelo>.json` (campos de Zigbee2MQTT) y `config/mapas/modbus/<id>.json` (registros), con su esquema zod en `shared`. El adaptador los usa para leer (nativo → canónico) y el simulador para escribir (canónico → nativo); ni `simulator` depende de `connectors` ni al revés.
@@ -612,6 +615,30 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 
 ---
 
+## 17/11/2026 — Hoja oficial del SRI
+
+### D-69 · El catálogo, completo con la hoja oficial v4.6
+
+**Contexto.** El catálogo tenía los 54 servicios de la tabla 72, pero con los impactos, las ponderaciones y las clases a `null` (D-34). El soporte del SRI respondió el 17/11: el paquete v4.6 (hoja, guía práctica y registro de cambios, del 22/09/2026) se descarga de la biblioteca pública de CIRCABC.
+
+**Decisión.**
+- **Un extractor versionado**, `scripts/extraer_hoja_sri.py` (Python + openpyxl, solo herramienta de desarrollo), recibe la ruta del `.xlsx`, que sigue sin versionarse (D-36). Escribe en `config/catalogo.json` y cita hoja y rango en cada dato. Se puede ejecutar varias veces con el mismo resultado: con la v4.7 basta con volver a lanzarlo y revisar el diff.
+- **El `id` de cada servicio es su código oficial** (H-1c, DHW-2b, MC-13…). Los 8 del plan ya coincidían. Se quitan `code` e `id_origin` (modifica D-35).
+- **Impactos por nivel** de las hojas de dominio (H, DHW, C, V, L, DE, E, EV, MC). Dos servicios, H-1c y DHW-1b, tienen un bloque propio del método B (columnas U:AA), que es el que se lee. Los demás valen igual en los dos métodos.
+- **Triaje oficial** en un campo nuevo, `counts_when_absent`, de la columna TRIAGE de `overview_of_services`: 21 servicios cuentan en el máximo aunque el edificio no los tenga.
+- **Ponderaciones de Europa del Sur, residencial** (`Weightings!V33:AB41`). Los pesos de criterio se guardan como números (`Weightings!V46:AB46`) y no como la regla `equal…` de D-34, porque son datos y no código. Un test comprueba que siguen la regla del informe: 1/3 por funcionalidad clave, a partes iguales dentro.
+- **Clases** de la fórmula de `Results!J8`: siete tramos (≥ 90 %, 80-90, 65-80, 50-65, 35-50, 20-35 y < 20 %), con la etiqueta de la hoja.
+- **Se quita `applies_to`.** La hoja no dice por servicio si es residencial o no; solo da precondiciones en texto libre, que pasan a `notes`.
+- **Nombres y textos de nivel: se quedan los de la tabla 72.** Contrastados con la hoja, solo difieren en erratas de la hoja y saltos de línea (`docs/estado-catalogo-sri.md`).
+
+**Consecuencias.**
+- **Hay impactos negativos oficiales**: EV-16 en el nivel 0 (recarga sin control, −2 en flexibilidad) y MC-29 en el nivel 1. El motor (fase 4) no puede suponer impactos ≥ 0 ni un máximo en el último nivel sin calcularlo.
+- La hoja da a salud y bienestar peso en calefacción, refrigeración y monitorización, no solo en ventilación, iluminación y envolvente, como sugería el informe (p. 112). Manda la hoja.
+- La #3 (cálculo) ya tiene todos los datos. El resultado sigue siendo una «estimación del SRI», nunca una puntuación oficial (D-36).
+- Para ejecutar el extractor: `python -m pip install openpyxl` y `python scripts/extraer_hoja_sri.py <ruta al .xlsx>`, y después `pnpm format`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
@@ -627,5 +654,5 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - **Equipos de la vivienda:** *08/11/2026:* confirmado que **no hay aerotermia** (D-01 sigue igual). Los conductos y el split, en modo calor, son bombas de calor aire-aire, lo que importará en el triaje de la fase 3 (generador con bomba de calor frente a otros generadores).
 - **Consentimiento** de los convivientes (D-25).
 - **Instalador:** buscar la empresa en la factura o la resolución de la subvención FEDER (Junta de Andalucía), o en los datos de la planta en FusionSolar.
-- **Números de nivel** de cada servicio contra el catálogo de Verbeke et al. (2020).
+- ~~**Números de nivel** de cada servicio contra el catálogo de Verbeke et al. (2020).~~ *17/11/2026:* resuelto. Los 54 servicios tienen en la hoja v4.6 el mismo número de niveles que en la tabla 72 (D-69).
 - **Nuevas partes de la v2 sin revisar a fondo:** capa `connectors`, `applicability` y edificio simulado 2.

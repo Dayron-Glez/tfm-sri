@@ -1,6 +1,8 @@
-# Catálogo SRI método B: estado de la extracción (08/11/2026)
+# Catálogo SRI método B: estado de la extracción (08/11/2026, completado el 17/11/2026)
 
 Nota de traspaso para Claude Code. Léela antes de tocar `config/catalogo.json`, `scoring` o cualquier ponderación.
+
+> **[Repositorio] 17/11/2026: catálogo completo.** Con la hoja oficial v4.6 se cargan los códigos, los impactos, el triaje, las ponderaciones de Europa del Sur residencial y las clases (D-69, `scripts/extraer_hoja_sri.py`). Lo que sigue en las secciones 1 a 6 es la nota original; el estado actual está en la sección 7.
 
 > Copia versionada de la nota del autor (`catalogo-sri-estado.md`, 08/11/2026), con dos precisiones del repositorio marcadas como **[Repositorio]**: el plazo del 13/11 para los dominios que faltan (D-34) y los campos propios del TFM en la estructura (D-35).
 
@@ -98,3 +100,30 @@ Dentro de cada dominio, todos los servicios pesan igual (p. 108).
 4. Contrastar con la hoja los 54 servicios ya extraídos de la tabla 72 (nombres y textos de nivel) y documentar las diferencias.
 5. Revisar la licencia antes de subir `catalogo.json` al repositorio.
 6. Hasta entonces, `scoring` debe aceptar impactos y pesos a `null` y documentar la versión simplificada (nivel / nivel máximo, §9.4 del PLAN) como provisional.
+
+## 7. [Repositorio] Contraste con la hoja v4.6 (17/11/2026)
+
+Fuente: `SRI3_calculation-sheet_v4.6.xlsx` (22/09/2026), biblioteca pública del grupo Smart Readiness Indicator en CIRCABC. El `.xlsx` no se versiona (D-36). Se carga con `scripts/extraer_hoja_sri.py`, que cita hoja y rango en cada servicio.
+
+| Dato | Dónde está en la hoja | En el catálogo |
+|---|---|---|
+| Códigos de los 54 servicios del método B | `overview_of_services`, columna B (filas 4-57, columna K = 1) | `id` de cada servicio (sustituye a `code` e `id_origin`) |
+| Impactos por nivel y criterio | Hojas de dominio, columnas E:K; U:AA en H-1c y DHW-1b, que tienen bloque propio del método B | `levels[].impacts` |
+| Triaje | `overview_of_services`, columna N | `counts_when_absent` (21 servicios) |
+| Precondiciones | `overview_of_services`, columna M | Al final de `notes` |
+| Ponderaciones de dominio, Europa del Sur, residencial | `Weightings!V33:AB41` | `weightings.domain_weights` |
+| Ponderaciones de criterio | `Weightings!V46:AB46` | `weightings.criterion_weights` |
+| Clases del SRI | Fórmula de `Results!J8` | `sri_classes` |
+| Residencial o no residencial por servicio | No está | Se quita `applies_to` |
+
+**Orden y correspondencia.** La tabla 72 y `overview_of_services` siguen el mismo orden. El extractor comprueba en cada pareja el dominio, el nombre y el número de niveles: coinciden los 54. Los 8 códigos del plan (H-1a, MC-3, V-1a, L-1a, L-2, DE-2, E-3, E-4) son los oficiales.
+
+**Diferencias de texto** (se conservan los textos de la tabla 72):
+- Erratas de la hoja, que ya estaban en la tabla 72 y se habían corregido: «supplymentary» (DHW-1d), «simultanieus» (C-1f nivel 1), «authorizition» (EV-17 nivel 2) y «currenthistorical» (MC-28 nivel 2).
+- Errata solo de la hoja: «10-50% **or** parking spaces» (EV-15 nivel 3); la tabla 72 dice «of».
+- Formato: saltos de línea dentro de V-2d, V-3 y L-2, y mayúsculas iniciales distintas en H-3 y E-12. Sin cambio de contenido.
+
+**Lo que cambia respecto al informe:**
+- Hay impactos **negativos**: EV-16 nivel 0 (−2 en flexibilidad) y MC-29 nivel 1 (−1 mantenimiento, −2 confort, −2 información).
+- Salud y bienestar tiene peso en calefacción, refrigeración y monitorización y control, además de ventilación, iluminación y envolvente (sección 5). Manda la hoja.
+- Los pesos de criterio de la hoja (1/6, 1/3 y 1/12) confirman la regla del informe: 1/3 por funcionalidad clave, a partes iguales dentro.

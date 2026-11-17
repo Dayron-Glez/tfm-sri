@@ -79,7 +79,7 @@ Construir un sistema que:
 
 Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, con alternativas), **nunca nombres de dispositivo**. Así la misma regla funciona en cualquier edificio que tenga esas capacidades.
 
-**Los códigos H-1a, MC-3, V-1a, L-1a, L-2, DE-2, E-3 y E-4 son identificadores internos** del plan, sin confirmar con la hoja oficial: la tabla 72 del informe no da códigos de servicio. En el catálogo son el `id` interno (`id_origin: plan`) y el código oficial (`code`) vale `null` hasta tener la hoja (D-35, `docs/estado-catalogo-sri.md`).
+**Los códigos H-1a, MC-3, V-1a, L-1a, L-2, DE-2, E-3 y E-4 son los oficiales**: coinciden con la hoja de cálculo del SRI v4.6, y en el catálogo el `id` de cada servicio es su código oficial (D-69).
 
 **Fuera de alcance (siempre):** cualquier indicador constructivo. **Fuera de esta versión:** reglas para el resto de servicios (quedan como «aplicable, sin regla» o declarativos), BACnet real (solo la interfaz), plataformas IoT de terceros como OpenRemote (D-44), FIWARE como dependencia (solo una exportación NGSI-LD opcional, fase 5b, D-48 y D-49), Datadis, machine learning, certificación oficial, multiusuario y autenticación compleja.
 
