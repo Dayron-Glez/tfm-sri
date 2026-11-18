@@ -16,6 +16,11 @@ export const IngestSettingsSchema = z
     httpTimeoutSeconds: z.number().positive(),
     /** Un hueco es inesperado si supera el intervalo máximo esperado del punto × esta tolerancia. */
     gapTolerance: z.number().min(1),
+    /**
+     * Un hueco con la red del equipo caída es ajeno al sistema si el resto del
+     * hueco (detectar el corte y volver a leer) no pasa de tantos segundos (D-70).
+     */
+    maxRecoverySeconds: z.number().positive(),
   })
   .strict();
 export type IngestSettings = z.infer<typeof IngestSettingsSchema>;

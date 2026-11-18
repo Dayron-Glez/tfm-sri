@@ -1,7 +1,7 @@
 import { loadIngestSettings, loadMaps, loadProfile, loadScenario, type Reading } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { assertBackfillDatabase, runBackfill } from './backfill-run.ts';
-import { expectedSeries, findGaps } from './series.ts';
+import { expectedSeries, findGaps, networkDownInGap } from './series.ts';
 
 const profile = loadProfile('seville-house');
 const maps = loadMaps();
@@ -38,6 +38,38 @@ describe('findGaps', () => {
 
   it('una serie sin datos es un único hueco', () => {
     expect(findGaps([], 0, 10 * minute, 60)).toHaveLength(1);
+  });
+});
+
+describe('networkDownInGap (D-70)', () => {
+  const minute = 60_000;
+  const gap = { from: 10 * minute, to: 70 * minute, seconds: 3600 };
+
+  it('cuenta solo los tramos sin red dentro del hueco', () => {
+    const changes = [
+      { at: 0, state: 'reading' as const },
+      { at: 11 * minute, state: 'network-down' as const },
+      { at: 67 * minute, state: 'reading' as const },
+    ];
+    expect(networkDownInGap(gap, changes)).toEqual({ seconds: 56 * 60, lastEndedAt: 67 * minute });
+  });
+
+  it('los tramos con el equipo caído y la red presente no cuentan', () => {
+    const changes = [
+      { at: 11 * minute, state: 'network-down' as const },
+      { at: 30 * minute, state: 'device-down' as const },
+      { at: 69 * minute, state: 'reading' as const },
+    ];
+    expect(networkDownInGap(gap, changes)).toEqual({ seconds: 19 * 60, lastEndedAt: 30 * minute });
+  });
+
+  it('un corte que sigue al final de la ventana llega hasta el final del hueco', () => {
+    const changes = [{ at: 5 * minute, state: 'network-down' as const }];
+    expect(networkDownInGap(gap, changes)).toEqual({ seconds: 3600, lastEndedAt: 70 * minute });
+  });
+
+  it('sin cambios de estado, no se sabe nada', () => {
+    expect(networkDownInGap(gap, [])).toEqual({ seconds: 0, lastEndedAt: null });
   });
 });
 

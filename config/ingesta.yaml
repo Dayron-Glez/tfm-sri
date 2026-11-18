@@ -18,3 +18,8 @@ httpTimeoutSeconds: 15
 # Informe de huecos: un hueco es inesperado si supera el intervalo máximo
 # esperado del punto (latido del dispositivo o periodo de sondeo) × tolerancia.
 gapTolerance: 1.5
+
+# Un hueco en el que faltó la red del equipo (p. ej. el AP del inversor dejó de
+# emitir) no cuenta como fallo si el tiempo restante del hueco, el que tardó el
+# sistema en detectar el corte y en volver a leer, no pasa de este valor (D-70).
+maxRecoverySeconds: 300
