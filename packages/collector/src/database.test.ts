@@ -28,7 +28,7 @@ const reading = (overrides: Partial<Reading>): Reading => ({
 describe.skipIf(!database)('migraciones', () => {
   it('crean el esquema una sola vez', async () => {
     expect(await currentDatabase(database!)).toBe(TEST_DATABASE);
-    expect(await migrate(database!)).toEqual(['001_esquema.sql']);
+    expect(await migrate(database!)).toEqual(['001_esquema.sql', '002_estado_fuentes.sql']);
     expect(await migrate(database!)).toEqual([]);
   });
 
@@ -86,5 +86,20 @@ describe.skipIf(!database)('escritura', () => {
     await writer!.close();
     const result = await database!.query<{ payload: unknown }>('SELECT payload FROM raw_messages');
     expect(result.rows).toEqual([{ payload: { co2: 712, linkquality: 120 } }]);
+  });
+
+  it('guarda los cambios de estado de las fuentes (D-70)', async () => {
+    writer!.addSourceState({
+      at: '2026-11-21T10:00:30.000Z',
+      building: 'seville-house',
+      installation: 'pv_inverter',
+      connector: 'modbus-tcp',
+      state: 'network-down',
+    });
+    await writer!.flush();
+    const result = await database!.query<{ installation: string; state: string }>(
+      'SELECT installation, state FROM source_states',
+    );
+    expect(result.rows).toEqual([{ installation: 'pv_inverter', state: 'network-down' }]);
   });
 });

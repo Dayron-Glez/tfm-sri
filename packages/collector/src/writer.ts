@@ -1,7 +1,7 @@
-// Escritura por lotes: lecturas canónicas → points + measurements, y mensajes
-// crudos → raw_messages. Una medida repetida (mismo punto e instante) se ignora:
+// Escritura por lotes: lecturas canónicas → points + measurements, mensajes
+// crudos → raw_messages y cambios de estado de las fuentes → source_states. Una medida repetida (mismo punto e instante) se ignora:
 // la primera no se sobrescribe nunca.
-import type { RawMessage } from '@sri/connectors';
+import type { RawMessage, SourceStateChange } from '@sri/connectors';
 import type { Reading } from '@sri/shared';
 import type { Database } from './db.ts';
 
@@ -19,6 +19,7 @@ export interface WriterCounts {
   /** Medidas nuevas (las repetidas no cuentan). */
   measurements: number;
   rawMessages: number;
+  sourceStates: number;
   /** Filas descartadas por no poder escribirlas a tiempo. */
   dropped: number;
 }
@@ -28,12 +29,13 @@ export function pointKey(reading: Reading): string {
 }
 
 export class MeasurementWriter {
-  readonly counts: WriterCounts = { measurements: 0, rawMessages: 0, dropped: 0 };
+  readonly counts: WriterCounts = { measurements: 0, rawMessages: 0, sourceStates: 0, dropped: 0 };
   private readonly database: Database;
   private readonly options: WriterOptions;
   private readonly pointIds = new Map<string, number>();
   private pendingReadings: Reading[] = [];
   private pendingRaw: RawMessage[] = [];
+  private pendingStates: SourceStateChange[] = [];
   private flushChain: Promise<void> = Promise.resolve();
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastError: string | null = null;
@@ -64,6 +66,10 @@ export class MeasurementWriter {
     this.pendingRaw.push(message);
   }
 
+  addSourceState(change: SourceStateChange): void {
+    this.pendingStates.push(change);
+  }
+
   /** Último error de escritura (la siguiente escritura lo reintenta). */
   get error(): string | null {
     return this.lastError;
@@ -83,16 +89,21 @@ export class MeasurementWriter {
   private async write(): Promise<void> {
     const readings = this.pendingReadings;
     const rawMessages = this.pendingRaw;
+    const states = this.pendingStates;
     this.pendingReadings = [];
     this.pendingRaw = [];
+    this.pendingStates = [];
     try {
       if (readings.length > 0) this.counts.measurements += await this.insertMeasurements(readings);
       if (rawMessages.length > 0) this.counts.rawMessages += await this.insertRawMessages(rawMessages);
+      if (states.length > 0) this.counts.sourceStates += await this.insertSourceStates(states);
       this.lastError = null;
     } catch (error) {
       // Se reintenta en la siguiente escritura, sin perder el orden.
       this.pendingReadings = readings.concat(this.pendingReadings);
       this.pendingRaw = rawMessages.concat(this.pendingRaw);
+      // Son pocos (uno por corte): no se descartan.
+      this.pendingStates = states.concat(this.pendingStates);
       this.dropExcess();
       throw error;
     }
@@ -132,6 +143,21 @@ export class MeasurementWriter {
         messages.map((message) => message.connector),
         messages.map((message) => message.source),
         messages.map((message) => JSON.stringify(message.payload)),
+      ],
+    );
+    return result.rowCount ?? 0;
+  }
+
+  private async insertSourceStates(changes: SourceStateChange[]): Promise<number> {
+    const result = await this.database.query(
+      `INSERT INTO source_states (ts, building, installation, connector, state)
+       SELECT * FROM unnest($1::timestamptz[], $2::text[], $3::text[], $4::text[], $5::text[])`,
+      [
+        changes.map((change) => change.at),
+        changes.map((change) => change.building),
+        changes.map((change) => change.installation),
+        changes.map((change) => change.connector),
+        changes.map((change) => change.state),
       ],
     );
     return result.rowCount ?? 0;

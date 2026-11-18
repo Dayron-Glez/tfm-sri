@@ -17,6 +17,8 @@ export async function openTestDatabase(): Promise<Database | null> {
   }
   const database = openDatabase(TEST_DATABASE);
   await database.query('CREATE EXTENSION IF NOT EXISTS timescaledb');
-  await database.query('DROP TABLE IF EXISTS measurements, raw_messages, points, schema_migrations CASCADE');
+  await database.query(
+    'DROP TABLE IF EXISTS measurements, raw_messages, source_states, points, schema_migrations CASCADE',
+  );
   return database;
 }
