@@ -1,7 +1,7 @@
 import { isConnected, loadIngestSettings, loadMaps, loadProfile, type Metric, type Reading } from '@sri/shared';
 import { buildRegisterImage, startModbusServer, type ModbusServer } from '@sri/simulator';
-import { afterAll, describe, expect, it } from 'vitest';
-import type { ModbusInstallation } from './connector.ts';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { ModbusInstallation, SourceState } from './connector.ts';
 import { modbusReadings } from './modbus.ts';
 import { createModbusTcpConnector } from './modbus-tcp.ts';
 
@@ -119,8 +119,28 @@ describe('adaptador modbus-tcp con el servidor del simulador', () => {
       },
       { settleMilliseconds: 0 },
     );
-    await unreachable.start({ reading: () => {}, raw: () => {} });
+    const states: SourceState[] = [];
+    await unreachable.start({ reading: () => {}, raw: () => {}, sourceState: (change) => states.push(change.state) });
     expect(unreachable.health()).toMatchObject({ connected: false, errors: 1 });
+    // 127.0.0.1 está en la interfaz de bucle local: hay red, falla el equipo.
+    expect(states).toEqual(['device-down']);
     await unreachable.stop();
+  });
+
+  it('si desaparece la red del equipo, no intenta conectar y lee en cuanto vuelve (D-70)', async () => {
+    let networkUp = true;
+    const loopback = { address: '127.0.0.1', netmask: '255.0.0.0' };
+    const flaky = createModbusTcpConnector(
+      { profile, installations: [testInverter], maps, settings: loadIngestSettings() },
+      { settleMilliseconds: 0, localAddresses: () => (networkUp ? [loopback] : []) },
+    );
+    const states: SourceState[] = [];
+    await flaky.start({ reading: () => {}, raw: () => {}, sourceState: (change) => states.push(change.state) });
+    networkUp = false;
+    await vi.waitFor(() => expect(states).toEqual(['reading', 'network-down']), { timeout: 3_000 });
+    expect(flaky.health()).toMatchObject({ connected: false, errors: 0 });
+    networkUp = true;
+    await vi.waitFor(() => expect(states).toEqual(['reading', 'network-down', 'reading']), { timeout: 3_000 });
+    await flaky.stop();
   });
 });
