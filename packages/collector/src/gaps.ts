@@ -20,12 +20,14 @@ const { values: options } = parseArgs({
 });
 if (!options.from || !options.to) throw new Error('Indica la ventana: --from AAAA-MM-DD --to AAAA-MM-DD');
 const from = Date.parse(`${options.from}T00:00:00Z`);
-const to = Date.parse(`${options.to}T00:00:00Z`);
+// Lo que aún no ha pasado no es un hueco: así se sigue una prueba en curso con su ventana completa.
+const to = Math.min(Date.parse(`${options.to}T00:00:00Z`), Date.now());
 
 const profile = loadProfile(options.building);
 const settings = loadIngestSettings();
 const database = openDatabase();
-console.log(`[gaps] ${profile.building} en ${await currentDatabase(database)}, ${options.from} → ${options.to}`);
+const windowEnd = to < Date.parse(`${options.to}T00:00:00Z`) ? `${new Date(to).toISOString()} (ahora)` : options.to;
+console.log(`[gaps] ${profile.building} en ${await currentDatabase(database)}, ${options.from} → ${windowEnd}`);
 
 // La tabla llega con la migración 002, que aplica la ingesta al arrancar.
 const statesTable = await database.query<{ exists: boolean }>(
