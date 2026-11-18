@@ -639,6 +639,28 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 
 ---
 
+## 18/11/2026 — Cortes del inversor
+
+### D-70 · Los huecos del inversor por falta de red no cuentan contra el sistema
+
+**Contexto.** La #7 pedía «48 h de datos reales sin huecos > 30 min» con todo en marcha. Con el inversor no se ha conseguido: el AP `SUN2000-…` deja de emitir por su cuenta (el último corte, del 16/11 06:17 al 17/11 11:28, sin intervenir nadie), y su configuración es de los titulares (D-25). La prueba de 48 h del 15/11 al 17/11 se quedó en un 39 % de cobertura. Repetirla solo sería esperar a tener suerte: el criterio medía algo que el sistema no controla.
+
+**Decisión.**
+- **Las demás fuentes conservan el criterio:** 48 h sin huecos > 30 min.
+- **Para el inversor, lo que se exige es lo que depende del sistema:**
+  - **Cada corte, con su causa.** En cada sondeo, el adaptador Modbus mira si el PC tiene una interfaz en la subred del equipo. Guarda en `source_states` (migración 002) cada cambio: `reading`, `network-down` (falta la red: el AP no emite), `device-down` (hay red y el equipo no responde) o `unknown-down`. Este último cubre el equipo tras un router, el host dado por nombre y la red nunca vista desde el arranque.
+  - **Recuperación sola y rápida.** Sin red no se intenta la conexión TCP, y cuando la interfaz vuelve se lee en el siguiente sondeo (30 s), sin esperar al reintento con espera creciente (hasta 300 s).
+  - **`pnpm gaps` separa los huecos.** Un hueco con la red caída es ajeno si el resto del hueco (detectar el corte y volver a leer) no pasa de `maxRecoverySeconds` (300 s, `config/ingesta.yaml`). Se lista aparte, con su tiempo de recuperación, y no cuenta como fallo. Los demás huecos siguen contando.
+- **La energía no se pierde.** Los contadores del inversor son acumulados: el total de un día con cortes sale bien en cuanto se vuelve a leer, aunque se arrastre al día siguiente si el corte cruza la medianoche.
+
+**Consecuencias.**
+- La comprobación del criterio se hace por interfaces de red, sin comandos de Windows ni nombres de adaptador. Vale para cualquier edificio con equipos en una red local propia.
+- El análisis calcula los KPI sobre los minutos con dato. Un día con poca cobertura del inversor se marca en la web, no se oculta. El bootstrap de `confidence` ya amplía la incertidumbre cuando faltan datos. Las exportaciones de FusionSolar (#6, D-67) siguen siendo el relleno previsto.
+- Los huecos anteriores a esta decisión no tienen estados guardados y siguen contando como inesperados. La prueba nueva empieza cuando la ingesta se reinicie con la migración 002.
+- Open-Meteo (`http-poll`) también es una fuente ajena con huecos (cuatro el 17/11). Queda fuera de esta decisión: si molesta, se trata igual en su adaptador.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
