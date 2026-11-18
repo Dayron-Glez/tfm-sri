@@ -68,6 +68,10 @@ const sink = {
     if (publisher.connected) publisher.publish(canonicalTopic(reading), JSON.stringify(reading));
   },
   raw: (message: Parameters<MeasurementWriter['addRaw']>[0]) => writer.addRaw(message),
+  sourceState: (change: Parameters<MeasurementWriter['addSourceState']>[0]) => {
+    writer.addSourceState(change);
+    console.log(`[ingest] ${change.installation} (${change.connector}): ${change.state}`);
+  },
 };
 await Promise.all(connectors.map((connector) => connector.start(sink)));
 

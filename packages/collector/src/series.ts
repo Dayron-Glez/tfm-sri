@@ -1,6 +1,7 @@
 // Qué series debe producir un perfil y cada cuánto, como mínimo, debe llegar un
 // dato de cada una: el latido del dispositivo (Zigbee2MQTT) o el periodo de
 // sondeo (Modbus, HTTP). Lo usan el informe de huecos y las pruebas del backfill.
+import type { SourceState } from '@sri/connectors';
 import {
   durationToMilliseconds,
   isConnected,
@@ -83,4 +84,35 @@ export function findGaps(
     if (seconds > maxGapSeconds) gaps.push({ from, to, seconds });
   }
   return gaps;
+}
+
+export interface StateChange {
+  /** ms */
+  at: number;
+  state: SourceState;
+}
+
+export interface NetworkDownInGap {
+  /** Segundos del hueco con la red del equipo caída. */
+  seconds: number;
+  /** Cuándo acabó (dentro del hueco) el último tramo sin red; `null` si no hubo ninguno. */
+  lastEndedAt: number | null;
+}
+
+/**
+ * Cuánto de un hueco pasó la fuente sin red (D-70). Cada cambio de estado vale
+ * hasta el siguiente; antes del primero, el estado no se conoce.
+ */
+export function networkDownInGap(gap: Gap, changes: readonly StateChange[]): NetworkDownInGap {
+  let milliseconds = 0;
+  let lastEndedAt: number | null = null;
+  changes.forEach((change, index) => {
+    if (change.state !== 'network-down') return;
+    const start = Math.max(change.at, gap.from);
+    const end = Math.min(changes[index + 1]?.at ?? Number.POSITIVE_INFINITY, gap.to);
+    if (end <= start) return;
+    milliseconds += end - start;
+    lastEndedAt = end;
+  });
+  return { seconds: milliseconds / 1000, lastEndedAt };
 }

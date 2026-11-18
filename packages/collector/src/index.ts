@@ -9,4 +9,12 @@ export {
   type BackfillOptions,
   type BackfillSink,
 } from './backfill-run.ts';
-export { expectedSeries, findGaps, type ExpectedSeries, type Gap } from './series.ts';
+export {
+  expectedSeries,
+  findGaps,
+  networkDownInGap,
+  type ExpectedSeries,
+  type Gap,
+  type NetworkDownInGap,
+  type StateChange,
+} from './series.ts';

@@ -618,7 +618,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - Zigbee2MQTT nativo en Windows (servicio, `COM`); elegir canal; emparejar con los nombres del perfil; ajustar mapas a los campos reales; OTA del SNZB-02D.
 - Inversor por su punto de acceso Wi-Fi y adaptador `file-import` de FusionSolar (**no recortable**, D-39).
 - Modo híbrido: la planta baja virtual en `sri_real`.
-- **Aceptación:** 48 h de datos reales sin huecos > 30 min; el motor se ejecuta sobre ellos sin errores.
+- **Aceptación:** 48 h de datos reales sin huecos > 30 min en las fuentes propias. En el inversor no cuentan los huecos en que faltó su red, si el sistema se recupera en menos de 5 min (`pnpm gaps`, D-70). El motor se ejecuta sobre esos datos sin errores.
 
 ### Fase 7 — Campaña y resultados
 - Calibración (21–27/11) y seis semanas de campaña (D-45): referencia (28/11–11/12), escenario 1 (12/12–25/12) y escenario 2 (26/12–08/01), anotado en `docs/escenarios.csv`.

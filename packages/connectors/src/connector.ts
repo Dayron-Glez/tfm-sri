@@ -27,9 +27,28 @@ export interface RawMessage {
   payload: unknown;
 }
 
+/**
+ * Estado de una fuente sondeada (D-70): lee, o está cortada porque falta su red
+ * (ajeno al sistema), porque el equipo no responde con la red presente, o por
+ * una causa que no se puede saber (equipo tras un router, o red nunca vista).
+ */
+export const SOURCE_STATES = ['reading', 'network-down', 'device-down', 'unknown-down'] as const;
+export type SourceState = (typeof SOURCE_STATES)[number];
+
+export interface SourceStateChange {
+  /** ISO UTC */
+  at: string;
+  building: string;
+  installation: string;
+  connector: ConnectorType;
+  state: SourceState;
+}
+
 export interface ReadingSink {
   reading(reading: Reading): void;
   raw(message: RawMessage): void;
+  /** Solo se llama cuando el estado cambia. */
+  sourceState?(change: SourceStateChange): void;
 }
 
 export interface ConnectorHealth {
