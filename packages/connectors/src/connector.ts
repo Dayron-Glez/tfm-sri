@@ -105,6 +105,28 @@ export function canonicalReading(
   });
 }
 
+/**
+ * Texto de un error para el informe de salud. Algunas librerías (modbus-serial)
+ * lanzan objetos que no son `Error`, con `name`, `message` y `errno`: con
+ * `String(error)` quedaban como «[object Object]» y no se sabía la causa.
+ */
+export function errorMessage(error: unknown): string {
+  if (typeof error !== 'object' || error === null) return String(error);
+  const { name, message, code, errno } = error as Record<string, unknown>;
+  const text = typeof message === 'string' && message !== '' ? message : safeJson(error);
+  const label = typeof name === 'string' && name !== '' && name !== 'Error' ? `${name}: ${text}` : text;
+  const id = [code, errno].find((value) => typeof value === 'string' || typeof value === 'number');
+  return id === undefined || text.includes(String(id)) ? label : `${label} (${String(id)})`;
+}
+
+function safeJson(value: object): string {
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return Object.prototype.toString.call(value);
+  }
+}
+
 /** Contadores de `health()` comunes a todos los adaptadores. */
 export class HealthTracker {
   connected = false;
@@ -128,7 +150,7 @@ export class HealthTracker {
 
   recordError(error: unknown): void {
     this.errors += 1;
-    this.lastError = error instanceof Error ? error.message : String(error);
+    this.lastError = errorMessage(error);
   }
 
   snapshot(detail?: string): ConnectorHealth {
