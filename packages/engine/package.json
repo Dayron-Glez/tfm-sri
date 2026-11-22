@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@sri/collector": "workspace:*",
     "@sri/shared": "workspace:*"
   }
 }

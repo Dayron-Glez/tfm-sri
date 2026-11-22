@@ -76,6 +76,9 @@ importers:
 
   packages/engine:
     dependencies:
+      '@sri/collector':
+        specifier: workspace:*
+        version: link:../collector
       '@sri/shared':
         specifier: workspace:*
         version: link:../shared
