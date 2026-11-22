@@ -13,6 +13,8 @@ export const IngestSettingsSchema = z
     /** Cada cuánto se registra el estado de los adaptadores. */
     healthLogSeconds: z.number().positive(),
     modbusTimeoutSeconds: z.number().positive(),
+    /** Veces que se repite en la misma conexión una petición Modbus sin respuesta a tiempo (D-71). */
+    modbusRetries: z.number().int().min(0),
     httpTimeoutSeconds: z.number().positive(),
     /** Un hueco es inesperado si supera el intervalo máximo esperado del punto × esta tolerancia. */
     gapTolerance: z.number().min(1),

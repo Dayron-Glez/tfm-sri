@@ -3,7 +3,7 @@ import { buildRegisterImage, startModbusServer, type ModbusServer } from '@sri/s
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { ModbusInstallation, SourceState } from './connector.ts';
 import { blockWordsByAddress, modbusReadings, planReadBlocks } from './modbus.ts';
-import { createModbusTcpConnector } from './modbus-tcp.ts';
+import { createModbusTcpConnector, withTimeoutRetries } from './modbus-tcp.ts';
 
 const maps = loadMaps();
 const profile = loadProfile('seville-house');
@@ -124,6 +124,29 @@ describe('lecturas por bloques (D-71)', () => {
     expect(byAddress.get(32064)).toEqual([0, 1]);
     expect(byAddress.get(32087)).toEqual([23]);
     expect(byAddress.get(32114)).toEqual([50, 51]);
+  });
+});
+
+describe('reintento tras timeout (D-71)', () => {
+  const timedOut = { name: 'TransactionTimedOutError', message: 'Timed out', errno: 'ETIMEDOUT' };
+
+  it('repite la petición si no respondió a tiempo', async () => {
+    const read = vi.fn().mockRejectedValueOnce(timedOut).mockResolvedValueOnce('ok');
+    await expect(withTimeoutRetries(read, 1)).resolves.toBe('ok');
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('se rinde tras agotar los reintentos', async () => {
+    const read = vi.fn().mockRejectedValue(timedOut);
+    await expect(withTimeoutRetries(read, 1)).rejects.toBe(timedOut);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('no repite otros errores', async () => {
+    const refused = new Error('connect ECONNREFUSED');
+    const read = vi.fn().mockRejectedValue(refused);
+    await expect(withTimeoutRetries(read, 3)).rejects.toBe(refused);
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });
 

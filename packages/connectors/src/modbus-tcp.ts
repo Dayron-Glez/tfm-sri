@@ -47,6 +47,22 @@ export interface ModbusTcpOptions {
   localAddresses?: () => LocalAddress[];
 }
 
+/** modbus-serial da `TransactionTimedOutError` con `errno: 'ETIMEDOUT'` si la respuesta no llega a tiempo. */
+function isTimeout(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { errno?: unknown }).errno === 'ETIMEDOUT';
+}
+
+/** Repite `read` hasta `retries` veces si no responde a tiempo; cualquier otro error sale al momento (D-71). */
+export async function withTimeoutRetries<T>(read: () => Promise<T>, retries: number): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!isTimeout(error) || attempt >= retries) throw error;
+    }
+  }
+}
+
 const ILLEGAL_DATA_ADDRESS = 2;
 
 /**
@@ -161,11 +177,13 @@ export function createModbusTcpConnector(context: ConnectorContext, options: Mod
     poller.busy = true;
     try {
       const client = (poller.client ??= await connect(poller));
+      const read = (address: number, wordCount: number) =>
+        withTimeoutRetries(() => client.readHoldingRegisters(address, wordCount), context.settings.modbusRetries);
       const wordsByAddress = new Map<number, number[]>();
       const blocks: ReadBlock[] = [];
       for (const block of poller.blocks) {
         try {
-          const response = await client.readHoldingRegisters(block.address, block.wordCount);
+          const response = await read(block.address, block.wordCount);
           for (const [address, words] of blockWordsByAddress(block, response.data)) wordsByAddress.set(address, words);
           blocks.push(block);
         } catch (error) {
@@ -178,7 +196,7 @@ export function createModbusTcpConnector(context: ConnectorContext, options: Mod
             registers: [register],
           }));
           for (const single of singles) {
-            const response = await client.readHoldingRegisters(single.address, single.wordCount);
+            const response = await read(single.address, single.wordCount);
             wordsByAddress.set(single.address, response.data);
           }
           blocks.push(...singles);
