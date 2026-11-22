@@ -40,7 +40,7 @@ export const KEY_FUNCTIONALITIES = [
 export const METHOD_B_SERVICE_COUNT = 54;
 
 /** Código oficial de la hoja del SRI, p. ej. H-1a, DHW-2b o MC-13. */
-const OFFICIAL_CODE = /^(H|DHW|C|V|L|DE|E|EV|MC)-\d+[a-z]?$/;
+export const ServiceIdSchema = z.string().regex(/^(H|DHW|C|V|L|DE|E|EV|MC)-\d+[a-z]?$/, 'Código de servicio oficial');
 
 /** I inferible, P parcial, D declarativo, N no aplica en general (aportación del TFM). */
 export const MEASURABILITY_CLASSES = ['I', 'P', 'D', 'N'] as const;
@@ -103,7 +103,7 @@ const TfmAssessmentSchema = z
 
 const ServiceSchema = z
   .object({
-    id: z.string().regex(OFFICIAL_CODE),
+    id: ServiceIdSchema,
     domain: DomainSchema,
     name_en: z.string().min(1),
     name_es: z.string().min(1),

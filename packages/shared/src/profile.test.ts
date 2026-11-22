@@ -43,6 +43,15 @@ describe('perfil: validación cruzada', () => {
     expect(messages).toEqual([expect.stringContaining('d1')]);
   });
 
+  it('presence corrige la presencia por código de servicio oficial, y vale {} por defecto (D-73)', () => {
+    const installations = [{ id: 'x', type: 'circuit_meter', zone: 'a', declarative: true }];
+    expect(ProfileSchema.parse({ ...base, installations }).presence).toEqual({});
+    expect(ProfileSchema.parse({ ...base, installations, presence: { 'DE-1': true } }).presence).toEqual({
+      'DE-1': true,
+    });
+    expect(ProfileSchema.safeParse({ ...base, installations, presence: { persianas: true } }).success).toBe(false);
+  });
+
   it('origin vale measured por defecto', () => {
     const profile = ProfileSchema.parse({
       ...base,
