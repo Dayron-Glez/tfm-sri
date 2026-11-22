@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALWAYS_PRESENT,
   CRITERIA,
   CatalogSchema,
   KEY_FUNCTIONALITIES,
@@ -54,6 +55,21 @@ describe('config/catalogo.json', () => {
     expect(parsesWithMaxDetectable('H-1c', 2)).toBe(true);
     expect(parsesWithMaxDetectable('H-3', 1)).toBe(false);
     expect(parsesWithMaxDetectable('H-1b', 0)).toBe(false);
+  });
+
+  // Como los de D-72: si cambian, hay que revisar la decisión.
+  it('present_with: 12 siempre presentes, 15 sin tipo que los represente y 27 con lista de tipos (D-73)', () => {
+    const presentWith = catalog.services.map((service) => service.tfm.present_with);
+    expect(presentWith.filter((value) => value === ALWAYS_PRESENT)).toHaveLength(12);
+    expect(presentWith.filter((value) => Array.isArray(value) && value.length === 0)).toHaveLength(15);
+    expect(presentWith.filter((value) => Array.isArray(value) && value.length > 0)).toHaveLength(27);
+  });
+
+  it('E-3 trata de la batería y los «Always to be assessed» de la hoja están siempre presentes (D-46, D-73)', () => {
+    expect(find('E-3')?.tfm.present_with).toEqual(['battery']);
+    const alwaysAssessed = catalog.services.filter((service) => service.notes.includes('Always to be assessed'));
+    expect(alwaysAssessed.map((service) => service.id)).toEqual(['V-1a', 'V-6', 'L-1a', 'L-2', 'E-12', 'MC-30']);
+    for (const service of alwaysAssessed) expect(service.tfm.present_with).toBe(ALWAYS_PRESENT);
   });
 
   it('H-1a: nivel máximo 4 y nivel máximo detectable 2 (D-16)', () => {
