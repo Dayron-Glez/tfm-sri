@@ -2,7 +2,7 @@ import { isConnected, loadIngestSettings, loadMaps, loadProfile, type Metric, ty
 import { buildRegisterImage, startModbusServer, type ModbusServer } from '@sri/simulator';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { ModbusInstallation, SourceState } from './connector.ts';
-import { modbusReadings } from './modbus.ts';
+import { blockWordsByAddress, modbusReadings, planReadBlocks } from './modbus.ts';
 import { createModbusTcpConnector } from './modbus-tcp.ts';
 
 const maps = loadMaps();
@@ -81,6 +81,52 @@ describe('traducción de Modbus', () => {
   });
 });
 
+describe('lecturas por bloques (D-71)', () => {
+  const spans = (gap: number, maxWords?: number) =>
+    planReadBlocks(inverterMap.registers, gap, maxWords).map((block) => [block.address, block.wordCount]);
+
+  it('sin hueco permitido solo une los registros contiguos', () => {
+    expect(spans(0)).toEqual([
+      [32008, 3],
+      [32064, 2],
+      [32080, 2],
+      [32087, 1],
+      [32089, 1],
+      [32106, 2],
+      [32114, 2],
+      [37113, 2],
+      [37119, 4],
+    ]);
+  });
+
+  it('con 16 palabras de hueco, el mapa del Huawei se lee en 3 peticiones', () => {
+    expect(spans(16)).toEqual([
+      [32008, 3],
+      [32064, 52],
+      [37113, 10],
+    ]);
+  });
+
+  it('no pasa del límite de palabras por petición', () => {
+    expect(spans(16, 20)).toEqual([
+      [32008, 3],
+      [32064, 18],
+      [32087, 3],
+      [32106, 10],
+      [37113, 10],
+    ]);
+  });
+
+  it('reparte las palabras del bloque entre sus registros', () => {
+    const [block] = planReadBlocks(inverterMap.registers, 16).filter((candidate) => candidate.address === 32064);
+    const words = Array.from({ length: block!.wordCount }, (_, index) => index);
+    const byAddress = blockWordsByAddress(block!, words);
+    expect(byAddress.get(32064)).toEqual([0, 1]);
+    expect(byAddress.get(32087)).toEqual([23]);
+    expect(byAddress.get(32114)).toEqual([50, 51]);
+  });
+});
+
 describe('adaptador modbus-tcp con el servidor del simulador', () => {
   const testPort = 15_020;
   let server: ModbusServer | undefined;
@@ -125,6 +171,23 @@ describe('adaptador modbus-tcp con el servidor del simulador', () => {
     // 127.0.0.1 está en la interfaz de bucle local: hay red, falla el equipo.
     expect(states).toEqual(['device-down']);
     await unreachable.stop();
+  });
+
+  it('si el equipo rechaza el hueco de un bloque, lo lee registro a registro (D-71)', async () => {
+    // El simulador responde «Illegal data address» fuera del mapa, como el equipo real.
+    const gappyMaps = {
+      ...maps,
+      modbusById: new Map(maps.modbusById).set(inverterMap.id, { ...inverterMap, maxReadGapWords: 16 }),
+    };
+    const blocky = createModbusTcpConnector(
+      { profile, installations: [testInverter], maps: gappyMaps, settings: loadIngestSettings() },
+      { settleMilliseconds: 0 },
+    );
+    const readings: Reading[] = [];
+    await blocky.start({ reading: (reading) => readings.push(reading), raw: () => {} });
+    expect(valueOf(readings, 'load_power')).toBe(2100);
+    expect(blocky.health()).toMatchObject({ connected: true, errors: 0 });
+    await blocky.stop();
   });
 
   it('si desaparece la red del equipo, no intenta conectar y lee en cuanto vuelve (D-70)', async () => {

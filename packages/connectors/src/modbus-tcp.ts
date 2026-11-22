@@ -12,7 +12,7 @@ import {
   type ReadingSink,
   type SourceState,
 } from './connector.ts';
-import { modbusReadings } from './modbus.ts';
+import { blockWordsByAddress, modbusReadings, planReadBlocks, type ReadBlock } from './modbus.ts';
 import { localIpv4Addresses, onLocalNetwork, type LocalAddress } from './network.ts';
 
 // modbus-serial es CommonJS: desde ESM, la clase cliente está en `.default` (D-40).
@@ -24,6 +24,8 @@ const RECONNECT_MAX_WAIT_SECONDS = 300;
 interface Poller {
   installation: ModbusInstallation;
   map: ModbusMap;
+  /** Peticiones de cada sondeo; un bloque que el equipo rechaza se parte en registros sueltos. */
+  blocks: ReadBlock[];
   client?: ModbusClient;
   busy: boolean;
   failures: number;
@@ -45,6 +47,20 @@ export interface ModbusTcpOptions {
   localAddresses?: () => LocalAddress[];
 }
 
+const ILLEGAL_DATA_ADDRESS = 2;
+
+/**
+ * El equipo contestó «Illegal data address». Otras excepciones (p. ej. «equipo
+ * ocupado») no parten el bloque: con un equipo lento, más peticiones es peor.
+ */
+function isIllegalDataAddress(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { modbusCode?: unknown }).modbusCode === ILLEGAL_DATA_ADDRESS
+  );
+}
+
 /** Por qué no se pudo leer, según haya o no una interfaz local en la red del equipo. */
 export function downState(onNetwork: boolean | null, networkSeen: boolean): SourceState {
   if (onNetwork === true) return 'device-down';
@@ -61,7 +77,16 @@ export function createModbusTcpConnector(context: ConnectorContext, options: Mod
     .map((installation) => {
       const map = context.maps.modbusById.get(installation.source.map);
       if (!map) throw new Error(`${installation.id}: no hay mapa Modbus «${installation.source.map}»`);
-      return { installation, map, busy: false, failures: 0, nextAttemptAt: 0, networkSeen: false, wasOnNetwork: null };
+      return {
+        installation,
+        map,
+        blocks: planReadBlocks(map.registers, map.maxReadGapWords),
+        busy: false,
+        failures: 0,
+        nextAttemptAt: 0,
+        networkSeen: false,
+        wasOnNetwork: null,
+      };
     });
   const health = new HealthTracker(
     'modbus-tcp',
@@ -135,12 +160,31 @@ export function createModbusTcpConnector(context: ConnectorContext, options: Mod
     if (!poller.client && Date.now() < poller.nextAttemptAt) return;
     poller.busy = true;
     try {
-      poller.client ??= await connect(poller);
+      const client = (poller.client ??= await connect(poller));
       const wordsByAddress = new Map<number, number[]>();
-      for (const register of poller.map.registers) {
-        const response = await poller.client.readHoldingRegisters(register.address, registerWordCount(register.type));
-        wordsByAddress.set(register.address, response.data);
+      const blocks: ReadBlock[] = [];
+      for (const block of poller.blocks) {
+        try {
+          const response = await client.readHoldingRegisters(block.address, block.wordCount);
+          for (const [address, words] of blockWordsByAddress(block, response.data)) wordsByAddress.set(address, words);
+          blocks.push(block);
+        } catch (error) {
+          // Alguna dirección del hueco no existe en el equipo: ese bloque se lee a
+          // partir de ahora registro a registro.
+          if (!isIllegalDataAddress(error) || block.registers.length === 1) throw error;
+          const singles = block.registers.map((register) => ({
+            address: register.address,
+            wordCount: registerWordCount(register.type),
+            registers: [register],
+          }));
+          for (const single of singles) {
+            const response = await client.readHoldingRegisters(single.address, single.wordCount);
+            wordsByAddress.set(single.address, response.data);
+          }
+          blocks.push(...singles);
+        }
       }
+      poller.blocks = blocks;
       poller.failures = 0;
       const timestamp = now().toISOString();
       const { host, port, unitId } = poller.installation.source;
