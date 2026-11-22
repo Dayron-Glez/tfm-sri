@@ -55,12 +55,32 @@ const LevelSchema = z
   })
   .strict();
 
+/** Precondición «Always to be assessed» de la hoja: el servicio está presente en cualquier edificio. */
+export const ALWAYS_PRESENT = 'always';
+
+/**
+ * De qué instalaciones trata el servicio (D-73). Con una lista, está presente si
+ * el edificio tiene una instalación de alguno de esos tipos, también declarativa.
+ * `[]`: ningún tipo del modelo cumple la precondición, así que está ausente salvo
+ * que el perfil diga lo contrario (`presence`).
+ */
+const PresentWithSchema = z.union([
+  z.literal(ALWAYS_PRESENT),
+  z
+    .array(InstallationTypeSchema)
+    .refine((types) => new Set(types).size === types.length, { message: 'Tipo de instalación repetido' }),
+]);
+export type PresentWith = z.infer<typeof PresentWithSchema>;
+
 const TfmAssessmentSchema = z
   .object({
     class: z.enum(MEASURABILITY_CLASSES),
     n_reason: z.enum(NOT_APPLICABLE_REASONS).optional(),
     max_detectable_level: z.number().int().min(0).nullable(),
     reason: z.string().min(1),
+    present_with: PresentWithSchema.optional(),
+    /** Qué no distingue el tipo de instalación y cuándo corregirlo en el perfil. */
+    presence_note: z.string().min(1).optional(),
     reviewed: z.boolean(),
   })
   .strict()
