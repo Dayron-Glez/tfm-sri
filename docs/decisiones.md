@@ -84,6 +84,7 @@ Las entradas D-01 a D-28 (07–08/11/2026) salen de la revisión del plan v2 y e
 **D-15. Cálculo SRI oficial desde el principio.** Fase 1: puntuaciones de impacto y ponderaciones por dominio (zona climática Sur de Europa) en `catalogo.json`. Fase 4: scoring oficial directo, sin versión «nivel / nivel máximo».
 
 **D-16. Nivel efectivo frente a nivel instalado.** El sistema infiere el **nivel de funcionalidad efectivo** (comportamiento observado), no la capacidad instalada. `catalogo.json` incluye, por servicio, el **nivel máximo detectable por datos** además del nivel máximo oficial. Es un punto central de discusión en la memoria.
+- *22/11/2026:* el nivel máximo detectable es el del catálogo en general, no el de la regla del TFM (D-72).
 
 **D-17. H-1a debe descartar picos cortos de la cocina** (cocinar sube la temperatura sin que actúe el termostato): mediana o exclusión de subidas cortas sin respuesta del equipo. Se resuelve en la fase 3.
 
@@ -236,6 +237,7 @@ Las referencias (§) son las de `PLAN.md` v3.
 **D-35. Identificador interno y código oficial, separados** (§3.1). Cada servicio tiene un `id` interno estable, que es lo que usan reglas, perfiles y escenarios, y un `code` oficial que vale `null` hasta tener la hoja. `id_origin` indica de dónde sale el `id`: `plan` (los códigos del PLAN: H-1a, MC-3…, **sin verificar**, porque la tabla 72 no da códigos) u `orden_tabla72` (`heating-03`…, por posición). Los datos propios del TFM (clase I/P/D/N, nivel máximo detectable, D-16) van en un bloque `tfm` aparte, con `reviewed: false` mientras sean un borrador.
 - Motivo: si un código oficial no coincide con el del plan, solo cambia `code`, y nada de lo que apunta al `id` se rompe.
 - *17/11/2026:* sustituida en parte por D-69. Los 8 códigos del plan coinciden con los oficiales, así que el `id` pasa a ser el código oficial en los 54 servicios y desaparecen `code` e `id_origin`. El bloque `tfm` sigue igual.
+- *22/11/2026:* el bloque `tfm` se reclasifica con un criterio único y pasa a `reviewed: true` (D-72).
 
 **D-36. Términos de la hoja oficial del SRI.** Leídos el 08/11/2026: no tienen cláusula de licencia ni de redistribución; el paquete solo se obtiene tras registrarse; obligan a aportar estadísticas y a responder encuestas de la CE; y el resultado no da derecho a ninguna puntuación ni certificado oficial.
 - El `.xlsx` **no se versiona**. Los valores extraídos pueden ir en `config/catalogo.json` mientras el repositorio sea privado, citando la versión de la hoja.
@@ -675,6 +677,39 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - Con 3 peticiones y un reintento, el sondeo sale bien con mucha más probabilidad: con *p* = 5 %, cada bloque falla con probabilidad *p*² = 0,25 %, y el sondeo sale bien en torno al 99 % de las veces.
 - Los cambios son del adaptador y del mapa; valen para cualquier equipo Modbus. Si un equipo no tolera los huecos y pasa algo distinto de «Illegal data address», basta con poner `maxReadGapWords: 0` en su mapa.
 - La causa de fondo, el inversor lento desde el 20/11, no queda resuelta. Los cortes `device-down` siguen contando como huecos del sistema (D-70), y la prueba de 48 h de la #7 se repite cuando la cobertura se recupere.
+
+---
+
+## 22/11/2026 — Medibilidad del catálogo
+
+### D-72 · Un único criterio de medibilidad para los 54 servicios
+
+**Contexto.** La clasificación del bloque `tfm` (8 I, 12 P, 32 D y 2 N, toda con `reviewed: false`, D-35) mezclaba dos criterios. Unas veces un servicio era P porque *alguna* instalación da las variables (H-2a, EV-16), y otras era D porque *la vivienda* no las da (DHW-1a, MC-25) o porque el TFM no tiene regla (C-1a, C-1f, MC-9). La H1 habla del catálogo en general, así que la clase también tiene que serlo.
+
+**Criterio.**
+- **I (inferible):** al menos dos niveles consecutivos se distinguen con instrumentación habitual: sensores de estancia (temperatura, humedad, CO₂, iluminancia, presencia, contacto de puertas o ventanas), potencia y estado eléctrico de cualquier equipo o circuito (enchufe o pinza con medida), inversor fotovoltaico y batería, servicio meteorológico (temperatura exterior, radiación) y precio horario de la electricidad.
+- **P (parcial):** los niveles se distinguen en el funcionamiento, pero hace falta al menos una variable que solo dan algunas instalaciones: temperaturas, caudales o presiones de circuitos de agua o aire; temperatura o carga de depósitos; posición de actuadores (persianas, ventanas motorizadas, compuertas); producción de generadores de combustible o de calor; señales de la red distintas del precio (órdenes de un agregador, DSM).
+- **D (declarativo):** los niveles difieren en algo que no cambia el funcionamiento medido: información al usuario, interfaces, opciones de configuración o anulación, equipamiento, conformidad con normas o indicación de fallos.
+- **N (no aplica):** depende de una solución constructiva (TABS), con `n_reason: "constructivo"`.
+- La clase es del catálogo, no de la vivienda: no tener regla en el TFM no cambia la clase.
+- **Dos reglas, confirmadas por el autor el 22/11/2026:** (1) el precio horario cuenta como «señal de la red»; (2) basta con distinguir dos niveles consecutivos cualesquiera, no necesariamente los dos más bajos.
+
+**Decisión.**
+- Los 54 servicios tienen `class`, `max_detectable_level`, `reason` y `reviewed: true` (revisado por el autor).
+- **`max_detectable_level`** es el nivel más alto que se distingue con fiabilidad con las variables de su clase, y vale `null` en D y N. El esquema lo exige. Los niveles que solo se ven en parte, y los huecos (en H-4 y DHW-1a se distingue el 3 pero no el 2), van en `reason`.
+- **El número es del catálogo, no de la regla.** En L-1a (3), E-3 (4) y E-4 (2), la regla del TFM (PLAN §9.3) cubre menos niveles: el 0 y el 2, el 1 y el 3, y el 0 y el 1. Se dice en `reason`, y las reglas no cambian. En la fase 4, cada regla declarará qué niveles puede devolver. Se descartan guardar el nivel de la regla, porque volvería a mezclar criterios en 3 de los 54 servicios, y un campo aparte en el catálogo, porque sería un dato de la regla fuera de ella.
+- **Método.** Los 54 servicios se clasificaron dos veces de forma independiente, con el mismo criterio y solo a partir de los textos oficiales de los niveles (hoja v4.6). Las dos coincidieron en 51 de 54 y en el total de I + P.
+- **Discrepancias resueltas:**
+  - **C-2b → P:** el texto cita enfriadoras de absorción y enfriamiento gratuito, que no se ven en la potencia eléctrica. Así es coherente con H-2d y DHW-2b.
+  - **V-3 → I:** el enfriamiento nocturno se ve con la potencia de la ventilación y las temperaturas interior y exterior.
+  - **E-8 → I:** la gestión según señales de la red se ve con el precio (regla 1).
+
+**Resultado.** 22 I, 15 P, 15 D y 2 N: I + P = 37 de 54 (68,5 %) y solo I = 22 de 54 (40,7 %).
+
+**Consecuencias.**
+- Los 8 servicios con regla siguen siendo I. Un test fija los recuentos y que todo está revisado: si cambia una clase, hay que cambiar el test y esta decisión.
+- La clase sigue sin depender del edificio. Lo que tiene cada edificio lo decide `applicability` con el perfil (fase 3).
+- El anexo F de la memoria sale de este bloque.
 
 ---
 
