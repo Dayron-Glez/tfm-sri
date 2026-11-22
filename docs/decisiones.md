@@ -750,6 +750,51 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - El esquema valida que las claves de `presence` sean códigos oficiales. `applicability` comprueba con el catálogo que el servicio exista y que no se marque ausente uno `'always'`.
 - Con persianas manuales, DE-1 y DE-4 tienen nivel 0 según el texto oficial («solo manual», «sin información»). Las respuestas declarativas se completan con la lista que dé `applicability`.
 
+### D-74 · Estados de aplicabilidad y su relación con el triaje
+
+**Contexto.** `sri applicability` tiene que clasificar los 54 servicios para un perfil y decir qué falta para evaluar las reglas en real (fase 3, criterio 1). Para eso cruza cuatro cosas: la clase de medibilidad (D-72), la presencia (D-73), el triaje de la hoja (`counts_when_absent`, D-69) y las capacidades de las 8 reglas.
+
+**Decisión.**
+- **Cada servicio recibe uno de estos estados, comprobados en este orden** (el primero que se cumple gana):
+
+  | Estado | Cuándo |
+  |---|---|
+  | `not_applicable` | Clase N |
+  | `not_present` | Ausente (D-73) y `counts_when_absent: false`: no entra en el máximo (D-46) |
+  | `absent_scored_zero` | Ausente y `counts_when_absent: true`: entra en el máximo con 0 |
+  | `rule` | Una de las 8 reglas, y alguna zona o equipo tiene sus capacidades |
+  | `missing_data` | Una de las 8 reglas, y ninguna zona ni equipo tiene sus capacidades |
+  | `declarative` | Clase D, o ninguna de sus instalaciones tiene datos (todas declarativas, o presente solo por `presence`). Lleva el nivel de `declarative:` o `null` si falta |
+  | `inferable_no_rule` | Clase I sin regla |
+  | `partial` | Clase P |
+
+- **Una regla se evalúa por unidades.** Según el ámbito de sus capacidades, la unidad es el edificio, cada zona interior o cada equipo de climatización:
+  - `building`: la capacidad puede estar en cualquier parte del edificio.
+  - `zone`: todas las capacidades tienen que estar en la misma zona. Un equipo de climatización está en las zonas que sirve.
+  - `served_zones`: las capacidades tienen que estar en las zonas que sirve un mismo equipo (`serves`, D-02). Las series de un equipo solo cuentan para él. H-1a pide temperatura en al menos 2 de esas zonas.
+- **Cada unidad indica el origen de sus datos:** `measured` si basta con datos medidos, `simulated` si basta con simulados y `mixed` si hacen falta los dos. `origin` llega así hasta la aplicabilidad.
+- **Qué falta instalar se calcula solo con datos medidos.** Si ninguna unidad tiene la regla con datos medidos, se dan las alternativas con menos capacidades por instalar. Si empatan, se prefieren las unidades que ya miden más capacidades opcionales; por ejemplo, la iluminancia de L-2 donde ya se mide la presencia.
+- **Las series salen de los mapas** (`expectedSeries`), no de la base de datos. La aplicabilidad dice lo que el edificio *puede* dar; los huecos los mide `pnpm gaps`. Por eso el motor depende de `@sri/collector`.
+- **Dos capacidades amplían la tabla del PLAN §3.2.** E-3 pide además `pv_power` o `grid_power`, porque «cargar con excedente» exige saber cuándo sobra la FV. L-2 usa la presencia si la hay (opcional), porque su KPI mira la iluminancia de la zona ocupada.
+- **El perfil se contrasta con el catálogo y los problemas salen como avisos, sin detener la clasificación:**
+  - claves de `presence` o `declarative:` que no son servicios del catálogo;
+  - un servicio `'always'` marcado como ausente (se ignora);
+  - niveles declarados por encima del máximo.
+
+**Resultado (22/11/2026).**
+- **`seville-house`:** 2 no aplican, 20 no presentes (E-3 entre ellos), 16 declarativos, 7 con regla, 7 inferibles sin regla y 2 parciales. Con datos medidos ya se evalúan L-1a (`bedroom_f3`), DE-2 y MC-3 (`bathroom_f2_heater`) y E-4.
+- **En real, a la vivienda le falta:**
+  - H-1a: temperatura en `living_room` y `kitchen`, servidas por `ducted_ac_f0`;
+  - V-1a: CO₂ en `bedroom_f3`;
+  - L-2: iluminancia en `bedroom_f3`.
+
+  Las tres reglas se evalúan hoy solo con datos simulados (L-2, con datos mixtos).
+- **`sim-building-2`:** E-3 y E-4 con regla, con datos simulados. Sin climatización, H-1a no está presente y MC-3 y DE-2 cuentan con 0.
+
+**Consecuencias.**
+- La fase 4 reutiliza las capacidades y las unidades: una regla se ejecuta en cada unidad con estado `rule`, y `usesSimulatedData` sale del origen de la unidad.
+- 15 servicios declarativos de la vivienda no tienen respuesta en `declarative:`. El comando los lista, y hay que completarlos antes de calcular la estimación del SRI (fase 4).
+
 ---
 
 ## Pendiente de verificar
