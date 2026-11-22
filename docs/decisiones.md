@@ -659,6 +659,23 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - Los huecos anteriores a esta decisión no tienen estados guardados y siguen contando como inesperados. La prueba nueva empieza cuando la ingesta se reinicie con la migración 002.
 - Open-Meteo (`http-poll`) también es una fuente ajena con huecos (cuatro el 17/11). Queda fuera de esta decisión: si molesta, se trata igual en su adaptador.
 
+## 22/11/2026 — Inversor lento
+
+### D-71 · El adaptador Modbus lee por bloques y repite las peticiones sin respuesta
+
+**Contexto.** El 20/11, entre las 11:00 y las 11:13 UTC, el inversor empezó a responder mucho peor sin que cambiara nada del sistema. La cobertura de `pv_power` pasó del 100 % (18/11) y el 99,7 % (19/11) al 16,9 % (21/11) y el 14,5 % (22/11). En `source_states` aparecen cortes `device-down` continuos, con la red presente. Desde #51 el log da la causa: `TransactionTimedOutError` (`ETIMEDOUT`), es decir, el equipo acepta la conexión pero no contesta a tiempo. El ping al inversor ha pasado de 2 ms (D-60) a 470 ms de media, con picos de 1,4 s y un 5 % de pérdidas, aunque el adaptador Wi-Fi da un 90 % de señal: la lentitud está en el propio equipo. El adaptador hacía 12 peticiones por sondeo y cerraba la conexión al primer *timeout*. Si cada petición falla con probabilidad *p*, el sondeo sale bien con (1−*p*)¹²: con *p* = 5 %, un 54 %.
+
+**Decisión.**
+- **Lectura por bloques.** Los registros que estén separados por como mucho `maxReadGapWords` palabras sin mapear (dato del mapa, 0 por defecto) se leen en una sola petición, de 64 palabras como máximo. El mapa del Huawei usa 16 y pasa de 12 peticiones a 3 (32008–32010, 32064–32115 y 37113–37122). Los mensajes crudos mantienen el mismo formato: palabras por dirección de registro.
+- **Si el equipo no reconoce una dirección del hueco**, contesta «Illegal data address» (código 2). Entonces ese bloque se lee registro a registro hasta que se reinicie la ingesta. Las demás excepciones, como «equipo ocupado», no parten el bloque: con un equipo lento, más peticiones empeoran las cosas.
+- **Reintento en la misma conexión.** Una petición que no responde a tiempo se repite hasta `modbusRetries` veces (1, en `config/ingesta.yaml`) antes de cerrar la conexión y aplicar la espera creciente. Los demás errores no se repiten.
+- **No se toca el inversor:** ni sus ajustes ni su AP (D-25, D-60).
+
+**Consecuencias.**
+- Con 3 peticiones y un reintento, el sondeo sale bien con mucha más probabilidad: con *p* = 5 %, cada bloque falla con probabilidad *p*² = 0,25 %, y el sondeo sale bien en torno al 99 % de las veces.
+- Los cambios son del adaptador y del mapa; valen para cualquier equipo Modbus. Si un equipo no tolera los huecos y pasa algo distinto de «Illegal data address», basta con poner `maxReadGapWords: 0` en su mapa.
+- La causa de fondo, el inversor lento desde el 20/11, no queda resuelta. Los cortes `device-down` siguen contando como huecos del sistema (D-70), y la prueba de 48 h de la #7 se repite cuando la cobertura se recupere.
+
 ---
 
 ## Pendiente de verificar
