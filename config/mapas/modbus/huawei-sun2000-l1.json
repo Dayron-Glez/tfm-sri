@@ -7,6 +7,7 @@
   },
   "function": "holding",
   "connectSettleSeconds": 3,
+  "maxReadGapWords": 16,
   "registers": [
     {
       "name": "alarm_1",
