@@ -43,6 +43,15 @@ describe('perfil: validación cruzada', () => {
     expect(messages).toEqual([expect.stringContaining('d1')]);
   });
 
+  it('presence corrige la presencia por código de servicio oficial, y vale {} por defecto (D-73)', () => {
+    const installations = [{ id: 'x', type: 'circuit_meter', zone: 'a', declarative: true }];
+    expect(ProfileSchema.parse({ ...base, installations }).presence).toEqual({});
+    expect(ProfileSchema.parse({ ...base, installations, presence: { 'DE-1': true } }).presence).toEqual({
+      'DE-1': true,
+    });
+    expect(ProfileSchema.safeParse({ ...base, installations, presence: { persianas: true } }).success).toBe(false);
+  });
+
   it('origin vale measured por defecto', () => {
     const profile = ProfileSchema.parse({
       ...base,
@@ -55,6 +64,10 @@ describe('perfil: validación cruzada', () => {
 describe('config/edificios/seville-house.yaml', () => {
   const profile = loadProfile('seville-house');
   const find = (id: string) => profile.installations.find((installation) => installation.id === id);
+
+  it('declara la presencia de lo que el tipo de instalación no distingue (D-73)', () => {
+    expect(profile.presence).toEqual({ 'DE-1': true, 'DE-4': true, 'DHW-1d': true, 'EV-15': true });
+  });
 
   it('valida y tiene todos sus mapas', () => {
     expect(profile.building).toBe('seville-house');

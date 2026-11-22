@@ -2,6 +2,7 @@
 // en `config/edificios/*.yaml`; el código no sabe nada de ninguno.
 import { join } from 'node:path';
 import { z } from 'zod';
+import { ServiceIdSchema } from './catalog.ts';
 import { CONFIG_DIR, readConfigFile } from './load.ts';
 import type { Maps } from './maps.ts';
 import { InstallationTypeSchema, OriginSchema, WHOLE_BUILDING, isHvac } from './model.ts';
@@ -110,6 +111,11 @@ const ProfileObjectSchema = z
     installations: z.array(InstallationSchema).min(1),
     /** id de servicio → nivel declarado en el cuestionario */
     declarative: z.record(z.string(), z.number().int().min(0)).default({}),
+    /**
+     * id de servicio → si está presente, cuando el tipo de instalación no lo
+     * dice bien (`presence_note` del catálogo). Manda sobre `present_with` (D-73).
+     */
+    presence: z.record(ServiceIdSchema, z.boolean()).default({}),
   })
   .strict();
 export type Profile = z.infer<typeof ProfileObjectSchema>;

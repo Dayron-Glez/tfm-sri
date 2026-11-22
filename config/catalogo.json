@@ -191,6 +191,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "La temperatura de las estancias servidas por el mismo equipo y la potencia o el estado del emisor distinguen la falta de control, el control central y el control por estancia (0-2). La respuesta a la presencia del nivel 4 se ve solo en parte, y la comunicación con el BACS (3) no deja huella.",
+        "present_with": ["heating_emitter", "split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -266,6 +267,8 @@
         "n_reason": "constructivo",
         "max_detectable_level": null,
         "reason": "Control de emisión de sistemas termoactivos (TABS): depende de una solución constructiva.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa los sistemas termoactivos (TABS).",
         "reviewed": true
       }
     },
@@ -326,6 +329,8 @@
         "class": "P",
         "max_detectable_level": 2,
         "reason": "Hacen falta la temperatura de impulsión o de retorno del circuito y la exterior para ver si es fija, compensada con la exterior o según la demanda (0-2).",
+        "present_with": ["ducted_ac", "heat_pump"],
+        "presence_note": "Hace falta una red de distribución: los conductos y la aerotermia la tienen; un split o un calefactor individual no. Los radiadores de una red hidrónica (heating_emitter) sí: presence: true.",
         "reviewed": true
       }
     },
@@ -414,6 +419,8 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La potencia de la bomba distingue marcha continua, todo o nada, etapas y velocidad variable (0-3); si la señal de velocidad es interna o externa (3 frente a 4) no se ve. Muchas bombas van dentro del generador y no se pueden medir aparte.",
+        "present_with": ["heat_pump"],
+        "presence_note": "Solo con distribución hidrónica, como la aerotermia. Una red de radiadores con caldera no tiene tipo propio: presence: true.",
         "reviewed": true
       }
     },
@@ -488,6 +495,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Hace falta la temperatura o la carga del depósito para ver si se carga de forma continua o por horario (0-1). La carga por previsión (2) no se separa, y la carga con señales de la red (3) se ve solo en parte con el precio.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa un depósito de inercia de calefacción. Si lo hay, presence: true.",
         "reviewed": true
       }
     },
@@ -548,6 +557,8 @@
         "class": "P",
         "max_detectable_level": 2,
         "reason": "Hacen falta la temperatura de impulsión del generador y la exterior para ver si es constante, compensada con la exterior o según la carga (0-2).",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa una caldera de combustión ni una red de calor (un calefactor eléctrico no cuenta). Si la hay, presence: true.",
         "reviewed": true
       }
     },
@@ -622,6 +633,8 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La potencia eléctrica de la bomba de calor distingue el todo o nada, las etapas y la modulación por inverter (0-2). La respuesta a señales de la red (3) se ve con el precio horario.",
+        "present_with": ["split_ac", "ducted_ac", "heat_pump"],
+        "presence_note": "Un split o unos conductos con modo calor son una bomba de calor aire-aire. Si el equipo solo enfría, presence: false.",
         "reviewed": true
       }
     },
@@ -710,6 +723,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Hace falta la producción de cada generador, también de los de combustible o solares, para distinguir la prioridad por horas de funcionamiento de la lista fija (0-1). Las listas dinámicas (2-4) se ven solo en parte.",
+        "present_with": [],
+        "presence_note": "Varios generadores de calor que alimentan la misma distribución, casi solo en edificios grandes; varios equipos independientes no cuentan. Si los hay, presence: true.",
         "reviewed": true
       }
     },
@@ -798,6 +813,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre el rendimiento de la calefacción que recibe el usuario.",
+        "present_with": ["heating_emitter", "split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -886,6 +902,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La potencia o el estado de la calefacción muestran si funciona por horario (1), y la respuesta a señales de la red (3) se ve con el precio horario. El control con autoaprendizaje (2) no se separa del horario, ni tampoco la predicción del 4.",
+        "present_with": ["heating_emitter", "split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -960,6 +977,8 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La potencia del termo o de la bomba de calor de ACS, frente al horario, la producción fotovoltaica y el precio, distingue la carga por termostato (0), con horario (1) y según las renovables o la red (3). La gestión con varios sensores en el depósito (2) necesitaría sus temperaturas.",
+        "present_with": ["dhw_heater", "heat_pump"],
+        "presence_note": "dhw_heater no distingue un termo eléctrico de uno de gas o solar, ni heat_pump una aerotermia con ACS de una sin ella. Si el acumulador no se calienta con electricidad, presence: false.",
         "reviewed": true
       }
     },
@@ -1034,6 +1053,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "La carga la hace un generador térmico, así que hace falta la temperatura del depósito o del circuito primario para ver si sigue un horario (0-1). La impulsión según la demanda y las señales externas (2-3) se ven solo en parte.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa una caldera. Si el acumulador de ACS se calienta con un generador no eléctrico, presence: true.",
         "reviewed": true
       }
     },
@@ -1108,6 +1129,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Hacen falta las temperaturas del captador y del depósito y el estado del apoyo para distinguir la selección manual de la carga solar prioritaria automática (0-1). La gestión según la demanda y con varios sensores (2-3) se ve solo en parte.",
+        "present_with": [],
+        "presence_note": "dhw_heater no distingue la solar térmica. Si el acumulador tiene captadores solares, presence: true.",
         "reviewed": true
       }
     },
@@ -1196,6 +1219,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Como en H-2d, hace falta la producción de cada generador de ACS para distinguir la prioridad por horas de funcionamiento de la lista fija (0-1). Las listas dinámicas (2-4) se ven solo en parte.",
+        "present_with": [],
+        "presence_note": "Varios generadores de ACS coordinados, casi solo en edificios grandes; varios equipos independientes no cuentan. Si los hay, presence: true.",
         "reviewed": true
       }
     },
@@ -1284,6 +1309,8 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre el ACS que recibe el usuario.",
+        "present_with": ["dhw_heater", "heat_pump"],
+        "presence_note": "heat_pump no distingue una aerotermia con ACS de una sin ella. Si no produce ACS y no hay otro equipo, presence: false.",
         "reviewed": true
       }
     },
@@ -1372,6 +1399,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "Como en H-1a, la temperatura de las estancias servidas por el mismo equipo y la potencia o el estado del split o emisor distinguen 0-2. La respuesta a la presencia (4) se ve solo en parte, y la comunicación con el BACS (3) no deja huella.",
+        "present_with": ["split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -1447,6 +1475,8 @@
         "n_reason": "constructivo",
         "max_detectable_level": null,
         "reason": "Control de emisión de sistemas termoactivos (TABS) en refrigeración: depende de una solución constructiva.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa los sistemas termoactivos (TABS).",
         "reviewed": true
       }
     },
@@ -1507,6 +1537,8 @@
         "class": "P",
         "max_detectable_level": 2,
         "reason": "Hacen falta la temperatura de impulsión del agua fría y la exterior para ver si es constante, compensada con la exterior o según la demanda (0-2).",
+        "present_with": ["heat_pump"],
+        "presence_note": "Solo con distribución hidrónica de frío, como la aerotermia. Otros sistemas hidrónicos no tienen tipo propio: presence: true.",
         "reviewed": true
       }
     },
@@ -1595,6 +1627,8 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "Como en H-1d, la potencia de la bomba distingue marcha continua, todo o nada, etapas y velocidad variable (0-3), pero no si la señal es interna o externa (4). Muchas bombas van dentro del generador y no se pueden medir aparte.",
+        "present_with": ["heat_pump"],
+        "presence_note": "Solo con distribución hidrónica de frío, como la aerotermia. Otros sistemas hidrónicos no tienen tipo propio: presence: true.",
         "reviewed": true
       }
     },
@@ -1655,6 +1689,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "La potencia o el estado de los equipos de calor y de frío que sirven la estancia muestran si llegan a funcionar a la vez (0-2). La falta de enclavamiento solo se demuestra si los dos coinciden en el periodo medido.",
+        "present_with": ["split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -1729,6 +1764,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Como en H-1f, hace falta la temperatura o la carga del acumulador de frío para ver si se carga de forma continua o por horario (0-1). La carga con señales de la red (3) se ve solo en parte con el precio.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa un almacenamiento térmico de frío. Si lo hay, presence: true.",
         "reviewed": true
       }
     },
@@ -1803,6 +1840,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "Como en H-2b, la potencia eléctrica del generador de frío distingue el todo o nada, las etapas y el inverter (0-2). La respuesta a señales de la red (3) se ve con el precio horario.",
+        "present_with": ["split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -1891,6 +1929,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Hace falta la producción de cada generador para distinguir la prioridad por horas de funcionamiento de la secuencia fija (0-1). Puede haber enfriadoras de absorción o enfriamiento gratuito, que no se ven en la potencia eléctrica.",
+        "present_with": [],
+        "presence_note": "Varios generadores de frío coordinados, casi solo en edificios grandes; varios equipos independientes no cuentan. Si los hay, presence: true.",
         "reviewed": true
       }
     },
@@ -1979,6 +2019,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre el rendimiento de la refrigeración que recibe el usuario.",
+        "present_with": ["split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -2067,6 +2108,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "Como en H-4, la potencia o el estado de la refrigeración muestran si funciona por horario (1), y la respuesta a señales de la red (3) se ve con el precio horario. El autoaprendizaje (2) y la predicción (4) no se separan.",
+        "present_with": ["split_ac", "ducted_ac", "heat_pump"],
         "reviewed": true
       }
     },
@@ -2155,6 +2197,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "El CO₂, la presencia y la potencia o el estado de la ventilación distinguen el control manual, por horario, por presencia y por calidad del aire (0-3). La regulación con compuertas por estancia (4) necesitaría su posición.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -2243,6 +2286,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La potencia del ventilador de la unidad de tratamiento de aire distingue marcha continua, horario, etapas y caudal variable (0-3). El reajuste de la presión (4) necesitaría la presión del conducto.",
+        "present_with": ["ventilation_unit"],
         "reviewed": true
       }
     },
@@ -2303,6 +2347,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Hacen falta temperaturas dentro de la unidad o el estado del bypass del recuperador para ver si se evita el sobrecalentamiento (0-1). Si se hace con varios sensores de estancia o por predicción (2) se ve solo en parte.",
+        "present_with": [],
+        "presence_note": "La unidad de ventilación típica de una vivienda (simple flujo) no recupera calor. Si la del edificio lo recupera, presence: true.",
         "reviewed": true
       }
     },
@@ -2377,6 +2423,8 @@
         "class": "P",
         "max_detectable_level": 3,
         "reason": "Hacen falta la temperatura de impulsión del aire y la exterior para distinguir la falta de control, la consigna fija, la compensada con la exterior y la que sigue a la carga (0-3).",
+        "present_with": [],
+        "presence_note": "Solo si la unidad de ventilación calienta el aire de impulsión, casi solo en edificios grandes. Si lo hace, presence: true.",
         "reviewed": true
       }
     },
@@ -2451,6 +2499,7 @@
         "class": "I",
         "max_detectable_level": 1,
         "reason": "El enfriamiento nocturno (1) se ve con la potencia de la ventilación y las temperaturas interior y exterior. La modulación continua del caudal (2) se ve solo en parte, y el control entálpico (3) necesitaría los caudales y la humedad exterior.",
+        "present_with": ["ventilation_unit"],
         "reviewed": true
       }
     },
@@ -2525,6 +2574,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles difieren en tener sensores de calidad del aire y en la información que recibe el ocupante.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -2599,6 +2649,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La presencia y el estado o la potencia de la luz distinguen el apagado a hora fija (1), el encendido automático (2) y el encendido manual con apagado automático (3), este por el retraso entre la presencia y el encendido. La regla del TFM (PLAN §9.3) solo distingue el 0 y el 2.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -2687,6 +2738,7 @@
         "class": "I",
         "max_detectable_level": 3,
         "reason": "La iluminancia, la radiación solar y la luz artificial distinguen la conmutación y la regulación automáticas según la luz natural (2-3). Del 0 al 1 solo cambian los interruptores, y las escenas del 4 no se miden.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -2775,6 +2827,8 @@
         "class": "P",
         "max_detectable_level": 2,
         "reason": "Hace falta la posición de la persiana para distinguir el accionamiento motorizado manual del automático según los sensores (1-2). Del 0 al 1 solo cambia el equipamiento, y la coordinación con la luz y la climatización o la predicción (3-4) se ven solo en parte.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa las persianas, los toldos o las lamas móviles. Si los hay, aunque se muevan a mano, presence: true.",
         "reviewed": true
       }
     },
@@ -2849,6 +2903,8 @@
         "class": "I",
         "max_detectable_level": 1,
         "reason": "El contacto de la ventana y la potencia o el estado del equipo de la misma zona muestran si la climatización se para al abrir (0-1). La apertura motorizada (2-3) necesitaría el estado del actuador.",
+        "present_with": ["heating_emitter", "split_ac", "ducted_ac", "heat_pump", "ventilation_unit"],
+        "presence_note": "Trata de las ventanas junto con la climatización o la ventilación; sin ellas, el triaje lo cuenta con 0.",
         "reviewed": true
       }
     },
@@ -2937,6 +2993,8 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre la envolvente dinámica que recibe el usuario.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa las persianas, los toldos o las lamas móviles. Si los hay, aunque se muevan a mano, presence: true.",
         "reviewed": true
       }
     },
@@ -3025,6 +3083,8 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre la generación local que recibe el usuario.",
+        "present_with": ["pv_inverter"],
+        "presence_note": "La cogeneración también es generación local, pero no tiene tipo. Si la hay, presence: true.",
         "reviewed": true
       }
     },
@@ -3113,6 +3173,7 @@
         "class": "I",
         "max_detectable_level": 4,
         "reason": "Los flujos de la batería, la producción fotovoltaica y la red muestran si existe (1), si se carga con los excedentes (3) y si vierte a la red (4, se descarga mientras se exporta sin producción); el control por señales de la red (2) se ve con el precio. La regla del TFM (PLAN §9.3) solo distingue el 1 y el 3.",
+        "present_with": ["battery"],
         "reviewed": true
       }
     },
@@ -3187,6 +3248,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "La potencia de las cargas frente a la producción fotovoltaica distingue las que arrancan a hora fija (1) de las que lo hacen cuando hay excedente (2); la gestión con previsión (3) se ve solo en parte. La regla del TFM (PLAN §9.3) solo distingue el 0 y el 1.",
+        "present_with": ["pv_inverter"],
         "reviewed": true
       }
     },
@@ -3247,6 +3309,8 @@
         "class": "P",
         "max_detectable_level": 1,
         "reason": "Hace falta la producción eléctrica y térmica de la cogeneración para ver si su funcionamiento sigue la disponibilidad de renovables (0-1). La respuesta a señales de la red (2) se ve solo en parte.",
+        "present_with": [],
+        "presence_note": "Ningún tipo representa una planta de cogeneración (CHP). Si la hay, presence: true.",
         "reviewed": true
       }
     },
@@ -3321,6 +3385,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "La respuesta del consumo al precio horario (1) y el vertido a la red (2) se ven en el inversor. El funcionamiento en isla (3) solo se ve si hay un corte de red.",
+        "present_with": ["battery"],
         "reviewed": true
       }
     },
@@ -3409,6 +3474,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre el almacenamiento que recibe el usuario.",
+        "present_with": ["battery"],
         "reviewed": true
       }
     },
@@ -3497,6 +3563,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre el consumo eléctrico que recibe el usuario.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -3585,6 +3652,8 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles describen el equipamiento: preinstalación y porcentaje de plazas con punto de recarga.",
+        "present_with": ["ev_charger"],
+        "presence_note": "También con plazas de aparcamiento sin cargador: presence: true.",
         "reviewed": true
       }
     },
@@ -3645,6 +3714,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "La potencia del cargador, con su signo, frente al precio distingue la carga sin control, la controlada en un sentido y la bidireccional (0-2).",
+        "present_with": ["ev_charger"],
         "reviewed": true
       }
     },
@@ -3705,6 +3775,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles difieren en la información de recarga que recibe el usuario y en la conformidad con la ISO 15118.",
+        "present_with": ["ev_charger"],
         "reviewed": true
       }
     },
@@ -3779,6 +3850,7 @@
         "class": "I",
         "max_detectable_level": 1,
         "reason": "La potencia o el estado del equipo distinguen el encendido a mano (0) del que sigue un horario (1). El encendido según las cargas (2) se ve solo en parte.",
+        "present_with": ["heating_emitter", "split_ac", "ducted_ac", "heat_pump", "ventilation_unit"],
         "reviewed": true
       }
     },
@@ -3853,6 +3925,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles difieren en cómo se indican los fallos, que no cambia el funcionamiento medido.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -3913,6 +3986,7 @@
         "class": "I",
         "max_detectable_level": 2,
         "reason": "La presencia frente a la luz y la climatización muestra cuántos sistemas responden a la misma presencia (0-2).",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -3987,6 +4061,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre el consumo que se presenta de forma central.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -4047,6 +4122,7 @@
         "class": "P",
         "max_detectable_level": 2,
         "reason": "Hace falta registrar las órdenes de gestión de la demanda (DSM) para ver si responde algún sistema y si lo hacen de forma coordinada (0-2).",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -4107,6 +4183,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles solo cambian la información sobre la gestión de la demanda que recibe el usuario.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -4195,6 +4272,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles difieren en las opciones de anulación del control de la demanda que tiene el usuario.",
+        "present_with": "always",
         "reviewed": true
       }
     },
@@ -4269,6 +4347,7 @@
         "class": "D",
         "max_detectable_level": null,
         "reason": "Los niveles difieren en la existencia de una plataforma única; la coordinación que se mide no se puede atribuir a ella.",
+        "present_with": "always",
         "reviewed": true
       }
     }

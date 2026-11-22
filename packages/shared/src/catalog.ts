@@ -40,7 +40,7 @@ export const KEY_FUNCTIONALITIES = [
 export const METHOD_B_SERVICE_COUNT = 54;
 
 /** Código oficial de la hoja del SRI, p. ej. H-1a, DHW-2b o MC-13. */
-const OFFICIAL_CODE = /^(H|DHW|C|V|L|DE|E|EV|MC)-\d+[a-z]?$/;
+export const ServiceIdSchema = z.string().regex(/^(H|DHW|C|V|L|DE|E|EV|MC)-\d+[a-z]?$/, 'Código de servicio oficial');
 
 /** I inferible, P parcial, D declarativo, N no aplica en general (aportación del TFM). */
 export const MEASURABILITY_CLASSES = ['I', 'P', 'D', 'N'] as const;
@@ -55,12 +55,32 @@ const LevelSchema = z
   })
   .strict();
 
+/** Precondición «Always to be assessed» de la hoja: el servicio está presente en cualquier edificio. */
+export const ALWAYS_PRESENT = 'always';
+
+/**
+ * De qué instalaciones trata el servicio (D-73). Con una lista, está presente si
+ * el edificio tiene una instalación de alguno de esos tipos, también declarativa.
+ * `[]`: ningún tipo del modelo cumple la precondición, así que está ausente salvo
+ * que el perfil diga lo contrario (`presence`).
+ */
+const PresentWithSchema = z.union([
+  z.literal(ALWAYS_PRESENT),
+  z
+    .array(InstallationTypeSchema)
+    .refine((types) => new Set(types).size === types.length, { message: 'Tipo de instalación repetido' }),
+]);
+export type PresentWith = z.infer<typeof PresentWithSchema>;
+
 const TfmAssessmentSchema = z
   .object({
     class: z.enum(MEASURABILITY_CLASSES),
     n_reason: z.enum(NOT_APPLICABLE_REASONS).optional(),
     max_detectable_level: z.number().int().min(0).nullable(),
     reason: z.string().min(1),
+    present_with: PresentWithSchema,
+    /** Qué no distingue el tipo de instalación y cuándo corregirlo en el perfil. */
+    presence_note: z.string().min(1).optional(),
     reviewed: z.boolean(),
   })
   .strict()
@@ -72,11 +92,18 @@ const TfmAssessmentSchema = z
     (assessment) =>
       (assessment.max_detectable_level !== null) === (assessment.class === 'I' || assessment.class === 'P'),
     { message: 'max_detectable_level es obligatorio en I y P y debe ser null en D y N' },
+  )
+  // Sin tipo que lo represente, solo el perfil puede decir que está: la nota explica cuándo.
+  .refine(
+    (assessment) =>
+      !(Array.isArray(assessment.present_with) && assessment.present_with.length === 0) ||
+      assessment.presence_note !== undefined,
+    { message: 'Con present_with: [] hace falta presence_note' },
   );
 
 const ServiceSchema = z
   .object({
-    id: z.string().regex(OFFICIAL_CODE),
+    id: ServiceIdSchema,
     domain: DomainSchema,
     name_en: z.string().min(1),
     name_es: z.string().min(1),

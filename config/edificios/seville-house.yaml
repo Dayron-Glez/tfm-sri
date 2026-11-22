@@ -126,3 +126,11 @@ installations:
 # Pendiente: el id DHW-1a sale del plan y se confirmará con la hoja oficial.
 declarative:
   DHW-1a: 0
+
+# Lo que el tipo de instalación no dice (presence_note del catálogo, D-73).
+# DHW-1a ya está presente por solar_dhw: el acumulador tiene resistencia eléctrica.
+presence:
+  DE-1: true # persianas y toldos, todos manuales
+  DE-4: true
+  DHW-1d: true # el acumulador de solar_dhw tiene captadores solares
+  EV-15: true # plaza de aparcamiento propia, sin cargador

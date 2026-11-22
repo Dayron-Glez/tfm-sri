@@ -713,6 +713,45 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 
 ---
 
+## 22/11/2026 — Presencia de los servicios
+
+### D-73 · Cada servicio dice de qué instalaciones trata, y el perfil corrige lo que el tipo no distingue
+
+**Contexto.** Para clasificar los 54 servicios con `applicability` (fase 3) hay que saber cuáles tiene el edificio. La hoja oficial lo da de dos maneras. Una es la precondición, en texto libre (columna M de `overview_of_services`, copiada en `notes`). La otra es el triaje (`counts_when_absent`, D-69), que dice qué pasa con un servicio ausente pero no si está. El modelo canónico tiene 14 tipos de instalación, y unos 15 servicios piden algo que ningún tipo distingue:
+- TABS, depósitos térmicos, calderas o redes de calor y cogeneración;
+- persianas y plazas de aparcamiento;
+- distribución hidrónica y varios generadores coordinados;
+- si un `dhw_heater` es eléctrico, de gas o solar.
+
+**Decisión.**
+- **En el catálogo, `tfm.present_with`** es obligatorio y toma uno de estos valores:
+  - **`'always'`:** la precondición es «Always to be assessed», o no tiene precondición y trata del edificio entero (MC-4, MC-9, MC-13, MC-25, MC-28 y MC-29).
+  - **Una lista de tipos:** el servicio está presente si el perfil tiene una instalación de alguno de esos tipos, ya sea medida, simulada o declarativa. La lista recoge los tipos cuya *instalación típica* cumple la precondición. Un `dhw_heater` cuenta para DHW-1a porque lo típico es un termo eléctrico. Un split o unos conductos cuentan para H-2b porque, en modo calor, son bombas de calor aire-aire.
+  - **`[]`:** ningún tipo cumple la precondición por sí mismo, así que el servicio está ausente salvo que el perfil diga lo contrario.
+- **`presence_note`** explica qué no distingue el tipo y cuándo hay que corregirlo. Es obligatoria con `[]`.
+- **En el perfil, `presence`** (código de servicio → `true` o `false`) es opcional y manda sobre `present_with`. Es un dato del edificio, igual que las respuestas declarativas.
+- **Se descartan dos alternativas:**
+  - *Solo tipos.* La vivienda nunca tendría DE-1, aunque tiene persianas, y DHW-1b contaría por tener un termo.
+  - *Tipos nuevos* (persianas, depósito, caldera, aparcamiento...). Amplían el modelo y siguen sin resolver la distribución hidrónica ni qué clase de ACS es.
+- **El triaje no cambia:** un servicio ausente con `counts_when_absent: true` cuenta con 0 en el máximo; si es `false`, no cuenta (D-46).
+
+**Resultado.**
+- 12 servicios están siempre presentes, 27 tienen una lista de tipos y 15 no tienen ningún tipo que los represente: H-1b, H-1f, H-2a, H-2d, DHW-1b, DHW-1d, DHW-2b, C-1b, C-1g, C-2b, V-2c, V-2d, DE-1, DE-4 y E-5.
+- E-3 → `[battery]`.
+- En la vivienda, según el autor el 22/11/2026, `presence` marca:
+  - DE-1 y DE-4: persianas y toldos, todos manuales;
+  - EV-15: plaza de aparcamiento sin cargador;
+  - DHW-1d: captadores solares.
+- DHW-1a ya está presente por `solar_dhw`, porque su acumulador tiene resistencia eléctrica.
+
+**Consecuencias.**
+- `applicability` (#59) decide la presencia con `present_with` y `presence`, e indica en cada servicio de dónde sale.
+- Un test fija los recuentos. Si cambia un valor, hay que cambiar el test y esta decisión.
+- El esquema valida que las claves de `presence` sean códigos oficiales. `applicability` comprueba con el catálogo que el servicio exista y que no se marque ausente uno `'always'`.
+- Con persianas manuales, DE-1 y DE-4 tienen nivel 0 según el texto oficial («solo manual», «sin información»). Las respuestas declarativas se completan con la lista que dé `applicability`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
@@ -725,7 +764,7 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
   - Las credenciales nunca van al repositorio (si algún script las necesitara, irían en `.env`, que no se versiona).
   - No se cambia ningún ajuste de la planta ni del inversor.
   - Esto afecta a la opción 1 (D-23): si Modbus TCP no responde en el puerto 6607 tal como viene, activarlo sería cambiar un ajuste del inversor y habría que pedir permiso expreso a los titulares. Si no, se usan las exportaciones.
-- **Equipos de la vivienda:** *08/11/2026:* confirmado que **no hay aerotermia** (D-01 sigue igual). Los conductos y el split, en modo calor, son bombas de calor aire-aire, lo que importará en el triaje de la fase 3 (generador con bomba de calor frente a otros generadores).
+- **Equipos de la vivienda:** *08/11/2026:* confirmado que **no hay aerotermia** (D-01 sigue igual). Los conductos y el split, en modo calor, son bombas de calor aire-aire, lo que importará en el triaje de la fase 3 (generador con bomba de calor frente a otros generadores). *22/11/2026:* recogido en D-73. El `present_with` de H-2b incluye `split_ac` y `ducted_ac`, y el de H-2a es `[]`.
 - **Consentimiento** de los convivientes (D-25).
 - **Instalador:** buscar la empresa en la factura o la resolución de la subvención FEDER (Junta de Andalucía), o en los datos de la planta en FusionSolar.
 - ~~**Números de nivel** de cada servicio contra el catálogo de Verbeke et al. (2020).~~ *17/11/2026:* resuelto. Los 54 servicios tienen en la hoja v4.6 el mismo número de niveles que en la tabla 72 (D-69).
