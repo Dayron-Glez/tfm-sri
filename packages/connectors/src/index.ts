@@ -2,7 +2,13 @@
 export * from './connector.ts';
 export { z2mReadings, type Z2mTranslationInput } from './z2m.ts';
 export { createMqttZ2mConnector } from './mqtt-z2m.ts';
-export { modbusReadings, type ModbusTranslationInput } from './modbus.ts';
+export {
+  blockWordsByAddress,
+  modbusReadings,
+  planReadBlocks,
+  type ModbusTranslationInput,
+  type ReadBlock,
+} from './modbus.ts';
 export { createModbusTcpConnector, type ModbusTcpOptions } from './modbus-tcp.ts';
 export { httpReadings, type HttpTranslationInput } from './http.ts';
 export { createHttpPollConnector, type HttpPollOptions } from './http-poll.ts';

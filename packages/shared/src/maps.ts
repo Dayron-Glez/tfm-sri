@@ -148,6 +148,12 @@ export const ModbusMapSchema = z
      * el Huawei SUN2000 no contesta a lo que llega en los primeros segundos (D-60).
      */
     connectSettleSeconds: z.number().min(0).default(1),
+    /**
+     * Registros separados por hasta tantas palabras sin mapear se leen en una
+     * sola petición (D-71). 0 = solo los contiguos. Si el equipo rechaza el
+     * hueco, el adaptador vuelve a leer ese bloque registro a registro.
+     */
+    maxReadGapWords: z.number().int().min(0).default(0),
     registers: z.array(ModbusRegisterSchema).min(1),
     derived: z.array(DerivedMetricSchema).default([]),
   })

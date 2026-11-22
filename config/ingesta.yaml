@@ -13,6 +13,11 @@ flushSeconds: 2
 healthLogSeconds: 60
 
 modbusTimeoutSeconds: 5
+
+# Una petición Modbus que no responde a tiempo se repite en la misma conexión
+# antes de cerrarla y esperar (D-71). Con el inversor lento (ping de 470 ms y
+# 5 % de pérdidas desde el 20/11/2026), un solo timeout cortaba el sondeo.
+modbusRetries: 1
 httpTimeoutSeconds: 15
 
 # Informe de huecos: un hueco es inesperado si supera el intervalo máximo
