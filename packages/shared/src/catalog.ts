@@ -67,9 +67,12 @@ const TfmAssessmentSchema = z
   .refine((assessment) => (assessment.class === 'N') === (assessment.n_reason !== undefined), {
     message: 'n_reason es obligatorio en la clase N y solo en ella',
   })
-  .refine((assessment) => assessment.class !== 'I' || assessment.max_detectable_level !== null, {
-    message: 'Un servicio inferible (I) necesita max_detectable_level',
-  });
+  // En D y N ningún nivel se distingue con mediciones, así que no hay nivel máximo detectable (D-72).
+  .refine(
+    (assessment) =>
+      (assessment.max_detectable_level !== null) === (assessment.class === 'I' || assessment.class === 'P'),
+    { message: 'max_detectable_level es obligatorio en I y P y debe ser null en D y N' },
+  );
 
 const ServiceSchema = z
   .object({
