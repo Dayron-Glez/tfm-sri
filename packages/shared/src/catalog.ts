@@ -78,7 +78,7 @@ const TfmAssessmentSchema = z
     n_reason: z.enum(NOT_APPLICABLE_REASONS).optional(),
     max_detectable_level: z.number().int().min(0).nullable(),
     reason: z.string().min(1),
-    present_with: PresentWithSchema.optional(),
+    present_with: PresentWithSchema,
     /** Qué no distingue el tipo de instalación y cuándo corregirlo en el perfil. */
     presence_note: z.string().min(1).optional(),
     reviewed: z.boolean(),
@@ -92,6 +92,13 @@ const TfmAssessmentSchema = z
     (assessment) =>
       (assessment.max_detectable_level !== null) === (assessment.class === 'I' || assessment.class === 'P'),
     { message: 'max_detectable_level es obligatorio en I y P y debe ser null en D y N' },
+  )
+  // Sin tipo que lo represente, solo el perfil puede decir que está: la nota explica cuándo.
+  .refine(
+    (assessment) =>
+      !(Array.isArray(assessment.present_with) && assessment.present_with.length === 0) ||
+      assessment.presence_note !== undefined,
+    { message: 'Con present_with: [] hace falta presence_note' },
   );
 
 const ServiceSchema = z

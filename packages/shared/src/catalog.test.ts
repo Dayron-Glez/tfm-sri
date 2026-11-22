@@ -72,6 +72,21 @@ describe('config/catalogo.json', () => {
     for (const service of alwaysAssessed) expect(service.tfm.present_with).toBe(ALWAYS_PRESENT);
   });
 
+  it('el esquema exige present_with con tipos válidos sin repetir, y presence_note cuando es []', () => {
+    const parsesWith = (id: string, change: (tfm: Record<string, unknown>) => void) => {
+      const copy = structuredClone(catalog);
+      const service = copy.services.find((candidate) => candidate.id === id);
+      if (service) change(service.tfm);
+      return CatalogSchema.safeParse(copy).success;
+    };
+    expect(parsesWith('E-3', (tfm) => delete tfm.present_with)).toBe(false);
+    expect(parsesWith('E-3', (tfm) => (tfm.present_with = ['solar_panel']))).toBe(false);
+    expect(parsesWith('E-3', (tfm) => (tfm.present_with = ['battery', 'battery']))).toBe(false);
+    expect(parsesWith('DE-1', (tfm) => delete tfm.presence_note)).toBe(false);
+    expect(parsesWith('E-3', (tfm) => (tfm.present_with = []))).toBe(false);
+    expect(parsesWith('E-3', (tfm) => (tfm.present_with = ALWAYS_PRESENT))).toBe(true);
+  });
+
   it('H-1a: nivel máximo 4 y nivel máximo detectable 2 (D-16)', () => {
     expect(find('H-1a')).toMatchObject({ max_level: 4, tfm: { class: 'I', max_detectable_level: 2 } });
   });
