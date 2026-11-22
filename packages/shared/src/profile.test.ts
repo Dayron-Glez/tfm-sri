@@ -65,6 +65,10 @@ describe('config/edificios/seville-house.yaml', () => {
   const profile = loadProfile('seville-house');
   const find = (id: string) => profile.installations.find((installation) => installation.id === id);
 
+  it('declara la presencia de lo que el tipo de instalación no distingue (D-73)', () => {
+    expect(profile.presence).toEqual({ 'DE-1': true, 'DE-4': true, 'DHW-1d': true, 'EV-15': true });
+  });
+
   it('valida y tiene todos sus mapas', () => {
     expect(profile.building).toBe('seville-house');
     expect(checkProfileMaps(profile, loadMaps())).toEqual([]);
