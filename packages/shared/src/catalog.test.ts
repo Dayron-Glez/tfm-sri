@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CRITERIA,
   KEY_FUNCTIONALITIES,
+  MEASURABILITY_CLASSES,
   METHOD_B_SERVICE_COUNT,
   loadCatalog,
   loadInstallationCatalog,
@@ -24,8 +25,20 @@ describe('config/catalogo.json', () => {
     for (const service of catalog.services) expect(domainIds.has(service.domain)).toBe(true);
   });
 
-  it('TABS (H-1b) es N por constructivo', () => {
-    expect(find('H-1b')?.tfm).toMatchObject({ class: 'N', n_reason: 'constructivo' });
+  it('TABS (H-1b y C-1b) es N por constructivo', () => {
+    for (const id of ['H-1b', 'C-1b']) expect(find(id)?.tfm).toMatchObject({ class: 'N', n_reason: 'constructivo' });
+  });
+
+  // Los recuentos son los del anexo F: si cambian, hay que revisar la decisión.
+  it('la clasificación de medibilidad está revisada: 22 I, 15 P, 15 D y 2 N (D-72)', () => {
+    const counts = Object.fromEntries(
+      MEASURABILITY_CLASSES.map((measurability) => [
+        measurability,
+        catalog.services.filter((service) => service.tfm.class === measurability).length,
+      ]),
+    );
+    expect(counts).toEqual({ I: 22, P: 15, D: 15, N: 2 });
+    expect(catalog.services.every((service) => service.tfm.reviewed)).toBe(true);
   });
 
   it('H-1a: nivel máximo 4 y nivel máximo detectable 2 (D-16)', () => {

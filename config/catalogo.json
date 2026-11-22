@@ -190,8 +190,8 @@
       "tfm": {
         "class": "I",
         "max_detectable_level": 2,
-        "reason": "Niveles 0-2 distinguibles con la temperatura de las zonas servidas por el mismo equipo (D-02). Los niveles 3 y 4 exigen comunicación con el BACS o detección de ocupación integrada en el control, que no se ven en los datos (D-16).",
-        "reviewed": false
+        "reason": "La temperatura de las estancias servidas por el mismo equipo y la potencia o el estado del emisor distinguen la falta de control, el control central y el control por estancia (0-2). La respuesta a la presencia del nivel 4 se ve solo en parte, y la comunicación con el BACS (3) no deja huella.",
+        "reviewed": true
       }
     },
     {
@@ -265,8 +265,8 @@
         "class": "N",
         "n_reason": "constructivo",
         "max_detectable_level": null,
-        "reason": "Sistemas termoactivos integrados en la estructura (TABS): fuera de alcance por constructivo (PLAN §3.1). El motor nunca lo evalúa.",
-        "reviewed": false
+        "reason": "Control de emisión de sistemas termoactivos (TABS): depende de una solución constructiva.",
+        "reviewed": true
       }
     },
     {
@@ -324,9 +324,9 @@
       "notes": "Precondición (hoja v4.6): Not applicable in case of individual heaters (e.g. stoves)",
       "tfm": {
         "class": "P",
-        "max_detectable_level": null,
-        "reason": "Requiere temperaturas de impulsión y retorno (supply_temp, return_temp), que solo dan algunas instalaciones (p. ej. una bomba de calor con comunicaciones). Si no, se declara.",
-        "reviewed": false
+        "max_detectable_level": 2,
+        "reason": "Hacen falta la temperatura de impulsión o de retorno del circuito y la exterior para ver si es fija, compensada con la exterior o según la demanda (0-2).",
+        "reviewed": true
       }
     },
     {
@@ -411,10 +411,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 4 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, H!E53:K57 y overview_of_services!B7, N7.",
       "notes": "Precondición (hoja v4.6): Only applicable for hydronic heating systems",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "Las instalaciones típicas no informan del estado de las bombas de distribución: se declara por inspección.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "La potencia de la bomba distingue marcha continua, todo o nada, etapas y velocidad variable (0-3); si la señal de velocidad es interna o externa (3 frente a 4) no se ve. Muchas bombas van dentro del generador y no se pueden medir aparte.",
+        "reviewed": true
       }
     },
     {
@@ -485,10 +485,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 399, fila 5 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, H!E68:K71 y overview_of_services!B8, N8.",
       "notes": "Precondición (hoja v4.6): Only applicable in case thermal energy storage is present.",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La existencia del depósito y su estrategia de control se declaran por inspección.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Hace falta la temperatura o la carga del depósito para ver si se carga de forma continua o por horario (0-1). La carga por previsión (2) no se separa, y la carga con señales de la red (3) se ve solo en parte con el precio.",
+        "reviewed": true
       }
     },
     {
@@ -546,9 +546,9 @@
       "notes": "La fuente menciona, como ejemplo general de triaje y sin asignarlo a un servicio concreto, que algunos servicios pueden ser mutuamente excluyentes, porque es poco probable que un edificio tenga a la vez calefacción urbana, calefacción por combustión y bomba de calor (Verbeke et al., 2020, apdo. 1.3.5, p. 126). Precondición (hoja v4.6): Only applicable in case of combustion heater or district heating",
       "tfm": {
         "class": "P",
-        "max_detectable_level": null,
-        "reason": "La modulación del generador es inferible con su potencia y su temperatura de impulsión si se miden; si no, se declara.",
-        "reviewed": false
+        "max_detectable_level": 2,
+        "reason": "Hacen falta la temperatura de impulsión del generador y la exterior para ver si es constante, compensada con la exterior o según la carga (0-2).",
+        "reviewed": true
       }
     },
     {
@@ -619,10 +619,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 400, fila 7 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, H!E98:K101 y overview_of_services!B10, N10.",
       "notes": "La fuente menciona, como ejemplo general de triaje y sin asignarlo a un servicio concreto, que algunos servicios pueden ser mutuamente excluyentes, porque es poco probable que un edificio tenga a la vez calefacción urbana, calefacción por combustión y bomba de calor (Verbeke et al., 2020, apdo. 1.3.5, p. 126). Precondición (hoja v4.6): Only applicable in case of heat pumps",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "Inferible con la potencia y las temperaturas de la bomba de calor (heat_pump) si se miden; si no, se declara.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "La potencia eléctrica de la bomba de calor distingue el todo o nada, las etapas y la modulación por inverter (0-2). La respuesta a señales de la red (3) se ve con el precio horario.",
+        "reviewed": true
       }
     },
     {
@@ -707,10 +707,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 400, fila 8 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, H!E113:K117 y overview_of_services!B11, N11.",
       "notes": "Precondición (hoja v4.6): Only applicable in case of multiple heat generators, mostly restricted to large buildings",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La secuenciación entre varios generadores se declara: las viviendas típicas tienen un único generador.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Hace falta la producción de cada generador, también de los de combustible o solares, para distinguir la prioridad por horas de funcionamiento de la lista fija (0-1). Las listas dinámicas (2-4) se ven solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -797,8 +797,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre el sistema se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre el rendimiento de la calefacción que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -883,10 +883,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, pp. 400-401, fila 10 del dominio Heating. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, H!E143:K147 y overview_of_services!B13, N13.",
       "notes": "Precondición (hoja v4.6): The inspectability of the nature of the control algorithm would need to be facilitated",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "La respuesta a una señal de precio (grid_tariff) es inferible con la potencia del generador; los niveles con agregador o la red se declaran.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "La potencia o el estado de la calefacción muestran si funciona por horario (1), y la respuesta a señales de la red (3) se ve con el precio horario. El control con autoaprendizaje (2) no se separa del horario, ni tampoco la predicción del 4.",
+        "reviewed": true
       }
     },
     {
@@ -957,10 +957,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 401, fila 1 del dominio Domestic hot water. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, DHW!E8:K11 y overview_of_services!B14, N14.",
       "notes": "Precondición (hoja v4.6): Only applicable in case of DHW storage with electric heating",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "El acumulador de ACS de la vivienda no comunica: su control se declara (D-24).",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "La potencia del termo o de la bomba de calor de ACS, frente al horario, la producción fotovoltaica y el precio, distingue la carga por termostato (0), con horario (1) y según las renovables o la red (3). La gestión con varios sensores en el depósito (2) necesitaría sus temperaturas.",
+        "reviewed": true
       }
     },
     {
@@ -1031,10 +1031,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 401, fila 2 del dominio Domestic hot water. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, DHW!U22:AA25 y overview_of_services!B15, N15.",
       "notes": "Precondición (hoja v4.6): Only applicable in case of DHW storage with non-electrical heat  generation",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "El acumulador de ACS de la vivienda no comunica: su control se declara (D-24).",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "La carga la hace un generador térmico, así que hace falta la temperatura del depósito o del circuito primario para ver si sigue un horario (0-1). La impulsión según la demanda y las señales externas (2-3) se ven solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -1105,10 +1105,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 401, fila 3 del dominio Domestic hot water. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, DHW!E38:K41 y overview_of_services!B16, N16.",
       "notes": "La tabla 72 escribe «supplymentary» en el nombre; se corrige a «supplementary». Precondición (hoja v4.6): Only applicable in case of DHW storage with solar collector",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La solar térmica de la vivienda (Chromagen) no tiene comunicaciones: su nivel se declara (D-24).",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Hacen falta las temperaturas del captador y del depósito y el estado del apoyo para distinguir la selección manual de la carga solar prioritaria automática (0-1). La gestión según la demanda y con varios sensores (2-3) se ve solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -1193,10 +1193,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 401, fila 4 del dominio Domestic hot water. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, DHW!E52:K56 y overview_of_services!B17, N17.",
       "notes": "Precondición (hoja v4.6): Only applicable in case of multiple heat generators, mostly restricted to large buildings",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La secuenciación entre varios generadores se declara: las viviendas típicas tienen uno o dos.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Como en H-2d, hace falta la producción de cada generador de ACS para distinguir la prioridad por horas de funcionamiento de la lista fija (0-1). Las listas dinámicas (2-4) se ven solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -1283,8 +1283,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre el sistema se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre el ACS que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -1369,10 +1369,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 402, fila 1 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E8:K12 y overview_of_services!B19, N19.",
       "notes": "Precondición (hoja v4.6): Only applicable in case mechanical cooling systems are present",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "Inferible como H-1a con temperaturas de zonas servidas por el mismo equipo en modo frío; sin regla propia en el TFM.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 2,
+        "reason": "Como en H-1a, la temperatura de las estancias servidas por el mismo equipo y la potencia o el estado del split o emisor distinguen 0-2. La respuesta a la presencia (4) se ve solo en parte, y la comunicación con el BACS (3) no deja huella.",
+        "reviewed": true
       }
     },
     {
@@ -1446,8 +1446,8 @@
         "class": "N",
         "n_reason": "constructivo",
         "max_detectable_level": null,
-        "reason": "Sistemas termoactivos integrados en la estructura (TABS): fuera de alcance por constructivo (PLAN §3.1). El motor nunca lo evalúa.",
-        "reviewed": false
+        "reason": "Control de emisión de sistemas termoactivos (TABS) en refrigeración: depende de una solución constructiva.",
+        "reviewed": true
       }
     },
     {
@@ -1505,9 +1505,9 @@
       "notes": "Precondición (hoja v4.6): Only applicable in case mechanical cooling systems  with hydronic distribution system are present",
       "tfm": {
         "class": "P",
-        "max_detectable_level": null,
-        "reason": "Requiere temperaturas de impulsión y retorno (supply_temp, return_temp), que solo dan algunas instalaciones. Si no, se declara.",
-        "reviewed": false
+        "max_detectable_level": 2,
+        "reason": "Hacen falta la temperatura de impulsión del agua fría y la exterior para ver si es constante, compensada con la exterior o según la demanda (0-2).",
+        "reviewed": true
       }
     },
     {
@@ -1592,10 +1592,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 402, fila 4 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E50:K54 y overview_of_services!B22, N22.",
       "notes": "Precondición (hoja v4.6): Only applicable in case mechanical cooling systems  with hydronic distribution system are present",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "Las instalaciones típicas no informan del estado de las bombas de distribución: se declara por inspección.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "Como en H-1d, la potencia de la bomba distingue marcha continua, todo o nada, etapas y velocidad variable (0-3), pero no si la señal es interna o externa (4). Muchas bombas van dentro del generador y no se pueden medir aparte.",
+        "reviewed": true
       }
     },
     {
@@ -1652,10 +1652,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 402, fila 5 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E76:K78 y overview_of_services!B23, N23.",
       "notes": "La tabla 72 escribe «simultanieus»; se corrige a «simultaneous». Precondición (hoja v4.6): Only applicable in case mechanical cooling systems are present",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "Con la potencia o el modo de los equipos de calor y frío de una zona se ve si alguna vez coinciden; sin regla propia en el TFM.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 2,
+        "reason": "La potencia o el estado de los equipos de calor y de frío que sirven la estancia muestran si llegan a funcionar a la vez (0-2). La falta de enclavamiento solo se demuestra si los dos coinciden en el periodo medido.",
+        "reviewed": true
       }
     },
     {
@@ -1726,10 +1726,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 402, fila 6 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E90:K93 y overview_of_services!B24, N24.",
       "notes": "Precondición (hoja v4.6): Only applicable in case mechanical cooling systems are present ánd include TES systems",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La existencia del depósito y su estrategia de control se declaran por inspección.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Como en H-1f, hace falta la temperatura o la carga del acumulador de frío para ver si se carga de forma continua o por horario (0-1). La carga con señales de la red (3) se ve solo en parte con el precio.",
+        "reviewed": true
       }
     },
     {
@@ -1800,10 +1800,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 403, fila 7 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E105:K108 y overview_of_services!B25, N25.",
       "notes": "Precondición (hoja v4.6): Only applicable in case mechanical cooling systems are present",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "La modulación del generador es inferible con su potencia si se mide; si no, se declara.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "Como en H-2b, la potencia eléctrica del generador de frío distingue el todo o nada, las etapas y el inverter (0-2). La respuesta a señales de la red (3) se ve con el precio horario.",
+        "reviewed": true
       }
     },
     {
@@ -1888,10 +1888,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 403, fila 8 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E119:K123 y overview_of_services!B26, N26.",
       "notes": "Precondición (hoja v4.6): Only applicable in case multiple mechanical cooling systems are present",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La secuenciación entre varios generadores se declara: las viviendas típicas tienen un único generador.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Hace falta la producción de cada generador para distinguir la prioridad por horas de funcionamiento de la secuencia fija (0-1). Puede haber enfriadoras de absorción o enfriamiento gratuito, que no se ven en la potencia eléctrica.",
+        "reviewed": true
       }
     },
     {
@@ -1978,8 +1978,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre el sistema se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre el rendimiento de la refrigeración que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -2064,10 +2064,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 403, fila 10 del dominio Cooling. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, C!E147:K151 y overview_of_services!B28, N28.",
       "notes": "Precondición (hoja v4.6): The inspectability of the nature of the control algorithm would need to be facilitated",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "La respuesta a una señal de precio (grid_tariff) es inferible con la potencia del generador; los niveles con agregador o la red se declaran.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "Como en H-4, la potencia o el estado de la refrigeración muestran si funciona por horario (1), y la respuesta a señales de la red (3) se ve con el precio horario. El autoaprendizaje (2) y la predicción (4) no se separan.",
+        "reviewed": true
       }
     },
     {
@@ -2154,8 +2154,8 @@
       "tfm": {
         "class": "I",
         "max_detectable_level": 3,
-        "reason": "Con CO₂ y ocupación se distingue caudal fijo u horario (0-1), por ocupación (2) y por calidad del aire (3). El control local con compuertas (4) frente al central no se ve en los datos de una sola zona (D-16).",
-        "reviewed": false
+        "reason": "El CO₂, la presencia y la potencia o el estado de la ventilación distinguen el control manual, por horario, por presencia y por calidad del aire (0-3). La regulación con compuertas por estancia (4) necesitaría su posición.",
+        "reviewed": true
       }
     },
     {
@@ -2240,10 +2240,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 404, fila 2 del dominio Controlled ventilation. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, V!E24:K28 y overview_of_services!B30, N30.",
       "notes": "Precondición (hoja v4.6): Only in case of mechanical ventilation",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "Las unidades de tratamiento de aire no informan de su caudal en las instalaciones típicas: se declara por inspección.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 3,
+        "reason": "La potencia del ventilador de la unidad de tratamiento de aire distingue marcha continua, horario, etapas y caudal variable (0-3). El reajuste de la presión (4) necesitaría la presión del conducto.",
+        "reviewed": true
       }
     },
     {
@@ -2300,10 +2300,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 404, fila 3 del dominio Controlled ventilation. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, V!E41:K43 y overview_of_services!B31, N31.",
       "notes": "Precondición (hoja v4.6): Only in case of mechanical ventilation with heat recovery",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "El estado del recuperador no se mide en las instalaciones típicas: se declara por inspección.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Hacen falta temperaturas dentro de la unidad o el estado del bypass del recuperador para ver si se evita el sobrecalentamiento (0-1). Si se hace con varios sensores de estancia o por predicción (2) se ve solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -2375,9 +2375,9 @@
       "notes": "Precondición (hoja v4.6): Only in case of mechanical ventilation which supplies heating",
       "tfm": {
         "class": "P",
-        "max_detectable_level": null,
-        "reason": "Inferible con la temperatura de impulsión (supply_temp) y la exterior si se miden; si no, se declara.",
-        "reviewed": false
+        "max_detectable_level": 3,
+        "reason": "Hacen falta la temperatura de impulsión del aire y la exterior para distinguir la falta de control, la consigna fija, la compensada con la exterior y la que sigue a la carga (0-3).",
+        "reviewed": true
       }
     },
     {
@@ -2448,10 +2448,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 404, fila 5 del dominio Controlled ventilation. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, V!E69:K72 y overview_of_services!B33, N33.",
       "notes": "Precondición (hoja v4.6): Only in case of mechanical or hybrid ventilation",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "Requiere conocer los caudales de aire exterior y recirculado, que no se miden en las instalaciones típicas: se declara.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 1,
+        "reason": "El enfriamiento nocturno (1) se ve con la potencia de la ventilación y las temperaturas interior y exterior. La modulación continua del caudal (2) se ve solo en parte, y el control entálpico (3) necesitaría los caudales y la humedad exterior.",
+        "reviewed": true
       }
     },
     {
@@ -2524,8 +2524,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre la calidad del aire se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles difieren en tener sensores de calidad del aire y en la información que recibe el ocupante.",
+        "reviewed": true
       }
     },
     {
@@ -2597,9 +2597,9 @@
       "notes": "Precondición (hoja v4.6): Always to be assessed",
       "tfm": {
         "class": "I",
-        "max_detectable_level": 2,
-        "reason": "Con la ocupación y el estado o la potencia de la luz se distingue el apagado manual (0) del automático tras la ausencia (2). El nivel 1 (señal de apagado general) y el 3 (encendido manual con apagado automático) difieren del 2 en cómo se enciende, que los datos no separan con fiabilidad (D-16).",
-        "reviewed": false
+        "max_detectable_level": 3,
+        "reason": "La presencia y el estado o la potencia de la luz distinguen el apagado a hora fija (1), el encendido automático (2) y el encendido manual con apagado automático (3), este por el retraso entre la presencia y el encendido. La regla del TFM (PLAN §9.3) solo distingue el 0 y el 2.",
+        "reviewed": true
       }
     },
     {
@@ -2686,8 +2686,8 @@
       "tfm": {
         "class": "I",
         "max_detectable_level": 3,
-        "reason": "Con la iluminancia interior y la radiación solar se distingue el control manual, el encendido y apagado automáticos y la regulación continua (0, 2 y 3). Manual central o por zona (0 y 1) y las escenas (4) no se separan en los datos (D-16).",
-        "reviewed": false
+        "reason": "La iluminancia, la radiación solar y la luz artificial distinguen la conmutación y la regulación automáticas según la luz natural (2-3). Del 0 al 1 solo cambian los interruptores, y las escenas del 4 no se miden.",
+        "reviewed": true
       }
     },
     {
@@ -2772,10 +2772,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 405, fila 1 del dominio Dynamic building envelope. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, DE!E8:K12 y overview_of_services!B37, N37.",
       "notes": "Precondición (hoja v4.6): Only applicable in case movable shades, screens or blinds are present",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La posición de las protecciones solares no se mide en la vivienda: se declara por inspección.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 2,
+        "reason": "Hace falta la posición de la persiana para distinguir el accionamiento motorizado manual del automático según los sensores (1-2). Del 0 al 1 solo cambia el equipamiento, y la coordinación con la luz y la climatización o la predicción (3-4) se ven solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -2848,8 +2848,8 @@
       "tfm": {
         "class": "I",
         "max_detectable_level": 1,
-        "reason": "Con el contacto de la ventana y la potencia o el estado del equipo de la misma zona se ve si la climatización se para al abrir (1). La apertura motorizada (2-3) necesitaría el estado del actuador de la ventana (D-16).",
-        "reviewed": false
+        "reason": "El contacto de la ventana y la potencia o el estado del equipo de la misma zona muestran si la climatización se para al abrir (0-1). La apertura motorizada (2-3) necesitaría el estado del actuador.",
+        "reviewed": true
       }
     },
     {
@@ -2936,8 +2936,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre la envolvente se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre la envolvente dinámica que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -3024,8 +3024,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre la generación (p. ej., la aplicación del inversor) se comprueba por inspección; que el sistema lea el inversor no lo demuestra.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre la generación local que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -3111,9 +3111,9 @@
       "notes": "Fila propia de la tabla 72 en la p. 406 con la celda de dominio vacía: es el servicio que hacía pensar que la tabla tenía 53 filas. Con ella, la tabla tiene los 54 servicios. Precondición (hoja v4.6): Only applicable in case of local energy generation",
       "tfm": {
         "class": "I",
-        "max_detectable_level": 3,
-        "reason": "Con el estado de carga y la potencia de la batería frente a la producción y la red se ve si existe (1) y si se carga con los excedentes (3). El control por señales de la red (2) necesitaría esas señales, y la devolución a la red desde la batería (4), separar su descarga de la exportación fotovoltaica (D-16).",
-        "reviewed": false
+        "max_detectable_level": 4,
+        "reason": "Los flujos de la batería, la producción fotovoltaica y la red muestran si existe (1), si se carga con los excedentes (3) y si vierte a la red (4, se descarga mientras se exporta sin producción); el control por señales de la red (2) se ve con el precio. La regla del TFM (PLAN §9.3) solo distingue el 1 y el 3.",
+        "reviewed": true
       }
     },
     {
@@ -3185,9 +3185,9 @@
       "notes": "Precondición (hoja v4.6): Only applicable in case of local energy generation",
       "tfm": {
         "class": "I",
-        "max_detectable_level": 1,
-        "reason": "Con la producción, la red y la potencia de las cargas se ve si el consumo se desplaza a las horas de sol (1). Si lo hace un temporizador o un control automático según la producción (2-3) no se distingue en los datos (D-16).",
-        "reviewed": false
+        "max_detectable_level": 2,
+        "reason": "La potencia de las cargas frente a la producción fotovoltaica distingue las que arrancan a hora fija (1) de las que lo hacen cuando hay excedente (2); la gestión con previsión (3) se ve solo en parte. La regla del TFM (PLAN §9.3) solo distingue el 0 y el 1.",
+        "reviewed": true
       }
     },
     {
@@ -3244,10 +3244,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, pp. 406-407, fila 4 del dominio Electricity. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, E!E51:K53 y overview_of_services!B43, N43.",
       "notes": "Precondición (hoja v4.6): Only applicable in case of CHP",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La cogeneración es rara en viviendas; si existe, su control se declara por inspección.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 1,
+        "reason": "Hace falta la producción eléctrica y térmica de la cogeneración para ver si su funcionamiento sigue la disponibilidad de renovables (0-1). La respuesta a señales de la red (2) se ve solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -3318,10 +3318,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 407, fila 5 del dominio Electricity. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, E!E65:K68 y overview_of_services!B44, N44.",
       "notes": "Precondición (hoja v4.6): Only applicable in case of local energy storage",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "La capacidad de funcionar en isla o en microrred depende del equipo instalado: se declara.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 2,
+        "reason": "La respuesta del consumo al precio horario (1) y el vertido a la red (2) se ven en el inversor. El funcionamiento en isla (3) solo se ve si hay un corte de red.",
+        "reviewed": true
       }
     },
     {
@@ -3408,8 +3408,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre el almacenamiento se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre el almacenamiento que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -3496,8 +3496,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre su consumo se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre el consumo eléctrico que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -3584,8 +3584,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "El número de puntos de recarga y de plazas se declara por inspección.",
-        "reviewed": false
+        "reason": "Los niveles describen el equipamiento: preinstalación y porcentaje de plazas con punto de recarga.",
+        "reviewed": true
       }
     },
     {
@@ -3642,10 +3642,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 407, fila 2 del dominio Electric vehicle charging. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, EV!E22:K24 y overview_of_services!B48, N48.",
       "notes": "Precondición (hoja v4.6): Only to be assessed if EV charging available on site",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "Con la potencia del cargador (ev_charger) se ve si la recarga se modula o devuelve energía; las señales de la red y la hora de salida se declaran.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 2,
+        "reason": "La potencia del cargador, con su signo, frente al precio distingue la carga sin control, la controlada en un sentido y la bidireccional (0-2).",
+        "reviewed": true
       }
     },
     {
@@ -3704,8 +3704,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "La información al usuario y la conformidad con ISO 15118 se comprueban por inspección.",
-        "reviewed": false
+        "reason": "Los niveles difieren en la información de recarga que recibe el usuario y en la conformidad con la ISO 15118.",
+        "reviewed": true
       }
     },
     {
@@ -3778,8 +3778,8 @@
       "tfm": {
         "class": "I",
         "max_detectable_level": 1,
-        "reason": "Con la potencia o el estado del equipo se distingue el encendido a mano (0) del que sigue un horario (1). El encendido según las cargas (2) o con control predictivo o de la red (3) no se separa con fiabilidad del horario sin conocer las cargas (D-16).",
-        "reviewed": false
+        "reason": "La potencia o el estado del equipo distinguen el encendido a mano (0) del que sigue un horario (1). El encendido según las cargas (2) se ve solo en parte.",
+        "reviewed": true
       }
     },
     {
@@ -3852,8 +3852,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Si existe una indicación central de fallos y para qué sistemas se comprueba por inspección.",
-        "reviewed": false
+        "reason": "Los niveles difieren en cómo se indican los fallos, que no cambia el funcionamiento medido.",
+        "reviewed": true
       }
     },
     {
@@ -3910,10 +3910,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 408, fila 3 del dominio Monitoring and control. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, MC!E38:K40 y overview_of_services!B52, N52.",
       "notes": "",
       "tfm": {
-        "class": "P",
-        "max_detectable_level": null,
-        "reason": "Si la misma detección de ocupación gobierna la luz y la climatización se ve en los datos cuando las reglas de ambos servicios responden a ella; sin regla propia en el TFM.",
-        "reviewed": false
+        "class": "I",
+        "max_detectable_level": 2,
+        "reason": "La presencia frente a la luz y la climatización muestra cuántos sistemas responden a la misma presencia (0-2).",
+        "reviewed": true
       }
     },
     {
@@ -3986,8 +3986,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre el conjunto de sistemas se comprueba por inspección, no se ve en los datos.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre el consumo que se presenta de forma central.",
+        "reviewed": true
       }
     },
     {
@@ -4044,10 +4044,10 @@
       "source": "Verbeke et al. (2020), Anexo F, tabla 72, p. 408, fila 5 del dominio Monitoring and control. max_level = última columna de nivel con texto en esa fila (la tabla tiene columnas de nivel 0 a 4). Código, impactos y triaje: hoja oficial v4.6, MC!E70:K72 y overview_of_services!B54, N54.",
       "notes": "Precondición (hoja v4.6): The inspectability of the nature of the control algorithm would need to be facilitated for level 2. Service 7.5 in EN15232-1-17. Average impacts derived from multiple simulations to produce BACS factors in EN15232.",
       "tfm": {
-        "class": "D",
-        "max_detectable_level": null,
-        "reason": "Requiere señales de la red y su efecto en varios sistemas; en la vivienda no hay señales de la red, así que se declara.",
-        "reviewed": false
+        "class": "P",
+        "max_detectable_level": 2,
+        "reason": "Hace falta registrar las órdenes de gestión de la demanda (DSM) para ver si responde algún sistema y si lo hacen de forma coordinada (0-2).",
+        "reviewed": true
       }
     },
     {
@@ -4106,8 +4106,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Qué información recibe el ocupante sobre la gestión de la demanda se comprueba por inspección.",
-        "reviewed": false
+        "reason": "Los niveles solo cambian la información sobre la gestión de la demanda que recibe el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -4194,8 +4194,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "Las opciones de anulación del control se comprueban por inspección.",
-        "reviewed": false
+        "reason": "Los niveles difieren en las opciones de anulación del control de la demanda que tiene el usuario.",
+        "reviewed": true
       }
     },
     {
@@ -4268,8 +4268,8 @@
       "tfm": {
         "class": "D",
         "max_detectable_level": null,
-        "reason": "La existencia de una plataforma común y lo que controla se comprueban por inspección.",
-        "reviewed": false
+        "reason": "Los niveles difieren en la existencia de una plataforma única; la coordinación que se mide no se puede atribuir a ella.",
+        "reviewed": true
       }
     }
   ],
