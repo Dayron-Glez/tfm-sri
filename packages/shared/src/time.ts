@@ -1,3 +1,5 @@
+// Hora local de un instante con Intl (sin librerías de fechas): la usan el
+// simulador y el calendario del dataset del motor.
 /** Milisegundos desde 1970 (como `Date.now()`). */
 export type Timestamp = number;
 

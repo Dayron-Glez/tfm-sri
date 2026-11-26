@@ -1,5 +1,4 @@
-import type { Metric, Z2mModelMap } from '@sri/shared';
-import type { Timestamp } from './clock.ts';
+import type { Metric, Timestamp, Z2mModelMap } from '@sri/shared';
 import { shouldReport, type LastReport } from './report.ts';
 
 export type NativePayload = Record<string, number | string | boolean>;
