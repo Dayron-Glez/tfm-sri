@@ -7,9 +7,11 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "sri": "node src/cli.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@sri/collector": "workspace:*",
     "@sri/shared": "workspace:*"
   }
 }
