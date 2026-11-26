@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ReadingSchema, canonicalTopic, type Reading } from './model.ts';
+import {
+  METRICS,
+  METRIC_KIND,
+  METRIC_UNITS,
+  ReadingSchema,
+  canonicalTopic,
+  type MetricKind,
+  type Reading,
+} from './model.ts';
 
 const reading: Reading = {
   ts: '2026-11-08T10:00:00.000Z',
@@ -33,5 +41,14 @@ describe('Reading', () => {
 
   it('forma el topic canónico', () => {
     expect(canonicalTopic(reading)).toBe('sri/seville-house/office/office_environment/temperature');
+  });
+});
+
+describe('METRIC_KIND (D-75)', () => {
+  it('los contadores son los acumulados de METRIC_UNITS y los estados 0/1 se mantienen', () => {
+    const byKind = (kind: MetricKind) => METRICS.filter((metric) => METRIC_KIND[metric] === kind);
+    expect(byKind('counter')).toEqual(['energy', 'grid_import_energy', 'grid_export_energy']);
+    for (const metric of byKind('counter')) expect(METRIC_UNITS[metric]).toBe('kWh');
+    expect(byKind('step')).toEqual(expect.arrayContaining(['occupancy', 'contact', 'state', 'mode']));
   });
 });
