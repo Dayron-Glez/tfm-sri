@@ -1,0 +1,22 @@
+# Umbrales del motor (PLAN §9.3). Son orientativos: se ajustan solo con la
+# semana de calibración (21–27/11) y se congelan con el tag reglas-v1 antes de
+# la evaluación (D-21). Los de los KPIs y las reglas llegan en las fases 3 y 4.
+
+# Dataset: cómo se preparan las series para los KPIs (D-75). La tolerancia de
+# los huecos y la recuperación tras un corte de red son las de
+# config/ingesta.yaml, las mismas que usa pnpm gaps.
+dataset:
+  stepMinutes: 5
+
+  # Corte de luz (D-13): load_power del inversor por debajo de este valor
+  # durante al menos tantos segundos. Una vivienda nunca baja de unos 100 W
+  # (frigorífico, router), así que 10 W solo se da sin suministro.
+  powerCutBelowWatts: 10
+  powerCutMinSeconds: 60
+
+  # Franjas del día en hora local, seguidas de 00:00 a 24:00.
+  bands:
+    - { id: madrugada, from: '00:00', to: '07:00' }
+    - { id: manana, from: '07:00', to: '14:00' }
+    - { id: tarde, from: '14:00', to: '21:00' }
+    - { id: noche, from: '21:00', to: '24:00' }
