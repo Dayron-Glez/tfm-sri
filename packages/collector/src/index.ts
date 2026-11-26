@@ -12,8 +12,10 @@ export {
 export {
   expectedSeries,
   findGaps,
+  externalGap,
   networkDownInGap,
   type ExpectedSeries,
+  type ExternalGap,
   type Gap,
   type NetworkDownInGap,
   type StateChange,

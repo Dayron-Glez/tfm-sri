@@ -1,7 +1,7 @@
 import { loadIngestSettings, loadMaps, loadProfile, loadScenario, type Reading } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { assertBackfillDatabase, runBackfill } from './backfill-run.ts';
-import { expectedSeries, findGaps, networkDownInGap } from './series.ts';
+import { expectedSeries, externalGap, findGaps, networkDownInGap } from './series.ts';
 
 const profile = loadProfile('seville-house');
 const maps = loadMaps();
@@ -70,6 +70,35 @@ describe('networkDownInGap (D-70)', () => {
 
   it('sin cambios de estado, no se sabe nada', () => {
     expect(networkDownInGap(gap, [])).toEqual({ seconds: 0, lastEndedAt: null });
+  });
+});
+
+describe('externalGap (D-70)', () => {
+  const minute = 60_000;
+  const gap = { from: 10 * minute, to: 70 * minute, seconds: 3600 };
+  const downUntil = (end: number) => [
+    { at: 11 * minute, state: 'network-down' as const },
+    { at: end, state: 'reading' as const },
+  ];
+
+  it('es ajeno si el resto del hueco no pasa de la recuperación máxima', () => {
+    expect(externalGap(gap, downUntil(67 * minute), 300, 100 * minute)).toEqual({
+      networkSeconds: 56 * 60,
+      recoverySeconds: 3 * 60,
+    });
+  });
+
+  it('no lo es si el sistema tarda más en volver a leer, o si no faltó la red', () => {
+    expect(externalGap(gap, downUntil(60 * minute), 300, 100 * minute)).toBeNull();
+    expect(externalGap(gap, [], 300, 100 * minute)).toBeNull();
+  });
+
+  it('un corte que sigue al final de la ventana aún no tiene recuperación', () => {
+    const atEnd = { from: 10 * minute, to: 100 * minute, seconds: 5400 };
+    expect(externalGap(atEnd, [{ at: 9 * minute, state: 'network-down' }], 300, 100 * minute)).toEqual({
+      networkSeconds: 5400,
+      recoverySeconds: null,
+    });
   });
 });
 

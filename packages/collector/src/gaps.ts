@@ -8,7 +8,7 @@
 import { parseArgs } from 'node:util';
 import { loadIngestSettings, loadMaps, loadProfile } from '@sri/shared';
 import { currentDatabase, openDatabase } from './db.ts';
-import { expectedSeries, findGaps, networkDownInGap, type Gap, type StateChange } from './series.ts';
+import { expectedSeries, externalGap, findGaps, type Gap, type StateChange } from './series.ts';
 
 const { values: options } = parseArgs({
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
@@ -75,12 +75,9 @@ for (const series of expectedSeries(profile, loadMaps())) {
   const external: { gap: Gap; networkSeconds: number; recoverySeconds: number | null }[] = [];
   const gaps: Gap[] = [];
   for (const gap of allGaps) {
-    const network = networkDownInGap(gap, changes);
-    if (network.seconds > 0 && gap.seconds - network.seconds <= settings.maxRecoverySeconds) {
-      // Un corte que sigue al final de la ventana aún no se ha recuperado.
-      const recoverySeconds = network.lastEndedAt === to ? null : (gap.to - (network.lastEndedAt ?? gap.to)) / 1000;
-      external.push({ gap, networkSeconds: network.seconds, recoverySeconds });
-    } else gaps.push(gap);
+    const excused = externalGap(gap, changes, settings.maxRecoverySeconds, to);
+    if (excused) external.push({ gap, ...excused });
+    else gaps.push(gap);
   }
   for (const { gap, networkSeconds, recoverySeconds } of external) {
     const recovery =
