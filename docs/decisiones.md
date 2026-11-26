@@ -801,6 +801,44 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 
 ---
 
+## 26/11/2026 — Dataset del motor
+
+### D-75 · Cómo se preparan las series para los KPIs
+
+**Contexto.** Los KPIs (#62–#64) necesitan las series en una rejilla común, con los huecos marcados y en la hora local de la vivienda. El *bootstrap* de la fase 4 los vuelve a ejecutar cientos de veces, así que el dataset tiene que ser puro: no puede consultar la base de datos. Además, los sensores Zigbee solo envían cuando cambia el valor o con un latido. Por eso un intervalo sin muestras no es un hueco.
+
+**Decisión.**
+- **Rejilla de 5 min** (`dataset.stepMinutes` en `config/umbrales.yaml`), alineada en UTC. Como el paso divide la hora, también queda alineada en la hora local.
+- **Entre dos muestras vale la anterior** (se mantiene la última muestra), salvo dentro de un hueco. Cada métrica se remuestrea según su tipo, `METRIC_KIND`, que es un dato del modelo canónico, como su unidad:
+  - `continuous` (temperatura, potencia, CO₂, iluminancia…): media ponderada en el tiempo.
+  - `step` (`state`, `occupancy`, `contact`, `mode`, `setpoint`, `brightness`, `price`): el último valor del intervalo.
+  - `counter` (`energy`, `grid_import_energy`, `grid_export_energy`): el contador al final menos el del principio. Es `null` si un extremo cae en un hueco o si el contador vuelve a empezar.
+- **Un hueco nunca se rellena.** El intervalo queda con `value: null` y con la causa del hueco. Un hueco es lo que supera el intervalo esperado de la serie × `gapTolerance`, igual que en `pnpm gaps`. Su causa es la primera de estas que se cumple:
+  1. `network`: faltó la red del equipo y el sistema se recuperó a tiempo (D-70). Es ajeno. La regla está en `externalGap` (collector) y la comparten `pnpm gaps` y el dataset.
+  2. `power_cut`: coincide con un corte de luz, que es `load_power` por debajo de 10 W durante al menos 60 s (D-13).
+  3. `general`: en al menos la mitad del hueco tampoco llega nada de las demás series. Cuenta como silencio lo que supera el intervalo esperado de la más frecuente de ellas, para que un sensor que envía poco no haga pasar por caída general el fallo de otro.
+  4. `device`: solo falla ese dispositivo.
+- **Las muestras originales se conservan junto a los intervalos.** Los KPIs de eventos (L-1a, DE-2, MC-3) necesitan la hora exacta de cada cambio, y cinco minutos no bastan. Las muestras `suspect` marcan su intervalo (D-13).
+- **Calendario:** cada intervalo lleva su fecha local, su semana ISO, el minuto del día y su franja en la zona horaria del perfil, con los cambios de hora. Por ejemplo, el 25/10/2026 tiene 25 h. También lleva el periodo del diario de escenarios (`docs/escenarios.csv`), que ahora se lee con esquema zod. Las franjas son configuración:
+
+  | Franja | Horas |
+  |---|---|
+  | madrugada | 0–7 |
+  | mañana | 7–14 |
+  | tarde | 14–21 |
+  | noche | 21–24 |
+
+- **`config/umbrales.yaml` se crea aquí** con la sección `dataset`, y no en la #62, porque el dataset ya lo necesita. Los umbrales de los KPIs llegarán como secciones nuevas, y todo se congela con `reglas-v1` (D-21).
+- **`localTime` pasa del simulador a `shared`**, para que el motor no dependa del simulador.
+
+**Consecuencias.**
+- El `origin` de cada serie llega intacto hasta los KPIs.
+- Un día simulado de `seville-house` se monta sin huecos: el backfill y el dataset juntos tardan menos de 2 s.
+- `seriesFromReadings` convierte lecturas canónicas en series. Así, la lectura de la base (#60) y el backfill en memoria (#67) producen la misma entrada.
+- MC-3 tiene que ignorar los arranques que siguen a un corte de luz (`Dataset.powerCuts`). Y un KPI puede descartar los huecos que no cuentan contra el sistema (`network`, `power_cut`) al medir cobertura.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
