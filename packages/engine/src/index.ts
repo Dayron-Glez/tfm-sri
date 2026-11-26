@@ -23,3 +23,31 @@ export {
   type RuleUnit,
   type ServiceApplicability,
 } from './applicability.ts';
+export {
+  buildDataset,
+  seriesFromReadings,
+  type Dataset,
+  type DatasetBucket,
+  type DatasetInput,
+  type DatasetSeries,
+} from './dataset/dataset.ts';
+export {
+  GAP_KINDS,
+  classifyGaps,
+  findPowerCuts,
+  type GapKind,
+  type GapSettings,
+  type RawSeries,
+  type SeriesGap,
+  type SeriesPoint,
+} from './dataset/gaps.ts';
+export { calendarSlots, diaryPeriods, isoWeek, type CalendarSlot } from './dataset/calendar.ts';
+export {
+  gridStarts,
+  overlap,
+  resample,
+  type Bucket,
+  type Grid,
+  type Interval,
+  type Sample,
+} from './dataset/resample.ts';
