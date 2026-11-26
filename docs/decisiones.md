@@ -676,7 +676,11 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 **Consecuencias.**
 - Con 3 peticiones y un reintento, el sondeo sale bien con mucha más probabilidad: con *p* = 5 %, cada bloque falla con probabilidad *p*² = 0,25 %, y el sondeo sale bien en torno al 99 % de las veces.
 - Los cambios son del adaptador y del mapa; valen para cualquier equipo Modbus. Si un equipo no tolera los huecos y pasa algo distinto de «Illegal data address», basta con poner `maxReadGapWords: 0` en su mapa.
-- La causa de fondo, el inversor lento desde el 20/11, no queda resuelta. Los cortes `device-down` siguen contando como huecos del sistema (D-70), y la prueba de 48 h de la #7 se repite cuando la cobertura se recupere.
+- La causa de fondo, el inversor lento desde el 20/11, no queda resuelta. Los cortes `device-down` siguen contando como huecos del sistema (D-70), y la prueba de 48 h de la #7 se repite cuando la cobertura se recupere. *26/11/2026:* el inversor se ha recuperado sin tocar nada del sistema ni del equipo:
+  - **Lo que pasó.** Del 23/11 a las 21:06 al 24/11 a las 03:25 (hora local), la red del inversor desapareció durante 6 h (`network-down`). Desde entonces no hay huecos de más de 2 min en `pv_power`.
+  - **Cómo está ahora.** El ping ha bajado de 470 ms a 3 ms y la cobertura de `pv_power` es del 99,8 % el 25/11. Del 24/11 al 26/11, `pnpm gaps` no encuentra huecos inesperados en las fuentes propias, y solo marca como ajeno (D-70) el final de ese corte.
+  - **Causa probable.** Un reinicio o una actualización del inversor, sin confirmar.
+  - **Calibración.** Para los umbrales de E-4 solo valen los días completos del inversor, del 23/11 al 27/11.
 
 ---
 
