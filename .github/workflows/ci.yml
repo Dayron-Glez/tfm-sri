@@ -40,10 +40,11 @@ jobs:
       - name: Tipos
         run: pnpm typecheck
 
-      - name: Tests
+      # Toda la suite, más la cobertura mínima de los KPIs (vitest.config.ts).
+      - name: Tests y cobertura de los KPIs
         id: tests
         continue-on-error: true
-        run: pnpm test
+        run: pnpm test:coverage
 
       - name: Etiqueta del resultado de los tests
         if: github.event_name == 'pull_request'
