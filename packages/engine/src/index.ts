@@ -55,6 +55,7 @@ export {
   type HeatingScheduleKpis,
   type StartSource,
 } from './kpi/heating-schedule.ts';
+export { windowHeatingKpis, type WindowHeatingInput, type WindowHeatingKpis } from './kpi/window-heating.ts';
 export {
   gridStarts,
   overlap,
