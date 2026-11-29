@@ -43,6 +43,13 @@ export {
 } from './dataset/gaps.ts';
 export { calendarSlots, diaryPeriods, isoWeek, type CalendarSlot } from './dataset/calendar.ts';
 export {
+  heatingEmissionKpis,
+  type HeatingEmissionInput,
+  type HeatingEmissionKpis,
+  type ZoneKpis,
+  type ZonePairKpis,
+} from './kpi/heating-emission.ts';
+export {
   gridStarts,
   overlap,
   resample,
