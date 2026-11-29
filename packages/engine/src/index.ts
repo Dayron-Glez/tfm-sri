@@ -50,6 +50,12 @@ export {
   type ZonePairKpis,
 } from './kpi/heating-emission.ts';
 export {
+  heatingScheduleKpis,
+  type HeatingScheduleInput,
+  type HeatingScheduleKpis,
+  type StartSource,
+} from './kpi/heating-schedule.ts';
+export {
   gridStarts,
   overlap,
   resample,
