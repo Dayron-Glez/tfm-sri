@@ -1,7 +1,6 @@
 // Los sensores Zigbee no envían a intervalo fijo (PLAN §8.4): informan cuando
 // una magnitud cambia lo suficiente y, si no cambia, como latido.
-import type { Metric, Reporting } from '@sri/shared';
-import type { Timestamp } from './clock.ts';
+import type { Metric, Reporting, Timestamp } from '@sri/shared';
 
 export interface LastReport {
   publishedAt: Timestamp;

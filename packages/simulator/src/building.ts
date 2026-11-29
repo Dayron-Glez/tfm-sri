@@ -2,8 +2,17 @@
 // perfil (PLAN §10.2, D-41). Solo usa el tipo de cada instalación, `serves` y
 // el uso de cada zona. Determinista con la semilla: el mismo modelo sirve en
 // tiempo real y en el backfill acelerado.
-import { isHvac, type Installation, type Metric, type Profile, type Scenario, type ZoneUse } from '@sri/shared';
-import { localTime, type LocalTime, type Timestamp } from './clock.ts';
+import {
+  isHvac,
+  localTime,
+  type Installation,
+  type LocalTime,
+  type Metric,
+  type Profile,
+  type Scenario,
+  type Timestamp,
+  type ZoneUse,
+} from '@sri/shared';
 import { createRandom, probabilityInStep, type Random } from './random.ts';
 import {
   WINTER_MEDITERRANEAN,

@@ -116,3 +116,26 @@ export function networkDownInGap(gap: Gap, changes: readonly StateChange[]): Net
   });
   return { seconds: milliseconds / 1000, lastEndedAt };
 }
+
+export interface ExternalGap {
+  networkSeconds: number;
+  /** Desde que volvió la red hasta el siguiente dato; `null` si al final de la ventana seguía sin red. */
+  recoverySeconds: number | null;
+}
+
+/**
+ * Un hueco es ajeno al sistema si faltó la red del equipo y el resto del hueco
+ * (detectar el corte y volver a leer) no pasa de `maxRecoverySeconds` (D-70).
+ */
+export function externalGap(
+  gap: Gap,
+  changes: readonly StateChange[],
+  maxRecoverySeconds: number,
+  windowTo: number,
+): ExternalGap | null {
+  const network = networkDownInGap(gap, changes);
+  if (network.seconds <= 0 || gap.seconds - network.seconds > maxRecoverySeconds) return null;
+  // Un corte que sigue al final de la ventana aún no se ha recuperado.
+  const recoverySeconds = network.lastEndedAt === windowTo ? null : (gap.to - (network.lastEndedAt ?? gap.to)) / 1000;
+  return { networkSeconds: network.seconds, recoverySeconds };
+}

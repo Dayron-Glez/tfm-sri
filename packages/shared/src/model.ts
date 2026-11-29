@@ -94,6 +94,42 @@ export const METRIC_UNITS = {
   price: '€/kWh',
 } as const satisfies Record<Metric, string>;
 
+/**
+ * Cómo se remuestrea cada métrica (D-75). Los sensores envían al cambiar o con
+ * un latido, así que entre dos lecturas vale la anterior:
+ * - `continuous`: media ponderada en el tiempo;
+ * - `step`: estados, consignas y precios; vale el último valor del intervalo;
+ * - `counter`: contador acumulado; el valor del intervalo es la resta.
+ */
+export const METRIC_KINDS = ['continuous', 'step', 'counter'] as const;
+export type MetricKind = (typeof METRIC_KINDS)[number];
+
+export const METRIC_KIND = {
+  temperature: 'continuous',
+  humidity: 'continuous',
+  co2: 'continuous',
+  illuminance: 'continuous',
+  occupancy: 'step',
+  contact: 'step',
+  power: 'continuous',
+  energy: 'counter',
+  state: 'step',
+  brightness: 'step',
+  setpoint: 'step',
+  supply_temp: 'continuous',
+  return_temp: 'continuous',
+  mode: 'step',
+  pv_power: 'continuous',
+  grid_power: 'continuous',
+  load_power: 'continuous',
+  grid_import_energy: 'counter',
+  grid_export_energy: 'counter',
+  battery_soc: 'continuous',
+  battery_power: 'continuous',
+  solar_radiation: 'continuous',
+  price: 'step',
+} as const satisfies Record<Metric, MetricKind>;
+
 export const ORIGINS = ['measured', 'simulated'] as const;
 export const OriginSchema = z.enum(ORIGINS);
 export type Origin = z.infer<typeof OriginSchema>;

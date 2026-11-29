@@ -1,5 +1,5 @@
 // Tiempo exterior sintético. En modo híbrido se sustituirá por Open-Meteo (D-28).
-import type { Timestamp } from './clock.ts';
+import type { Timestamp } from '@sri/shared';
 import type { Random } from './random.ts';
 
 export interface Climate {
