@@ -839,6 +839,45 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 
 ---
 
+## 29/11/2026 — KPIs de climatización
+
+### D-76 · Qué miden los KPIs de H-1a, MC-3 y DE-2
+
+**Contexto.** Los KPIs son la entrada de las reglas de la fase 4 y del *bootstrap* (D-14). Hay que tenerlos pronto para calibrar con la semana del 21 al 27/11 (D-21). Tienen que funcionar con lo que dé cada instalación (potencia, estado o solo temperaturas) y no pueden mostrar horarios personales.
+
+**Decisión.**
+- **Funciones puras sobre el `Dataset`** (`packages/engine/src/kpi`). Reciben las series que la regla elige por sus capacidades. Los parámetros salen de la sección `kpi` de `config/umbrales.yaml`. Sin datos devuelven `null`, nunca 0.
+- **Equipo en marcha:**
+  - Lo está si la potencia supera 50 W o si el `state` vale 1.
+  - Si hay las dos series, manda la potencia. El `state` de un enchufe es su relé, que sigue cerrado aunque el termostato del aparato lo tenga parado.
+  - Una parada de menos de 120 s es un ciclo del termostato. En la calibración duraron entre 10 y 40 s.
+  - Los tramos salen de las muestras originales. Un hueco corta el tramo y borra lo que se sabía del reposo.
+- **H-1a.** Compara las zonas que sirve el equipo en horas de uso. Si hay serie del equipo, las horas de uso son las de marcha; si no, las franjas de mañana, tarde y noche.
+  - Por pareja de zonas: el valor absoluto de la mediana de la diferencia con signo, y la correlación.
+  - Por zona: la desviación y la correlación con la exterior.
+  - Una subida corta de la cocina no mueve la mediana (D-17).
+- **MC-3.**
+  - Un arranque es una marcha tras al menos 30 min de reposo. Sale de la potencia o del estado. Si no hay serie del equipo, sale de una subida de la temperatura interior de 1 °C en 30 min por encima de lo que suba la exterior.
+  - No cuentan los arranques de los 10 min que siguen a un corte de luz (D-13). Tampoco aquellos cuyo reposo previo no se vio entero, por ejemplo tras un hueco.
+  - La hora habitual es el minuto del día en que más días arrancan a ± 20 min.
+  - Los KPIs son la parte de los días que arrancan a esa hora y la mediana de lo que se aparta cada día.
+  - **El KPI no devuelve la hora habitual.** Si el equipo se enciende a mano, esa hora sería el horario de quien lo enciende.
+- **DE-2.**
+  - Hay un evento por cada ventana abierta con el equipo en marcha, también si el equipo arranca con la ventana ya abierta. Mide si el equipo para con la ventana abierta y cuánto tarda.
+  - Una apertura de menos de 1 min sin parada no da tiempo a reaccionar y no cuenta.
+  - Una apertura con un hueco o un corte de luz en medio no se juzga.
+- **Cobertura.** `pnpm test:coverage` exige el 90 % en `kpi`, y la CI lo comprueba. Al cerrar esta issue está en el 100 % de líneas y el 95,7 % de ramas.
+
+**Consecuencias.**
+- **Calibración real (21–27/11), sin automatizaciones:**
+  - **MC-3.** El calefactor del baño arranca los 7 días (9 arranques), pero solo el 43 % de los días a la hora habitual.
+  - **H-1a.** El salón y la cocina (simulados) se diferencian en 0,05 °C. Su correlación es de 0,99, y la de cada zona con la exterior, de 0,7.
+  - **DE-2.** Hay 2 aperturas con el calefactor en marcha, y en las dos se para (mediana de 1,7 min). Pero el `state` del enchufe sigue en 1, así que no fue una automatización: lo apagó una persona o su termostato.
+- **DE-2 no puede fiarse solo de la parada.** Al acabar la ducha se apaga el calefactor y se abre la ventana casi a la vez. La regla de la fase 4 tiene que mirar si la parada es sistemática y, donde lo haya, si se cortó el relé. Además, el escenario 2 necesita aperturas con el calefactor en marcha: sin ellas no hay eventos.
+- **`load_power` sale a veces negativo.** En el mapa del SUN2000 es `pv_power` + `grid_power`, y los dos registros se leen en instantes distintos: 28 de unas 34 000 lecturas son negativas. Además, 2 lecturas de `grid_power` traen el valor no válido de Huawei (0x7FFFFFFF). El dataset toma una lectura negativa por un corte de luz: en la calibración hay uno falso, que no descarta ningún arranque. Se corrige aparte, en el adaptador, sin tocar lo ya guardado.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
