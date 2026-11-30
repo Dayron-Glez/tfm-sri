@@ -78,3 +78,18 @@ kpi:
   V-1a:
     limitPpm: 1000
     minOccupiedMinutes: 120
+
+  # Horas de sol (E-4, E-3): la FV pasa del 20 % de su pico del día. Con el
+  # pico de cada día, un día nublado también tiene sus horas de sol.
+  solar:
+    sunShare: 0.2
+
+  # E-4: la lavadora marca 0 W en reposo; entre 2,5 y 10 W solo dentro de un
+  # lavado. En la calibración, sus pausas duraron hasta 54 min o más de 108:
+  # con 60 min, las cortas quedan dentro del mismo ciclo (dos lavados seguidos
+  # cuentan como uno). El escenario 1 la programa a una hora fija (D-79):
+  # ± 20 min, como MC-3.
+  E-4:
+    onWatts: 2
+    cycleGapMinutes: 60
+    toleranceMinutes: 20

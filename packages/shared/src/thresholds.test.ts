@@ -26,6 +26,8 @@ describe('config/umbrales.yaml', () => {
         'L-1a': { onWatts: 2, illuminanceStepLux: 100, leftOnMinutes: 30 },
         'L-2': { daylightShare: 0.2, daylightQuantile: 0.1, artificialMinLux: 50 },
         'V-1a': { limitPpm: 1000, minOccupiedMinutes: 60 },
+        solar: { sunShare: 0.2 },
+        'E-4': { onWatts: 2, cycleGapMinutes: 60, toleranceMinutes: 20 },
         ...kpi,
       },
     }).success;
@@ -58,12 +60,13 @@ describe('config/umbrales.yaml', () => {
     expect(parses({}, rise(12))).toBe(false);
   });
 
-  it('las partes y los cuantiles de L-2 van de 0 a 1', () => {
+  it('las partes y los cuantiles de L-2 y la parte de sol van de 0 a 1', () => {
     const l2 = (daylightShare: number, daylightQuantile: number) => ({
       'L-2': { daylightShare, daylightQuantile, artificialMinLux: 50 },
     });
     expect(parses({}, l2(0.5, 0.5))).toBe(true);
     expect(parses({}, l2(20, 0.1))).toBe(false);
     expect(parses({}, l2(0.2, 10))).toBe(false);
+    expect(parses({}, { solar: { sunShare: 1 } })).toBe(false);
   });
 });

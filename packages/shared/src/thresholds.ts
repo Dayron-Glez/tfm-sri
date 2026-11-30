@@ -119,6 +119,23 @@ const KpiThresholdsSchema = z
         minOccupiedMinutes: PositiveSchema,
       })
       .strict(),
+    /** Horas de sol de E-4 y E-3. */
+    solar: z
+      .object({
+        /** Hay sol si la FV pasa de esta parte de su pico del día. */
+        sunShare: z.number().gt(0).lt(1),
+      })
+      .strict(),
+    'E-4': z
+      .object({
+        /** Una carga desplazable está en marcha por encima de estos vatios. */
+        onWatts: NonNegativeSchema,
+        /** Las pausas más cortas son del mismo ciclo (remojo, centrifugado). */
+        cycleGapMinutes: PositiveSchema,
+        /** Un día va «a la hora programada» si algún ciclo empieza a ± estos minutos de la habitual. */
+        toleranceMinutes: PositiveSchema,
+      })
+      .strict(),
   })
   .strict();
 export type KpiThresholds = z.infer<typeof KpiThresholdsSchema>;
