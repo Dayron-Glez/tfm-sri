@@ -57,6 +57,12 @@ export {
 } from './kpi/heating-schedule.ts';
 export { windowHeatingKpis, type WindowHeatingInput, type WindowHeatingKpis } from './kpi/window-heating.ts';
 export {
+  occupancyLightingKpis,
+  type LightSource,
+  type OccupancyLightingInput,
+  type OccupancyLightingKpis,
+} from './kpi/occupancy-lighting.ts';
+export {
   gridStarts,
   overlap,
   resample,
