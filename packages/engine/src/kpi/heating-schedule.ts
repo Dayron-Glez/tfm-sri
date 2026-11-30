@@ -6,9 +6,7 @@ import { localTime, type KpiThresholds } from '@sri/shared';
 import type { Dataset, DatasetSeries } from '../dataset/dataset.ts';
 import type { Interval, Sample } from '../dataset/resample.ts';
 import { activeRuns, equipmentRuns, equipmentSeries, type Run } from './runs.ts';
-import { median } from './stats.ts';
-
-const MINUTES_PER_DAY = 24 * 60;
+import { distancesToHabitual, scheduleRegularity } from './schedule.ts';
 
 export interface HeatingScheduleInput {
   /** Potencia o estado del equipo; si hay las dos, manda la potencia. */
@@ -61,14 +59,10 @@ export function heatingScheduleKpis(
   }
 
   const days = [...startsByDay.values()];
-  const habitual = habitualMinute(days, toleranceMinutes);
   return {
     source,
     starts: days.flat().length,
-    days: days.length,
-    onScheduleShare: habitual === null ? null : habitual.days / days.length,
-    startDispersionMinutes:
-      habitual === null ? null : median(days.map((starts) => nearestDistance(starts, habitual.minute))),
+    ...scheduleRegularity(distancesToHabitual(days, toleranceMinutes), toleranceMinutes),
     discarded,
   };
 }
@@ -137,29 +131,4 @@ function temperatureRiseRuns(
     else gaps.push({ from: slot.start, to: end });
   });
   return activeRuns(samples, (value) => value >= 0.5, 0, gaps);
-}
-
-const circularDistance = (first: number, second: number) => {
-  const distance = Math.abs(first - second) % MINUTES_PER_DAY;
-  return Math.min(distance, MINUTES_PER_DAY - distance);
-};
-const nearestDistance = (starts: readonly number[], minute: number) =>
-  Math.min(...starts.map((start) => circularDistance(start, minute)));
-
-/**
- * La hora habitual es el minuto del día con más días arrancando a ± tolerancia;
- * si empatan, el que menos se aparta en total.
- */
-function habitualMinute(days: readonly number[][], toleranceMinutes: number): { minute: number; days: number } | null {
-  if (days.length === 0) return null;
-  let best = { minute: 0, days: -1, distance: Number.POSITIVE_INFINITY };
-  for (let minute = 0; minute < MINUTES_PER_DAY; minute++) {
-    const distances = days.map((starts) => nearestDistance(starts, minute));
-    const onSchedule = distances.filter((distance) => distance <= toleranceMinutes).length;
-    const distance = distances.reduce((total, value) => total + value, 0);
-    if (onSchedule > best.days || (onSchedule === best.days && distance < best.distance)) {
-      best = { minute, days: onSchedule, distance };
-    }
-  }
-  return { minute: best.minute, days: best.days };
 }
