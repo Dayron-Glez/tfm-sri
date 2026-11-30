@@ -876,6 +876,24 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - **DE-2 no puede fiarse solo de la parada.** Al acabar la ducha se apaga el calefactor y se abre la ventana casi a la vez. La regla de la fase 4 tiene que mirar si la parada es sistemática y, donde lo haya, si se cortó el relé. Además, el escenario 2 necesita aperturas con el calefactor en marcha: sin ellas no hay eventos.
 - **`load_power` sale a veces negativo.** En el mapa del SUN2000 es `pv_power` + `grid_power`, y los dos registros se leen en instantes distintos: 28 de unas 34 000 lecturas son negativas. Además, 2 lecturas de `grid_power` traen el valor no válido de Huawei (0x7FFFFFFF). El dataset toma una lectura negativa por un corte de luz: en la calibración hay uno falso, que no descarta ningún arranque. Se corrige aparte, en el adaptador, sin tocar lo ya guardado.
 
+## 30/11/2026 — Protocolo de la campaña
+
+### D-78 · Ausencias con la lámpara encendida para L-1a
+
+**Contexto.** L-1a solo distingue el nivel 0 del 2 cuando la zona se queda vacía con la luz encendida (D-77). En la calibración pasó 1 vez en 7 días, y ninguna del 28 al 30/11: quien sale del dormitorio P3 apaga la lámpara. Con tan pocos eventos, la regla diría «desconocido» en la referencia y en el escenario 2, y la subida de nivel no se podría detectar (PLAN §3.3).
+
+**Decisión.**
+- Desde el 01/12 y hasta el final de la campaña (08/01), quien use el dormitorio P3 sale dejando la lámpara encendida **al menos 3 veces por semana**, en días distintos.
+- Cada vez está fuera **al menos 30 min**, lo que L-1a considera luz olvidada. Así, en la referencia el evento cuenta como olvido, y en el escenario 2 la automatización tiene tiempo de apagarla (a los 5 min).
+- Todo lo demás sigue como siempre: la lámpara se enciende como de costumbre, y al volver se apaga o no.
+- Se hace igual en todos los periodos, así que lo único que cambia entre la referencia y el escenario 2 es la respuesta del sistema. Es una prueba funcional, no un sesgo a favor del escenario.
+- **No se anota cuándo se sale.** Los KPIs son agregados y no necesitan las horas, que serían un horario personal.
+
+**Consecuencias.**
+- Habrá unos 6 eventos en cada periodo de dos semanas y unos 12 en las cuatro semanas en que L-1a sigue en el nivel de referencia. El mínimo de eventos de la regla de la fase 4 tiene que poder alcanzarse con eso.
+- La memoria del TFM tiene que decir que los eventos de L-1a son, sobre todo, provocados.
+- DE-2 tiene el mismo problema: el escenario 2 necesita aperturas de la ventana con el calefactor en marcha (D-76). Se decide aparte.
+
 ---
 
 ## Pendiente de verificar
