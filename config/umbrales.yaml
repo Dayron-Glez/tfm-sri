@@ -51,3 +51,28 @@ kpi:
   DE-2:
     minOpenSeconds: 60
     maxResponseMinutes: 10
+
+  # L-1a: la lámpara del dormitorio P3 gasta 4,4–5,1 W encendida y 0 W
+  # apagada; su enchufe deja el relé cerrado con la lámpara apagada, así que
+  # manda la potencia. Sin circuito medido, la luz artificial se nota como un
+  # salto de iluminancia; la natural cambia despacio. Olvidada: 30 min sin
+  # nadie (PLAN §9.3).
+  L-1a:
+    onWatts: 2
+    illuminanceStepLux: 100
+    leftOnMinutes: 30
+
+  # L-2: hay luz natural con el exterior por encima del 20 % de su máximo; el
+  # factor de luz natural de la zona es el cuantil 10 del cociente
+  # interior/exterior entonces (cuando no hay luz artificial, que es lo más
+  # bajo). Por debajo de 50 lux no hay luz artificial encendida.
+  L-2:
+    daylightShare: 0.2
+    daylightQuantile: 0.1
+    artificialMinLux: 50
+
+  # V-1a: 1000 ppm es el límite habitual de calidad del aire interior (PLAN
+  # §9.3); la pendiente solo dice algo en ocupaciones de al menos una hora.
+  V-1a:
+    limitPpm: 1000
+    minOccupiedMinutes: 60
