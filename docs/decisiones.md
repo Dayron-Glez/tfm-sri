@@ -923,6 +923,38 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - La memoria del TFM tiene que decir que los eventos de L-1a son, sobre todo, provocados.
 - DE-2 tiene el mismo problema: el escenario 2 necesita aperturas de la ventana con el calefactor en marcha (D-76). Se decide aparte.
 
+## 30/11/2026 — KPIs de electricidad
+
+### D-79 · Qué miden los KPIs de E-4 y E-3, y lavadora programada a hora fija en el escenario 1
+
+**Contexto.** Según el PLAN (§9.3), E-4 se mide con la tasa de autoconsumo y con la parte del consumo desplazable en horas de sol frente a la referencia, y en el escenario 1 la lavadora va «en horas de sol» (§3.3). Pero en la calibración la lavadora ya gastó el 97 % de su energía en horas de sol, y del 28 al 29/11 el 98 %: la referencia ya está en el máximo, y la subida 0 → 1 no se vería. El nivel 1 del catálogo es «programación del consumo eléctrico», no «consumo con sol».
+
+**Decisión.**
+- **Escenario 1 (12/12–25/12).** Los lavados se ponen con el inicio diferido de la lavadora para que empiecen a una hora fija con sol, la misma todos los días que se lave. En la referencia y en el escenario 2, como siempre. Lo decidió el autor el 30/11/2026, frente a mantener el KPI previsto (E-4 no se detectaría en real) y a provocar lavados sin sol en la referencia (dejaría de ser el hábito de la casa).
+- **E-4.**
+  - Tasa de autoconsumo: la parte de la producción FV que no se exporta, intervalo a intervalo, con `pv_power` y `grid_power`. Se acota entre 0 y la producción, porque la FV y la red se leen en instantes distintos (D-71).
+  - Parte del consumo de las cargas desplazables (`power` de los `circuit_meter`) en horas de sol.
+  - Ciclos de cada carga: en marcha por encima de 2 W, con las pausas de menos de 60 min dentro del mismo ciclo. Un ciclo cuenta si empieza tras un reposo completo de al menos 60 min; si sigue a un hueco, se descarta.
+  - Regularidad de la hora de inicio, como en MC-3 (D-76): la parte de los días con un ciclo a ± 20 min de la hora habitual y la dispersión mediana. Cada carga tiene su propia hora habitual. El cálculo pasa de MC-3 a `kpi/schedule.ts`, que comparten los dos.
+- **Horas de sol (E-4 y E-3).** La FV pasa del 20 % del pico **del día**. Así un día nublado también tiene sus horas de sol; con el pico del periodo, un día nublado entero quedaría «sin sol» aunque se lavara a mediodía.
+- **Potencia, no contadores ni `load_power`.**
+  - D-60 preveía usar los contadores de energía de la red. Pero en `sri_real` hay 2 lecturas del 26/11 con el valor no válido de Huawei (0x7FFFFFFF), en las potencias y en los contadores. En un contador, una lectura así estropea la energía hasta la siguiente; con la potencia acotada, solo su intervalo de 5 min.
+  - `load_power`, que es derivada, tampoco se usa: sale negativa en 28 lecturas.
+  - Qué hace el adaptador con esos valores se decide aparte. Las mediciones guardadas no se tocan.
+- **E-3.**
+  - Energía cargada y descargada.
+  - Parte de la carga que sale del excedente de la FV: con la red conocida, lo que se importa mientras carga sale de la red, porque el consumo se cubre antes con la FV.
+  - Parte de la descarga fuera de las horas de sol, con la FV conocida.
+  - Cada parte necesita su serie: sin `grid_power`, la primera es `null`, y sin `pv_power`, la segunda. Cuadra con las capacidades de E-3, que piden una de las dos (D-74). Estos KPIs no usan el estado de carga.
+  - Sin parámetros propios: con la energía como peso, el ruido de una batería parada apenas cuenta.
+
+**Consecuencias.**
+- **E-4 en la calibración** (23–27/11, los días completos del inversor, D-71): 88,7 kWh de FV con un 67 % de autoconsumo. La lavadora gastó 3,4 kWh, un 97 % en horas de sol, en 4 ciclos en 4 días: solo uno a la hora habitual (25 %) y 100 min de dispersión. Del 28 al 29/11: 70 % de autoconsumo, 98 % en horas de sol y 2 ciclos.
+- **La regla de la fase 4 decide con la regularidad.** En la calibración hubo un lavado casi cada día, así que cada periodo de dos semanas tendrá del orden de 10. El mínimo de días de la regla tiene que poder alcanzarse con eso. El autoconsumo y la parte en horas de sol se mantienen porque describen el edificio, pero en esta vivienda no distinguen la referencia del escenario 1.
+- **Antes del 12/12 hay que comprobar el programador de la lavadora.** Si solo fija la hora de fin, la de inicio cambia con el programa, y el KPI tendría que medir la regularidad de la hora de fin.
+- MC-3 no cambia: sus tests pasan igual tras el refactor.
+- **Cobertura.** `kpi` está al 100 % de líneas y al 94,1 % de ramas.
+
 ---
 
 ## Pendiente de verificar

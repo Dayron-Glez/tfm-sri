@@ -68,6 +68,9 @@ export {
   type DaylightLightingKpis,
 } from './kpi/daylight-lighting.ts';
 export { ventilationKpis, type VentilationInput, type VentilationKpis } from './kpi/ventilation.ts';
+export { selfConsumptionKpis, type SelfConsumptionInput, type SelfConsumptionKpis } from './kpi/self-consumption.ts';
+export type { ScheduleRegularity } from './kpi/schedule.ts';
+export { storageKpis, type StorageInput, type StorageKpis } from './kpi/storage.ts';
 export {
   gridStarts,
   overlap,
