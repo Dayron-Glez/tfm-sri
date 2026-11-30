@@ -93,6 +93,7 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |
 | `pnpm automations` | Automatizaciones locales de [`config/automatizaciones.yaml`](config/automatizaciones.yaml) con `enabled: true` (D-62). `-- --force <id>` prueba una regla desactivada. En la vivienda las arranca con Windows la tarea `Automatizaciones` (ver abajo) |
 | `pnpm test` / `pnpm test:watch` | Tests (Vitest) una vez / en continuo |
+| `pnpm test:coverage` | Toda la suite y la cobertura de los KPIs (`packages/engine/src/kpi`); falla por debajo del 90 %, también en la CI |
 | `pnpm typecheck` | Comprobación de tipos de todo el monorepo |
 | `pnpm --filter @sri/<paquete> add <lib>` | Añade una dependencia a un paquete |
 

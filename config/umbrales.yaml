@@ -20,3 +20,34 @@ dataset:
     - { id: manana, from: '07:00', to: '14:00' }
     - { id: tarde, from: '14:00', to: '21:00' }
     - { id: noche, from: '21:00', to: '24:00' }
+
+# KPIs (PLAN §9.3): los parámetros de los eventos. Los umbrales de nivel de cada
+# regla llegan en la fase 4.
+kpi:
+  # Equipo de climatización en marcha. El calefactor del baño reposa por debajo
+  # de 10 W y calienta por encima de 400 W; su termostato lo para unos segundos
+  # (10–40 s en la calibración) sin que acabe el uso.
+  equipment:
+    onWatts: 50
+    cycleOffSeconds: 120
+
+  # H-1a: si no hay serie del equipo, las zonas se comparan en estas franjas.
+  # De madrugada la calefacción suele estar parada y las zonas solo se enfrían.
+  H-1a:
+    useBands: [manana, tarde, noche]
+
+  # MC-3: un arranque es una marcha tras al menos 30 min de reposo; los que
+  # siguen a un corte de luz no cuentan (D-13). ± 20 min es la hora habitual
+  # (PLAN §9.3). Sin serie del equipo, un arranque es una subida de 1 °C en
+  # 30 min por encima de lo que suba la exterior.
+  MC-3:
+    minOffMinutes: 30
+    afterPowerCutMinutes: 10
+    toleranceMinutes: 20
+    temperatureRise: { degrees: 1, minutes: 30 }
+
+  # DE-2: la automatización del escenario 2 corta a los 30 s de abrir; una
+  # apertura de menos de 1 min no da opción a reaccionar.
+  DE-2:
+    minOpenSeconds: 60
+    maxResponseMinutes: 10

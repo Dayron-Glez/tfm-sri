@@ -50,7 +50,73 @@ const DatasetThresholdsSchema = z
   });
 export type DatasetThresholds = z.infer<typeof DatasetThresholdsSchema>;
 
-export const ThresholdsSchema = z.object({ dataset: DatasetThresholdsSchema }).strict();
+const PositiveSchema = z.number().positive();
+const NonNegativeSchema = z.number().min(0);
+
+/** Parámetros de los eventos de los KPIs (PLAN §9.3); los umbrales de nivel llegan con las reglas. */
+const KpiThresholdsSchema = z
+  .object({
+    /** Cuándo está en marcha un equipo de climatización. */
+    equipment: z
+      .object({
+        /** Con `power`: por encima de estos vatios. Con `state`, 1. */
+        onWatts: NonNegativeSchema,
+        /** Las paradas más cortas son ciclos del termostato dentro de una misma marcha. */
+        cycleOffSeconds: NonNegativeSchema,
+      })
+      .strict(),
+    'H-1a': z
+      .object({
+        /** Franjas de uso, si no hay serie del equipo que diga cuándo está en marcha. */
+        useBands: z.array(z.string().min(1)).min(1),
+      })
+      .strict(),
+    'MC-3': z
+      .object({
+        /** Un arranque es una marcha tras al menos este reposo. */
+        minOffMinutes: PositiveSchema,
+        /** Los arranques hasta tantos minutos después de un corte de luz no cuentan (D-13). */
+        afterPowerCutMinutes: NonNegativeSchema,
+        /** Un día va «a la hora habitual» si arranca a ± estos minutos. */
+        toleranceMinutes: PositiveSchema,
+        /** Sin serie del equipo: subida de la temperatura interior, descontada la exterior. */
+        temperatureRise: z.object({ degrees: PositiveSchema, minutes: PositiveSchema }).strict(),
+      })
+      .strict(),
+    'DE-2': z
+      .object({
+        /** Una ventana abierta menos tiempo no da opción a reaccionar, salvo que el equipo pare. */
+        minOpenSeconds: NonNegativeSchema,
+        /** El equipo «para al abrir» si lo hace antes de estos minutos. */
+        maxResponseMinutes: PositiveSchema,
+      })
+      .strict(),
+  })
+  .strict();
+export type KpiThresholds = z.infer<typeof KpiThresholdsSchema>;
+
+export const ThresholdsSchema = z
+  .object({ dataset: DatasetThresholdsSchema, kpi: KpiThresholdsSchema })
+  .strict()
+  .superRefine((thresholds, ctx) => {
+    const bandIds = new Set(thresholds.dataset.bands.map((band) => band.id));
+    thresholds.kpi['H-1a'].useBands.forEach((band, index) => {
+      if (!bandIds.has(band)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Franja desconocida: ${band}`,
+          path: ['kpi', 'H-1a', 'useBands', index],
+        });
+      }
+    });
+    if (thresholds.kpi['MC-3'].temperatureRise.minutes % thresholds.dataset.stepMinutes !== 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'La subida se mide en intervalos enteros del dataset',
+        path: ['kpi', 'MC-3', 'temperatureRise', 'minutes'],
+      });
+    }
+  });
 export type Thresholds = z.infer<typeof ThresholdsSchema>;
 
 export function loadThresholds(path: string = join(CONFIG_DIR, 'umbrales.yaml')): Thresholds {
