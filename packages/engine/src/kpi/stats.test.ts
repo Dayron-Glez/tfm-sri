@@ -1,9 +1,56 @@
 import { describe, expect, it } from 'vitest';
-import { mean, median, pearson, standardDeviation } from './stats.ts';
+import { mean, median, pearson, quantile, slope, standardDeviation } from './stats.ts';
 
 describe('estadísticos de los KPIs', () => {
   it('sin datos dan null, no cero', () => {
-    expect([median([]), mean([]), standardDeviation([]), pearson([])]).toEqual([null, null, null, null]);
+    expect([median([]), mean([]), standardDeviation([]), pearson([]), quantile([], 0.5), slope([])]).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('cuantiles: los extremos, la mediana y la interpolación', () => {
+    const hundred = Array.from({ length: 100 }, (_, index) => 100 - index);
+    expect(quantile(hundred, 0)).toBe(1);
+    expect(quantile(hundred, 1)).toBe(100);
+    expect(quantile(hundred, 0.5)).toBe(median(hundred));
+    expect(quantile(hundred, 0.95)).toBeCloseTo(95.05);
+    expect(quantile([7], 0.95)).toBe(7);
+  });
+
+  it('pendiente de mínimos cuadrados; null si x no varía o hay menos de 3 pares', () => {
+    expect(
+      slope([
+        [0, 1],
+        [1, 3],
+        [2, 5],
+        [3, 7],
+      ]),
+    ).toBeCloseTo(2);
+    expect(
+      slope([
+        [0, 4],
+        [1, 4],
+        [2, 4],
+      ]),
+    ).toBe(0);
+    expect(
+      slope([
+        [1, 1],
+        [1, 2],
+        [1, 3],
+      ]),
+    ).toBeNull();
+    expect(
+      slope([
+        [0, 1],
+        [1, 2],
+      ]),
+    ).toBeNull();
   });
 
   it('mediana con número par e impar de valores', () => {

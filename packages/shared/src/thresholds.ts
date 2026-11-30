@@ -91,6 +91,34 @@ const KpiThresholdsSchema = z
         maxResponseMinutes: PositiveSchema,
       })
       .strict(),
+    'L-1a': z
+      .object({
+        /** Con `power`: la luz está encendida por encima de estos vatios. */
+        onWatts: NonNegativeSchema,
+        /** Sin circuito medido: un salto de la iluminancia de al menos tantos lux enciende o apaga la luz. */
+        illuminanceStepLux: PositiveSchema,
+        /** Luz olvidada: sigue encendida tantos minutos después de quedarse vacía la zona. */
+        leftOnMinutes: PositiveSchema,
+      })
+      .strict(),
+    'L-2': z
+      .object({
+        /** Hay luz natural si el exterior pasa de esta parte de su máximo. */
+        daylightShare: z.number().gt(0).lt(1),
+        /** Factor de luz natural: este cuantil del cociente interior/exterior con luz natural. */
+        daylightQuantile: z.number().gt(0).lt(1),
+        /** Hay luz artificial si aporta al menos tantos lux. */
+        artificialMinLux: PositiveSchema,
+      })
+      .strict(),
+    'V-1a': z
+      .object({
+        /** Límite de CO₂, en ppm. */
+        limitPpm: PositiveSchema,
+        /** Ocupación prolongada: la pendiente del CO₂ solo se mide en ocupaciones de al menos estos minutos. */
+        minOccupiedMinutes: PositiveSchema,
+      })
+      .strict(),
   })
   .strict();
 export type KpiThresholds = z.infer<typeof KpiThresholdsSchema>;

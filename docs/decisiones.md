@@ -876,6 +876,35 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - **DE-2 no puede fiarse solo de la parada.** Al acabar la ducha se apaga el calefactor y se abre la ventana casi a la vez. La regla de la fase 4 tiene que mirar si la parada es sistemática y, donde lo haya, si se cortó el relé. Además, el escenario 2 necesita aperturas con el calefactor en marcha: sin ellas no hay eventos.
 - **`load_power` sale a veces negativo.** En el mapa del SUN2000 es `pv_power` + `grid_power`, y los dos registros se leen en instantes distintos: 28 de unas 34 000 lecturas son negativas. Además, 2 lecturas de `grid_power` traen el valor no válido de Huawei (0x7FFFFFFF). El dataset toma una lectura negativa por un corte de luz: en la calibración hay uno falso, que no descarta ningún arranque. Se corrige aparte, en el adaptador, sin tocar lo ya guardado.
 
+## 30/11/2026 — KPIs de iluminación y ventilación
+
+### D-77 · Qué miden los KPIs de L-1a, L-2 y V-1a
+
+**Contexto.** Igual que en D-76: los KPIs alimentan las reglas de la fase 4 y se calibran con la semana del 21 al 27/11 (D-21). Además, las evidencias de ocupación tienen que ser agregadas: ningún KPI puede decir cuándo hubo alguien en una zona.
+
+**Decisión.**
+- **Funciones puras sobre el `Dataset`**, por zona, con sus parámetros en la sección `kpi` de `config/umbrales.yaml`. Sin datos devuelven `null`. Solo dan medianas, cuantiles, proporciones y recuentos.
+- **L-1a.**
+  - La luz encendida sale, por orden, de la potencia (más de 2 W), del `state` del relé o de la iluminancia. En la calibración, el relé del dormitorio P3 estuvo cerrado con la lámpara apagada en la mitad de las lecturas con `state` 1: por eso manda la potencia.
+  - Con la iluminancia, un salto de al menos 100 lux entre dos muestras enciende o apaga la luz, porque la natural cambia despacio. Por debajo de 100 lux está apagada. Al empezar y tras un hueco no se sabe hasta el siguiente salto.
+  - Un evento es una ausencia que empieza con la luz encendida. Quien apaga al salir no genera evento: el sensor marca la zona vacía después.
+  - Por evento se mide cuánto tarda en apagarse. Si alguien vuelve con la luz encendida, cuenta lo que se vio si pasa de 30 min (luz olvidada); si no, no es un evento.
+  - Los KPIs son la mediana de lo que tarda, la parte de los eventos con la luz olvidada y el número de eventos.
+  - Se descartan las ausencias con un hueco, con un corte de luz (D-13) o cuya salida no se vio.
+- **L-2.**
+  - La iluminancia de la zona es la natural, proporcional a la exterior (`solar_radiation` o `pv_power`), más la artificial.
+  - El factor de luz natural es el cuantil 10 del cociente interior/exterior con el exterior por encima del 20 % de su máximo: los cocientes más bajos son los de sin luz artificial. Lo que sobra es la artificial.
+  - Con la zona ocupada y al menos 50 lux artificiales, se mide la pendiente de la artificial frente a la natural, que no tiene unidades: cerca de −1 si se regula y de 0 con interruptor. También su correlación.
+- **V-1a.**
+  - Con la zona ocupada: CO₂ máximo, percentil 95, parte del tiempo por encima de 1000 ppm y horas ocupadas.
+  - La pendiente se mide en la segunda mitad de cada ocupación de al menos 2 h, y el KPI es su mediana. Con una persona, el CO₂ tarda en torno a una hora en estabilizarse con ventilación por demanda: en una ocupación de 90 min, la segunda mitad todavía sube (67 ppm/h en los tests).
+- **Cobertura.** Al cerrar esta issue, `kpi` está en el 100 % de líneas y el 93,5 % de ramas. Lo que falta son los `?? null` que exige `noUncheckedIndexedAccess`.
+
+**Consecuencias.**
+- **L-1a real casi no tiene eventos.** En la calibración hubo 1 en 7 días (se apagó a los 4 min), y ninguno del 28 al 30/11: la lámpara se apaga casi siempre al salir. Con solo el relé habrían salido 4 eventos y un 75 % de luz olvidada, todos falsos. Con tan pocos eventos, la regla dirá «desconocido» en la referencia y en el escenario 2, y no habrá diferencia A-B que medir. Se resuelve en D-78.
+- **L-2 en `sri_real` mezcla dos tiempos distintos.** La iluminancia del salón virtual sale del tiempo del simulador, y la radiación, de Open-Meteo. No casan, y la diferencia aparece como luz artificial (160 intervalos, con pendiente de +0,12) en un salón que no tiene luz. El error tiende a «sin regulación», porque la regulación se ve como una pendiente negativa. L-2 se valida en simulación, con el tiempo del propio simulador.
+- **V-1a del salón virtual (calibración):** máximo de 1286 ppm, p95 de 1252 ppm, un 35 % del tiempo ocupado por encima de 1000 ppm y una pendiente de 147 ppm/h en 11 ocupaciones largas. Es lo esperable sin control (nivel 0).
+
 ## 30/11/2026 — Protocolo de la campaña
 
 ### D-78 · Ausencias con la lámpara encendida para L-1a
