@@ -89,7 +89,7 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 |---|---|---|
 | MC-3 | **0 → 1** (programador semanal del calefactor del baño P2; potencia del enchufe, D-62) | resto de niveles |
 | L-1a | **0 → 2** (lámpara del dormitorio P3 con enchufe S60ZBTPF + automatización, D-51) | resto |
-| E-4 | **0 → 1** (lavadora en horas de sol; medidor del inversor + enchufe) | resto |
+| E-4 | **0 → 1** (lavadora programada a una hora fija con sol, D-79; medidor del inversor + enchufe) | resto |
 | DE-2 | **0 → 1** (ventana del baño P2 que corta el calefactor, con automatización propia, D-62) | resto |
 | E-3 | **no presente** en el triaje: la vivienda no tiene batería y no se puntúa (D-46) | edificio simulado 2 con batería |
 | H-1a | no evaluable en real (falta un 2.º sensor del mismo equipo) | 0, 1 y 2; planta baja virtual |
@@ -98,10 +98,11 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 
 - **Campaña de seis semanas en invierno, en tres fases de dos semanas** (D-45; sustituye al A-B-A de D-19), después de la semana de calibración:
   - **Referencia** (28/11–11/12): la vivienda tal como está.
-  - **Escenario 1** (12/12–25/12): programador semanal del calefactor del baño (MC-3, baño P2) y lavadora en horas de sol (E-4, todo el edificio).
+  - **Escenario 1** (12/12–25/12): programador semanal del calefactor del baño (MC-3, baño P2) y lavadora programada a una hora fija con sol (E-4, todo el edificio).
   - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3) y ventana del baño que corta el calefactor (DE-2, baño P2); MC-3 y E-4 vuelven a la referencia.
 - Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 y E-4 dan subida y bajada (0 → 1 → 0); L-1a y DE-2, subida tras cuatro semanas de referencia. La lavadora y la luz, que están en el mismo dormitorio, nunca cambian a la vez.
 - **Ausencias con la lámpara encendida (L-1a, D-78).** Desde el 01/12 y hasta el final de la campaña, quien use el dormitorio P3 sale dejando la lámpara encendida al menos 3 veces por semana, en días distintos, y está fuera al menos 30 min. Se hace igual en todos los periodos y no se anota cuándo. Sin esas ausencias apenas hay eventos, porque la lámpara se apaga casi siempre al salir. Con ellas, la referencia muestra que la luz se queda encendida y el escenario 2, que la automatización la apaga.
+- **Lavadora programada (E-4, D-79).** En el escenario 1, los lavados se ponen con el inicio diferido de la lavadora para que empiecen a una hora fija con sol, la misma todos los días que se lave. En la calibración la lavadora ya iba casi siempre en horas de sol, así que lo que distingue el nivel 1 («programación del consumo») es la hora fija. Antes del 12/12 se comprueba que el programador fija la hora de inicio y no solo la de fin.
 - **En la vivienda se infieren 7 servicios; en simulación, 8** (D-46). De los 7 de la vivienda, 4 se validan con datos reales (MC-3, L-1a, E-4, DE-2) y 3 solo con instalaciones virtuales (H-1a, V-1a, L-2). E-3 sale «no presente».
 - Los servicios «no evaluables» los detecta `sri applicability` indicando qué faltaría instalar.
 - **Los datos virtuales nunca entran en la validación real** (D-28).
@@ -513,7 +514,7 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 - **L-2 – Regulación por luz natural.** KPIs: relación entre iluminancia interior ocupada y `solar_radiation` (o `pv_power`), separando la contribución artificial. Regla: la artificial baja con luz natural alta → regulación; sin relación → manual.
 - **DE-2 – Ventana combinada con clima.** KPIs: tras abrir la ventana con el equipo en marcha, tiempo hasta que la potencia cae a reposo. Regla: se detiene en minutos → combinado; sigue igual → no.
 - **E-3 – Almacenamiento.** KPIs: carga con excedente y descarga sin sol. Regla: patrón carga-sol/descarga-noche → control básico; sin patrón → sin control. Si el edificio no tiene batería, la regla no se ejecuta: `applicability` marca el servicio «no presente» (D-46). Se valida solo con el edificio simulado 2.
-- **E-4 – Autoconsumo.** KPIs: tasa de autoconsumo; fracción del consumo desplazable (circuitos medidos) en horas solares frente a la línea base. Regla: desplazamiento significativo → optimización; sin cambio → ninguna.
+- **E-4 – Autoconsumo.** KPIs: tasa de autoconsumo; fracción del consumo desplazable (circuitos medidos) en horas solares; regularidad de la hora de inicio de sus ciclos, como MC-3 (D-79). Regla: ciclos que empiezan a la misma hora (± 20 min) → programación; irregulares y sin desplazamiento a las horas solares frente a la línea base → ninguna.
 
 ### 9.4 Cálculo de la estimación del SRI
 
