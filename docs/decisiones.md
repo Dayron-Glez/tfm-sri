@@ -901,9 +901,27 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - **Cobertura.** Al cerrar esta issue, `kpi` está en el 100 % de líneas y el 93,5 % de ramas. Lo que falta son los `?? null` que exige `noUncheckedIndexedAccess`.
 
 **Consecuencias.**
-- **L-1a real casi no tiene eventos.** En la calibración hubo 1 en 7 días (se apagó a los 4 min), y ninguno del 28 al 30/11: la lámpara se apaga casi siempre al salir. Con solo el relé habrían salido 4 eventos y un 75 % de luz olvidada, todos falsos. Con tan pocos eventos, la regla dirá «desconocido» en la referencia y en el escenario 2, y no habrá diferencia A-B que medir.
+- **L-1a real casi no tiene eventos.** En la calibración hubo 1 en 7 días (se apagó a los 4 min), y ninguno del 28 al 30/11: la lámpara se apaga casi siempre al salir. Con solo el relé habrían salido 4 eventos y un 75 % de luz olvidada, todos falsos. Con tan pocos eventos, la regla dirá «desconocido» en la referencia y en el escenario 2, y no habrá diferencia A-B que medir. Se resuelve en D-78.
 - **L-2 en `sri_real` mezcla dos tiempos distintos.** La iluminancia del salón virtual sale del tiempo del simulador, y la radiación, de Open-Meteo. No casan, y la diferencia aparece como luz artificial (160 intervalos, con pendiente de +0,12) en un salón que no tiene luz. El error tiende a «sin regulación», porque la regulación se ve como una pendiente negativa. L-2 se valida en simulación, con el tiempo del propio simulador.
 - **V-1a del salón virtual (calibración):** máximo de 1286 ppm, p95 de 1252 ppm, un 35 % del tiempo ocupado por encima de 1000 ppm y una pendiente de 147 ppm/h en 11 ocupaciones largas. Es lo esperable sin control (nivel 0).
+
+## 30/11/2026 — Protocolo de la campaña
+
+### D-78 · Ausencias con la lámpara encendida para L-1a
+
+**Contexto.** L-1a solo distingue el nivel 0 del 2 cuando la zona se queda vacía con la luz encendida (D-77). En la calibración pasó 1 vez en 7 días, y ninguna del 28 al 30/11: quien sale del dormitorio P3 apaga la lámpara. Con tan pocos eventos, la regla diría «desconocido» en la referencia y en el escenario 2, y la subida de nivel no se podría detectar (PLAN §3.3).
+
+**Decisión.**
+- Desde el 01/12 y hasta el final de la campaña (08/01), quien use el dormitorio P3 sale dejando la lámpara encendida **al menos 3 veces por semana**, en días distintos.
+- Cada vez está fuera **al menos 30 min**, lo que L-1a considera luz olvidada. Así, en la referencia el evento cuenta como olvido, y en el escenario 2 la automatización tiene tiempo de apagarla (a los 5 min).
+- Todo lo demás sigue como siempre: la lámpara se enciende como de costumbre, y al volver se apaga o no.
+- Se hace igual en todos los periodos, así que lo único que cambia entre la referencia y el escenario 2 es la respuesta del sistema. Es una prueba funcional, no un sesgo a favor del escenario.
+- **No se anota cuándo se sale.** Los KPIs son agregados y no necesitan las horas, que serían un horario personal.
+
+**Consecuencias.**
+- Habrá unos 6 eventos en cada periodo de dos semanas y unos 12 en las cuatro semanas en que L-1a sigue en el nivel de referencia. El mínimo de eventos de la regla de la fase 4 tiene que poder alcanzarse con eso.
+- La memoria del TFM tiene que decir que los eventos de L-1a son, sobre todo, provocados.
+- DE-2 tiene el mismo problema: el escenario 2 necesita aperturas de la ventana con el calefactor en marcha (D-76). Se decide aparte.
 
 ---
 
