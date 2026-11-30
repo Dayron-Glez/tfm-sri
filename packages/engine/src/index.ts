@@ -63,6 +63,11 @@ export {
   type OccupancyLightingKpis,
 } from './kpi/occupancy-lighting.ts';
 export {
+  daylightLightingKpis,
+  type DaylightLightingInput,
+  type DaylightLightingKpis,
+} from './kpi/daylight-lighting.ts';
+export {
   gridStarts,
   overlap,
   resample,
