@@ -67,6 +67,7 @@ export {
   type DaylightLightingInput,
   type DaylightLightingKpis,
 } from './kpi/daylight-lighting.ts';
+export { ventilationKpis, type VentilationInput, type VentilationKpis } from './kpi/ventilation.ts';
 export {
   gridStarts,
   overlap,

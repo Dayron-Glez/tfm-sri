@@ -72,7 +72,9 @@ kpi:
     artificialMinLux: 50
 
   # V-1a: 1000 ppm es el límite habitual de calidad del aire interior (PLAN
-  # §9.3); la pendiente solo dice algo en ocupaciones de al menos una hora.
+  # §9.3). La pendiente se mide en la segunda mitad de las ocupaciones de al
+  # menos 2 h: con una persona, el CO₂ tarda en torno a una hora en llegar a lo
+  # que mantenga la ventilación por demanda, y antes sube en todo caso.
   V-1a:
     limitPpm: 1000
-    minOccupiedMinutes: 60
+    minOccupiedMinutes: 120
