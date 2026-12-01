@@ -1,7 +1,7 @@
 {
   "model": "hue-white",
   "vendor": "Philips",
-  "description": "Bombilla Philips Hue White regulable. Ningún perfil la usa: la luz del dormitorio P3 se mide con un enchufe (D-51); se conserva como ejemplo de bombilla regulable",
+  "description": "Bombilla Philips Hue White regulable. La usa la luz virtual del salón de seville-house (D-83); la del dormitorio P3 se mide con un enchufe (D-51)",
   "source": {
     "reference": "Documentación de dispositivos de Zigbee2MQTT (zigbee2mqtt.io/devices); campos sin comprobar con el dispositivo real (PLAN §8.4, fase 6)",
     "verified": false
