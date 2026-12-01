@@ -1,5 +1,5 @@
 import { isConnected, loadIngestSettings, loadMaps, loadProfile, type Reading } from '@sri/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpPollInstallation } from './connector.ts';
 import { httpReadings } from './http.ts';
 import { createHttpPollConnector } from './http-poll.ts';
@@ -60,5 +60,65 @@ describe('adaptador http-poll', () => {
     await connector.start({ reading: () => {}, raw: () => {} });
     await connector.stop();
     expect(connector.health()).toMatchObject({ readings: 0, errors: 1, lastError: 'open-meteo: HTTP 503' });
+  });
+
+  describe('reintento tras un fallo (D-81)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const retryMilliseconds = context.settings.httpRetrySeconds * 1_000;
+
+    /** `fetch` que falla las primeras `failures` veces y después responde bien. */
+    function flakyFetch(failures: number): { fetch: typeof fetch; calls: () => number } {
+      let calls = 0;
+      return {
+        fetch: async () => {
+          calls += 1;
+          return calls <= failures
+            ? new Response('', { status: 503 })
+            : new Response(JSON.stringify(response), { status: 200 });
+        },
+        calls: () => calls,
+      };
+    }
+
+    it('recupera las lecturas antes del siguiente sondeo y deja de reintentar al acertar', async () => {
+      vi.useFakeTimers();
+      const flaky = flakyFetch(1);
+      const connector = createHttpPollConnector(context, { fetch: flaky.fetch });
+      const readings: Reading[] = [];
+      await connector.start({ reading: (reading) => readings.push(reading), raw: () => {} });
+      expect(readings).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(retryMilliseconds);
+      expect(readings).toHaveLength(2);
+      expect(connector.health()).toMatchObject({ connected: true, readings: 2, errors: 1 });
+
+      // Con el dato ya leído, no se consulta más hasta el sondeo periódico (15 min).
+      await vi.advanceTimersByTimeAsync(5 * retryMilliseconds);
+      expect(flaky.calls()).toBe(2);
+      await connector.stop();
+    });
+
+    it('mientras falla, repite cada httpRetrySeconds', async () => {
+      vi.useFakeTimers();
+      const flaky = flakyFetch(Number.POSITIVE_INFINITY);
+      const connector = createHttpPollConnector(context, { fetch: flaky.fetch });
+      await connector.start({ reading: () => {}, raw: () => {} });
+      await vi.advanceTimersByTimeAsync(5 * retryMilliseconds);
+      expect(flaky.calls()).toBe(6);
+      await connector.stop();
+    });
+
+    it('stop() cancela el reintento pendiente', async () => {
+      vi.useFakeTimers();
+      const flaky = flakyFetch(Number.POSITIVE_INFINITY);
+      const connector = createHttpPollConnector(context, { fetch: flaky.fetch });
+      await connector.start({ reading: () => {}, raw: () => {} });
+      await connector.stop();
+      await vi.advanceTimersByTimeAsync(5 * retryMilliseconds);
+      expect(flaky.calls()).toBe(1);
+    });
   });
 });
