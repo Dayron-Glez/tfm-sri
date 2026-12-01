@@ -955,6 +955,27 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - MC-3 no cambia: sus tests pasan igual tras el refactor.
 - **Cobertura.** `kpi` está al 100 % de líneas y al 94,1 % de ramas.
 
+## 01/12/2026 — Lectura de series
+
+### D-80 · Qué devuelve el `DataSource`
+
+**Contexto.** El motor lee las series de la base de datos del collector a través de `DataSource`, que tiene una única implementación, `CollectorSource` (D-44). Hasta ahora, las pruebas manuales de los KPIs leían con SQL escrito a mano. Las reglas de la fase 4 piden los puntos por capacidad (PLAN §9.2), y el `dataset` necesita algo más que las muestras de la ventana (D-75).
+
+**Decisión.**
+- **`findPoints(building, capability, scope?)`.** Devuelve los puntos que cumplen el tipo y la métrica, con sus alternativas, y de los dos orígenes: cada punto lleva el suyo, y quien lo usa decide.
+  - Con ámbito `zone` o `served_zones`, recibe la unidad de la aplicabilidad: sus zonas y, si la hay, el equipo. `serves` está en el perfil, no en `points`, así que la base de datos no puede saber qué zonas sirve un equipo.
+  - Las series de un equipo de climatización solo cuentan para él (D-02), aunque otro equipo esté en una zona servida.
+  - Sin ámbito, o con ámbito `building`, vale cualquier zona del edificio.
+- **`getSeries(point, from, to)`.** Devuelve las muestras de `[from, to)` y la última anterior a `from`. Sin ella, el remuestreo no conocería el valor inicial de un estado (una ventana que sigue abierta) ni el de un contador. No inventa nada: si esa muestra es antigua, el hueco hasta la primera de la ventana se detecta igual, porque los huecos se miden desde `from`.
+- **`getSourceStates(building, from, to)`.** Devuelve, por instalación, los cambios hasta `to` desde el que estaba vigente en `from`. Antes del primer cambio, el estado no se conoce (D-70).
+- **Cada fila pasa por zod.** Para el motor, la base de datos es un dato externo.
+- **Una base de pruebas por paquete.** Vitest ejecuta los ficheros en paralelo, y `openTestDatabase` borra las tablas. El motor usa `sri_test_engine` y el collector, `sri_test`. El ayudante solo acepta nombres `sri_test*`.
+
+**Consecuencias.**
+- **Prueba manual.** Los KPIs de E-4 de la calibración (D-79) salen idénticos con `CollectorSource` y con el SQL a mano: 4 puntos y 48 834 muestras, 4 más que antes (la anterior a la ventana de cada serie). El dataset se construye en unos 0,4 s.
+- **Del punto a la serie del `dataset`.** El intervalo máximo de cada serie sale de `expectedSeries`, es decir, de los mapas, no de la base de datos. Lo une quien construye el `dataset`, que en la fase 4 será la ejecución de las reglas.
+- El motor depende ahora de `zod` y de `@sri/connectors`, que define los estados de las fuentes.
+
 ---
 
 ## Pendiente de verificar
