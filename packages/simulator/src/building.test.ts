@@ -123,7 +123,7 @@ describe('BuildingSimulation (basic_house)', () => {
   });
 
   it('rechaza niveles que el simulador aún no implementa', () => {
-    const unsupported = { ...scenario, levels: { 'L-1a': 2 } };
+    const unsupported = { ...scenario, levels: { 'L-1a': 3 } };
     expect(() => new BuildingSimulation({ profile, scenario: unsupported, startTime: MONDAY_MIDNIGHT })).toThrow(
       /no está implementado/,
     );
@@ -191,6 +191,65 @@ describe('BuildingSimulation (niveles de smart_house)', () => {
   it('DE-2 1: abrir la ventana de una zona servida para el equipo; en el nivel 0, sigue', () => {
     expect(openWithHeaterOn({ 'MC-3': 1 })).toBeGreaterThan(10);
     expect(openWithHeaterOn({ 'MC-3': 1, 'DE-2': 1 })).toBe(0);
+  });
+
+  it('L-1a 2: el detector enciende la luz al entrar a oscuras y la apaga a los 5 min de irse', () => {
+    const lightBehaviour = (levels: Record<string, number>) => {
+      const [occupancy, light, illuminance] = simulateMinutes(
+        14 * 24, // en una semana puede no olvidarse la luz ninguna vez
+        [
+          ['living_room_environment', 'occupancy'],
+          ['living_room_light', 'state'],
+          ['living_room_environment', 'illuminance'],
+        ],
+        levels,
+      );
+      // Con la luz apagada, la iluminancia es solo la natural.
+      const darkWithLightOff = occupancy!.filter(
+        (value, minute) => value === 1 && light![minute] === 0 && illuminance![minute]! < 80,
+      ).length;
+      const onLongAfterLeaving = light!.filter(
+        (state, minute) =>
+          state === 1 && minute >= 6 && occupancy!.slice(minute - 6, minute + 1).every((value) => value === 0),
+      ).length;
+      return { darkWithLightOff, onLongAfterLeaving };
+    };
+    const manual = lightBehaviour({});
+    expect(manual.darkWithLightOff).toBeGreaterThan(0);
+    expect(manual.onLongAfterLeaving).toBeGreaterThan(0);
+    expect(lightBehaviour({ 'L-1a': 2 })).toEqual({ darkWithLightOff: 0, onLongAfterLeaving: 0 });
+  });
+
+  it('L-2 3: con la luz encendida, la regulación mantiene la iluminancia de la lámpara a oscuras', () => {
+    const litIlluminance = (levels: Record<string, number>) => {
+      const [light, illuminance] = simulateMinutes(
+        7 * 24,
+        [
+          ['living_room_light', 'state'],
+          ['living_room_environment', 'illuminance'],
+        ],
+        levels,
+      );
+      return illuminance!.filter((_, minute) => light![minute] === 1);
+    };
+    // A pleno brillo, la lámpara da 250 lux; sin regulación, la luz natural se suma.
+    expect(Math.max(...litIlluminance({}))).toBeGreaterThan(260);
+    const dimmed = litIlluminance({ 'L-2': 3 });
+    expect(dimmed.length).toBeGreaterThan(0);
+    dimmed.forEach((lux) => expect(lux).toBeCloseTo(250, 6));
+  });
+
+  it('E-4 1: la lavadora empieza a la misma hora cada día que se lava; en el nivel 0, a horas distintas', () => {
+    const cycleStarts = (levels: Record<string, number>) => {
+      const [power] = simulateMinutes(14 * 24, [['washing_machine', 'power']], levels);
+      return power!.flatMap((watts, minute) =>
+        minute > 0 && watts > 1500 && power![minute - 1]! < 1500 ? [localMinuteOfDay(minute)] : [],
+      );
+    };
+    expect(new Set(cycleStarts({})).size).toBeGreaterThan(1);
+    const scheduled = cycleStarts({ 'E-4': 1 });
+    expect(scheduled.length).toBeGreaterThan(1);
+    expect(new Set(scheduled)).toEqual(new Set([12 * 60]));
   });
 
   it('V-1a 3: la ventilación según el CO₂ lo mantiene acotado con la zona ocupada', () => {
