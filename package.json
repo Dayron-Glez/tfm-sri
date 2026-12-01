@@ -23,7 +23,7 @@
     "automations": "pnpm --filter @sri/automations start",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --exclude packages/engine/src/scenarios.test.ts && vitest run packages/engine/src/scenarios.test.ts",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
