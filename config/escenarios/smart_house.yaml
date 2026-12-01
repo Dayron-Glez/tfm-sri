@@ -3,14 +3,14 @@
 # distinguen un edificio automatizado de uno manual (D-20, D-38). Los números
 # de nivel son los del catálogo (hoja v4.6, D-69).
 id: smart_house
-description: Automatizada. Termostato por estancia, clima con programa diario, ventana que para el clima y ventilación central según el CO₂.
+description: Automatizada. Termostato por estancia, clima con programa diario, ventana que para el clima, ventilación central según el CO₂, luz con detector y regulada según la luz natural, y lavadora programada con sol.
 seed: 42
 levels:
   H-1a: 2 # termostato en cada estancia que sirve el equipo, con su propia consigna
   MC-3: 1 # programa: el mismo cada día, del primer uso habitual de las zonas al último
   V-1a: 3 # ventilación central según el CO₂ de la peor zona
-  L-1a: 0 # pendiente (#66)
-  L-2: 0 # pendiente (#66)
+  L-1a: 2 # el detector enciende la luz al entrar a oscuras y la apaga a los 5 min de irse
+  L-2: 3 # el brillo de la luz es lo que le falta a la natural
   DE-2: 1 # abrir una ventana de una zona servida para el equipo
   E-3: 0 # sin batería (fase 4, D-46)
-  E-4: 0 # pendiente (#66)
+  E-4: 1 # la lavadora empieza siempre a la misma hora, con sol
