@@ -146,6 +146,11 @@ describe('BuildingSimulation (niveles de smart_house)', () => {
       .length;
   };
 
+  it('smart_house se puede simular', () => {
+    const smart = loadScenario('smart_house');
+    expect(() => new BuildingSimulation({ profile, scenario: smart, startTime: MONDAY_MIDNIGHT })).not.toThrow();
+  });
+
   it('H-1a 2: cada zona que sirve el equipo se queda en la consigna de su termostato', () => {
     const [livingRoom, kitchen] = simulateMinutes(
       4 * 24,
