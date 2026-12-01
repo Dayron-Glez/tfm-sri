@@ -30,6 +30,7 @@ export {
   type StoredPoint,
   type StoredSeries,
 } from './datasource/datasource.ts';
+export { CollectorSource } from './datasource/collector-source.ts';
 export {
   buildDataset,
   seriesFromReadings,
