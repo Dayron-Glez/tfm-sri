@@ -1081,6 +1081,50 @@ Se probaron igual que en D-82: 14 días de `seville-house` con tres semillas. Sa
 - **En `sri_real`, el salón sigue sin luz hasta que se reinicie la ingesta.** A partir de entonces aparece un punto simulado nuevo. Con 100 lux, en la calibración, los intervalos falsos con luz en el salón bajan de 160 a 65, con una pendiente de −0,07 (D-77). L-2 se sigue validando solo en simulación.
 - **Las pruebas con `runBackfill` necesitan pasos de 30 s o menos.** El inversor espera una lectura cada 30 s, y con pasos de 60 s todas sus series salen como huecos. La CLI del backfill usa 5 s.
 
+## 01/12/2026 — Prueba de que los KPIs distinguen los escenarios
+
+### D-84 · Qué KPI separa cada servicio entre `basic_house` y `smart_house`
+
+**Contexto.** El criterio 3 de la fase 3 pide que los KPIs distingan `basic_house` de `smart_house` (D-20, D-38). Con D-82 y D-83, `smart_house` simula el nivel superior de los 7 servicios con regla de la vivienda. Faltaba una prueba automática que lo comprobara y que la fase 4 pudiera reutilizar.
+
+**Decisión.**
+- **El test es `packages/engine/src/scenarios.test.ts`.**
+  - Simula 14 días de `seville-house` (7–21/12) con cada escenario y la misma semilla (42), con `runBackfill` y un sink en memoria.
+  - Las lecturas pasan por el `dataset` y los KPIs, como en la fase 4.
+  - No usa base de datos: el backfill no guarda el escenario, y dos escenarios en `sri_sim` se pisarían.
+- **El paso de la simulación es el intervalo más corto de las series**, que se saca de los mapas: el del inversor, de 30 s. Con un paso mayor, esas series serían todo huecos.
+- **Un KPI clave por servicio, con un rango para cada escenario.** Los rangos no se solapan: si `smart_house` se comportara como `basic_house`, fallarían los 7 casos.
+- **Los KPIs de eventos necesitan al menos 5 en cada escenario.** Con un par de eventos, una proporción no dice nada.
+- **Una sola semilla.**
+  - Con una, el test tarda unos 8 s: unos 3,5 s por escenario, la mitad simulando y la mitad construyendo el `dataset`. Con tres, tardaría unos 25 s.
+  - Los márgenes con otras semillas se comprobaron a mano (tabla).
+- **La cobertura se mide sin esta prueba.**
+  - Con la cobertura de V8, el test tarda unos 47 s en lugar de 8, porque se instrumenta también el simulador.
+  - No aporta cobertura a los KPIs, que ya cubren los tests unitarios.
+  - `pnpm test:coverage`, que es lo que ejecuta la CI, la pasa aparte y sin medir: tarda unos 18 s en lugar de 52, con la misma cobertura.
+
+**Consecuencias.**
+- **KPI clave, rangos y valores.** El test usa la semilla 42; entre paréntesis, el intervalo con las semillas 42, 7 y 1234:
+
+  | Servicio | KPI clave | Rango `basic_house` | Rango `smart_house` | `basic_house` | `smart_house` |
+  |---|---|---|---|---|---|
+  | H-1a | Diferencia mediana entre el salón y la cocina | 0–0,5 °C | ≥ 1 °C | 0,06 (0–0,07) | 2,16 (1,82–2,38) |
+  | MC-3 | Dispersión de la hora de encendido | ≥ 10 min | 0–5 min | 24 (18,5–25) | 0 (0) |
+  | DE-2 | Parte de las aperturas en que el calefactor para | 0–50 % | 90–100 % | 14 % (14–50 %) | 100 % (100 %) |
+  | V-1a | p95 del CO₂ con ocupación | ≥ 1000 ppm | 0–900 ppm | 1221 (1221–1273) | 776 (776) |
+  | L-1a | Luz olvidada en el dormitorio P3 | 10–100 % | 0–5 % | 27 % (13–33 %) | 0 % (0 %) |
+  | L-2 | Pendiente de la artificial frente a la natural | −0,5 a 0,5 | ≤ −0,8 | −0,06 (−0,06 a 0,18) | −0,99 (−0,99) |
+  | E-4 | Días con lavado a la hora habitual | 0–80 % | 95–100 % | 29 % (29–60 %) | 100 % (100 %) |
+
+- **Eventos con la semilla 42**, en `basic_house` y `smart_house`:
+  - MC-3: 15 y 71 arranques. Con el termostato, el calefactor arranca varias veces al día.
+  - DE-2: 7 y 9 aperturas.
+  - L-1a: 22 y 21 ausencias.
+  - E-4: 7 y 6 ciclos.
+- **DE-2 es el más justo.** Con la semilla 1234, `basic_house` solo tiene 2 aperturas con el calefactor en marcha, y para en 1 (50 %): no llegaría al mínimo de eventos. La regla de la fase 4 también necesitará un mínimo de eventos.
+- **La suite pasa de unos 5 s a unos 14 s**, también en el pre-commit.
+- La fase 4 puede reutilizar la simulación y los `dataset` para probar las reglas.
+
 ---
 
 ## Pendiente de verificar
