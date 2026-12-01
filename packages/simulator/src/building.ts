@@ -24,13 +24,14 @@ import {
   type DayWeather,
 } from './weather.ts';
 
+// Números de nivel del catálogo (hoja v4.6, D-69). Lo que no está aquí se rechaza (D-38).
 const IMPLEMENTED_LEVELS: Record<string, readonly number[]> = {
-  'H-1a': [0],
-  'MC-3': [0],
-  'V-1a': [0],
+  'H-1a': [0, 2],
+  'MC-3': [0, 1],
+  'V-1a': [0, 3],
   'L-1a': [0],
   'L-2': [0],
-  'DE-2': [0],
+  'DE-2': [0, 1],
   'E-3': [0],
   'E-4': [0],
 };
@@ -50,6 +51,26 @@ const ARTIFICIAL_LIGHT_LUX = 250;
 const PV_SYSTEM_EFFICIENCY = 0.82;
 const COMFORT_MINIMUM_TEMPERATURE = 19;
 const COMFORT_MAXIMUM_TEMPERATURE = 24;
+/** Probabilidad de abrir la ventana unos minutos al salir de una zona, según su uso: el baño se ventila tras la ducha. */
+const VENTILATION_ON_LEAVING_CHANCE: Partial<Record<ZoneUse, number>> = { bathroom: 0.5 };
+/** H-1a 2: consigna del termostato de cada estancia, según su uso. */
+const ROOM_SETPOINT_BY_USE: Record<ZoneUse, number> = {
+  living: 21,
+  kitchen: 18,
+  bedroom: 18,
+  bathroom: 22,
+  office: 21,
+  other: 18,
+};
+const THERMOSTAT_HYSTERESIS_DEGREES = 0.5;
+/** DE-2 1: lo que tarda la automatización en parar el equipo desde que se abre la ventana. */
+const WINDOW_REACTION_SECONDS = 60;
+/** MC-3 1: el programa enciende el equipo este tiempo antes del primer uso habitual de las zonas que sirve. */
+const PROGRAM_PREHEAT_MINUTES = 30;
+/** V-1a 3: la ventilación central sube el caudal cuando el CO₂ de alguna zona pasa de la consigna. */
+const DEMAND_VENTILATION_SETPOINT_PPM = 700;
+const DEMAND_VENTILATION_PPM_PER_AIR_CHANGE = 100;
+const DEMAND_VENTILATION_MAX_AIR_CHANGES = 3;
 const DEFAULT_RATED_POWER_WATTS: Partial<Record<Installation['type'], number>> = {
   split_ac: 900,
   ducted_ac: 2500,
@@ -117,10 +138,12 @@ const OCCUPANCY_BY_USE: Record<ZoneUse, { workday: HourRange[]; weekend: HourRan
 };
 
 interface ZoneState {
+  use: ZoneUse;
   temperature: number;
   humidity: number;
   co2: number;
   occupied: boolean;
+  windowOpenedAt: Timestamp | null;
   windowOpenUntil: Timestamp | null;
   illuminance: number;
 }
@@ -129,6 +152,19 @@ interface ApplianceState {
   on: boolean;
   powerWatts: number;
   energyKwh: number;
+}
+
+interface HvacState extends ApplianceState {
+  /** Encendido a mano o por el programa. `on` dice si además está calentando. */
+  enabled: boolean;
+  /** Zonas que calienta en este momento. */
+  heatedZones: string[];
+  /** H-1a 2: zonas cuyo termostato pide calor. */
+  callingZones: Set<string>;
+  /** MC-3 1: el tramo del día en que el programa lo enciende. */
+  program: MinuteRange | null;
+  /** MC-3 1: alguien lo apagó a mano durante el tramo. */
+  switchedOffByHand: boolean;
 }
 
 interface LightState extends ApplianceState {
@@ -171,6 +207,7 @@ export interface BuildingSimulationOptions {
 
 export class BuildingSimulation {
   readonly profile: Profile;
+  private readonly levels: Scenario['levels'];
   private readonly random: Random;
   private readonly climate: Climate;
   private readonly realOutdoor: (() => OutdoorConditions | undefined) | undefined;
@@ -181,7 +218,7 @@ export class BuildingSimulation {
   private readonly occupancyTodayByZone = new Map<string, MinuteRange[]>();
   private readonly washStartMinuteToday = new Map<string, number | null>();
   private readonly zones = new Map<string, ZoneState>();
-  private readonly hvacUnits = new Map<string, ApplianceState>();
+  private readonly hvacUnits = new Map<string, HvacState>();
   private readonly lights = new Map<string, LightState>();
   private readonly washingMachines = new Map<string, WashingMachineState>();
   private readonly inverters = new Map<string, InverterState>();
@@ -189,6 +226,7 @@ export class BuildingSimulation {
   constructor(options: BuildingSimulationOptions) {
     rejectUnimplementedLevels(options.scenario);
     this.profile = options.profile;
+    this.levels = options.scenario.levels;
     this.random = createRandom(options.seed ?? options.scenario.seed);
     this.climate = options.climate ?? WINTER_MEDITERRANEAN;
     this.realOutdoor = options.outdoor;
@@ -200,17 +238,30 @@ export class BuildingSimulation {
     for (const zone of this.profile.zones) {
       if (zone.kind !== 'interior') continue;
       this.zones.set(zone.id, {
+        use: zone.use ?? 'other',
         temperature: this.outdoor.temperature + INTERNAL_GAIN_DEGREES + this.random.normal(0, 0.5),
         humidity: 50 + this.random.normal(0, 3),
         co2: OUTDOOR_CO2_PPM + 100,
         occupied: false,
+        windowOpenedAt: null,
         windowOpenUntil: null,
         illuminance: 0,
       });
     }
     for (const installation of this.profile.installations) {
       const id = installation.id;
-      if (isHvac(installation.type)) this.hvacUnits.set(id, { on: false, powerWatts: 0, energyKwh: 0 });
+      if (isHvac(installation.type)) {
+        this.hvacUnits.set(id, {
+          on: false,
+          powerWatts: 0,
+          energyKwh: 0,
+          enabled: false,
+          heatedZones: [],
+          callingZones: new Set(),
+          program: this.heatingProgram(installation),
+          switchedOffByHand: false,
+        });
+      }
       if (installation.type === 'lighting_circuit') {
         this.lights.set(id, { on: false, powerWatts: 0, energyKwh: 0, brightnessPercent: 100, switchOffAt: null });
       }
@@ -242,7 +293,7 @@ export class BuildingSimulation {
     this.startDayIfNeeded(local);
     this.updateOutdoor(local);
     this.updateOccupancyAndWindows(local, stepSeconds);
-    this.updateHvacUnits(stepSeconds);
+    this.updateHvacUnits(local, stepSeconds);
     this.updateLights(stepSeconds);
     this.updateWashingMachines(local, stepSeconds);
     this.updateZones(stepSeconds);
@@ -358,30 +409,111 @@ export class BuildingSimulation {
   private updateOccupancyAndWindows(local: LocalTime, stepSeconds: number): void {
     for (const [zoneId, zone] of this.zones) {
       const ranges = this.occupancyTodayByZone.get(zoneId) ?? [];
+      const wasOccupied = zone.occupied;
       zone.occupied = ranges.some(([start, end]) => local.minuteOfDay >= start && local.minuteOfDay < end);
       if (zone.occupied && !this.isWindowOpen(zone) && this.random.chance(probabilityInStep(stepSeconds, 5 * 3600))) {
+        zone.windowOpenedAt = this.currentTime;
         zone.windowOpenUntil = this.currentTime + this.random.between(5, 20) * 60_000;
+      }
+      const ventilationChance = VENTILATION_ON_LEAVING_CHANCE[zone.use];
+      const leaving = wasOccupied && !zone.occupied;
+      if (
+        leaving &&
+        ventilationChance !== undefined &&
+        !this.isWindowOpen(zone) &&
+        this.random.chance(ventilationChance)
+      ) {
+        zone.windowOpenedAt = this.currentTime;
+        zone.windowOpenUntil = this.currentTime + this.random.between(5, 15) * 60_000;
       }
     }
   }
 
-  // Nivel 0 de H-1a y MC-3: se enciende y se apaga a mano. DE-2 nivel 0: la ventana no lo para.
-  private updateHvacUnits(stepSeconds: number): void {
+  private level(serviceId: string): number {
+    return this.levels[serviceId] ?? 0;
+  }
+
+  /**
+   * MC-3 1: el mismo programa todos los días, de un solo tramo: desde un poco
+   * antes del primer uso habitual de las zonas que sirve, en un día laborable,
+   * hasta el último. Dentro, el termostato de cada estancia regula (D-82).
+   */
+  private heatingProgram(installation: Installation): MinuteRange | null {
+    const ranges = (installation.serves ?? []).flatMap(
+      (zoneId) => OCCUPANCY_BY_USE[this.zones.get(zoneId)?.use ?? 'other'].workday,
+    );
+    if (ranges.length === 0) return null;
+    const startMinute = Math.min(...ranges.map(([startHour]) => startHour)) * 60 - PROGRAM_PREHEAT_MINUTES;
+    const endMinute = Math.max(...ranges.map(([, endHour]) => endHour)) * 60;
+    return [Math.max(0, startMinute), endMinute];
+  }
+
+  /**
+   * - Encendido: MC-3 0, a mano (al tener frío con la zona ocupada; se apaga al
+   *   salir o con calor); MC-3 1, el programa (a mano solo se apaga con calor).
+   * - Zonas que calienta: H-1a 0, todas las que sirve; H-1a 2, las que piden
+   *   calor a su termostato. Si ninguna lo pide, para.
+   * - DE-2 0, la ventana no lo para; DE-2 1, para mientras haya una ventana
+   *   abierta en las zonas que sirve.
+   */
+  private updateHvacUnits(local: LocalTime, stepSeconds: number): void {
     for (const installation of this.profile.installations) {
       const hvacUnit = this.hvacUnits.get(installation.id);
       const zone = this.zones.get(installation.zone);
       if (!hvacUnit || !zone) continue;
-      if (!hvacUnit.on && zone.occupied && zone.temperature < COMFORT_MINIMUM_TEMPERATURE) {
-        if (this.random.chance(probabilityInStep(stepSeconds, 10 * 60))) hvacUnit.on = true;
-      } else if (hvacUnit.on && !zone.occupied) {
-        if (this.random.chance(probabilityInStep(stepSeconds, 25 * 60))) hvacUnit.on = false;
-      } else if (hvacUnit.on && zone.temperature > COMFORT_MAXIMUM_TEMPERATURE) {
-        if (this.random.chance(probabilityInStep(stepSeconds, 5 * 60))) hvacUnit.on = false;
+      if (this.level('MC-3') >= 1) {
+        const [start, end] = hvacUnit.program ?? [0, 0];
+        const inProgram = local.minuteOfDay >= start && local.minuteOfDay < end;
+        // Con calor se apaga a mano, como en el nivel 0; el programa lo vuelve a encender en su siguiente tramo.
+        if (!inProgram) hvacUnit.switchedOffByHand = false;
+        else if (hvacUnit.enabled && zone.temperature > COMFORT_MAXIMUM_TEMPERATURE) {
+          if (this.random.chance(probabilityInStep(stepSeconds, 5 * 60))) hvacUnit.switchedOffByHand = true;
+        }
+        hvacUnit.enabled = inProgram && !hvacUnit.switchedOffByHand;
+      } else if (!hvacUnit.enabled && zone.occupied && zone.temperature < COMFORT_MINIMUM_TEMPERATURE) {
+        if (this.random.chance(probabilityInStep(stepSeconds, 10 * 60))) hvacUnit.enabled = true;
+      } else if (hvacUnit.enabled && !zone.occupied) {
+        if (this.random.chance(probabilityInStep(stepSeconds, 25 * 60))) hvacUnit.enabled = false;
+      } else if (hvacUnit.enabled && zone.temperature > COMFORT_MAXIMUM_TEMPERATURE) {
+        if (this.random.chance(probabilityInStep(stepSeconds, 5 * 60))) hvacUnit.enabled = false;
       }
+
+      const served = installation.serves ?? [];
+      let heated = served;
+      if (this.level('H-1a') >= 2) {
+        for (const zoneId of served) this.updateThermostat(hvacUnit.callingZones, zoneId);
+        heated = served.filter((zoneId) => hvacUnit.callingZones.has(zoneId));
+      }
+      const windowStops =
+        this.level('DE-2') >= 1 &&
+        served.some((zoneId) => {
+          const servedZone = this.zones.get(zoneId);
+          return (
+            servedZone !== undefined &&
+            this.isWindowOpen(servedZone) &&
+            this.currentTime - (servedZone.windowOpenedAt ?? this.currentTime) >= WINDOW_REACTION_SECONDS * 1000
+          );
+        });
+      hvacUnit.on = hvacUnit.enabled && !windowStops && heated.length > 0;
+      hvacUnit.heatedZones = hvacUnit.on ? heated : [];
+
+      // Con control por estancia, la potencia va con las zonas que calienta.
       const ratedPower = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS[installation.type] ?? 1000;
-      hvacUnit.powerWatts = hvacUnit.on ? ratedPower * (0.9 + 0.1 * this.random.next()) : 1 + this.random.next();
+      const heatedShare = served.length > 0 ? heated.length / served.length : 1;
+      hvacUnit.powerWatts = hvacUnit.on
+        ? ratedPower * heatedShare * (0.9 + 0.1 * this.random.next())
+        : 1 + this.random.next();
       hvacUnit.energyKwh += (hvacUnit.powerWatts * stepSeconds) / 3_600_000;
     }
+  }
+
+  /** H-1a 2: termostato de la zona, con histéresis alrededor de la consigna de su uso. */
+  private updateThermostat(callingZones: Set<string>, zoneId: string): void {
+    const zone = this.zones.get(zoneId);
+    if (!zone) return;
+    const setpoint = ROOM_SETPOINT_BY_USE[zone.use];
+    if (zone.temperature < setpoint - THERMOSTAT_HYSTERESIS_DEGREES) callingZones.add(zoneId);
+    else if (zone.temperature > setpoint + THERMOSTAT_HYSTERESIS_DEGREES) callingZones.delete(zoneId);
   }
 
   // Nivel 0 de L-1a y L-2: interruptor manual y sin regulación.
@@ -436,12 +568,13 @@ export class BuildingSimulation {
   private updateZones(stepSeconds: number): void {
     const stepHours = stepSeconds / 3600;
     const heatingByZone = new Map<string, number>();
-    for (const installation of this.profile.installations) {
-      if (!this.hvacUnits.get(installation.id)?.on) continue;
-      for (const servedZoneId of installation.serves ?? []) {
-        heatingByZone.set(servedZoneId, (heatingByZone.get(servedZoneId) ?? 0) + HVAC_HEATING_DEGREES);
+    for (const hvacUnit of this.hvacUnits.values()) {
+      for (const heatedZoneId of hvacUnit.heatedZones) {
+        heatingByZone.set(heatedZoneId, (heatingByZone.get(heatedZoneId) ?? 0) + HVAC_HEATING_DEGREES);
       }
     }
+    const ventilationAirChanges =
+      this.level('V-1a') >= 3 ? this.demandVentilationAirChanges() : AIR_CHANGES_PER_HOUR_CLOSED;
     const litZoneIds = new Set(
       [...this.lights].filter(([, light]) => light.on).map(([id]) => this.installation(id)?.zone),
     );
@@ -455,7 +588,7 @@ export class BuildingSimulation {
         zone.temperature += ((outdoorTemperature - zone.temperature) / OPEN_WINDOW_TIME_CONSTANT_HOURS) * stepHours;
 
       const people = zone.occupied ? 1 : 0;
-      const airChanges = windowOpen ? AIR_CHANGES_PER_HOUR_OPEN : AIR_CHANGES_PER_HOUR_CLOSED;
+      const airChanges = windowOpen ? AIR_CHANGES_PER_HOUR_OPEN : ventilationAirChanges;
       zone.co2 += (people * CO2_PPM_PER_PERSON_HOUR - airChanges * (zone.co2 - OUTDOOR_CO2_PPM)) * stepHours;
 
       zone.humidity += (0.2 * (50 - zone.humidity) + this.random.normal(0, 4)) * stepHours;
@@ -464,6 +597,16 @@ export class BuildingSimulation {
       zone.illuminance =
         this.outdoor.solarRadiation * DAYLIGHT_LUX_PER_WATT_M2 + (litZoneIds.has(zoneId) ? ARTIFICIAL_LIGHT_LUX : 0);
     }
+  }
+
+  /**
+   * V-1a 3: ventilación central según la demanda. Un solo caudal para todas las
+   * zonas, que sube con el CO₂ de la peor de ellas por encima de la consigna.
+   */
+  private demandVentilationAirChanges(): number {
+    const worstCo2 = Math.max(...[...this.zones.values()].map((zone) => zone.co2));
+    const extra = Math.max(0, worstCo2 - DEMAND_VENTILATION_SETPOINT_PPM) / DEMAND_VENTILATION_PPM_PER_AIR_CHANGE;
+    return Math.min(DEMAND_VENTILATION_MAX_AIR_CHANGES, AIR_CHANGES_PER_HOUR_CLOSED + extra);
   }
 
   private updateInverters(local: LocalTime, stepSeconds: number): void {

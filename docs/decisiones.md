@@ -257,6 +257,7 @@ Las referencias (§) son las de `PLAN.md` v3.
 - Viven en `config/escenarios/*.yaml`. `diario` será un modo que lea `docs/escenarios.csv` y cambie los niveles por fecha (fase 4).
 - En la fase 1 solo existe `casa_basica` (todo a nivel 0). El simulador rechaza los niveles que aún no implementa, en vez de simular algo distinto sin avisar.
 - Hasta verificar los números de nivel contra la fuente oficial, solo se usan los niveles 0 (manual) y los de H-1a (0 sin control, 1 central, 2 por estancia; tabla 72).
+- *01/12/2026:* los números de nivel ya están verificados con la hoja v4.6 (D-69). El simulador implementa además H-1a 2, MC-3 1, DE-2 1 y V-1a 3, que usa `smart_house` (D-82). L-1a, L-2 y E-4 llegan con la #66. Cualquier otro nivel se sigue rechazando.
 
 **D-39. `file-import` sale de la fase 4b** (§12; modifica el orden de recorte). Pasa a la fase 6 y **no se puede recortar**: si falla el punto de acceso Wi-Fi del inversor (D-23), es el único camino de los datos reales, y el A-B-A de E-4 depende de él. Va en la fase 6 porque el lector necesita un fichero real exportado de FusionSolar: hay que pedir una muestra a los titulares (D-25).
 
@@ -996,6 +997,39 @@ D-70 dejaba previsto tratar estos huecos en el propio adaptador.
 - Durante una caída larga se hacen 60 consultas por hora, frente a las 4 habituales. Siguen muy por debajo del límite gratuito de Open-Meteo (10 000 al día).
 - Vale para cualquier proveedor HTTP, sin tocar los mapas.
 - No recupera un tramo si el fallo dura más que el propio tramo, como el 26/11. `pnpm gaps` lo seguirá contando, y la comprobación se hace unos días después de reiniciar la ingesta.
+
+## 01/12/2026 — Escenario `smart_house` (climatización y aire)
+
+### D-82 · Cómo simula `smart_house` H-1a, MC-3, DE-2 y V-1a, y ventilación del baño
+
+**Contexto.** El criterio 3 de la fase 3 pide que los KPIs distingan `basic_house` de `smart_house` (D-20, D-38). Los niveles salen del catálogo (D-69): H-1a 2 (control individual por estancia), MC-3 1 (horario predefinido), DE-2 1 (detección de apertura para apagar el clima) y V-1a 3 (control central según la demanda con sensores de calidad del aire). Se probaron con los KPIs del motor sobre 14 días de `seville-house`, con tres semillas. Salieron dos problemas:
+- **H-1a.** El aire de la planta baja no da datos propios, así que el KPI mira las franjas de uso (7:00–24:00). Con un programa de tres tramos (mañana, mediodía y noche), casi la mitad de esas horas son sin calefacción, y el salón y la cocina solo se separaban 0,21 °C.
+- **DE-2.** Las ventanas solo se abrían al azar con la zona ocupada. En 14 días había de 0 a 2 aperturas con el calefactor en marcha. Además, el equipo paraba en el mismo paso de simulación en que se abría la ventana, y el KPI no veía ningún solape.
+
+**Decisión.**
+- **H-1a 2.** Cada zona que sirve el equipo tiene un termostato con la consigna de su uso: salón y despacho a 21 °C, cocina y dormitorios a 18, baño a 22, con ± 0,5 °C de histéresis. El equipo solo calienta las zonas que piden calor, con la potencia en proporción, y para si no lo pide ninguna.
+- **MC-3 1.** El mismo programa todos los días, de **un solo tramo**: desde 30 min antes del primer uso habitual de las zonas que sirve (en un día laborable) hasta el último. Salón y cocina, de 7:00 a 23:30; baño, de 6:45 a 22:00. Dentro del tramo regula el termostato. Sin él (H-1a 0), alguien lo apaga a mano si hace calor, como en el nivel 0, y no vuelve a encenderse hasta el siguiente tramo. Lo decidió el autor el 01/12/2026, frente a un tramo por cada uso.
+- **DE-2 1.** Una ventana abierta en cualquier zona servida para el equipo al cabo de 1 min, que es lo que tarda la automatización.
+- **V-1a 3.** Un solo caudal para todas las zonas: 0,5 renovaciones por hora más una por cada 100 ppm que el CO₂ de la peor zona pasa de 700, con un máximo de 3.
+- **Ventilar el baño al salir.** En los dos escenarios, al salir de una zona de uso `bathroom`, la mitad de las veces se abre la ventana entre 5 y 15 min. Lo decidió el autor el 01/12/2026, aunque cambia los datos de `basic_house` con la misma semilla, frente a dejar DE-2 sin eventos.
+- **`basic_house` no cambia con los niveles.** Una huella de una semana de todas las series, con dos semillas, es idéntica antes y después del commit de los niveles. Solo cambia con el de la ventilación, y solo en los edificios con baño (`sim-building-2` sigue igual).
+
+**Consecuencias.**
+- **KPIs en 14 días** (7–21/12, semillas 42, 7 y 1234):
+
+  | Servicio | KPI | `basic_house` | `smart_house` |
+  |---|---|---|---|
+  | H-1a | Diferencia entre salón y cocina | 0,01–0,07 °C | 1,52–1,85 °C |
+  | MC-3 | Días a la hora habitual | 55–60 % | 100 % |
+  | MC-3 | Dispersión | 18–19,5 min | 0 min |
+  | DE-2 | Eventos | 8–12 | 8–14 |
+  | DE-2 | Parte que para | 17–25 % | 100 %, en 1 min |
+  | V-1a | p95 del CO₂ con ocupación | 1165–1278 ppm | 776 ppm |
+  | V-1a | Pendiente | 84–142 ppm/h | menos de 1 ppm/h |
+
+- **El umbral de H-1a de la fase 4 no puede ser 1,5 °C.** Con una semilla, `smart_house` queda en 1,52 °C: en las horas frías el equipo no llega a las consignas y las dos zonas van a la par. Con `basic_house` por debajo de 0,1 °C, un umbral de 1 °C separa con margen.
+- **MC-3 en `basic_house` va del 55 al 75 % de días a la hora habitual**, según la semilla (un 75 % con una semilla anterior a la ventilación), porque los hábitos son diarios. El umbral del 70 % del PLAN puede tomar el manual por programado. La dispersión los separa mejor.
+- **El programa en real.** Si el calefactor del baño se programa a horas distintas entre semana y el fin de semana, el escenario 1 solo llegaría al 71 % de días a la hora habitual (5 de 7). Conviene que el programa arranque a la misma hora todos los días.
 
 ---
 

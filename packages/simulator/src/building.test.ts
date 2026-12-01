@@ -6,9 +6,22 @@ const profile = loadProfile('seville-house');
 const scenario = loadScenario('basic_house');
 const MONDAY_MIDNIGHT = Date.parse('2026-11-30T00:00:00Z');
 
-/** Simula en pasos de un minuto y devuelve una serie por cada (instalación, métrica). */
-function simulateMinutes(hours: number, requested: [installationId: string, metric: Metric][], seed = 7): number[][] {
-  const simulation = new BuildingSimulation({ profile, scenario, startTime: MONDAY_MIDNIGHT, seed });
+/**
+ * Simula en pasos de un minuto y devuelve una serie por cada (instalación, métrica).
+ * `levels` cambia algunos niveles de basic_house.
+ */
+function simulateMinutes(
+  hours: number,
+  requested: [installationId: string, metric: Metric][],
+  levels: Record<string, number> = {},
+  seed = 7,
+): number[][] {
+  const simulation = new BuildingSimulation({
+    profile,
+    scenario: { ...scenario, levels: { ...scenario.levels, ...levels } },
+    startTime: MONDAY_MIDNIGHT,
+    seed,
+  });
   const series = requested.map(() => [] as number[]);
   for (let minute = 0; minute < hours * 60; minute++) {
     simulation.step(60);
@@ -81,6 +94,20 @@ describe('BuildingSimulation (basic_house)', () => {
     expect(pvEnergy!.at(-1)! + imported!.at(-1)! - exported!.at(-1)!).toBeCloseTo(loadKwh, 6);
   });
 
+  it('al salir del baño, a veces se abre la ventana para ventilar', () => {
+    const [occupancy, contact] = simulateMinutes(7 * 24, [
+      ['bathroom_f2_environment', 'occupancy'],
+      ['bathroom_f2_environment', 'contact'],
+    ]);
+    const exits = occupancy!.flatMap((value, minute) =>
+      minute > 0 && occupancy![minute - 1] === 1 && value === 0 ? [minute] : [],
+    );
+    const ventilated = exits.filter((minute) => contact![minute] === 0 && contact![minute - 1] === 1);
+    expect(exits.length).toBeGreaterThan(7);
+    expect(ventilated.length).toBeGreaterThan(0);
+    expect(ventilated.length).toBeLessThan(exits.length);
+  });
+
   it('un equipo calienta todas las zonas que sirve (salón y cocina, H-1a)', () => {
     const [state, livingRoom, kitchen] = simulateMinutes(3 * 24, [
       ['ducted_ac_f0', 'state'],
@@ -98,6 +125,75 @@ describe('BuildingSimulation (basic_house)', () => {
     expect(() => new BuildingSimulation({ profile, scenario: unsupported, startTime: MONDAY_MIDNIGHT })).toThrow(
       /no está implementado/,
     );
+  });
+});
+
+describe('BuildingSimulation (niveles de smart_house)', () => {
+  // La muestra `minute` es la del final de ese minuto; en Madrid, una hora más que en UTC en invierno.
+  const localMinuteOfDay = (minute: number) => (minute + 1 + 60) % 1440;
+  const localDay = (minute: number) => Math.floor((minute + 1 + 60) / 1440);
+  /** Minutos con la ventana del baño abierta desde el minuto anterior y el calefactor en marcha. */
+  const openWithHeaterOn = (levels: Record<string, number>) => {
+    const [contact, heater] = simulateMinutes(
+      7 * 24,
+      [
+        ['bathroom_f2_environment', 'contact'],
+        ['bathroom_f2_heater', 'state'],
+      ],
+      levels,
+    );
+    return contact!.filter((value, minute) => value === 0 && contact![minute - 1] === 0 && heater![minute] === 1)
+      .length;
+  };
+
+  it('smart_house se puede simular', () => {
+    const smart = loadScenario('smart_house');
+    expect(() => new BuildingSimulation({ profile, scenario: smart, startTime: MONDAY_MIDNIGHT })).not.toThrow();
+  });
+
+  it('H-1a 2: cada zona que sirve el equipo se queda en la consigna de su termostato', () => {
+    const [livingRoom, kitchen] = simulateMinutes(
+      4 * 24,
+      [
+        ['living_room_environment', 'temperature'],
+        ['kitchen_environment', 'temperature'],
+      ],
+      { 'H-1a': 2, 'MC-3': 1 },
+    );
+    const daytime = (minute: number) =>
+      minute >= 24 * 60 && localMinuteOfDay(minute) >= 9 * 60 && localMinuteOfDay(minute) < 23 * 60;
+    const living = livingRoom!.filter((_, minute) => daytime(minute));
+    const kitchenDaytime = kitchen!.filter((_, minute) => daytime(minute));
+    // Consignas: salón 21 °C y cocina 18 °C; en las horas frías el equipo no llega del todo.
+    expect(Math.abs(median(living) - 21)).toBeLessThan(1);
+    expect(Math.abs(median(kitchenDaytime) - 18)).toBeLessThan(1);
+    expect(median(living.map((temperature, index) => temperature - kitchenDaytime[index]!))).toBeGreaterThan(1.5);
+  });
+
+  it('MC-3 1: el programa enciende el equipo a la misma hora cada día y nunca fuera de su tramo', () => {
+    const [heater] = simulateMinutes(4 * 24, [['bathroom_f2_heater', 'state']], { 'MC-3': 1 });
+    const firstOnByDay = new Map<number, number>();
+    heater!.forEach((state, minute) => {
+      if (state === 1 && !firstOnByDay.has(localDay(minute)))
+        firstOnByDay.set(localDay(minute), localMinuteOfDay(minute));
+    });
+    // Baño: primer uso de un día laborable a las 7:15, 30 min antes; último, hasta las 22:00.
+    expect([...firstOnByDay.values()]).toEqual([405, 405, 405, 405]);
+    heater!.forEach((state, minute) => {
+      if (state === 1) expect(localMinuteOfDay(minute) >= 405 && localMinuteOfDay(minute) < 1320).toBe(true);
+    });
+  });
+
+  it('DE-2 1: abrir la ventana de una zona servida para el equipo; en el nivel 0, sigue', () => {
+    expect(openWithHeaterOn({ 'MC-3': 1 })).toBeGreaterThan(10);
+    expect(openWithHeaterOn({ 'MC-3': 1, 'DE-2': 1 })).toBe(0);
+  });
+
+  it('V-1a 3: la ventilación según el CO₂ lo mantiene acotado con la zona ocupada', () => {
+    const [manual] = simulateMinutes(7 * 24, [['living_room_environment', 'co2']]);
+    const [demand] = simulateMinutes(7 * 24, [['living_room_environment', 'co2']], { 'V-1a': 3 });
+    expect(Math.max(...manual!)).toBeGreaterThan(1000);
+    expect(Math.max(...demand!)).toBeLessThan(900);
   });
 });
 

@@ -1,0 +1,16 @@
+# Vivienda automatizada: el nivel superior que el simulador sabe simular en
+# cada servicio con regla. Con basic_house, prueba de que los KPIs y las reglas
+# distinguen un edificio automatizado de uno manual (D-20, D-38). Los números
+# de nivel son los del catálogo (hoja v4.6, D-69).
+id: smart_house
+description: Automatizada. Termostato por estancia, clima con programa diario, ventana que para el clima y ventilación central según el CO₂.
+seed: 42
+levels:
+  H-1a: 2 # termostato en cada estancia que sirve el equipo, con su propia consigna
+  MC-3: 1 # programa: el mismo cada día, del primer uso habitual de las zonas al último
+  V-1a: 3 # ventilación central según el CO₂ de la peor zona
+  L-1a: 0 # pendiente (#66)
+  L-2: 0 # pendiente (#66)
+  DE-2: 1 # abrir una ventana de una zona servida para el equipo
+  E-3: 0 # sin batería (fase 4, D-46)
+  E-4: 0 # pendiente (#66)
