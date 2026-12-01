@@ -50,6 +50,8 @@ const ARTIFICIAL_LIGHT_LUX = 250;
 const PV_SYSTEM_EFFICIENCY = 0.82;
 const COMFORT_MINIMUM_TEMPERATURE = 19;
 const COMFORT_MAXIMUM_TEMPERATURE = 24;
+/** Probabilidad de abrir la ventana unos minutos al salir de una zona, según su uso: el baño se ventila tras la ducha. */
+const VENTILATION_ON_LEAVING_CHANCE: Partial<Record<ZoneUse, number>> = { bathroom: 0.5 };
 const DEFAULT_RATED_POWER_WATTS: Partial<Record<Installation['type'], number>> = {
   split_ac: 900,
   ducted_ac: 2500,
@@ -117,6 +119,7 @@ const OCCUPANCY_BY_USE: Record<ZoneUse, { workday: HourRange[]; weekend: HourRan
 };
 
 interface ZoneState {
+  use: ZoneUse;
   temperature: number;
   humidity: number;
   co2: number;
@@ -200,6 +203,7 @@ export class BuildingSimulation {
     for (const zone of this.profile.zones) {
       if (zone.kind !== 'interior') continue;
       this.zones.set(zone.id, {
+        use: zone.use ?? 'other',
         temperature: this.outdoor.temperature + INTERNAL_GAIN_DEGREES + this.random.normal(0, 0.5),
         humidity: 50 + this.random.normal(0, 3),
         co2: OUTDOOR_CO2_PPM + 100,
@@ -358,9 +362,20 @@ export class BuildingSimulation {
   private updateOccupancyAndWindows(local: LocalTime, stepSeconds: number): void {
     for (const [zoneId, zone] of this.zones) {
       const ranges = this.occupancyTodayByZone.get(zoneId) ?? [];
+      const wasOccupied = zone.occupied;
       zone.occupied = ranges.some(([start, end]) => local.minuteOfDay >= start && local.minuteOfDay < end);
       if (zone.occupied && !this.isWindowOpen(zone) && this.random.chance(probabilityInStep(stepSeconds, 5 * 3600))) {
         zone.windowOpenUntil = this.currentTime + this.random.between(5, 20) * 60_000;
+      }
+      const ventilationChance = VENTILATION_ON_LEAVING_CHANCE[zone.use];
+      const leaving = wasOccupied && !zone.occupied;
+      if (
+        leaving &&
+        ventilationChance !== undefined &&
+        !this.isWindowOpen(zone) &&
+        this.random.chance(ventilationChance)
+      ) {
+        zone.windowOpenUntil = this.currentTime + this.random.between(5, 15) * 60_000;
       }
     }
   }

@@ -81,6 +81,20 @@ describe('BuildingSimulation (basic_house)', () => {
     expect(pvEnergy!.at(-1)! + imported!.at(-1)! - exported!.at(-1)!).toBeCloseTo(loadKwh, 6);
   });
 
+  it('al salir del baño, a veces se abre la ventana para ventilar', () => {
+    const [occupancy, contact] = simulateMinutes(7 * 24, [
+      ['bathroom_f2_environment', 'occupancy'],
+      ['bathroom_f2_environment', 'contact'],
+    ]);
+    const exits = occupancy!.flatMap((value, minute) =>
+      minute > 0 && occupancy![minute - 1] === 1 && value === 0 ? [minute] : [],
+    );
+    const ventilated = exits.filter((minute) => contact![minute] === 0 && contact![minute - 1] === 1);
+    expect(exits.length).toBeGreaterThan(7);
+    expect(ventilated.length).toBeGreaterThan(0);
+    expect(ventilated.length).toBeLessThan(exits.length);
+  });
+
   it('un equipo calienta todas las zonas que sirve (salón y cocina, H-1a)', () => {
     const [state, livingRoom, kitchen] = simulateMinutes(3 * 24, [
       ['ducted_ac_f0', 'state'],
