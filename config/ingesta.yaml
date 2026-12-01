@@ -20,6 +20,11 @@ modbusTimeoutSeconds: 5
 modbusRetries: 1
 httpTimeoutSeconds: 15
 
+# Una consulta HTTP fallida se repite cada tantos segundos hasta que sale bien,
+# sin esperar al sondeo siguiente (D-81). Open-Meteo solo da el tramo de 15 min
+# en curso: si no se reintenta dentro del tramo, el dato se pierde.
+httpRetrySeconds: 60
+
 # Informe de huecos: un hueco es inesperado si supera el intervalo máximo
 # esperado del punto (latido del dispositivo o periodo de sondeo) × tolerancia.
 gapTolerance: 1.5

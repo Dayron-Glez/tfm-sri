@@ -1,5 +1,7 @@
 // Adaptador http-poll: consulta la URL del proveedor cada `every` (la primera
-// vez, al arrancar). Una consulta fallida se cuenta y se reintenta en la siguiente.
+// vez, al arrancar). Una consulta fallida se cuenta y se repite cada
+// `httpRetrySeconds` hasta que sale bien: un proveedor que solo da el valor
+// actual, como Open-Meteo, no permite recuperar después lo que no se leyó (D-81).
 import { durationToMilliseconds, httpUrl, type HttpMap } from '@sri/shared';
 import {
   HealthTracker,
@@ -16,6 +18,7 @@ interface Poller {
   url: string;
   busy: boolean;
   timer?: ReturnType<typeof setInterval>;
+  retryTimer?: ReturnType<typeof setTimeout>;
 }
 
 export interface HttpPollOptions {
@@ -43,9 +46,20 @@ export function createHttpPollConnector(context: ConnectorContext, options: Http
     pollers.map((poller) => poller.installation.id),
   );
 
+  let stopped = false;
+
+  // Un solo reintento pendiente por proveedor: si el sondeo periódico llega antes y
+  // también falla, sustituye al que había en lugar de sumarse.
+  function scheduleRetry(poller: Poller, sink: ReadingSink): void {
+    if (stopped) return;
+    poller.retryTimer = setTimeout(() => void poll(poller, sink), context.settings.httpRetrySeconds * 1_000);
+  }
+
   async function poll(poller: Poller, sink: ReadingSink): Promise<void> {
     if (poller.busy) return;
     poller.busy = true;
+    clearTimeout(poller.retryTimer);
+    poller.retryTimer = undefined;
     try {
       const response = await fetchJson(poller.url, {
         signal: AbortSignal.timeout(context.settings.httpTimeoutSeconds * 1_000),
@@ -67,6 +81,7 @@ export function createHttpPollConnector(context: ConnectorContext, options: Http
     } catch (error) {
       health.recordError(error);
       health.connected = false;
+      scheduleRetry(poller, sink);
     } finally {
       poller.busy = false;
     }
@@ -75,6 +90,7 @@ export function createHttpPollConnector(context: ConnectorContext, options: Http
   return {
     type: 'http-poll',
     start: async (sink) => {
+      stopped = false;
       for (const poller of pollers) {
         await poll(poller, sink);
         poller.timer = setInterval(
@@ -84,7 +100,11 @@ export function createHttpPollConnector(context: ConnectorContext, options: Http
       }
     },
     stop: async () => {
-      for (const poller of pollers) clearInterval(poller.timer);
+      stopped = true;
+      for (const poller of pollers) {
+        clearInterval(poller.timer);
+        clearTimeout(poller.retryTimer);
+      }
       health.connected = false;
     },
     health: () => health.snapshot(),
