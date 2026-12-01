@@ -24,6 +24,13 @@ export {
   type ServiceApplicability,
 } from './applicability.ts';
 export {
+  pointInScope,
+  type DataSource,
+  type PointScope,
+  type StoredPoint,
+  type StoredSeries,
+} from './datasource/datasource.ts';
+export {
   buildDataset,
   seriesFromReadings,
   type Dataset,
