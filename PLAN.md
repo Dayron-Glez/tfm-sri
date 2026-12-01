@@ -342,6 +342,12 @@ installations:
     origin: simulated
     connector: mqtt-z2m
     source: { devices: [living_room_co2, living_room_presence] }
+  - id: living_room_light                      # bombilla regulable virtual, para L-2 (D-83)
+    type: lighting_circuit
+    zone: living_room
+    origin: simulated
+    connector: mqtt-z2m
+    source: { devices: [living_room_lamp] }
   - id: inverter
     type: pv_inverter
     zone: '*'
