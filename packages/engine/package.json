@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@sri/collector": "workspace:*",
-    "@sri/shared": "workspace:*"
+    "@sri/connectors": "workspace:*",
+    "@sri/shared": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

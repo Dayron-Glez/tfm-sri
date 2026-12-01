@@ -453,7 +453,7 @@ Comprobar los números de nivel contra el catálogo antes de la campaña. El sim
 | Módulo | Responsabilidad |
 |---|---|
 | `applicability` | Con el perfil, `catalogo.json` e `instalaciones.json`, clasifica los 54 servicios: inferible con regla, inferible sin regla aún, parcial, declarativo, no aplica, **no presente** (el edificio no tiene la instalación de la que trata el servicio, p. ej. E-3 sin `battery`: no se puntúa, D-46), **no evaluable por falta de datos (indicando qué instalar)** |
-| `datasource` | `DataSource.getSeries(point, from, to)` y búsqueda por capacidad; una sola implementación, `CollectorSource`: el motor nunca lee de una plataforma ni de un broker (D-44) |
+| `datasource` | `DataSource.getSeries(point, from, to)` y búsqueda por capacidad; una sola implementación, `CollectorSource`: el motor nunca lee de una plataforma ni de un broker (D-44, D-80) |
 | `dataset` | Remuestreo a 5 min, huecos (distinguiendo fallo de un dispositivo y caída general; cortes de luz por `load_power ≈ 0`, D-13), zona horaria, segmentación por día/semana/franja |
 | `kpi` | Funciones puras sobre series. 100 % testeadas |
 | `rules` | Una regla por servicio: KPIs → nivel y evidencia |
