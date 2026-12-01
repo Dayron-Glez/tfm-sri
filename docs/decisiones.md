@@ -659,7 +659,7 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - La comprobación del criterio se hace por interfaces de red, sin comandos de Windows ni nombres de adaptador. Vale para cualquier edificio con equipos en una red local propia.
 - El análisis calcula los KPI sobre los minutos con dato. Un día con poca cobertura del inversor se marca en la web, no se oculta. El bootstrap de `confidence` ya amplía la incertidumbre cuando faltan datos. Las exportaciones de FusionSolar (#6, D-67) siguen siendo el relleno previsto.
 - Los huecos anteriores a esta decisión no tienen estados guardados y siguen contando como inesperados. La prueba nueva empieza cuando la ingesta se reinicie con la migración 002.
-- Open-Meteo (`http-poll`) también es una fuente ajena con huecos (cuatro el 17/11). Queda fuera de esta decisión: si molesta, se trata igual en su adaptador.
+- Open-Meteo (`http-poll`) también es una fuente ajena con huecos (cuatro el 17/11). Queda fuera de esta decisión: si molesta, se trata igual en su adaptador. *01/12/2026:* el adaptador repite la consulta fallida hasta que sale bien (D-81).
 
 ## 22/11/2026 — Inversor lento
 
@@ -975,6 +975,27 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - **Prueba manual.** Los KPIs de E-4 de la calibración (D-79) salen idénticos con `CollectorSource` y con el SQL a mano: 4 puntos y 48 834 muestras, 4 más que antes (la anterior a la ventana de cada serie). El dataset se construye en unos 0,4 s.
 - **Del punto a la serie del `dataset`.** El intervalo máximo de cada serie sale de `expectedSeries`, es decir, de los mapas, no de la base de datos. Lo une quien construye el `dataset`, que en la fase 4 será la ejecución de las reglas.
 - El motor depende ahora de `zod` y de `@sri/connectors`, que define los estados de las fuentes.
+
+## 01/12/2026 — Huecos de Open-Meteo
+
+### D-81 · El adaptador HTTP repite la consulta fallida hasta que sale bien
+
+**Contexto.** Open-Meteo (`weather`) se consulta cada 15 min, y el bloque `current` solo da el tramo de 15 min en curso. El adaptador dejaba una consulta fallida para el sondeo siguiente, que ya traía el tramo siguiente, así que cada fallo era un tramo perdido. Del 22/11 al 29/11 faltan 20 tramos en `sri_real`:
+- Del 22/11 a las 15:45 al 23/11 a las 08:15 (hora local) falló 16 veces la consulta de las :07, casi una vez por hora, sin llegar a guardarse el mensaje crudo. La causa no se conoce.
+- Hay otros tres tramos sueltos, el 26/11, el 27/11 y el 29/11.
+- El 26/11 se perdieron 4 h 15 min, de 19:00 a 23:15 (hora local). El inversor y Zigbee siguieron leyendo: lo más probable es que se cayera Internet.
+
+D-70 dejaba previsto tratar estos huecos en el propio adaptador.
+
+**Decisión.**
+- **Reintento dentro del tramo.** Tras una consulta fallida, el adaptador la repite cada `httpRetrySeconds` (60 s, en `config/ingesta.yaml`) hasta que sale bien. Así se recupera el tramo mientras siga en curso.
+- **Lo demás no cambia.** El sondeo periódico sigue igual. Hay un único reintento pendiente por proveedor, nunca dos consultas a la vez, y `stop()` lo cancela. Un tramo que llega dos veces no se reescribe, porque la escritura ignora las muestras repetidas (`ON CONFLICT DO NOTHING`).
+- **Alternativa descartada por ahora: recuperar tramos pasados.** La API los da con `minutely_15` y `past_minutely_15`, y así se cubrirían también las caídas largas. Pero el mapa tendría que aceptar listas y el simulador tendría que servir esa respuesta. Además, los valores recuperados vendrían de una pasada del modelo posterior a la de `current`, y la serie mezclaría dos procedencias.
+
+**Consecuencias.**
+- Durante una caída larga se hacen 60 consultas por hora, frente a las 4 habituales. Siguen muy por debajo del límite gratuito de Open-Meteo (10 000 al día).
+- Vale para cualquier proveedor HTTP, sin tocar los mapas.
+- No recupera un tramo si el fallo dura más que el propio tramo, como el 26/11. `pnpm gaps` lo seguirá contando, y la comprobación se hace unos días después de reiniciar la ingesta.
 
 ---
 
