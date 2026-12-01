@@ -70,6 +70,16 @@ installations:
         - { id: living_room_co2, model: HS3AQ-EFA }
         - { id: living_room_presence, model: RTCGQ14LM }
 
+  # Bombilla regulable: sin luz, el salón se quedaba a oscuras con gente dentro
+  # y L-2 no tenía luz artificial que medir (D-83).
+  - id: living_room_light
+    type: lighting_circuit
+    zone: living_room
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: living_room_lamp, model: hue-white }]
+
   - id: kitchen_environment # segundo sensor del mismo equipo, para H-1a (D-02)
     type: environment_sensor
     zone: kitchen

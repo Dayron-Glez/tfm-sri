@@ -65,11 +65,13 @@ kpi:
   # L-2: hay luz natural con el exterior por encima del 20 % de su máximo; el
   # factor de luz natural de la zona es el cuantil 10 del cociente
   # interior/exterior entonces (cuando no hay luz artificial, que es lo más
-  # bajo). Por debajo de 50 lux no hay luz artificial encendida.
+  # bajo). Por debajo de 100 lux no hay luz artificial encendida: un sensor
+  # que solo informa de cambios de 50 lux, con el factor estimado por debajo
+  # del real, deja de día hasta unos 70 lux que parecen artificiales (D-83).
   L-2:
     daylightShare: 0.2
     daylightQuantile: 0.1
-    artificialMinLux: 50
+    artificialMinLux: 100
 
   # V-1a: 1000 ppm es el límite habitual de calidad del aire interior (PLAN
   # §9.3). La pendiente se mide en la segunda mitad de las ocupaciones de al

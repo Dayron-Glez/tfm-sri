@@ -29,11 +29,11 @@ const IMPLEMENTED_LEVELS: Record<string, readonly number[]> = {
   'H-1a': [0, 2],
   'MC-3': [0, 1],
   'V-1a': [0, 3],
-  'L-1a': [0],
-  'L-2': [0],
+  'L-1a': [0, 2],
+  'L-2': [0, 3],
   'DE-2': [0, 1],
   'E-3': [0],
-  'E-4': [0],
+  'E-4': [0, 1],
 };
 
 const THERMAL_TIME_CONSTANT_HOURS = 4;
@@ -47,7 +47,16 @@ const CO2_PPM_PER_PERSON_HOUR = 450;
 const AIR_CHANGES_PER_HOUR_CLOSED = 0.5;
 const AIR_CHANGES_PER_HOUR_OPEN = 6;
 const DAYLIGHT_LUX_PER_WATT_M2 = 0.8;
+/** Lo que da una lámpara a pleno brillo. */
 const ARTIFICIAL_LIGHT_LUX = 250;
+/** Con menos luz natural, quien está en la zona enciende la luz (o el detector, con L-1a 2). */
+const DARK_DAYLIGHT_LUX = 80;
+/** L-1a 2: el detector apaga la luz este tiempo después de quedarse vacía la zona, como la automatización real (D-78). */
+const LIGHT_AUTO_OFF_MINUTES = 5;
+/** L-2 3: la regulación no baja la lámpara de este brillo. */
+const MINIMUM_DIMMING_PERCENT = 10;
+/** E-4 1: la lavadora se programa para empezar a esta hora local, con sol todo el año (D-79). */
+const SCHEDULED_WASH_START_MINUTE = 12 * 60;
 const PV_SYSTEM_EFFICIENCY = 0.82;
 const COMFORT_MINIMUM_TEMPERATURE = 19;
 const COMFORT_MAXIMUM_TEMPERATURE = 24;
@@ -386,8 +395,12 @@ export class BuildingSimulation {
       }
       this.occupancyTodayByZone.set(zone.id, ranges);
     }
+    // E-4 0: la lavadora se pone a cualquier hora, sin mirar el sol. E-4 1: los
+    // mismos días, pero programada para empezar a una hora fija con sol.
     for (const id of this.washingMachines.keys()) {
-      this.washStartMinuteToday.set(id, this.random.chance(0.55) ? this.random.between(10 * 60, 22 * 60) : null);
+      const habitualStart = this.random.chance(0.55) ? this.random.between(10 * 60, 22 * 60) : null;
+      const scheduled = habitualStart !== null && this.level('E-4') >= 1;
+      this.washStartMinuteToday.set(id, scheduled ? SCHEDULED_WASH_START_MINUTE : habitualStart);
     }
   }
 
@@ -516,24 +529,38 @@ export class BuildingSimulation {
     else if (zone.temperature > setpoint + THERMOSTAT_HYSTERESIS_DEGREES) callingZones.delete(zoneId);
   }
 
-  // Nivel 0 de L-1a y L-2: interruptor manual y sin regulación.
+  /**
+   * - Encendido, si está oscuro: L-1a 0, a mano al cabo de un rato; L-1a 2, el
+   *   detector, al entrar.
+   * - Apagado: al salir, casi siempre enseguida, pero a veces se olvida
+   *   encendida. Con L-1a 2, el detector la apaga a los 5 min como mucho.
+   * - Brillo: L-2 0, siempre el máximo; L-2 3, lo que falte a la luz natural
+   *   para llegar a la que da la lámpara a oscuras.
+   */
   private updateLights(stepSeconds: number): void {
     const daylight = this.outdoor.solarRadiation * DAYLIGHT_LUX_PER_WATT_M2;
+    const automaticDetection = this.level('L-1a') >= 2;
     for (const installation of this.profile.installations) {
       const light = this.lights.get(installation.id);
       const zone = this.zones.get(installation.zone);
       if (!light || !zone) continue;
       if (zone.occupied) {
         light.switchOffAt = null;
-        if (!light.on && daylight < 80 && this.random.chance(probabilityInStep(stepSeconds, 60))) light.on = true;
+        if (!light.on && daylight < DARK_DAYLIGHT_LUX) {
+          if (automaticDetection || this.random.chance(probabilityInStep(stepSeconds, 60))) light.on = true;
+        }
       } else if (light.on && light.switchOffAt === null) {
-        // Al salir casi siempre se apaga enseguida, pero a veces se olvida encendida.
-        const delayMinutes = this.random.chance(0.75) ? this.random.between(0, 3) : this.random.between(30, 180);
+        let delayMinutes = this.random.chance(0.75) ? this.random.between(0, 3) : this.random.between(30, 180);
+        if (automaticDetection) delayMinutes = Math.min(delayMinutes, LIGHT_AUTO_OFF_MINUTES);
         light.switchOffAt = this.currentTime + delayMinutes * 60_000;
       }
       if (light.on && light.switchOffAt !== null && this.currentTime >= light.switchOffAt) {
         light.on = false;
         light.switchOffAt = null;
+      }
+      if (light.on && this.level('L-2') >= 3) {
+        const missingPercent = (100 * (ARTIFICIAL_LIGHT_LUX - daylight)) / ARTIFICIAL_LIGHT_LUX;
+        light.brightnessPercent = Math.min(100, Math.max(MINIMUM_DIMMING_PERCENT, missingPercent));
       }
       const ratedPower = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.lighting_circuit ?? 9;
       light.powerWatts = light.on ? ratedPower * (light.brightnessPercent / 100) : 0.3;
@@ -541,7 +568,7 @@ export class BuildingSimulation {
     }
   }
 
-  // Nivel 0 de E-4: la lavadora se pone a cualquier hora, sin mirar el sol.
+  // La lavadora empieza a la hora que tocó al empezar el día (E-4).
   private updateWashingMachines(local: LocalTime, stepSeconds: number): void {
     for (const [id, washingMachine] of this.washingMachines) {
       const startMinute = this.washStartMinuteToday.get(id);
@@ -575,9 +602,13 @@ export class BuildingSimulation {
     }
     const ventilationAirChanges =
       this.level('V-1a') >= 3 ? this.demandVentilationAirChanges() : AIR_CHANGES_PER_HOUR_CLOSED;
-    const litZoneIds = new Set(
-      [...this.lights].filter(([, light]) => light.on).map(([id]) => this.installation(id)?.zone),
-    );
+    const artificialLuxByZone = new Map<string, number>();
+    for (const [id, light] of this.lights) {
+      const zoneId = this.installation(id)?.zone;
+      if (!light.on || zoneId === undefined) continue;
+      const lux = ARTIFICIAL_LIGHT_LUX * (light.brightnessPercent / 100);
+      artificialLuxByZone.set(zoneId, (artificialLuxByZone.get(zoneId) ?? 0) + lux);
+    }
     const outdoorTemperature = this.outdoor.temperature;
 
     for (const [zoneId, zone] of this.zones) {
@@ -595,7 +626,7 @@ export class BuildingSimulation {
       zone.humidity = Math.min(75, Math.max(35, zone.humidity));
 
       zone.illuminance =
-        this.outdoor.solarRadiation * DAYLIGHT_LUX_PER_WATT_M2 + (litZoneIds.has(zoneId) ? ARTIFICIAL_LIGHT_LUX : 0);
+        this.outdoor.solarRadiation * DAYLIGHT_LUX_PER_WATT_M2 + (artificialLuxByZone.get(zoneId) ?? 0);
     }
   }
 

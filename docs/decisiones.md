@@ -257,7 +257,7 @@ Las referencias (§) son las de `PLAN.md` v3.
 - Viven en `config/escenarios/*.yaml`. `diario` será un modo que lea `docs/escenarios.csv` y cambie los niveles por fecha (fase 4).
 - En la fase 1 solo existe `casa_basica` (todo a nivel 0). El simulador rechaza los niveles que aún no implementa, en vez de simular algo distinto sin avisar.
 - Hasta verificar los números de nivel contra la fuente oficial, solo se usan los niveles 0 (manual) y los de H-1a (0 sin control, 1 central, 2 por estancia; tabla 72).
-- *01/12/2026:* los números de nivel ya están verificados con la hoja v4.6 (D-69). El simulador implementa además H-1a 2, MC-3 1, DE-2 1 y V-1a 3, que usa `smart_house` (D-82). L-1a, L-2 y E-4 llegan con la #66. Cualquier otro nivel se sigue rechazando.
+- *01/12/2026:* los números de nivel ya están verificados con la hoja v4.6 (D-69). El simulador implementa además los niveles que usa `smart_house`: H-1a 2, MC-3 1, DE-2 1 y V-1a 3 (D-82), y L-1a 2, L-2 3 y E-4 1 (D-83). Cualquier otro nivel se sigue rechazando.
 
 **D-39. `file-import` sale de la fase 4b** (§12; modifica el orden de recorte). Pasa a la fase 6 y **no se puede recortar**: si falla el punto de acceso Wi-Fi del inversor (D-23), es el único camino de los datos reales, y el A-B-A de E-4 depende de él. Va en la fase 6 porque el lector necesita un fichero real exportado de FusionSolar: hay que pedir una muestra a los titulares (D-25).
 
@@ -904,6 +904,7 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 **Consecuencias.**
 - **L-1a real casi no tiene eventos.** En la calibración hubo 1 en 7 días (se apagó a los 4 min), y ninguno del 28 al 30/11: la lámpara se apaga casi siempre al salir. Con solo el relé habrían salido 4 eventos y un 75 % de luz olvidada, todos falsos. Con tan pocos eventos, la regla dirá «desconocido» en la referencia y en el escenario 2, y no habrá diferencia A-B que medir. Se resuelve en D-78.
 - **L-2 en `sri_real` mezcla dos tiempos distintos.** La iluminancia del salón virtual sale del tiempo del simulador, y la radiación, de Open-Meteo. No casan, y la diferencia aparece como luz artificial (160 intervalos, con pendiente de +0,12) en un salón que no tiene luz. El error tiende a «sin regulación», porque la regulación se ve como una pendiente negativa. L-2 se valida en simulación, con el tiempo del propio simulador.
+- *01/12/2026:* L-2 cuenta como luz artificial desde 100 lux, y no desde 50. Con 50, un sensor que solo informa de cambios de 50 lux daba luz artificial falsa a pleno día (D-83).
 - **V-1a del salón virtual (calibración):** máximo de 1286 ppm, p95 de 1252 ppm, un 35 % del tiempo ocupado por encima de 1000 ppm y una pendiente de 147 ppm/h en 11 ocupaciones largas. Es lo esperable sin control (nivel 0).
 
 ## 30/11/2026 — Protocolo de la campaña
@@ -1030,6 +1031,55 @@ D-70 dejaba previsto tratar estos huecos en el propio adaptador.
 - **El umbral de H-1a de la fase 4 no puede ser 1,5 °C.** Con una semilla, `smart_house` queda en 1,52 °C: en las horas frías el equipo no llega a las consignas y las dos zonas van a la par. Con `basic_house` por debajo de 0,1 °C, un umbral de 1 °C separa con margen.
 - **MC-3 en `basic_house` va del 55 al 75 % de días a la hora habitual**, según la semilla (un 75 % con una semilla anterior a la ventilación), porque los hábitos son diarios. El umbral del 70 % del PLAN puede tomar el manual por programado. La dispersión los separa mejor.
 - **El programa en real.** Si el calefactor del baño se programa a horas distintas entre semana y el fin de semana, el escenario 1 solo llegaría al 71 % de días a la hora habitual (5 de 7). Conviene que el programa arranque a la misma hora todos los días.
+
+## 01/12/2026 — Escenario `smart_house` (iluminación y electricidad)
+
+### D-83 · Cómo simula `smart_house` L-1a, L-2 y E-4, luz del salón y mínimo de luz artificial de L-2
+
+**Contexto.** Es la segunda parte de `smart_house` (D-82). Los niveles salen del catálogo (D-69):
+- L-1a 2: detección automática, con encendido automático o atenuado, o apagado automático.
+- L-2 3: regulación automática.
+- E-4 1: programación del consumo eléctrico.
+
+Se probaron igual que en D-82: 14 días de `seville-house` con tres semillas. Salieron dos problemas con L-2:
+- **El salón no tenía luz.** L-2 solo puede medirse allí, porque es la única zona con iluminancia, y el simulador lo dejaba a oscuras con gente dentro. La pendiente salía ≈ 0 en los dos escenarios.
+- **Luz artificial falsa a pleno día.** El sensor virtual del salón (RTCGQ14LM) solo informa cuando la iluminancia cambia 50 lux. Además, el factor de luz natural se estima en 0,72, porque es el cuantil 10, y el del simulador es 0,8. Con la natural bajando, el último valor guardado queda hasta unos 70 lux por encima, y el KPI lo tomaba como luz artificial. Esos puntos, con mucha luz natural y poca artificial, daban a `basic_house` una pendiente de −0,6, casi la misma que con regulación.
+
+**Decisión.**
+- **Bombilla regulable virtual en el salón.** Es `living_room_light` (`lighting_circuit`, `origin: simulated`, mapa `hue-white`), como el resto del salón (D-28). Es solo configuración.
+  - Lo decidió el autor el 01/12/2026.
+  - Se descartó que el simulador encendiera luces sin medir en todas las estancias, porque añadía una pieza al simulador.
+  - También se descartó dejar L-2 en «desconocido» en `seville-house`.
+- **L-1a 2.**
+  - Al entrar con menos de 80 lux naturales, el detector enciende la luz al momento. En el nivel 0, alguien la enciende al cabo de un minuto de media.
+  - Al salir, los hábitos no cambian: casi siempre se apaga enseguida y a veces se olvida. Pero el detector la apaga a los 5 min como mucho, como la automatización real (D-78).
+- **L-2 3.** Con la luz encendida, el brillo es lo que le falta a la natural para llegar a los 250 lux que da la lámpara a oscuras, con un mínimo del 10 %. La iluminancia de la zona sigue al brillo.
+- **E-4 1.** Se lava los mismos días que en el nivel 0, pero la lavadora empieza siempre a las 12:00, con sol (D-79).
+- **L-2 cuenta como luz artificial desde 100 lux** (`artificialMinLux`, antes 50). Así queda por encima del umbral de información del sensor y del error del factor.
+- **`basic_house` no cambia con los niveles.**
+  - La huella de una semana con dos semillas es idéntica antes y después del commit de los niveles.
+  - Sí cambia con la bombilla, que consume números aleatorios de la misma secuencia. `sim-building-2` sigue igual.
+  - Con la secuencia nueva, el test de H-1a 2 (D-82) cayó en una semana templada con la semilla 7, y la cocina quedaba por encima de su consigna, porque el termostato solo calienta. El test ahora comprueba que no baja de ella y que la diferencia con el salón pasa de 1 °C.
+
+**Consecuencias.**
+- **KPIs en 14 días** (7–21/12, semillas 42, 7 y 1234):
+
+  | Servicio | KPI | `basic_house` | `smart_house` |
+  |---|---|---|---|
+  | L-1a | Luz olvidada (dormitorio P3 y salón) | 13–33 % | 0 % |
+  | L-1a | Mediana hasta apagarse | 1–3 min | 2–3 min |
+  | L-1a | Eventos por zona | 12–24 | 11–26 |
+  | L-2 | Pendiente de la artificial frente a la natural | −0,06 a 0,18 | −0,99 |
+  | L-2 | Correlación | −0,10 a 0,20 | −0,85 a −0,96 |
+  | E-4 | Días a la hora habitual | 29–60 % | 100 % |
+  | E-4 | Dispersión | 10–223 min | 0 min |
+  | E-4 | Consumo de la lavadora con sol | 50–80 % | 98 % |
+
+- **E-4 en `basic_house` puede parecer programada por azar.** Con la semilla 7 solo hubo 5 ciclos, y 3 cayeron cerca de la misma hora: un 60 % de días a la hora habitual y 10 min de dispersión. La regla de la fase 4 necesita un mínimo de ciclos y tiene que usar las dos medidas.
+- **El autoconsumo sube del 49–59 % al 75–79 %**, sobre todo porque el programa de MC-3 calienta de día (D-82). La lavadora gasta unos 5 kWh en 14 días, frente a unos 130 kWh de FV. No sirve para distinguir E-4 (D-79).
+- **L-1a no cambia la mediana.** Quien sale apaga igual que antes, y el detector solo recorta las luces olvidadas. Lo que distingue el nivel es la parte de luz olvidada.
+- **En `sri_real`, el salón sigue sin luz hasta que se reinicie la ingesta.** A partir de entonces aparece un punto simulado nuevo. Con 100 lux, en la calibración, los intervalos falsos con luz en el salón bajan de 160 a 65, con una pendiente de −0,07 (D-77). L-2 se sigue validando solo en simulación.
+- **Las pruebas con `runBackfill` necesitan pasos de 30 s o menos.** El inversor espera una lectura cada 30 s, y con pasos de 60 s todas sus series salen como huecos. La CLI del backfill usa 5 s.
 
 ---
 
