@@ -16,6 +16,8 @@ export const IngestSettingsSchema = z
     /** Veces que se repite en la misma conexión una petición Modbus sin respuesta a tiempo (D-71). */
     modbusRetries: z.number().int().min(0),
     httpTimeoutSeconds: z.number().positive(),
+    /** Tras una consulta HTTP fallida, se repite cada tantos segundos hasta que sale bien (D-81). */
+    httpRetrySeconds: z.number().positive(),
     /** Un hueco es inesperado si supera el intervalo máximo esperado del punto × esta tolerancia. */
     gapTolerance: z.number().min(1),
     /**
