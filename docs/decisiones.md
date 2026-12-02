@@ -1254,6 +1254,38 @@ Con la semilla 7, `basic_house` solo lava 5 días, 3 a la misma hora, y la dispe
 - **La semana de calibración real tendrá E-4 desconocido.** Del 23 al 27/11 hubo 4 ciclos en 4 días, por debajo del mínimo. La referencia (28/11–11/12) sí debería llegar.
 - Los umbrales se ajustan solo con la semana de calibración y se congelan con `reglas-v1` (D-21, #88).
 
+
+## 02/12/2026 — Confianza y `sri infer`
+
+### D-89 · Cómo se calcula la confianza y qué da `sri infer`
+
+**Contexto.** Con las 8 reglas (D-86 a D-88) y las submuestras de días (D-85) faltaba juntarlo todo: calcular la confianza de cada nivel y sacar los niveles de un edificio con un comando.
+
+**Decisión.**
+- **Confianza** (`confidence`, sección `confidence` de `umbrales.yaml`):
+  - 200 submuestras, cada una con el 80 % de los días de la ventana (redondeado, al menos 1), sin repetir y en orden.
+  - El sorteo usa una semilla fija (`seed`), la misma para todas las unidades: con los mismos datos sale la misma confianza.
+  - La confianza es la parte de las submuestras que da **el mismo nivel que la ventana entera**: alta desde el 90 %, media desde el 70 % y baja por debajo (D-14).
+  - **Un nivel `desconocido` también tiene confianza:** la de que siga sin poder decidirse con otros días. Un nivel justo en el mínimo de eventos de su regla pierde confianza, porque en muchas submuestras baja del mínimo. Así la confianza mide también si hay datos suficientes, no solo si el KPI es estable.
+  - Cada submuestra enmascara solo las series de la unidad: el resto del dataset no cambia el nivel, y copiarlo 200 veces era lo más caro.
+- **El generador con semilla pasa a `@sri/shared`.** Lo usaban el simulador y el backfill, y ahora también el motor, que no depende del simulador. Los datos simulados no cambian.
+- **`inferLevels`** es pura: con el dataset ya cargado y la aplicabilidad, ejecuta cada regla en cada unidad. El resultado de cada una lleva la unidad, el nivel, la confianza y la parte de acuerdo, las series que usó (con su origen), si alguna es simulada y las evidencias. Respecto a PLAN §9.2, `zone` pasa a ser la unidad (zona, equipo o edificio, D-85) y `bootstrapAgreement` se llama `agreement`.
+- **`pnpm sri infer`** (`--building`, `--from`, `--to`, `--database`, `--json`):
+  - La ventana va **en días locales enteros** del perfil: `--to` es el día siguiente al último, y una ventana que acaba después de ahora se rechaza, porque sus días a medias no se sortearían enteros. Por eso `shared` tiene `localMidnight`.
+  - Lee de `sri_real` o `sri_sim` (D-28), nunca de un broker (D-44).
+  - Muestra una tabla (servicio, unidad, origen de los datos, nivel y confianza) con las evidencias debajo, y aparte los servicios no evaluables por falta de datos. Los niveles que usan datos simulados llevan un asterisco.
+- Las evidencias dicen «1 vez» y «2 veces» (`formatCount`).
+
+**Consecuencias.**
+- **Semana de calibración real** (21–27/11, `sri_real`, unos 8 s):
+  - MC-3 en el calefactor del baño: 0, con un 43 % de días a la hora habitual y 25 min de dispersión;
+  - E-4: 0, con 6 días con lavado y 61 min de dispersión;
+  - DE-2 y L-1a en el dormitorio P3: `desconocido`, con 2 aperturas y 1 ausencia con la luz encendida (las provocadas empiezan el 01/12, D-78);
+  - todo con confianza alta.
+
+  Las unidades simuladas (H-1a, V-1a y L-1a en el salón, MC-3 en los conductos) y L-2, que es mixta, salen marcadas. La calibración (#88) parte de aquí.
+- **`smart_house` en `sri_sim`** (una semana de septiembre): H-1a 2, MC-3 1 en el calefactor, V-1a 3, L-1a 2 en las dos zonas y L-2 3, con confianza alta. DE-2 y E-4 no llegan al mínimo de eventos en 7 días.
+
 ---
 
 ## Pendiente de verificar

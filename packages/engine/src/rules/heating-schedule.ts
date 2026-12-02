@@ -6,7 +6,7 @@
 import { isHvac } from '@sri/shared';
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { heatingScheduleKpis } from '../kpi/heating-schedule.ts';
-import { UNKNOWN_LEVEL, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
 
 export const heatingScheduleRule: ServiceRule = {
   serviceId: 'MC-3',
@@ -34,7 +34,7 @@ export const heatingScheduleRule: ServiceRule = {
     const days: Evidence = {
       kpi: 'días con arranques',
       value: kpis.days,
-      explanation: `El equipo arranca tras un reposo en ${kpis.days} días.`,
+      explanation: `El equipo arranca tras un reposo en ${formatCount(kpis.days, 'día', 'días')}.`,
     };
     const dispersion = kpis.startDispersionMinutes;
     if (kpis.days < minDays || dispersion === null) {

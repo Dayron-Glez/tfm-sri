@@ -30,7 +30,8 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Ingesta: adaptadores → `sri_real` / `sri_sim` + topics canónicos `sri/#` | `pnpm ingest` | Fase 2 ✅ |
 | Backfill acelerado en `sri_sim` e informe de huecos | `pnpm backfill`, `pnpm gaps` | Fase 2 ✅ |
 | Motor: aplicabilidad de los 54 servicios para un perfil | `pnpm sri applicability` | Fase 3 |
-| Motor: inferencia y comparación (`sri infer`, `sri compare`) | — | Fase 4 |
+| Motor: niveles de los servicios con regla y su confianza | `pnpm sri infer` | Fase 4 |
+| Motor: comparación con el diario de la campaña | `pnpm sri compare` | Fase 4 |
 | API del motor (la web lee de aquí) | — | Fase 5 |
 | Zigbee2MQTT nativo en Windows (hardware real), interfaz en <http://localhost:8080> | tarea programada `Zigbee2MQTT` | Fase 6 ✅ |
 
@@ -90,6 +91,7 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`) |
 | `pnpm gaps` | Informe de huecos de un perfil (`--building`, `--from`, `--to`); sale con código 1 si hay huecos inesperados |
 | `pnpm sri applicability` | Clasifica los 54 servicios para un perfil (`--building`, `--json`) y dice qué falta instalar para evaluar cada regla con datos medidos (D-74). No lee la base de datos: las series salen de los mapas |
+| `pnpm sri infer` | Estimación de los niveles de los servicios con regla de un edificio, con su confianza y sus evidencias (`--building`, `--from AAAA-MM-DD`, `--to AAAA-MM-DD` sin incluirlo, en días locales; `--database sri_real\|sri_sim`, `--json`). Marca los niveles que usan datos simulados (D-28, D-89) |
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |
 | `pnpm automations` | Automatizaciones locales de [`config/automatizaciones.yaml`](config/automatizaciones.yaml) con `enabled: true` (D-62). `-- --force <id>` prueba una regla desactivada. En la vivienda las arranca con Windows la tarea `Automatizaciones` (ver abajo) |
 | `pnpm test` / `pnpm test:watch` | Tests (Vitest) una vez / en continuo |

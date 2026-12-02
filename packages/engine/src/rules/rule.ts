@@ -37,6 +37,11 @@ export function formatNumber(value: number, decimals = 1): string {
   return String(Number(value.toFixed(decimals))).replace('.', ',');
 }
 
+/** «1 vez», «3 veces»: el número con la palabra en singular o en plural. */
+export function formatCount(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 export function formatPercent(share: number): string {
   return `${Math.round(share * 100)} %`;
 }

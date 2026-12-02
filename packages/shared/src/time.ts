@@ -43,3 +43,21 @@ export function localTime(timestamp: Timestamp, timeZone: string): LocalTime {
     dayOfYear: Math.floor((Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / 86_400_000) + 1,
   };
 }
+
+/**
+ * El instante en que empieza una fecha local («2026-11-21») en una zona horaria.
+ * El desfase se mide en el propio instante, así que vale también los días de
+ * cambio de hora (que caen de madrugada, nunca a medianoche, en Europa).
+ */
+export function localMidnight(date: string, timeZone: string): Timestamp {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Fecha como «AAAA-MM-DD»: ${date}`);
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  const utcMidnight = Date.UTC(year, month - 1, day);
+  const offsetAt = (timestamp: Timestamp) => {
+    const local = localTime(timestamp, timeZone);
+    const [localYear = 0, localMonth = 1, localDay = 1] = local.date.split('-').map(Number);
+    return Date.UTC(localYear, localMonth - 1, localDay) + Math.round(local.minuteOfDay * 60_000) - timestamp;
+  };
+  const guess = utcMidnight - offsetAt(utcMidnight);
+  return utcMidnight - offsetAt(guess);
+}

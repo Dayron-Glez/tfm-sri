@@ -92,6 +92,15 @@ export {
 } from './rules/rule.ts';
 export { RULES, ruleFor } from './rules/rules.ts';
 export {
+  CONFIDENCE_LEVELS,
+  confidenceOf,
+  daySubsamples,
+  levelConfidence,
+  type Confidence,
+  type LevelConfidence,
+} from './confidence/confidence.ts';
+export { inferLevels, type Inference, type RuleResult } from './infer.ts';
+export {
   gridStarts,
   overlap,
   resample,

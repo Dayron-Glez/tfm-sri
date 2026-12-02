@@ -3,7 +3,7 @@
 // combinados (1); si sigue en marcha, no (0).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { windowHeatingKpis } from '../kpi/window-heating.ts';
-import { UNKNOWN_LEVEL, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
 
 export const windowHeatingRule: ServiceRule = {
   serviceId: 'DE-2',
@@ -16,7 +16,7 @@ export const windowHeatingRule: ServiceRule = {
     const events: Evidence = {
       kpi: 'aperturas con el equipo en marcha',
       value: kpis.events,
-      explanation: `Se abre una ventana con el equipo en marcha ${kpis.events} veces.`,
+      explanation: `Se abre una ventana con el equipo en marcha ${formatCount(kpis.events, 'vez', 'veces')}.`,
     };
     const stopped = kpis.stoppedShare;
     if (kpis.events < minEvents || stopped === null) {
