@@ -4,7 +4,7 @@
 // caudal fijo, sigue subiendo.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { ventilationKpis } from '../kpi/ventilation.ts';
-import { UNKNOWN_LEVEL, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, formatCount, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
 
 export const ventilationRule: ServiceRule = {
   serviceId: 'V-1a',
@@ -21,7 +21,7 @@ export const ventilationRule: ServiceRule = {
     const periods: Evidence = {
       kpi: 'ocupaciones largas',
       value: kpis.periods,
-      explanation: `${kpis.periods} ocupaciones de al menos ${minOccupiedMinutes} min con el CO₂ medido.`,
+      explanation: `${formatCount(kpis.periods, 'ocupación', 'ocupaciones')} de al menos ${minOccupiedMinutes} min con el CO₂ medido.`,
     };
     const p95 = kpis.p95Ppm;
     const slope = kpis.occupiedSlopePpmPerHour;

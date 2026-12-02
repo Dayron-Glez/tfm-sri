@@ -6,7 +6,7 @@
 // de sol describen el edificio, pero no deciden el nivel.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { selfConsumptionKpis } from '../kpi/self-consumption.ts';
-import { UNKNOWN_LEVEL, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
 
 export const selfConsumptionRule: ServiceRule = {
   serviceId: 'E-4',
@@ -34,7 +34,7 @@ export const selfConsumptionRule: ServiceRule = {
     const days: Evidence = {
       kpi: 'días con ciclos de las cargas desplazables',
       value: kpis.days,
-      explanation: `Las cargas desplazables arrancan tras un reposo en ${kpis.days} días.`,
+      explanation: `Las cargas desplazables arrancan tras un reposo en ${formatCount(kpis.days, 'día', 'días')}.`,
     };
     const share = kpis.onScheduleShare;
     const dispersion = kpis.startDispersionMinutes;

@@ -5,7 +5,7 @@
 // (D-87).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { occupancyLightingKpis } from '../kpi/occupancy-lighting.ts';
-import { UNKNOWN_LEVEL, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
 
 export const occupancyLightingRule: ServiceRule = {
   serviceId: 'L-1a',
@@ -21,7 +21,7 @@ export const occupancyLightingRule: ServiceRule = {
     const events: Evidence = {
       kpi: 'ausencias con la luz encendida',
       value: kpis.events,
-      explanation: `La zona se queda vacía con la luz encendida ${kpis.events} veces.`,
+      explanation: `La zona se queda vacía con la luz encendida ${formatCount(kpis.events, 'vez', 'veces')}.`,
     };
     const leftOn = kpis.leftOnShare;
     if (kpis.events < minEvents || leftOn === null) {
