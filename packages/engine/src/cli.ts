@@ -1,8 +1,10 @@
 // Comandos del motor (PLAN §9.1):
 //
 //   pnpm sri applicability -- --building seville-house [--json]
+//   pnpm sri infer -- --building seville-house --from 2026-11-21 --to 2026-11-28 [--database sri_real] [--json]
 import { parseArgs } from 'node:util';
 import { runApplicability } from './cli/applicability.ts';
+import { runInfer } from './cli/infer.ts';
 
 const { values: options, positionals } = parseArgs({
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
@@ -10,11 +12,15 @@ const { values: options, positionals } = parseArgs({
   options: {
     building: { type: 'string', default: 'seville-house' },
     json: { type: 'boolean', default: false },
+    from: { type: 'string' },
+    to: { type: 'string' },
+    database: { type: 'string' },
   },
 });
 
 const COMMANDS: Record<string, () => void | Promise<void>> = {
   applicability: () => runApplicability(options),
+  infer: () => runInfer(options),
 };
 
 const [command] = positionals;
