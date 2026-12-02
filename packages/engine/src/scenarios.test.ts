@@ -1,14 +1,25 @@
-// Criterio 3 de la fase 3 (D-20, D-38): los KPIs distinguen una vivienda
-// manual (`basic_house`) de una automatizada (`smart_house`). Se simulan 14
-// días de seville-house con cada escenario y las lecturas pasan por el
-// `dataset` y los KPIs, todo en memoria: el backfill no guarda el escenario, y
-// dos en `sri_sim` se pisarían. Qué KPI separa cada servicio y con qué margen
-// está en D-84.
+// Criterio 3 de la fase 3 y 1 de la fase 4 (D-20, D-38): los KPIs y las reglas
+// distinguen una vivienda manual (`basic_house`) de una automatizada
+// (`smart_house`). Se simulan 14 días de seville-house con cada escenario y las
+// lecturas pasan por el `dataset`, los KPIs y las reglas, todo en memoria: el
+// backfill no guarda el escenario, y dos en `sri_sim` se pisarían. Qué KPI
+// separa cada servicio y con qué margen está en D-84; los niveles, en D-86.
 import { expectedSeries, runBackfill } from '@sri/collector';
-import { loadIngestSettings, loadMaps, loadProfile, loadScenario, loadThresholds, type Reading } from '@sri/shared';
+import {
+  loadCatalog,
+  loadIngestSettings,
+  loadMaps,
+  loadProfile,
+  loadScenario,
+  loadThresholds,
+  type Reading,
+} from '@sri/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  RULES,
+  UNKNOWN_LEVEL,
   buildDataset,
+  classifyServices,
   daylightLightingKpis,
   heatingEmissionKpis,
   heatingScheduleKpis,
@@ -19,6 +30,8 @@ import {
   windowHeatingKpis,
   type Dataset,
   type DatasetSeries,
+  type RuleLevel,
+  unitSeries,
 } from './index.ts';
 
 const profile = loadProfile('seville-house');
@@ -207,7 +220,24 @@ const SEPARATIONS: Separation[] = [
   },
 ];
 
-describe('los KPIs distinguen basic_house de smart_house (14 días de seville-house)', () => {
+/**
+ * El nivel de cada regla en cada unidad de seville-house con `basic_house` y
+ * con `smart_house`. Los conductos de la planta baja no dan potencia ni estado,
+ * así que MC-3 no se puede juzgar en ellos (D-86).
+ */
+const EXPECTED_LEVELS: Record<string, Record<string, [basic: RuleLevel, smart: RuleLevel]>> = {
+  'H-1a': { ducted_ac_f0: [0, 2] },
+  'MC-3': { ducted_ac_f0: [UNKNOWN_LEVEL, UNKNOWN_LEVEL], bathroom_f2_heater: [0, 1] },
+  'DE-2': { bathroom_f2_heater: [0, 1] },
+};
+const applicability = classifyServices(profile, loadCatalog(), series);
+const ruleUnits = RULES.flatMap((rule) =>
+  (applicability.services.find((service) => service.serviceId === rule.serviceId)?.coverage?.units ?? []).map(
+    (unit) => ({ rule, unit, label: `${rule.serviceId} en ${unit.id}` }),
+  ),
+);
+
+describe('los KPIs y las reglas distinguen basic_house de smart_house (14 días de seville-house)', () => {
   const datasets = new Map<string, Dataset>();
 
   beforeAll(async () => {
@@ -224,6 +254,26 @@ describe('los KPIs distinguen basic_house de smart_house (14 días de seville-ho
       expect(value!, scenarioId).toBeGreaterThanOrEqual(min);
       expect(value!, scenarioId).toBeLessThanOrEqual(max);
       if (events !== undefined) expect(events, `eventos de ${scenarioId}`).toBeGreaterThanOrEqual(MIN_EVENTS);
+    }
+  });
+
+  it('cada unidad de cada regla tiene su nivel esperado', () => {
+    expect(ruleUnits.map(({ label }) => label).sort()).toEqual(
+      Object.entries(EXPECTED_LEVELS)
+        .flatMap(([serviceId, units]) => Object.keys(units).map((unit) => `${serviceId} en ${unit}`))
+        .sort(),
+    );
+  });
+
+  it.each(ruleUnits)('regla de $label', ({ rule, unit }) => {
+    const [basic, smart] = EXPECTED_LEVELS[rule.serviceId]?.[unit.id] ?? [];
+    for (const [scenarioId, expected] of [
+      ['basic_house', basic],
+      ['smart_house', smart],
+    ] as const) {
+      const dataset = datasets.get(scenarioId)!;
+      const { level } = rule.evaluate(dataset, unitSeries(dataset, rule.requires, unit), thresholds);
+      expect(level, scenarioId).toBe(expected);
     }
   });
 });
