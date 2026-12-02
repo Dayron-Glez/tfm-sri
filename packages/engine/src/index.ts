@@ -50,6 +50,7 @@ export {
   type SeriesPoint,
 } from './dataset/gaps.ts';
 export { calendarSlots, diaryPeriods, isoWeek, type CalendarSlot } from './dataset/calendar.ts';
+export { datasetDays, selectDays } from './dataset/select-days.ts';
 export {
   heatingEmissionKpis,
   type HeatingEmissionInput,
