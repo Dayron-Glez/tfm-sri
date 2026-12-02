@@ -41,6 +41,8 @@ describe('config/umbrales.yaml', () => {
         'L-1a': { maxLeftOnShare: 0.05, minEvents: 5 },
         'L-2': { maxRegulationSlope: -0.5, minLitHours: 12 },
         'V-1a': { maxSlopePpmPerHour: 20, minPeriods: 5 },
+        'E-4': { minOnScheduleShare: 0.8, maxDispersionMinutes: 10, minDays: 5 },
+        'E-3': { minSurplusChargeShare: 0.8, minSunlessDischargeShare: 0.7, minChargedKwh: 5 },
         ...rules,
       },
     }).success;

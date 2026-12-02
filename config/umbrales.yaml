@@ -143,3 +143,21 @@ rules:
   V-1a:
     maxSlopePpmPerHour: 20
     minPeriods: 5
+
+  # E-4: solo distingue el 0 y el 1 (D-72). Hacen falta las dos condiciones:
+  # con una semilla, basic_house tiene una dispersión de 10 min con solo 5
+  # lavados, pero solo el 60 % de los días va a la hora habitual. basic_house
+  # da un 29–60 % de días a la hora habitual; smart_house, el 100 %, sin
+  # dispersión. En la calibración hubo un lavado casi cada día (D-79, D-88).
+  E-4:
+    minOnScheduleShare: 0.8
+    maxDispersionMinutes: 10
+    minDays: 5
+
+  # E-3: solo distingue el 1 y el 3 (D-72). No hay escenario con batería hasta
+  # la fase 4b: los valores son de partida y se comprueban con series
+  # sintéticas (D-88).
+  E-3:
+    minSurplusChargeShare: 0.8
+    minSunlessDischargeShare: 0.7
+    minChargedKwh: 5
