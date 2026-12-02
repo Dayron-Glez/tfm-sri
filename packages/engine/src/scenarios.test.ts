@@ -3,7 +3,8 @@
 // (`smart_house`). Se simulan 14 días de seville-house con cada escenario y las
 // lecturas pasan por el `dataset`, los KPIs y las reglas, todo en memoria: el
 // backfill no guarda el escenario, y dos en `sri_sim` se pisarían. Qué KPI
-// separa cada servicio y con qué margen está en D-84; los niveles, de D-86 a D-88.
+// separa cada servicio y con qué margen está en D-84; los niveles, de D-86 a D-88;
+// la calibración con tres semillas, en D-90.
 import { expectedSeries, runBackfill } from '@sri/collector';
 import {
   loadCatalog,
@@ -43,13 +44,17 @@ const maxIntervals = new Map(series.map((item) => [`${item.installation.id}/${it
 const FROM = new Date('2026-12-07T00:00:00Z');
 const TO = new Date('2026-12-21T00:00:00Z');
 // La misma para los dos escenarios: el mismo tiempo y los mismos hábitos al empezar.
-const SEED = 42;
+// Los KPIs se miden con la primera; los niveles, con las tres (#88).
+const SEEDS = [42, 7, 1234] as const;
+const [SEED] = SEEDS;
+const SCENARIOS = ['basic_house', 'smart_house'] as const;
+type ScenarioId = (typeof SCENARIOS)[number];
 // Con un paso mayor que el intervalo más corto (el inversor, 30 s), esas series serían todo huecos.
 const STEP_SECONDS = Math.min(...series.map((item) => item.maxIntervalSeconds));
 /** Los KPIs de eventos no dicen nada con un par de eventos sueltos. */
 const MIN_EVENTS = 5;
 
-async function simulate(scenarioId: string): Promise<Dataset> {
+async function simulate(scenarioId: ScenarioId, seed: number): Promise<Dataset> {
   const readings: Reading[] = [];
   await runBackfill(
     {
@@ -60,7 +65,7 @@ async function simulate(scenarioId: string): Promise<Dataset> {
       from: FROM,
       to: TO,
       stepSeconds: STEP_SECONDS,
-      seed: SEED,
+      seed,
     },
     { reading: (reading) => readings.push(reading), raw: () => {}, sourceState: () => {}, flush: async () => {} },
   );
@@ -235,6 +240,14 @@ const EXPECTED_LEVELS: Record<string, Record<string, [basic: RuleLevel, smart: R
   'L-2': { living_room: [0, 3] },
   'E-4': { '*': [0, 1] },
 };
+/**
+ * Semillas en que una regla no llega a juzgar: con la 1234, en `basic_house`
+ * solo se abre la ventana del baño 2 veces con el calefactor en marcha, por
+ * debajo del mínimo de 5 aperturas. `desconocido` es la respuesta correcta (D-90).
+ */
+const SEED_EXCEPTIONS: Partial<Record<number, Record<string, Partial<Record<ScenarioId, RuleLevel>>>>> = {
+  1234: { 'DE-2 en bathroom_f2_heater': { basic_house: UNKNOWN_LEVEL } },
+};
 const applicability = classifyServices(profile, loadCatalog(), series);
 const ruleUnits = RULES.flatMap((rule) =>
   (applicability.services.find((service) => service.serviceId === rule.serviceId)?.coverage?.units ?? []).map(
@@ -242,12 +255,33 @@ const ruleUnits = RULES.flatMap((rule) =>
   ),
 );
 
-describe('los KPIs y las reglas distinguen basic_house de smart_house (14 días de seville-house)', () => {
-  const datasets = new Map<string, Dataset>();
+function expectedLevel(label: string, serviceId: string, unitId: string, scenarioId: ScenarioId, seed: number) {
+  const exception = SEED_EXCEPTIONS[seed]?.[label]?.[scenarioId];
+  if (exception !== undefined) return exception;
+  const [basic, smart] = EXPECTED_LEVELS[serviceId]?.[unitId] ?? [];
+  return scenarioId === 'basic_house' ? basic : smart;
+}
 
+describe('los KPIs y las reglas distinguen basic_house de smart_house (14 días de seville-house)', () => {
+  /** Los datasets de la primera semilla, para los KPIs. */
+  const datasets = new Map<ScenarioId, Dataset>();
+  /** El nivel de cada regla en cada unidad, por escenario y semilla: «escenario/semilla/etiqueta». */
+  const levels = new Map<string, RuleLevel>();
+
+  // Los niveles se calculan aquí y solo se guardan los datasets de la primera
+  // semilla: seis datasets de 14 días a la vez ocuparían demasiada memoria.
   beforeAll(async () => {
-    for (const scenarioId of ['basic_house', 'smart_house']) datasets.set(scenarioId, await simulate(scenarioId));
-  }, 60_000);
+    for (const seed of SEEDS) {
+      for (const scenarioId of SCENARIOS) {
+        const dataset = await simulate(scenarioId, seed);
+        if (seed === SEED) datasets.set(scenarioId, dataset);
+        for (const { rule, unit, label } of ruleUnits) {
+          const { level } = rule.evaluate(dataset, unitSeries(dataset, rule.requires, unit), thresholds);
+          levels.set(`${scenarioId}/${seed}/${label}`, level);
+        }
+      }
+    }
+  }, 240_000);
 
   it.each(SEPARATIONS)('$service: $kpi', ({ measure, basic, smart }) => {
     for (const [scenarioId, [min, max]] of [
@@ -270,15 +304,12 @@ describe('los KPIs y las reglas distinguen basic_house de smart_house (14 días 
     );
   });
 
-  it.each(ruleUnits)('regla de $label', ({ rule, unit }) => {
-    const [basic, smart] = EXPECTED_LEVELS[rule.serviceId]?.[unit.id] ?? [];
-    for (const [scenarioId, expected] of [
-      ['basic_house', basic],
-      ['smart_house', smart],
-    ] as const) {
-      const dataset = datasets.get(scenarioId)!;
-      const { level } = rule.evaluate(dataset, unitSeries(dataset, rule.requires, unit), thresholds);
-      expect(level, scenarioId).toBe(expected);
+  it.each(ruleUnits)('regla de $label, con las tres semillas', ({ rule, unit, label }) => {
+    for (const seed of SEEDS) {
+      for (const scenarioId of SCENARIOS) {
+        const expected = expectedLevel(label, rule.serviceId, unit.id, scenarioId, seed);
+        expect(levels.get(`${scenarioId}/${seed}/${label}`), `${scenarioId}, semilla ${seed}`).toBe(expected);
+      }
     }
   });
 });
