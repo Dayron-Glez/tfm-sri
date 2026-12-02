@@ -194,6 +194,26 @@ const RuleThresholdsSchema = z
         minPeriods: CountSchema,
       })
       .strict(),
+    'E-4': z
+      .object({
+        /** Programado (1): al menos esta parte de los días con un ciclo empieza a la hora habitual... */
+        minOnScheduleShare: ShareSchema,
+        /** ...y el inicio se aparta como mucho tantos minutos de ella. */
+        maxDispersionMinutes: NonNegativeSchema,
+        /** Sin ciclos de las cargas desplazables en tantos días, desconocido. */
+        minDays: CountSchema,
+      })
+      .strict(),
+    'E-3': z
+      .object({
+        /** Con control (3): al menos esta parte de la carga sale del excedente de la FV... */
+        minSurplusChargeShare: ShareSchema,
+        /** ...y al menos esta parte de la descarga es sin sol. */
+        minSunlessDischargeShare: ShareSchema,
+        /** Con menos energía cargada (kWh), desconocido. */
+        minChargedKwh: PositiveSchema,
+      })
+      .strict(),
   })
   .strict();
 export type RuleThresholds = z.infer<typeof RuleThresholdsSchema>;

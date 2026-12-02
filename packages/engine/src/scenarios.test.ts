@@ -3,7 +3,7 @@
 // (`smart_house`). Se simulan 14 días de seville-house con cada escenario y las
 // lecturas pasan por el `dataset`, los KPIs y las reglas, todo en memoria: el
 // backfill no guarda el escenario, y dos en `sri_sim` se pisarían. Qué KPI
-// separa cada servicio y con qué margen está en D-84; los niveles, en D-86 y D-87.
+// separa cada servicio y con qué margen está en D-84; los niveles, de D-86 a D-88.
 import { expectedSeries, runBackfill } from '@sri/collector';
 import {
   loadCatalog,
@@ -223,7 +223,8 @@ const SEPARATIONS: Separation[] = [
 /**
  * El nivel de cada regla en cada unidad de seville-house con `basic_house` y
  * con `smart_house`. Los conductos de la planta baja no dan potencia ni estado,
- * así que MC-3 no se puede juzgar en ellos (D-86).
+ * así que MC-3 no se puede juzgar en ellos (D-86). La vivienda no tiene
+ * batería, así que E-3 no tiene unidades.
  */
 const EXPECTED_LEVELS: Record<string, Record<string, [basic: RuleLevel, smart: RuleLevel]>> = {
   'H-1a': { ducted_ac_f0: [0, 2] },
@@ -232,6 +233,7 @@ const EXPECTED_LEVELS: Record<string, Record<string, [basic: RuleLevel, smart: R
   'V-1a': { living_room: [0, 3] },
   'L-1a': { living_room: [0, 2], bedroom_f3: [0, 2] },
   'L-2': { living_room: [0, 3] },
+  'E-4': { '*': [0, 1] },
 };
 const applicability = classifyServices(profile, loadCatalog(), series);
 const ruleUnits = RULES.flatMap((rule) =>

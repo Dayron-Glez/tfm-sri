@@ -1220,8 +1220,38 @@ Salieron dos problemas:
 - **V-1a:** por demanda (3) si el p95 del CO₂ con ocupación no pasa del límite (1000 ppm, `kpi.V-1a.limitPpm`) y en las ocupaciones largas sube 20 ppm/h o menos; si no, 0. Hacen falta las dos cosas: una zona poco ocupada puede quedar bajo el límite sin ningún control, pero su CO₂ seguiría subiendo. Mínimo de 5 ocupaciones largas.
 
 **Consecuencias.**
-- `scenarios.test.ts` comprueba las 6 reglas en las 9 unidades de `seville-house`. Con las semillas 42 y 7 aciertan todas; con la 1234 solo falla DE-2 en `basic_house` (D-86).
+- `scenarios.test.ts` comprueba las 6 reglas en las 8 unidades de `seville-house`. Con las semillas 42 y 7 aciertan todas; con la 1234 solo falla DE-2 en `basic_house` (D-86).
 - En la campaña real, L-1a se mide en el dormitorio P3, con la lámpara (medida); la del salón es simulada. L-2 en el salón es mixta: la iluminancia es real y la bombilla, virtual (D-83).
+- Los umbrales se ajustan solo con la semana de calibración y se congelan con `reglas-v1` (D-21, #88).
+
+
+## 02/12/2026 — Reglas de electricidad
+
+### D-88 · Reglas de E-4 y E-3: niveles que devuelven y umbrales de partida
+
+**Contexto.** Con las 6 reglas de D-86 y D-87, faltaban las dos de electricidad. E-4 se midió con 14 días de `seville-house` y tres semillas (42, 7 y 1234):
+
+| KPI de E-4 | `basic_house` | `smart_house` |
+|---|---|---|
+| Días con lavado | 5–8 | 6–8 |
+| Parte de los días a la hora habitual | 29–60 % | 100 % |
+| Dispersión de la hora de inicio | 10–223 min | 0 min |
+| Autoconsumo | 49–59 % | 75–79 % |
+
+Con la semilla 7, `basic_house` solo lava 5 días, 3 a la misma hora, y la dispersión mediana sale de 10 min: con la dispersión sola, la regla la daría por programada. E-3 no tiene escenario: la vivienda no tiene batería, y el edificio simulado 2 llega con la fase 4b (D-46).
+
+**Decisión.**
+- **E-4 devuelve 0 o 1** (D-72). Programado (1) si **a la vez** el 80 % de los días con ciclos, o más, empieza a ± 20 min de la hora habitual y la dispersión mediana es de 10 min o menos; si no, 0. Mínimo de 5 días con ciclos: en la calibración hubo un lavado casi cada día (D-79).
+  - Sin cargas desplazables medidas (`circuit_meter` con `power`, capacidad opcional), `desconocido`: la regla decide solo con su regularidad.
+  - El autoconsumo es una evidencia más, pero no decide: en esta vivienda la lavadora ya va con sol en la referencia (D-79).
+- **E-3 devuelve 1 o 3** (D-72). Gestionada (3) si el 80 % de la carga, o más, sale del excedente de la FV y el 70 % de la descarga, o más, es sin sol; si no, 1.
+  - Decide con las partes que se puedan medir: sin la red no se sabe de dónde sale la carga, y sin la FV no se sabe cuándo hay sol (D-79). Sin ninguna de las dos, `desconocido`.
+  - Mínimo de 5 kWh cargados: con menos, una batería casi parada da proporciones sin sentido.
+  - Se prueba con series sintéticas. Los umbrales se revisarán con el edificio simulado 2.
+
+**Consecuencias.**
+- `RULES` tiene ya las 8 reglas. `scenarios.test.ts` comprueba 7 servicios en 9 unidades de `seville-house`; E-3 no tiene unidades.
+- **La semana de calibración real tendrá E-4 desconocido.** Del 23 al 27/11 hubo 4 ciclos en 4 días, por debajo del mínimo. La referencia (28/11–11/12) sí debería llegar.
 - Los umbrales se ajustan solo con la semana de calibración y se congelan con `reglas-v1` (D-21, #88).
 
 ---
