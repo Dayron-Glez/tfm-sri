@@ -31,6 +31,7 @@ export {
   type StoredSeries,
 } from './datasource/datasource.ts';
 export { CollectorSource } from './datasource/collector-source.ts';
+export { loadDataset, seriesIntervals, unitSeries, type LoadDatasetInput } from './datasource/load-dataset.ts';
 export {
   buildDataset,
   seriesFromReadings,
