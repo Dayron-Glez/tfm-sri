@@ -8,6 +8,7 @@ describe('config/umbrales.yaml', () => {
     dataset: Record<string, unknown>,
     kpi: Record<string, unknown> = {},
     rules: Record<string, unknown> = {},
+    confidence: Record<string, unknown> = {},
   ) =>
     ThresholdsSchema.safeParse({
       dataset: {
@@ -45,6 +46,7 @@ describe('config/umbrales.yaml', () => {
         'E-3': { minSurplusChargeShare: 0.8, minSunlessDischargeShare: 0.7, minChargedKwh: 5 },
         ...rules,
       },
+      confidence: { samples: 200, dayShare: 0.8, seed: 1, high: 0.9, medium: 0.7, ...confidence },
     }).success;
 
   it('valida, con las franjas en minutos desde medianoche', () => {
@@ -90,5 +92,11 @@ describe('config/umbrales.yaml', () => {
     expect(parses({}, {}, { 'DE-2': { minStoppedShare: 1.5, minEvents: 5 } })).toBe(false);
     expect(parses({}, {}, { 'MC-3': { maxDispersionMinutes: 10, minDays: 2.5 } })).toBe(false);
     expect(parses({}, {}, { 'L-2': { maxRegulationSlope: 0.5, minLitHours: 12 } })).toBe(false);
+  });
+
+  it('la confianza sortea una parte de los días y sus cortes van de media a alta', () => {
+    expect(thresholds.confidence).toMatchObject({ samples: 200, dayShare: 0.8, high: 0.9, medium: 0.7 });
+    expect(parses({}, {}, {}, { medium: 0.95 })).toBe(false);
+    expect(parses({}, {}, {}, { dayShare: 1 })).toBe(false);
   });
 });

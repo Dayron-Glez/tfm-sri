@@ -161,3 +161,14 @@ rules:
     minSurplusChargeShare: 0.8
     minSunlessDischargeShare: 0.7
     minChargedKwh: 5
+
+# Confianza de cada nivel (D-14, D-85): se sortean submuestras con una parte de
+# los días de la ventana, sin repetir, y se vuelve a ejecutar la regla en cada
+# una. La confianza es la parte de las submuestras que da el mismo nivel que la
+# ventana entera. La semilla fija hace que salga siempre la misma.
+confidence:
+  samples: 200
+  dayShare: 0.8
+  seed: 1
+  high: 0.9
+  medium: 0.7

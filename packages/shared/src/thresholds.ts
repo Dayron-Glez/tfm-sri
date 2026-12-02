@@ -218,8 +218,34 @@ const RuleThresholdsSchema = z
   .strict();
 export type RuleThresholds = z.infer<typeof RuleThresholdsSchema>;
 
+/** Confianza de cada nivel (D-14, D-85): submuestras de días sin reposición. */
+const ConfidenceThresholdsSchema = z
+  .object({
+    /** Cuántas submuestras se sortean. */
+    samples: CountSchema,
+    /** Parte de los días de la ventana que entra en cada submuestra. */
+    dayShare: z.number().gt(0).lt(1),
+    /** Semilla del sorteo: con la misma, la misma confianza. */
+    seed: z.number().int().min(0),
+    /** Confianza alta: al menos esta parte de las submuestras da el mismo nivel... */
+    high: ShareSchema,
+    /** ...y media, al menos esta. Por debajo, baja. */
+    medium: ShareSchema,
+  })
+  .strict()
+  .refine((confidence) => confidence.medium <= confidence.high, {
+    message: 'El corte de la confianza media no puede pasar del de la alta',
+    path: ['medium'],
+  });
+export type ConfidenceThresholds = z.infer<typeof ConfidenceThresholdsSchema>;
+
 export const ThresholdsSchema = z
-  .object({ dataset: DatasetThresholdsSchema, kpi: KpiThresholdsSchema, rules: RuleThresholdsSchema })
+  .object({
+    dataset: DatasetThresholdsSchema,
+    kpi: KpiThresholdsSchema,
+    rules: RuleThresholdsSchema,
+    confidence: ConfidenceThresholdsSchema,
+  })
   .strict()
   .superRefine((thresholds, ctx) => {
     const bandIds = new Set(thresholds.dataset.bands.map((band) => band.id));
