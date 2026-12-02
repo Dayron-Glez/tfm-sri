@@ -74,7 +74,7 @@ describe('aplicabilidad de seville-house', () => {
       origin: 'measured',
     });
     expect(service('DE-2')?.coverage?.units).toEqual([
-      { id: 'bathroom_f2_heater', zones: ['bathroom_f2'], origin: 'measured' },
+      { id: 'bathroom_f2_heater', zones: ['bathroom_f2'], equipment: 'bathroom_f2_heater', origin: 'measured' },
     ]);
     expect(service('MC-3')?.coverage?.units.map((unit) => [unit.id, unit.origin])).toEqual([
       ['ducted_ac_f0', 'simulated'],
@@ -165,7 +165,7 @@ describe('reglas de la clasificación', () => {
       sensor('t_b', 'b'),
     ]);
     expect(classify(profile, { t_a: ['temperature'], t_b: ['temperature'] }).get('H-1a')?.coverage).toEqual({
-      units: [{ id: 'ducted', zones: ['a', 'b'], origin: 'measured' }],
+      units: [{ id: 'ducted', zones: ['a', 'b'], equipment: 'ducted', origin: 'measured' }],
       toInstall: [],
     });
   });

@@ -25,8 +25,9 @@ export interface RawSeries {
  * - `power_cut`: coincide con un corte de luz (D-13).
  * - `general`: el resto de series también calla: el ordenador o la ingesta (D-13).
  * - `device`: solo falla este dispositivo.
+ * - `excluded`: el día no entra en la submuestra de la confianza (`selectDays`).
  */
-export const GAP_KINDS = ['network', 'power_cut', 'general', 'device'] as const;
+export const GAP_KINDS = ['network', 'power_cut', 'general', 'device', 'excluded'] as const;
 export type GapKind = (typeof GAP_KINDS)[number];
 
 export interface SeriesGap extends Gap {

@@ -1125,6 +1125,31 @@ Se probaron igual que en D-82: 14 días de `seville-house` con tres semillas. Sa
 - **La suite pasa de unos 5 s a unos 14 s**, también en el pre-commit.
 - La fase 4 puede reutilizar la simulación y los `dataset` para probar las reglas.
 
+
+## 02/12/2026 — Fase 4: dataset de cada unidad y remuestreo de días
+
+### D-85 · La confianza se calcula con submuestras de días, sin reposición, y los días que no entran son huecos
+
+**Contexto.** D-14 calcula la confianza con un *bootstrap* de días: se remuestrean los días de la ventana unas 200 veces, se vuelve a ejecutar la regla y la confianza es la parte de remuestreos con el mismo nivel. Un *bootstrap* clásico sortea los días con reposición, y eso choca con cómo funcionan los KPIs:
+- Un día repetido tendría las mismas marcas de tiempo dos veces.
+- Los KPIs de eventos (MC-3, DE-2, L-1a, E-4) recorren las muestras originales, y unirían el final de un día con el principio de otro que no le sigue.
+- V-1a y MC-3 miran el intervalo anterior o siguiente de la rejilla, y suponen que es continua.
+
+**Decisión.**
+- **Submuestras sin reposición.** En cada uno de los unos 200 sorteos entra una parte fija de los días de la ventana (el 80 %, en `umbrales.yaml`), sin repetir. La pregunta es la misma de D-14: «¿sale el mismo nivel con otros días?».
+- **Un día que no entra se convierte en un hueco de causa `excluded`** (`selectDays`), en lugar de quitarlo de la rejilla:
+  - la rejilla y el calendario no cambian, así que los KPIs que miran el intervalo vecino siguen funcionando;
+  - un tramo que entra en un día quitado se corta como en cualquier otro hueco, así que nunca se unen dos días que no son seguidos;
+  - los KPIs cuentan los días a partir de sus eventos o de sus datos, así que un día quitado no cuenta.
+- **El dataset se carga una vez por edificio y ventana**, y cada unidad de una regla es una vista pura sobre él (`unitSeries`):
+  - la causa de un hueco (`general`, corte de luz) depende de las demás series del edificio, que no estarían si se cargaran solo las de la unidad;
+  - la confianza solo trabaja en memoria, sin volver a leer la base de datos.
+- **Una unidad con datos medidos solo usa series medidas.** Si el perfil tiene además series simuladas en las mismas zonas, no se mezclan (D-28).
+
+**Consecuencias.**
+- Con pocos días, las submuestras se parecen mucho entre sí: con 5 días y el 80 %, solo hay 5 distintas. La confianza de una ventana corta dice poco, y la regla ya da `desconocido` por debajo de su mínimo de días o de eventos.
+- `RuleUnit` guarda el equipo de climatización de las unidades `served_zones`, para que la unidad sirva tal cual como ámbito de búsqueda de sus series.
+
 ---
 
 ## Pendiente de verificar
