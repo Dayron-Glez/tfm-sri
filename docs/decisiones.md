@@ -1286,6 +1286,53 @@ Con la semilla 7, `basic_house` solo lava 5 días, 3 a la misma hora, y la dispe
   Las unidades simuladas (H-1a, V-1a y L-1a en el salón, MC-3 en los conductos) y L-2, que es mixta, salen marcadas. La calibración (#88) parte de aquí.
 - **`smart_house` en `sri_sim`** (una semana de septiembre): H-1a 2, MC-3 1 en el calefactor, V-1a 3, L-1a 2 en las dos zonas y L-2 3, con confianza alta. DE-2 y E-4 no llegan al mínimo de eventos en 7 días.
 
+## 02/12/2026 — Calibración de las reglas
+
+### D-90 · Calibración con tres semillas y la semana real: los umbrales no cambian
+
+**Contexto.** Antes de congelar las reglas con `reglas-v1` (D-21), hay que comprobar dos cosas. La primera, que dan el nivel correcto con `basic_house` y `smart_house` con varias semillas, no solo con la 42 de D-86 a D-88. La segunda, que con los datos reales de la semana de calibración dan el nivel de referencia (MC-3, L-1a, E-4 y DE-2 a 0).
+
+**Calibración simulada** (seville-house, 14 días, del 07 al 20/12, semillas 42, 7 y 1234; nivel y confianza):
+
+| Servicio | Unidad | `basic_house` | `smart_house` |
+|---|---|---|---|
+| H-1a | conductos P0 | 0 (alta en las tres) | 2 (alta en las tres) |
+| MC-3 | conductos P0 | `desconocido` (sin potencia ni estado, D-86) | `desconocido` |
+| MC-3 | calefactor del baño | 0 (alta) | 1 (alta) |
+| DE-2 | calefactor del baño | 0 (alta) con la 42 y la 7; **`desconocido`** con la 1234 | 1 (alta) |
+| V-1a | salón | 0 (alta) | 3 (alta) |
+| L-1a | salón | 0 (alta; media, 88 %, con la 1234) | 2 (alta) |
+| L-1a | dormitorio P3 | 0 (alta) | 2 (alta) |
+| L-2 | salón | 0 (alta) | 3 (alta) |
+| E-4 | edificio | 0 (alta con la 42 y la 1234; **baja, 29 %, con la 7**) | 1 (alta con la 7 y la 1234; **baja, 62 %, con la 42**) |
+
+- **Ninguna regla da un nivel equivocado.** El único fallo es una abstención: con la semilla 1234, en `basic_house` solo se abre la ventana del baño 2 veces con el calefactor en marcha, por debajo del mínimo de 5.
+- **La confianza baja de E-4 se debe a los pocos días de lavado.** Solo hay 5 o 6 días con lavado en 14, justo en el mínimo de 5 días de la regla. En muchas submuestras del 80 % no se llega a ese mínimo y el nivel pasa a `desconocido`. Es lo que la confianza tiene que avisar (D-89).
+
+**Datos reales** (`sri_real`; del 21 al 27/11, y ampliado al 01/12):
+
+| Servicio | Unidad | 21–27/11 | 21/11–01/12 |
+|---|---|---|---|
+| MC-3 | calefactor del baño (medido) | 0 (alta) | 0 (alta) |
+| E-4 | edificio (medido) | 0 (alta) | 0 (alta) |
+| DE-2 | calefactor del baño (medido) | `desconocido`: 2 aperturas | `desconocido`: 3 aperturas |
+| L-1a | dormitorio P3 (medido) | `desconocido`: 1 ausencia con luz | `desconocido`: 1 ausencia con luz |
+| L-1a | salón (simulado) | `desconocido`: 0 ausencias (falta reiniciar la ingesta para la luz virtual, D-83) | igual |
+| H-1a y V-1a | (simulados) | 0 | 0 |
+| L-2 | salón (mixto) | `desconocido`: 5 h con luz | `desconocido`: 8 h |
+
+MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia esperada. Los demás se abstienen: ninguno da un nivel distinto de 0.
+
+**Decisión.**
+- **Los umbrales de `config/umbrales.yaml` no cambian** y se congelan como están con el tag `reglas-v1`. Ningún dato de la calibración pide moverlos: no hay ningún nivel equivocado, y bajar un mínimo solo cambiaría abstenciones por niveles juzgados con menos eventos.
+- **El mínimo de eventos sigue en 5** (DE-2, L-1a y V-1a). Con 3 aperturas, DE-2 daría un nivel con los datos reales, pero juzgado con muy pocos casos. La campaña tiene periodos de dos semanas y las ausencias provocadas de L-1a (D-78) añaden eventos.
+- **El mínimo de días de E-4 sigue en 5.** La confianza baja con 5 o 6 días de lavado es el aviso correcto. En la calibración real hubo un lavado casi cada día (D-79), así que cada periodo de dos semanas debería pasar de sobra.
+- **El test de aceptación pasa a las tres semillas** (`scenarios.test.ts`). Las abstenciones conocidas quedan escritas como excepciones (DE-2 en `basic_house` con la 1234), no como un «nivel o `desconocido`» genérico que aceptaría cualquier abstención. Los KPIs se siguen midiendo con la semilla 42 (D-84).
+
+**Consecuencias.**
+- Con `reglas-v1`, cualquier cambio de un umbral o de la lógica de una regla es una versión nueva de las reglas, no un ajuste (D-21).
+- Si en la referencia (28/11–11/12) DE-2 o L-1a del dormitorio siguen sin llegar a 5 eventos, la comparación A-B de ese servicio sale como «no evaluable», no como un acierto ni como un fallo. Las curvas de sensibilidad (#92) dirán cuántos días hacen falta.
+
 ---
 
 ## Pendiente de verificar
