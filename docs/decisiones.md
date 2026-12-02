@@ -1220,7 +1220,7 @@ Salieron dos problemas:
 - **V-1a:** por demanda (3) si el p95 del CO₂ con ocupación no pasa del límite (1000 ppm, `kpi.V-1a.limitPpm`) y en las ocupaciones largas sube 20 ppm/h o menos; si no, 0. Hacen falta las dos cosas: una zona poco ocupada puede quedar bajo el límite sin ningún control, pero su CO₂ seguiría subiendo. Mínimo de 5 ocupaciones largas.
 
 **Consecuencias.**
-- `scenarios.test.ts` comprueba las 6 reglas en las 9 unidades de `seville-house`. Con las semillas 42 y 7 aciertan todas; con la 1234 solo falla DE-2 en `basic_house` (D-86).
+- `scenarios.test.ts` comprueba las 6 reglas en las 8 unidades de `seville-house`. Con las semillas 42 y 7 aciertan todas; con la 1234 solo falla DE-2 en `basic_house` (D-86).
 - En la campaña real, L-1a se mide en el dormitorio P3, con la lámpara (medida); la del salón es simulada. L-2 en el salón es mixta: la iluminancia es real y la bombilla, virtual (D-83).
 - Los umbrales se ajustan solo con la semana de calibración y se congelan con `reglas-v1` (D-21, #88).
 
