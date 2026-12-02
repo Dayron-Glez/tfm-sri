@@ -99,6 +99,7 @@ export {
   type Confidence,
   type LevelConfidence,
 } from './confidence/confidence.ts';
+export { inferLevels, type Inference, type RuleResult } from './infer.ts';
 export {
   gridStarts,
   overlap,
