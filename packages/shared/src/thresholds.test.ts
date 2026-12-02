@@ -38,6 +38,9 @@ describe('config/umbrales.yaml', () => {
         'H-1a': { roomControlDegrees: 1, minUseHours: 24 },
         'MC-3': { maxDispersionMinutes: 10, minDays: 5 },
         'DE-2': { minStoppedShare: 0.8, minEvents: 5 },
+        'L-1a': { maxLeftOnShare: 0.05, minEvents: 5 },
+        'L-2': { maxRegulationSlope: -0.5, minLitHours: 12 },
+        'V-1a': { maxSlopePpmPerHour: 20, minPeriods: 5 },
         ...rules,
       },
     }).success;
@@ -84,5 +87,6 @@ describe('config/umbrales.yaml', () => {
     expect(thresholds.rules['H-1a'].roomControlDegrees).toBeGreaterThan(0);
     expect(parses({}, {}, { 'DE-2': { minStoppedShare: 1.5, minEvents: 5 } })).toBe(false);
     expect(parses({}, {}, { 'MC-3': { maxDispersionMinutes: 10, minDays: 2.5 } })).toBe(false);
+    expect(parses({}, {}, { 'L-2': { maxRegulationSlope: 0.5, minLitHours: 12 } })).toBe(false);
   });
 });
