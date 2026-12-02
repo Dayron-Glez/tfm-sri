@@ -54,6 +54,8 @@ export interface RuleUnit {
   /** `*` (el edificio), una zona o un equipo de climatización. */
   id: string;
   zones: string[];
+  /** Con ámbito `served_zones`: el equipo, cuyas series solo cuentan para él (D-02). */
+  equipment?: string;
   origin: DataOrigin;
 }
 
@@ -219,7 +221,7 @@ function ruleCoverage(
   const units = candidateUnits(required, profile);
   const covered = units.flatMap((unit): RuleUnit[] => {
     const origin = unitOrigin(unit, required, series);
-    return origin ? [{ id: unit.id, zones: unit.zones, origin }] : [];
+    return origin ? [{ ...unit, origin }] : [];
   });
   const measured = covered.some((unit) => unit.origin === 'measured');
   return { units: covered, toInstall: measured ? [] : installOptions(units, capabilities, series) };
