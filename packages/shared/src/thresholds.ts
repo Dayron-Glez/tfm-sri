@@ -140,8 +140,42 @@ const KpiThresholdsSchema = z
   .strict();
 export type KpiThresholds = z.infer<typeof KpiThresholdsSchema>;
 
+const ShareSchema = z.number().min(0).max(1);
+const CountSchema = z.number().int().positive();
+
+/** Umbrales de nivel de cada regla (PLAN §9.3): con qué valor de sus KPIs decide cada nivel. */
+const RuleThresholdsSchema = z
+  .object({
+    'H-1a': z
+      .object({
+        /** Control por estancia (2): las zonas que sirve el equipo se separan al menos tantos °C. */
+        roomControlDegrees: PositiveSchema,
+        /** Sin tantas horas de uso con dos zonas medidas a la vez, desconocido. */
+        minUseHours: PositiveSchema,
+      })
+      .strict(),
+    'MC-3': z
+      .object({
+        /** Programado (1): el arranque se aparta como mucho tantos minutos de la hora habitual. */
+        maxDispersionMinutes: NonNegativeSchema,
+        /** Sin arranques en tantos días, desconocido. */
+        minDays: CountSchema,
+      })
+      .strict(),
+    'DE-2': z
+      .object({
+        /** Combinado (1): el equipo para al abrir en al menos esta parte de las aperturas. */
+        minStoppedShare: ShareSchema,
+        /** Sin tantas aperturas con el equipo en marcha, desconocido. */
+        minEvents: CountSchema,
+      })
+      .strict(),
+  })
+  .strict();
+export type RuleThresholds = z.infer<typeof RuleThresholdsSchema>;
+
 export const ThresholdsSchema = z
-  .object({ dataset: DatasetThresholdsSchema, kpi: KpiThresholdsSchema })
+  .object({ dataset: DatasetThresholdsSchema, kpi: KpiThresholdsSchema, rules: RuleThresholdsSchema })
   .strict()
   .superRefine((thresholds, ctx) => {
     const bandIds = new Set(thresholds.dataset.bands.map((band) => band.id));

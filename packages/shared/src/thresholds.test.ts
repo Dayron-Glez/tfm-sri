@@ -4,7 +4,11 @@ import { ThresholdsSchema, loadThresholds } from './thresholds.ts';
 describe('config/umbrales.yaml', () => {
   const thresholds = loadThresholds();
   const band = (id: string, from: string, to: string) => ({ id, from, to });
-  const parses = (dataset: Record<string, unknown>, kpi: Record<string, unknown> = {}) =>
+  const parses = (
+    dataset: Record<string, unknown>,
+    kpi: Record<string, unknown> = {},
+    rules: Record<string, unknown> = {},
+  ) =>
     ThresholdsSchema.safeParse({
       dataset: {
         stepMinutes: 5,
@@ -29,6 +33,12 @@ describe('config/umbrales.yaml', () => {
         solar: { sunShare: 0.2 },
         'E-4': { onWatts: 2, cycleGapMinutes: 60, toleranceMinutes: 20 },
         ...kpi,
+      },
+      rules: {
+        'H-1a': { roomControlDegrees: 1, minUseHours: 24 },
+        'MC-3': { maxDispersionMinutes: 10, minDays: 5 },
+        'DE-2': { minStoppedShare: 0.8, minEvents: 5 },
+        ...rules,
       },
     }).success;
 
@@ -68,5 +78,11 @@ describe('config/umbrales.yaml', () => {
     expect(parses({}, l2(20, 0.1))).toBe(false);
     expect(parses({}, l2(0.2, 10))).toBe(false);
     expect(parses({}, { solar: { sunShare: 1 } })).toBe(false);
+  });
+
+  it('las reglas tienen sus umbrales de nivel, con partes de 0 a 1 y mínimos enteros', () => {
+    expect(thresholds.rules['H-1a'].roomControlDegrees).toBeGreaterThan(0);
+    expect(parses({}, {}, { 'DE-2': { minStoppedShare: 1.5, minEvents: 5 } })).toBe(false);
+    expect(parses({}, {}, { 'MC-3': { maxDispersionMinutes: 10, minDays: 2.5 } })).toBe(false);
   });
 });

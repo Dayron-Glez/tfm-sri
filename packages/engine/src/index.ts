@@ -82,6 +82,16 @@ export { selfConsumptionKpis, type SelfConsumptionInput, type SelfConsumptionKpi
 export type { ScheduleRegularity } from './kpi/schedule.ts';
 export { storageKpis, type StorageInput, type StorageKpis } from './kpi/storage.ts';
 export {
+  UNKNOWN_LEVEL,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type RuleEvaluation,
+  type RuleLevel,
+  type ServiceRule,
+} from './rules/rule.ts';
+export { RULES, ruleFor } from './rules/rules.ts';
+export {
   gridStarts,
   overlap,
   resample,

@@ -1,6 +1,6 @@
 # Umbrales del motor (PLAN §9.3). Son orientativos: se ajustan solo con la
 # semana de calibración (21–27/11) y se congelan con el tag reglas-v1 antes de
-# la evaluación (D-21). Los de los KPIs y las reglas llegan en las fases 3 y 4.
+# la evaluación (D-21).
 
 # Dataset: cómo se preparan las series para los KPIs (D-75). La tolerancia de
 # los huecos y la recuperación tras un corte de red son las de
@@ -22,7 +22,7 @@ dataset:
     - { id: noche, from: '21:00', to: '24:00' }
 
 # KPIs (PLAN §9.3): los parámetros de los eventos. Los umbrales de nivel de cada
-# regla llegan en la fase 4.
+# regla están en `rules`.
 kpi:
   # Equipo de climatización en marcha. El calefactor del baño reposa por debajo
   # de 10 W y calienta por encima de 400 W; su termostato lo para unos segundos
@@ -95,3 +95,29 @@ kpi:
     onWatts: 2
     cycleGapMinutes: 60
     toleranceMinutes: 20
+
+# Reglas (PLAN §9.3): con qué valor de sus KPIs decide cada nivel. Por debajo
+# del mínimo de horas, días o eventos, el nivel es desconocido. Los valores de
+# partida salen de 14 días de basic_house y smart_house con tres semillas
+# (D-82, D-84, D-86).
+rules:
+  # H-1a: solo distingue el 0 y el 2 (D-86). Con basic_house, las zonas se
+  # separan menos de 0,1 °C; con smart_house, de 1,5 a 2,4. El 1,5 del PLAN
+  # deja smart_house en el límite (D-82).
+  H-1a:
+    roomControlDegrees: 1
+    minUseHours: 24
+
+  # MC-3: la dispersión separa mejor que la parte de días a la hora habitual,
+  # que en basic_house llega al 75 % por los hábitos (D-82). basic_house da
+  # 18–25 min; smart_house, 0. Sin potencia ni estado del equipo, desconocido
+  # (D-86).
+  MC-3:
+    maxDispersionMinutes: 10
+    minDays: 5
+
+  # DE-2: basic_house para en el 14–25 % de las aperturas; smart_house, en
+  # todas. Con menos de 5 aperturas, una proporción no dice nada (D-84).
+  DE-2:
+    minStoppedShare: 0.8
+    minEvents: 5
