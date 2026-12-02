@@ -1193,6 +1193,37 @@ Salieron dos problemas:
 - **H-1a de la vivienda real.** Los conductos de la planta baja tienen un termostato por planta (D-01), es decir, nivel 1. Si algún día se miden, la regla les daría 0. Hoy son simulados.
 - **Los umbrales se ajustan solo con la semana de calibración** y se congelan con `reglas-v1` (D-21, #88).
 
+
+## 02/12/2026 — Reglas de luz y aire
+
+### D-87 · Reglas de L-1a, L-2 y V-1a: niveles que devuelven y umbrales de partida
+
+**Contexto.** Igual que en D-86, los KPIs se midieron en las unidades de `seville-house` con 14 días y tres semillas (42, 7 y 1234):
+
+| KPI | `basic_house` | `smart_house` |
+|---|---|---|
+| L-1a: luz olvidada (dormitorio P3 y salón) | 13–33 % | 0 % |
+| L-1a: mediana del apagado tras quedarse vacía | 1–3 min | 2–3 min |
+| L-1a: ausencias con la luz encendida | 12–24 | 11–26 |
+| L-2: lux artificiales por lux natural (salón) | −0,06 a 0,18 | −0,99 |
+| L-2: horas con luz artificial y ocupación | 49–61 h | 41–67 h |
+| V-1a: p95 del CO₂ con ocupación (salón) | 1220–1273 ppm | 776 ppm |
+| V-1a: pendiente en ocupaciones largas | 100–123 ppm/h | menos de 2 ppm/h |
+| V-1a: ocupaciones largas | 16–20 | 15–19 |
+
+**La mediana del apagado no separa L-1a.** El PLAN (§9.3) proponía «mediana < 10 min → automático», pero con `basic_house` la luz también se apaga casi siempre en 1–3 min: se apaga a mano al salir. Lo que delata el control manual son los olvidos.
+
+**Decisión.**
+- **Cada regla devuelve los dos niveles que el simulador sabe hacer**, como H-1a (D-86): L-1a 0 y 2 (ya lo decía D-72), L-2 0 y 3, y V-1a 0 y 3. Los niveles intermedios (conmutación por luz natural en L-2; horario o presencia en V-1a) no tienen escenario con el que comprobar un umbral.
+- **L-1a:** automático (2) si la luz se olvida encendida en el 5 % de las ausencias o menos; si no, 0. La mediana del apagado queda como evidencia. Mínimo de 5 ausencias con la luz encendida: con las ausencias provocadas de la campaña hay unas 6 por periodo (D-78).
+- **L-2:** regulación (3) si la luz artificial baja 0,5 lux o más por cada lux natural; si no, 0. Mínimo de 12 h con luz artificial y la zona ocupada. La luz natural es la radiación y, si no hay, la producción fotovoltaica.
+- **V-1a:** por demanda (3) si el p95 del CO₂ con ocupación no pasa del límite (1000 ppm, `kpi.V-1a.limitPpm`) y en las ocupaciones largas sube 20 ppm/h o menos; si no, 0. Hacen falta las dos cosas: una zona poco ocupada puede quedar bajo el límite sin ningún control, pero su CO₂ seguiría subiendo. Mínimo de 5 ocupaciones largas.
+
+**Consecuencias.**
+- `scenarios.test.ts` comprueba las 6 reglas en las 9 unidades de `seville-house`. Con las semillas 42 y 7 aciertan todas; con la 1234 solo falla DE-2 en `basic_house` (D-86).
+- En la campaña real, L-1a se mide en el dormitorio P3, con la lámpara (medida); la del salón es simulada. L-2 en el salón es mixta: la iluminancia es real y la bombilla, virtual (D-83).
+- Los umbrales se ajustan solo con la semana de calibración y se congelan con `reglas-v1` (D-21, #88).
+
 ---
 
 ## Pendiente de verificar
