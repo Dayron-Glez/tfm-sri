@@ -5,6 +5,8 @@ import { heatingEmissionRule } from './heating-emission.ts';
 import { heatingScheduleRule } from './heating-schedule.ts';
 import { occupancyLightingRule } from './occupancy-lighting.ts';
 import type { ServiceRule } from './rule.ts';
+import { selfConsumptionRule } from './self-consumption.ts';
+import { storageRule } from './storage.ts';
 import { ventilationRule } from './ventilation.ts';
 import { windowHeatingRule } from './window-heating.ts';
 
@@ -15,6 +17,8 @@ export const RULES: readonly ServiceRule[] = [
   ventilationRule,
   occupancyLightingRule,
   daylightLightingRule,
+  storageRule,
+  selfConsumptionRule,
 ];
 
 export function ruleFor(serviceId: string): ServiceRule | undefined {
