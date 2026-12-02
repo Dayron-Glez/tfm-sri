@@ -1150,6 +1150,49 @@ Se probaron igual que en D-82: 14 días de `seville-house` con tres semillas. Sa
 - Con pocos días, las submuestras se parecen mucho entre sí: con 5 días y el 80 %, solo hay 5 distintas. La confianza de una ventana corta dice poco, y la regla ya da `desconocido` por debajo de su mínimo de días o de eventos.
 - `RuleUnit` guarda el equipo de climatización de las unidades `served_zones`, para que la unidad sirva tal cual como ámbito de búsqueda de sus series.
 
+
+## 02/12/2026 — Reglas de climatización
+
+### D-86 · Reglas de H-1a, MC-3 y DE-2: niveles que devuelven y umbrales de partida
+
+**Contexto.** La fase 4 convierte los KPIs en niveles (PLAN §9.2 y §9.3). Con 14 días de `seville-house` y tres semillas (42, 7 y 1234), los KPIs de climatización dan:
+
+| KPI | `basic_house` | `smart_house` |
+|---|---|---|
+| H-1a: diferencia mediana entre salón y cocina | 0–0,07 °C | 1,82–2,38 °C |
+| H-1a: correlación de cada zona con el exterior | 0,58–0,74 | 0,77–0,79 |
+| MC-3 (calefactor del baño): dispersión del arranque | 18,5–25 min | 0 min |
+| MC-3 (conductos, por temperatura): dispersión | 10–20 min | 20–40 min |
+| DE-2: aperturas con el equipo en marcha | 2–12 | 9–12 |
+| DE-2: parte en que el equipo para | 14–50 % | 100 % |
+
+Salieron dos problemas:
+- **H-1a no separa el 0 del 1.** Ningún KPI distingue la falta de control (0) de un termostato central (1). La correlación con el exterior es incluso más alta con un termostato por estancia. Además, el simulador no tiene el nivel 1 (D-82), así que ningún umbral se podría comprobar.
+- **MC-3 por temperatura no funciona.** Sin serie del equipo, el KPI busca arranques en las subidas de temperatura. En los conductos de la planta baja, `smart_house`, que arranca a la misma hora cada día, da más dispersión que `basic_house`.
+
+**Decisión** (el autor eligió las dos opciones el 02/12/2026):
+- **Contrato** (`engine/src/rules/rule.ts`):
+  - `ServiceRule { serviceId, requires, levels, evaluate(dataset, inputs, thresholds) }`;
+  - `inputs` son las series de la unidad para cada capacidad, en el orden de `requires` (`unitSeries`, D-85);
+  - `evaluate` devuelve un nivel o `desconocido` y evidencias agregadas (KPI, valor y explicación en castellano, sin horas);
+  - la unidad, la ventana, el origen de los datos y la confianza los añade quien ejecuta la regla.
+- **H-1a solo devuelve el 0 y el 2.** Con una diferencia mediana entre zonas de 1 °C o más, 2; si no, 0. Un termostato central real saldría como 0. Igual que L-1a y E-4, la regla cubre menos niveles que el catálogo (D-72). Se descartan devolver el 1 con un umbral que nada puede comprobar, y dar `desconocido` sin diferencia, que dejaría `basic_house` sin nivel.
+- **MC-3 solo decide con la potencia o el estado del equipo.** Con solo temperaturas, `desconocido`. Se descartan evaluar igual, que daría 0 a los conductos de `smart_house`, y arreglar el KPI antes del tag.
+- **Umbrales de partida** (`rules` en `umbrales.yaml`):
+  - **H-1a:** 1 °C, entre los 0,07 de `basic_house` y los 1,82 de `smart_house`. El 1,5 del PLAN deja `smart_house` en el límite (D-82). Mínimo de 24 h de uso con dos zonas medidas.
+  - **MC-3:** dispersión de 10 min o menos → 1. Separa mejor que la parte de días a la hora habitual, que en `basic_house` llega al 75 % (D-82). Mínimo de 5 días con arranques.
+  - **DE-2:** el equipo para en el 80 % de las aperturas o más → 1. Mínimo de 5 aperturas con el equipo en marcha (D-84).
+- **Registro** (`RULES`, `ruleFor`). Un test comprueba que cada regla pide las capacidades de `RULE_CAPABILITIES` y que sus niveles existen en el catálogo, sin pasar del máximo detectable.
+
+**Consecuencias.**
+- **`scenarios.test.ts` comprueba también las reglas**, con las unidades que da `classifyServices`:
+  - H-1a en los conductos: 0 y 2;
+  - MC-3 en el calefactor del baño: 0 y 1; en los conductos, `desconocido` con los dos escenarios;
+  - DE-2 en el calefactor del baño: 0 y 1.
+- **Con la semilla 1234, DE-2 da `desconocido` en `basic_house`**: solo hay 2 aperturas con el calefactor en marcha. La regla se abstiene, como debe. La calibración con tres semillas (#88) tendrá que aceptarlo o alargar la ventana.
+- **H-1a de la vivienda real.** Los conductos de la planta baja tienen un termostato por planta (D-01), es decir, nivel 1. Si algún día se miden, la regla les daría 0. Hoy son simulados.
+- **Los umbrales se ajustan solo con la semana de calibración** y se congelan con `reglas-v1` (D-21, #88).
+
 ---
 
 ## Pendiente de verificar
