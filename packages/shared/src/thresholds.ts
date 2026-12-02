@@ -170,6 +170,30 @@ const RuleThresholdsSchema = z
         minEvents: CountSchema,
       })
       .strict(),
+    'L-1a': z
+      .object({
+        /** Automático (2): la luz se olvida encendida como mucho en esta parte de las ausencias. */
+        maxLeftOnShare: ShareSchema,
+        /** Sin tantas ausencias con la luz encendida, desconocido. */
+        minEvents: CountSchema,
+      })
+      .strict(),
+    'L-2': z
+      .object({
+        /** Regulación (3): la luz artificial baja al menos esto por cada lux natural (pendiente negativa). */
+        maxRegulationSlope: z.number().max(0),
+        /** Sin tantas horas con luz artificial, desconocido. */
+        minLitHours: PositiveSchema,
+      })
+      .strict(),
+    'V-1a': z
+      .object({
+        /** Por demanda (3): con el p95 del CO₂ bajo el límite, el CO₂ sube como mucho tantas ppm/h en las ocupaciones largas. */
+        maxSlopePpmPerHour: NonNegativeSchema,
+        /** Sin tantas ocupaciones largas, desconocido. */
+        minPeriods: CountSchema,
+      })
+      .strict(),
   })
   .strict();
 export type RuleThresholds = z.infer<typeof RuleThresholdsSchema>;
