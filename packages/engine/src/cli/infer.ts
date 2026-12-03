@@ -2,7 +2,7 @@
 // ventana de días locales, con su confianza y sus evidencias (PLAN §9.2). Lee
 // de la base de datos del collector (sri_real o sri_sim), nunca de un broker
 // (D-44). El resultado es parte de la estimación del SRI, no un certificado.
-import { currentDatabase, expectedSeries, openDatabase } from '@sri/collector';
+import { BACKFILL_DATABASE, currentDatabase, expectedSeries, openDatabase } from '@sri/collector';
 import {
   loadCatalog,
   loadIngestSettings,
@@ -94,12 +94,13 @@ export async function loadInference(options: InferOptions): Promise<LoadedInfere
   const from = localMidnight(options.from, setup.profile.timezone);
   const to = localMidnight(options.to, setup.profile.timezone);
   if (to <= from) throw new Error('--to tiene que ser posterior a --from');
-  if (to > Date.now())
-    throw new Error('La ventana tiene que acabar antes de ahora: los días a medias no se sortean enteros');
 
   const database = openDatabase(options.database);
   try {
     const databaseName = await currentDatabase(database);
+    // Un backfill escribe los días enteros, también los futuros; la base real aún no los tiene.
+    if (to > Date.now() && databaseName !== BACKFILL_DATABASE)
+      throw new Error('La ventana tiene que acabar antes de ahora: los días a medias no se sortean enteros');
     const inference = await inferWindow(new CollectorSource(database), setup, from, to);
     return { applicability: setup.applicability, inference, databaseName };
   } finally {
