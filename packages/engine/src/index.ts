@@ -101,6 +101,19 @@ export {
 } from './confidence/confidence.ts';
 export { inferLevels, type Inference, type RuleResult } from './infer.ts';
 export {
+  campaignWeeks,
+  compareWithDiary,
+  type CampaignWeek,
+  type CompareOptions,
+  type Comparison,
+  type ComparisonRow,
+  type ComparisonSummary,
+  type ConfusionCell,
+  type LevelChange,
+  type ServiceSummary,
+  type WeekInference,
+} from './compare.ts';
+export {
   SERVICE_STATUSES,
   estimateSri,
   type Coverage,
