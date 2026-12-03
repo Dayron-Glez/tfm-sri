@@ -101,6 +101,15 @@ export {
 } from './confidence/confidence.ts';
 export { inferLevels, type Inference, type RuleResult } from './infer.ts';
 export {
+  SERVICE_STATUSES,
+  estimateSri,
+  type Coverage,
+  type DomainScore,
+  type ServiceScore,
+  type ServiceStatus,
+  type SriEstimate,
+} from './scoring/estimate.ts';
+export {
   gridStarts,
   overlap,
   resample,
