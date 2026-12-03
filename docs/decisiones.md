@@ -254,7 +254,7 @@ Las referencias (§) son las de `PLAN.md` v3.
 - Motivo: un mapa único evita que conector y simulador discrepen; si un campo está mal, se corrige en un sitio.
 
 **D-38. Escenarios de comportamiento del simulador** (§10.1). `casa_basica`, `casa_smart` y `diario` no son edificios: son escenarios que fijan el **nivel efectivo** de cada servicio y se ejecutan sobre cualquier perfil (`--building … --scenario …`).
-- Viven en `config/escenarios/*.yaml`. `diario` será un modo que lea `docs/escenarios.csv` y cambie los niveles por fecha (fase 4).
+- Viven en `config/escenarios/*.yaml`. `diario` será un modo que lea `docs/escenarios.csv` y cambie los niveles por fecha (fase 4). *03/12/2026:* hecho como el escenario `journal` (D-92).
 - En la fase 1 solo existe `casa_basica` (todo a nivel 0). El simulador rechaza los niveles que aún no implementa, en vez de simular algo distinto sin avisar.
 - Hasta verificar los números de nivel contra la fuente oficial, solo se usan los niveles 0 (manual) y los de H-1a (0 sin control, 1 central, 2 por estancia; tabla 72).
 - *01/12/2026:* los números de nivel ya están verificados con la hoja v4.6 (D-69). El simulador implementa además los niveles que usa `smart_house`: H-1a 2, MC-3 1, DE-2 1 y V-1a 3 (D-82), y L-1a 2, L-2 3 y E-4 1 (D-83). Cualquier otro nivel se sigue rechazando.
@@ -1354,6 +1354,25 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - **`smart_house`** (`sri_sim`, 01–08/09): 42,4 %, clase «Between 35% and 50%». Puntúan 7 de 32.
 - **Respuestas declarativas** (cuestionario del 30/11, en el perfil): los 16 declarativos ya tienen nivel, y DHW-1a pasa de 0 a 1. Con ellas, la referencia real da **7 %**, clase «Lower than 20%», con 20 de 32 servicios: 4 inferidos y 16 declarados. Los que puntúan por encima de 0 son E-2 (2), E-12 (2), MC-13 (1) y DHW-1a (1). La cobertura llega a 23 de 32 cuando las 7 reglas dan nivel. Los 7 inferibles sin regla y los 2 parciales siguen fuera.
 - La versión «vivienda tal como estaba» frente a «con la plataforma instalada» (PLAN §9.4) es la misma estimación con dos ventanas distintas: la referencia y un escenario.
+
+## 03/12/2026 — Modo journal del simulador
+
+### D-92 · El escenario `journal` sigue el diario por fecha y zona
+
+**Contexto.** D-38 dejó pendiente un modo del simulador que lea `docs/escenarios.csv` y cambie los niveles por fecha. El diario da cada nivel para una zona (el calefactor del baño, la luz del dormitorio de la planta 3) o para todo el edificio (la lavadora), y solo anotaba lo que cambia en cada escenario: el nivel de referencia de los demás servicios de la campaña quedaba implícito en la fila «base».
+
+**Decisión.**
+- **Un escenario con `diary: true`** (`config/escenarios/journal.yaml`) toma en cada fecha local el nivel del diario. `levels` da el de fuera del diario: otras fechas, zonas o servicios. En `journal`, la vivienda sin automatizar, como `basic_house`.
+- **El nivel va por zona.** Cada unidad del simulador busca el nivel con sus zonas: un equipo, las que sirve; una luz o un medidor, la suya; la ventilación central, todas. La fila de una de esas zonas manda sobre la de todo el edificio («*»). Así, MC-3 en `bathroom_f2` no cambia el equipo de conductos virtual de la planta baja.
+  - **Por qué:** con un nivel por servicio para todo el edificio, la simulación de la campaña no sería la del diario, y `sri compare` (#91) vería cambiar unidades que no cambian.
+- **`diaryLevel`** (`shared/src/diary.ts`, pura) resuelve el nivel del diario para una fecha y unas zonas. Lo usan el simulador y lo usará la comparación.
+- **Cada periodo de la campaña lleva el nivel de los cuatro servicios** (MC-3, E-4, L-1a y DE-2), también el de referencia (0). Un test lo comprueba. La semana de calibración no lleva niveles porque no se evalúa.
+- Los niveles del diario pasan la misma comprobación que los del escenario: un nivel que el simulador no sabe simular se rechaza al arrancar.
+- `pnpm sim` y `pnpm backfill` leen el diario solo si el escenario lo pide. `basic_house` y `smart_house` no cambian.
+
+**Consecuencias.**
+- `pnpm backfill -- --scenario journal --from 2026-11-28 --days 42` simula en `sri_sim` las seis semanas de la campaña. Es la prueba del criterio 3 de la fase 4 con `sri compare`.
+- `pnpm sim -- --mode hybrid --scenario journal` daría a las instalaciones virtuales los niveles del diario. Ninguna fila del diario es de una zona virtual, así que se quedan en la referencia.
 
 ---
 
