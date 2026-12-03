@@ -1,4 +1,4 @@
-import { loadProfile, loadScenario, parseScenarioDiary, type Metric } from '@sri/shared';
+import { loadProfile, loadScenario, loadScenarioDiary, parseScenarioDiary, type Metric } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { BuildingSimulation } from './building.ts';
 
@@ -319,6 +319,11 @@ describe('BuildingSimulation (diario, escenario journal, D-92)', () => {
     };
     expect(forgottenMinutes('office')).toBeGreaterThan(0);
     expect(forgottenMinutes('living_room')).toBe(0);
+  });
+
+  it('journal se puede simular con el diario de la campaña', () => {
+    const campaign = { profile, scenario: loadScenario('journal'), diary: loadScenarioDiary() };
+    expect(() => new BuildingSimulation({ ...campaign, startTime: MONDAY_MIDNIGHT })).not.toThrow();
   });
 
   it('exige el diario y rechaza sus niveles no implementados', () => {
