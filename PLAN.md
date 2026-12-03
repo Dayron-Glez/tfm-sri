@@ -537,6 +537,7 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 
 - **Real (referencia, escenario 1, escenario 2; D-45):** por servicio, zona y semana, nivel inferido frente a esperado. Aciertos (%), matriz de confusión, detección de la subida al entrar en un escenario y de la bajada al salir (MC-3 y E-4), y semana de estabilización (contraste de H3: menos de dos semanas).
 - **Simulación (D-20):** escenarios difíciles (ocupación irregular, huecos, días nublados seguidos, horario desactivado a mitad de semana) y **curvas de sensibilidad**: aciertos frente a días de datos, % de huecos y ruido. Resultado clave: días necesarios para inferir cada servicio.
+- `sri compare` infiere cada semana con los días desde que empieza su periodo: la semana 2 usa 14 días (ventana acumulada, D-93).
 - `sri compare --export` genera las tablas y gráficas para la memoria.
 
 ---

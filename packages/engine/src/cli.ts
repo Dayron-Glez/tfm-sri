@@ -3,8 +3,10 @@
 //   pnpm sri applicability -- --building seville-house [--json]
 //   pnpm sri infer -- --building seville-house --from 2026-11-21 --to 2026-11-28 [--database sri_real] [--json]
 //   pnpm sri estimate -- --building seville-house --from 2026-11-21 --to 2026-11-28 [--database sri_real] [--json]
+//   pnpm sri compare -- --building seville-house [--database sri_sim] [--json]
 import { parseArgs } from 'node:util';
 import { runApplicability } from './cli/applicability.ts';
+import { runCompare } from './cli/compare.ts';
 import { runEstimate } from './cli/estimate.ts';
 import { runInfer } from './cli/infer.ts';
 
@@ -24,6 +26,7 @@ const COMMANDS: Record<string, () => void | Promise<void>> = {
   applicability: () => runApplicability(options),
   infer: () => runInfer(options),
   estimate: () => runEstimate(options),
+  compare: () => runCompare(options),
 };
 
 const [command] = positionals;

@@ -1374,6 +1374,36 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - `pnpm backfill -- --scenario journal --from 2026-11-28 --days 42` simula en `sri_sim` las seis semanas de la campaña. Es la prueba del criterio 3 de la fase 4 con `sri compare`.
 - `pnpm sim -- --mode hybrid --scenario journal` daría a las instalaciones virtuales los niveles del diario. Ninguna fila del diario es de una zona virtual, así que se quedan en la referencia.
 
+## 03/12/2026 — Comparación con el diario
+
+### D-93 · `sri compare`: semanas con ventana acumulada por periodo
+
+**Contexto.** PLAN §9.5 pide comparar por servicio, unidad y semana el nivel inferido con el del diario. Los umbrales están congelados en `reglas-v1` (D-21) y piden un mínimo de eventos: 5 días con arranques en MC-3 y E-4, y 5 aperturas de ventana con el equipo en marcha en DE-2. Con el backfill `journal`, una semana suelta de 7 días no llega a esos mínimos: E-4 da «desconocido» en 5 de 6 semanas, y DE-2 en 4.
+
+**Decisión** (`engine/src/compare.ts`, pura; comando `pnpm sri compare`):
+- **Semanas:** cada periodo de referencia o escenario del diario (fila «base») se parte en semanas de 7 días. La calibración no se compara.
+- **Ventana acumulada:** la semana k se infiere con los días desde que empieza su periodo hasta el final de esa semana. La semana 1 usa 7 días y la 2, 14. Así, la «semana de detección» dice cuántos datos hacen falta después del cambio, y los umbrales no se tocan.
+  - **Por qué:** los mínimos de eventos se fijaron para un periodo de dos semanas (D-78, D-83). Bajarlos para que bastara una semana habría roto `reglas-v1`.
+- **Solo se comparan las unidades con nivel en el diario** (`diaryLevel` con las zonas de la unidad, D-92). Las demás no tienen verdad conocida.
+- **Resultados:** acierto por fila; «desconocido» cuenta como fallo. Por servicio, aciertos y matriz de confusión (esperado → inferido). Por cada cambio de nivel entre periodos seguidos de una unidad: si es subida o bajada, la primera semana con el nivel nuevo (detección) y la semana desde la que aciertan todas las siguientes (estabilización, el contraste de H3).
+- **Datos simulados aparte (D-28):** en `sri_sim` todo es simulación. En `sri_real`, las unidades con alguna serie simulada van a un resumen aparte y nunca entran en la validación real. En `sri_real` solo se comparan las semanas que han acabado.
+- `sri infer` y `sri compare` aceptan ventanas futuras en `sri_sim`, porque un backfill escribe los días enteros. En `sri_real` las siguen rechazando.
+
+**Consecuencias.**
+- **Backfill `journal` de la campaña** (`pnpm backfill -- --scenario journal --from 2026-11-27 --days 44`, semilla 42; empieza el 27 a las 00:00 UTC para cubrir entero el 28/11 local):
+
+  | Cambio | Servicio | Detección | Estabilización |
+  |---|---|---|---|
+  | Subida en el escenario 1 | MC-3 | semana 1 | semana 1 |
+  | Subida en el escenario 1 | E-4 | semana 2 | semana 2 |
+  | Bajada en el escenario 2 | MC-3 | semana 1 | semana 1 |
+  | Bajada en el escenario 2 | E-4 | semana 2 | semana 2 |
+  | Subida en el escenario 2 | DE-2 | semana 1 | semana 1 |
+  | Subida en el escenario 2 | L-1a | semana 1 | semana 1 |
+
+  Los seis cambios se detectan dentro de su periodo y se estabilizan antes de dos semanas: se cumple el criterio 3 de la fase 4. L-1a acierta las 6 semanas. Las «desconocido» son siempre de la semana 1 (E-4 y DE-2 con 7 días).
+- **Falso positivo de MC-3 en la referencia** (semana 2, confianza baja): los arranques a mano simulados se apartan una mediana de 9 min de la hora habitual, y el límite es 10 min. Ni los umbrales ni el simulador se ajustan para que salga: es un resultado y se estudia en las curvas de sensibilidad (#92). La subida de MC-3 del escenario 1 se ve en la semana 1, pero la referencia ya decía 1 la semana anterior, así que esa detección no es informativa en esta semilla.
+
 ---
 
 ## Pendiente de verificar
