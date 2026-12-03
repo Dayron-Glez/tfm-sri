@@ -1352,7 +1352,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 **Consecuencias.**
 - **Referencia real** (`sri_real`, 21/11–01/12): 0 %, clase «Lower than 20%». Puntúan 5 de 32: MC-3, E-4, H-1a (simulado), V-1a (simulado) y DHW-1a (declarado), todos con nivel 0.
 - **`smart_house`** (`sri_sim`, 01–08/09): 42,4 %, clase «Between 35% and 50%». Puntúan 7 de 32.
-- Con las 15 respuestas declarativas que faltan, la cobertura llega a 23 de 32 sin tocar el código: 16 declarados y 7 con regla, si las reglas dan un nivel. Los 7 inferibles sin regla y los 2 parciales siguen fuera.
+- **Respuestas declarativas** (cuestionario del 30/11, en el perfil): los 16 declarativos ya tienen nivel, y DHW-1a pasa de 0 a 1. Con ellas, la referencia real da **7 %**, clase «Lower than 20%», con 20 de 32 servicios: 4 inferidos y 16 declarados. Los que puntúan por encima de 0 son E-2 (2), E-12 (2), MC-13 (1) y DHW-1a (1). La cobertura llega a 23 de 32 cuando las 7 reglas dan nivel. Los 7 inferibles sin regla y los 2 parciales siguen fuera.
 - La versión «vivienda tal como estaba» frente a «con la plataforma instalada» (PLAN §9.4) es la misma estimación con dos ventanas distintas: la referencia y un escenario.
 
 ---
