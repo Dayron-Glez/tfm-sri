@@ -62,6 +62,18 @@ describe('campaignWeeks', () => {
     expect(weeks[5]!.next).toBe('2027-01-09');
   });
 
+  it('la ventana de cada semana empieza con su periodo: es acumulada (D-93)', () => {
+    const weeks = campaignWeeks(DIARY, 'casa');
+    expect(weeks.map((week) => [week.windowFirst, week.next])).toEqual([
+      ['2026-11-28', '2026-12-05'],
+      ['2026-11-28', '2026-12-12'],
+      ['2026-12-12', '2026-12-19'],
+      ['2026-12-12', '2026-12-26'],
+      ['2026-12-26', '2027-01-02'],
+      ['2026-12-26', '2027-01-09'],
+    ]);
+  });
+
   it('acorta la última semana de un periodo que no es múltiplo de 7', () => {
     const diary = parseScenarioDiary(
       'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion\n2026-11-28;2026-12-07;casa;*;*;base;Diez días',

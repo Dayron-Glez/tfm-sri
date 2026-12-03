@@ -1,4 +1,4 @@
-// Comparación con el diario (PLAN §10, D-93): por servicio, unidad y semana de la
+// Comparación con el diario (PLAN §9.5, D-93): por servicio, unidad y semana de la
 // campaña, el nivel inferido frente al que fija `docs/escenarios.csv`. Pura: la
 // inferencia de cada semana ya está hecha. Los resultados con datos simulados
 // nunca entran en el resumen real (D-28): van en el suyo, aparte.
@@ -21,6 +21,12 @@ export interface CampaignWeek {
   last: string;
   /** El día siguiente al último: el final, sin incluir, de la ventana. */
   next: string;
+  /**
+   * El primer día de la ventana que se infiere: el del periodo. La ventana es
+   * acumulada (la semana 2 usa 14 días), porque los mínimos de eventos de las
+   * reglas no se alcanzan con una semana suelta (D-93).
+   */
+  windowFirst: string;
 }
 
 export interface WeekInference {
@@ -98,7 +104,7 @@ export function campaignWeeks(diary: readonly DiaryEntry[], building: string): C
       for (let first = period.from; first <= period.to; first = addDays(first, DAYS_PER_WEEK)) {
         const fullWeekLast = addDays(first, DAYS_PER_WEEK - 1);
         const last = fullWeekLast < period.to ? fullWeekLast : period.to;
-        weeks.push({ period, number: weeks.length + 1, first, last, next: addDays(last, 1) });
+        weeks.push({ period, number: weeks.length + 1, first, last, next: addDays(last, 1), windowFirst: period.from });
       }
       return weeks;
     });

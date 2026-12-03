@@ -1,5 +1,6 @@
 // `sri compare`: los niveles inferidos semana a semana frente al diario de la
-// campaña (PLAN §10, D-93). Cada semana se infiere sola, con sus 7 días. En la
+// campaña (PLAN §9.5, D-93). Cada semana se infiere con los días desde que empieza
+// su periodo: la semana 2 de un escenario usa sus 14 días. En la
 // base de simulación (sri_sim) todo es simulado; en la real, las unidades con
 // datos simulados van aparte y no entran en la validación (D-28).
 import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
@@ -47,8 +48,10 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
     pending = weeks.filter((week) => !ready.includes(week));
     const source = new CollectorSource(database);
     for (const week of ready) {
-      console.error(`[compare] ${periodName(week.period)}, semana ${week.number} (${week.first} a ${week.last})…`);
-      const from = localMidnight(week.first, timezone);
+      console.error(
+        `[compare] ${periodName(week.period)}, semana ${week.number} (${week.windowFirst} a ${week.last})…`,
+      );
+      const from = localMidnight(week.windowFirst, timezone);
       const to = localMidnight(week.next, timezone);
       inferred.push({ week, inference: await inferWindow(source, setup, from, to) });
     }
