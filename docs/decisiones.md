@@ -1333,6 +1333,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - Con `reglas-v1`, cualquier cambio de un umbral o de la lógica de una regla es una versión nueva de las reglas, no un ajuste (D-21).
 - Si en la referencia (28/11–11/12) DE-2 o L-1a del dormitorio siguen sin llegar a 5 eventos, la comparación A-B de ese servicio sale como «no evaluable», no como un acierto ni como un fallo. Las curvas de sensibilidad (#92) dirán cuántos días hacen falta.
 
+## 03/12/2026 — Estimación del SRI
+
+### D-91 · Cómo se calcula la estimación del SRI con servicios sin nivel
+
+**Contexto.** El método oficial (ec. 2 a 6 de Verbeke et al., 2020, en `catalog.calculation`) supone que cada servicio relevante tiene un nivel. En la vivienda, de 32 servicios relevantes, solo 7 tienen regla y 16 son declarativos. Los inferibles sin regla, los parciales, los declarativos sin respuesta y las reglas que dan `desconocido` no tienen nivel.
+
+**Decisión** (`engine/src/scoring/estimate.ts`, pura; comando `pnpm sri estimate`):
+- **Triaje** (D-46): «no aplica» y «no presente» quedan fuera, también del máximo. Un ausente que la hoja cuenta en el máximo (`counts_when_absent`) puntúa con el nivel 0, aunque su impacto sea negativo.
+- **Los servicios relevantes sin nivel quedan fuera del cálculo:** no suman ni en la puntuación ni en el máximo. La estimación se da siempre con su **cobertura**, que dice cuántos y cuáles puntúan (inferidos, declarados, ausentes con nivel 0), cuáles no son evaluables y, aparte, cuáles usan datos simulados.
+  - **Por qué:** contarlos con nivel 0 bajaría la estimación por lo que el sistema no sabe medir, no por lo que le falta al edificio.
+  - **Lo que cuesta:** la estimación de la vivienda se calcula sobre pocos servicios y no es comparable con una evaluación completa sin mirar la cobertura.
+- **Varias unidades de un servicio pesan igual.** Los impactos del servicio son la media de los impactos de las unidades con nivel conocido (p. 129). Una unidad en `desconocido` no cuenta. El perfil no tiene superficies, y la media simple no pide ningún dato nuevo.
+- **El máximo de cada servicio es el mayor impacto de cualquiera de sus niveles en cada criterio,** no el del último nivel. Hay impactos negativos (EV-16 y MC-29) y criterios en que un nivel intermedio puntúa más.
+- **Un criterio sin máximo no cuenta como 0.** Es el caso de un criterio en que ningún servicio que puntúa tiene impacto posible (en la vivienda, información a los ocupantes). Su peso se reparte entre los demás criterios de su funcionalidad clave, y lo mismo pasa con una funcionalidad clave sin ningún criterio. Sin nada que puntúe, no hay total ni clase.
+- La clase sale de `sri_classes` del catálogo. El resultado se llama «estimación del SRI» (D-47).
+
+**Consecuencias.**
+- **Referencia real** (`sri_real`, 21/11–01/12): 0 %, clase «Lower than 20%». Puntúan 5 de 32: MC-3, E-4, H-1a (simulado), V-1a (simulado) y DHW-1a (declarado), todos con nivel 0.
+- **`smart_house`** (`sri_sim`, 01–08/09): 42,4 %, clase «Between 35% and 50%». Puntúan 7 de 32.
+- Con las 15 respuestas declarativas que faltan, la cobertura llega a 23 de 32 sin tocar el código: 16 declarados y 7 con regla, si las reglas dan un nivel. Los 7 inferibles sin regla y los 2 parciales siguen fuera.
+- La versión «vivienda tal como estaba» frente a «con la plataforma instalada» (PLAN §9.4) es la misma estimación con dos ventanas distintas: la referencia y un escenario.
+
 ---
 
 ## Pendiente de verificar
