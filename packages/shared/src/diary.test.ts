@@ -24,6 +24,16 @@ describe('docs/escenarios.csv', () => {
     periods.slice(1).forEach((period, index) => expect(period.from > (periods[index]?.to ?? '')).toBe(true));
   });
 
+  it('cada periodo de la campaña da nivel a los cuatro servicios, también el de referencia (D-92)', () => {
+    const campaignPeriods = entries.filter((entry) => entry.expected === 'base');
+    for (const period of campaignPeriods) {
+      const services = entries
+        .filter((entry) => typeof entry.expected === 'number' && entry.from === period.from && entry.to === period.to)
+        .map((entry) => entry.service);
+      expect(services.sort(), period.description).toEqual(['DE-2', 'E-4', 'L-1a', 'MC-3']);
+    }
+  });
+
   // PLAN §8.6: «Comprobar los números de nivel contra el catálogo antes de la campaña».
   it('cada nivel esperado existe en el catálogo', () => {
     const catalog = loadCatalog();

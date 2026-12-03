@@ -441,6 +441,8 @@ raw_messages(
 desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
 2026-11-21;2026-11-27;seville-house;*;*;calibracion;Semana de calibración (no se evalúa)
 2026-11-28;2026-12-11;seville-house;*;*;base;Referencia: vivienda tal como está
+2026-11-28;2026-12-11;seville-house;bathroom_f2;MC-3;0;Referencia: el calefactor del baño se enciende y se apaga a mano
+…
 2026-12-12;2026-12-25;seville-house;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
 2026-12-12;2026-12-25;seville-house;bathroom_f2;MC-3;1;Escenario 1: programador semanal del calefactor del baño de la planta 2
 2026-12-12;2026-12-25;seville-house;*;E-4;1;Escenario 1: lavadora programada en horas de sol
@@ -448,7 +450,7 @@ desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
 2026-12-26;2027-01-08;seville-house;bedroom_f3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
 2026-12-26;2027-01-08;seville-house;bathroom_f2;DE-2;1;Escenario 2: la ventana del baño corta el calefactor (automatización)
 ```
-Comprobar los números de nivel contra el catálogo antes de la campaña. El simulador usa el mismo formato.
+Comprobar los números de nivel contra el catálogo antes de la campaña. Cada periodo lleva el nivel de los cuatro servicios de la campaña (MC-3, E-4, L-1a y DE-2), también el de referencia (D-92). El simulador usa el mismo formato (escenario `journal`).
 
 ---
 
