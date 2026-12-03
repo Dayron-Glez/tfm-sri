@@ -12,7 +12,7 @@ import {
   loadThresholds,
   localMidnight,
 } from '@sri/shared';
-import { classifyServices } from '../applicability.ts';
+import { classifyServices, type Applicability } from '../applicability.ts';
 import { CollectorSource } from '../datasource/collector-source.ts';
 import { loadDataset, seriesIntervals } from '../datasource/load-dataset.ts';
 import { inferLevels, type Inference, type RuleResult } from '../infer.ts';
@@ -32,7 +32,14 @@ export interface InferOptions {
   json: boolean;
 }
 
-export async function runInfer(options: InferOptions): Promise<void> {
+export interface LoadedInference {
+  applicability: Applicability;
+  inference: Inference;
+  databaseName: string;
+}
+
+/** Lee la ventana de la base de datos e infiere los niveles: lo comparten `infer` y `estimate`. */
+export async function loadInference(options: InferOptions): Promise<LoadedInference> {
   if (!options.from || !options.to) throw new Error('Indica la ventana: --from AAAA-MM-DD --to AAAA-MM-DD');
   const profile = loadProfile(options.building);
   const maps = loadMaps();
@@ -58,21 +65,25 @@ export async function runInfer(options: InferOptions): Promise<void> {
       ingest: loadIngestSettings(),
       diary: loadScenarioDiary(),
     });
-    const inference = inferLevels(dataset, applicability, thresholds);
-    if (options.json) {
-      console.log(JSON.stringify({ database: databaseName, ...inference }, null, 2));
-      return;
-    }
-    console.log(
-      `Estimación de niveles de ${profile.building} en ${databaseName}, del ${options.from} al ${options.to} (sin incluirlo): ${inference.days} días\n`,
-    );
-    printInference(inference);
-    const withoutData = applicability.services.filter((item) => item.state === 'missing_data');
-    if (withoutData.length > 0) {
-      console.log(`\nNo evaluables por falta de datos: ${withoutData.map((item) => item.serviceId).join(', ')}`);
-    }
+    return { applicability, inference: inferLevels(dataset, applicability, thresholds), databaseName };
   } finally {
     await database.end();
+  }
+}
+
+export async function runInfer(options: InferOptions): Promise<void> {
+  const { applicability, inference, databaseName } = await loadInference(options);
+  if (options.json) {
+    console.log(JSON.stringify({ database: databaseName, ...inference }, null, 2));
+    return;
+  }
+  console.log(
+    `Estimación de niveles de ${inference.building} en ${databaseName}, del ${options.from} al ${options.to} (sin incluirlo): ${inference.days} días\n`,
+  );
+  printInference(inference);
+  const withoutData = applicability.services.filter((item) => item.state === 'missing_data');
+  if (withoutData.length > 0) {
+    console.log(`\nNo evaluables por falta de datos: ${withoutData.map((item) => item.serviceId).join(', ')}`);
   }
 }
 
