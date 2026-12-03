@@ -84,14 +84,17 @@ describe('aplicabilidad de seville-house', () => {
   });
 
   it('lo que solo se puede declarar lleva la respuesta del perfil o null', () => {
-    expect(service('DHW-1a')).toMatchObject({ state: 'declarative', declaredLevel: 0 });
+    expect(service('DHW-1a')).toMatchObject({ state: 'declarative', declaredLevel: 1 });
     expect(service('DHW-1d')).toMatchObject({
       state: 'declarative',
-      declaredLevel: null,
+      declaredLevel: 0,
       presence: { source: 'profile' },
     });
+    const profile = loadProfile('seville-house');
+    const unanswered = classifyServices({ ...profile, declarative: {} }, catalog, expectedSeries(profile, maps));
+    expect(byId(unanswered.services).get('DHW-1d')).toMatchObject({ state: 'declarative', declaredLevel: null });
     expect(service('DE-1')).toMatchObject({ state: 'declarative', presence: { source: 'profile' } });
-    expect(service('V-6')).toMatchObject({ state: 'declarative', declaredLevel: null });
+    expect(service('V-6')).toMatchObject({ state: 'declarative', declaredLevel: 0 });
   });
 
   it('sin regla: inferible o parcial según su clase', () => {

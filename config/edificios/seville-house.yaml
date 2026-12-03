@@ -132,10 +132,25 @@ installations:
     zone: '*'
     declarative: true
 
-# Respuestas del cuestionario para los servicios declarativos (id de servicio → nivel).
-# Pendiente: el id DHW-1a sale del plan y se confirmará con la hoja oficial.
+# Respuestas del cuestionario (30/11/2026) para los servicios sin datos que medir:
+# id de servicio → nivel de la vivienda tal como está, sin la plataforma (D-91).
 declarative:
-  DHW-1a: 0
+  H-3: 0
+  DHW-1a: 1
+  DHW-1d: 0
+  DHW-3: 0
+  C-3: 0
+  V-6: 0
+  DE-1: 0
+  DE-4: 0
+  E-2: 2
+  E-12: 2
+  EV-15: 0
+  MC-4: 0
+  MC-13: 1
+  MC-28: 0
+  MC-29: 0
+  MC-30: 0
 
 # Lo que el tipo de instalación no dice (presence_note del catálogo, D-73).
 # DHW-1a ya está presente por solar_dhw: el acumulador tiene resistencia eléctrica.
