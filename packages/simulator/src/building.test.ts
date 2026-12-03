@@ -1,4 +1,4 @@
-import { loadProfile, loadScenario, type Metric } from '@sri/shared';
+import { loadProfile, loadScenario, loadScenarioDiary, parseScenarioDiary, type Metric } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { BuildingSimulation } from './building.ts';
 
@@ -257,6 +257,88 @@ describe('BuildingSimulation (niveles de smart_house)', () => {
     const [demand] = simulateMinutes(7 * 24, [['living_room_environment', 'co2']], { 'V-1a': 3 });
     expect(Math.max(...manual!)).toBeGreaterThan(1000);
     expect(Math.max(...demand!)).toBeLessThan(900);
+  });
+});
+
+describe('BuildingSimulation (diario, escenario journal, D-92)', () => {
+  const HEADER = 'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion';
+  const journal = { ...scenario, id: 'journal', diary: true };
+  const localMinuteOfDay = (minute: number) => (minute + 1 + 60) % 1440;
+  const localDay = (minute: number) => Math.floor((minute + 1 + 60) / 1440);
+
+  function simulateJournal(days: number, requested: [string, Metric][], rows: string[]): number[][] {
+    const diary = parseScenarioDiary([HEADER, ...rows].join('\n'), 'test');
+    const simulation = new BuildingSimulation({
+      profile,
+      scenario: journal,
+      diary,
+      startTime: MONDAY_MIDNIGHT,
+      seed: 7,
+    });
+    const series = requested.map(() => [] as number[]);
+    for (let minute = 0; minute < days * 24 * 60; minute++) {
+      simulation.step(60);
+      requested.forEach(([installationId, metric], index) => {
+        series[index]!.push(simulation.value(installationId, metric) ?? Number.NaN);
+      });
+    }
+    return series;
+  }
+
+  it('cambia el nivel en la fecha del diario: E-4 1 solo la segunda semana', () => {
+    const [power] = simulateJournal(
+      14,
+      [['washing_machine', 'power']],
+      ['2026-12-07;2026-12-13;seville-house;*;E-4;1;lavadora programada'],
+    );
+    const starts = power!.flatMap((watts, minute) =>
+      minute > 0 && watts > 1500 && power![minute - 1]! < 1500 ? [minute] : [],
+    );
+    const firstWeek = starts.filter((minute) => localDay(minute) < 7).map(localMinuteOfDay);
+    const secondWeek = starts.filter((minute) => localDay(minute) >= 7).map(localMinuteOfDay);
+    expect(firstWeek.length).toBeGreaterThan(0);
+    expect(firstWeek).not.toContain(12 * 60);
+    expect(secondWeek.length).toBeGreaterThan(1);
+    expect(new Set(secondWeek)).toEqual(new Set([12 * 60]));
+  });
+
+  it('el nivel de una zona solo cambia lo que está en ella: L-1a 2 en otra zona deja la luz del salón a mano', () => {
+    const forgottenMinutes = (zone: string) => {
+      const [occupancy, light] = simulateJournal(
+        14,
+        [
+          ['living_room_environment', 'occupancy'],
+          ['living_room_light', 'state'],
+        ],
+        [`2026-11-30;2026-12-13;seville-house;${zone};L-1a;2;detector`],
+      );
+      return light!.filter(
+        (state, minute) =>
+          state === 1 && minute >= 6 && occupancy!.slice(minute - 6, minute + 1).every((value) => value === 0),
+      ).length;
+    };
+    expect(forgottenMinutes('office')).toBeGreaterThan(0);
+    expect(forgottenMinutes('living_room')).toBe(0);
+  });
+
+  it('journal se puede simular con el diario de la campaña', () => {
+    const campaign = { profile, scenario: loadScenario('journal'), diary: loadScenarioDiary() };
+    expect(() => new BuildingSimulation({ ...campaign, startTime: MONDAY_MIDNIGHT })).not.toThrow();
+  });
+
+  it('exige el diario y rechaza sus niveles no implementados', () => {
+    expect(() => new BuildingSimulation({ profile, scenario: journal, startTime: MONDAY_MIDNIGHT })).toThrow(/diario/);
+    const diary = parseScenarioDiary(`${HEADER}\n2026-12-01;2026-12-02;seville-house;*;L-1a;3;x`, 'test');
+    expect(() => new BuildingSimulation({ profile, scenario: journal, diary, startTime: MONDAY_MIDNIGHT })).toThrow(
+      /no está implementado/,
+    );
+  });
+
+  it('el diario de otro edificio no cuenta', () => {
+    const diary = parseScenarioDiary(`${HEADER}\n2026-12-01;2026-12-02;other;*;L-1a;3;x`, 'test');
+    expect(
+      () => new BuildingSimulation({ profile, scenario: journal, diary, startTime: MONDAY_MIDNIGHT }),
+    ).not.toThrow();
   });
 });
 

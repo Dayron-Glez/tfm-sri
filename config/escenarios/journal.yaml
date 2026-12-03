@@ -1,0 +1,17 @@
+# La campaña (D-92): en cada fecha, los niveles del diario (docs/escenarios.csv)
+# para las zonas de cada unidad. Fuera del diario (otras fechas, zonas o
+# servicios), los de aquí: la vivienda sin automatizar, como basic_house. Con un
+# backfill, prueba que la comparación detecta cada cambio en su semana (fase 4).
+id: journal
+description: La campaña del diario. Cada servicio y zona cambia de nivel en las fechas de docs/escenarios.csv; el resto sigue sin automatizar.
+seed: 42
+diary: true
+levels:
+  H-1a: 0
+  MC-3: 0
+  V-1a: 0
+  L-1a: 0
+  L-2: 0
+  DE-2: 0
+  E-3: 0
+  E-4: 0

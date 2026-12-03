@@ -17,6 +17,7 @@ import {
   readHttpFields,
   loadProfile,
   loadScenario,
+  loadScenarioDiary,
   type Metric,
   type ModbusInstallation,
   type ModbusMap,
@@ -113,6 +114,7 @@ if (options.mode === 'hybrid') {
 const simulation = new BuildingSimulation({
   profile,
   scenario,
+  ...(scenario.diary ? { diary: loadScenarioDiary() } : {}),
   startTime: Date.now(),
   ...(options.seed ? { seed: Number(options.seed) } : {}),
   ...(options.mode === 'hybrid' ? { outdoor: () => realOutdoor } : {}),

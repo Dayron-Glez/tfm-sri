@@ -15,6 +15,7 @@ import {
   durationToMilliseconds,
   isConnected,
   registerWordCount,
+  type DiaryEntry,
   type HttpMap,
   type IngestSettings,
   type Maps,
@@ -49,6 +50,8 @@ export interface BackfillSink extends ReadingSink {
 export interface BackfillOptions {
   profile: Profile;
   scenario: Scenario;
+  /** Obligatorio si el escenario sigue el diario (`diary: true`). */
+  diary?: readonly DiaryEntry[];
   maps: Maps;
   settings: IngestSettings;
   from: Date;
@@ -75,6 +78,7 @@ export async function runBackfill(options: BackfillOptions, sink: BackfillSink):
   const simulation = new BuildingSimulation({
     profile,
     scenario: options.scenario,
+    ...(options.diary === undefined ? {} : { diary: options.diary }),
     startTime: start,
     ...(options.seed === undefined ? {} : { seed: options.seed }),
   });

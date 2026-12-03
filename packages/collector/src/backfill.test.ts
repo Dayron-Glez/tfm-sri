@@ -1,4 +1,4 @@
-import { loadIngestSettings, loadMaps, loadProfile, loadScenario, type Reading } from '@sri/shared';
+import { loadIngestSettings, loadMaps, loadProfile, loadScenario, parseScenarioDiary, type Reading } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { assertBackfillDatabase, runBackfill } from './backfill-run.ts';
 import { expectedSeries, externalGap, findGaps, networkDownInGap } from './series.ts';
@@ -141,6 +141,37 @@ describe('backfill de un día de la vivienda', async () => {
     const again = await oneDay();
     expect(again.length).toBe(readings.length);
     expect(again.slice(0, 50)).toEqual(readings.slice(0, 50));
+  });
+});
+
+describe('backfill con un escenario que sigue el diario (D-92)', () => {
+  const journal = { ...loadScenario('basic_house'), id: 'journal', diary: true };
+  const run = (diary?: string) =>
+    runBackfill(
+      {
+        profile,
+        scenario: journal,
+        ...(diary === undefined
+          ? {}
+          : {
+              diary: parseScenarioDiary(
+                `desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion\n${diary}`,
+                'test',
+              ),
+            }),
+        maps,
+        settings,
+        from,
+        to: new Date(from.getTime() + 60_000),
+        stepSeconds: 5,
+      },
+      { reading: () => {}, raw: () => {}, flush: async () => {} },
+    );
+
+  it('pasa el diario a la simulación', async () => {
+    await expect(run()).rejects.toThrow(/diario/);
+    await expect(run('2026-12-01;2026-12-01;seville-house;*;L-1a;3;x')).rejects.toThrow(/no está implementado/);
+    await expect(run('2026-12-01;2026-12-01;seville-house;*;L-1a;2;x')).resolves.toMatchObject({});
   });
 });
 

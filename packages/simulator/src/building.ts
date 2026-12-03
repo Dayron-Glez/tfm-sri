@@ -3,8 +3,10 @@
 // el uso de cada zona. Determinista con la semilla: el mismo modelo sirve en
 // tiempo real y en el backfill acelerado.
 import {
+  diaryLevel,
   isHvac,
   localTime,
+  type DiaryEntry,
   type Installation,
   type LocalTime,
   type Metric,
@@ -204,6 +206,8 @@ export interface OutdoorConditions {
 export interface BuildingSimulationOptions {
   profile: Profile;
   scenario: Scenario;
+  /** Obligatorio si el escenario sigue el diario (`diary: true`). */
+  diary?: readonly DiaryEntry[];
   startTime: Timestamp;
   seed?: number;
   climate?: Climate;
@@ -217,6 +221,8 @@ export interface BuildingSimulationOptions {
 export class BuildingSimulation {
   readonly profile: Profile;
   private readonly levels: Scenario['levels'];
+  /** Filas del diario de este edificio; vacío si el escenario no lo sigue. */
+  private readonly diary: readonly DiaryEntry[];
   private readonly random: Random;
   private readonly climate: Climate;
   private readonly realOutdoor: (() => OutdoorConditions | undefined) | undefined;
@@ -233,9 +239,14 @@ export class BuildingSimulation {
   private readonly inverters = new Map<string, InverterState>();
 
   constructor(options: BuildingSimulationOptions) {
-    rejectUnimplementedLevels(options.scenario);
+    const { scenario } = options;
+    if (scenario.diary && !options.diary) throw new Error(`El escenario ${scenario.id} sigue el diario y no lo recibe`);
+    this.diary = scenario.diary
+      ? (options.diary ?? []).filter((entry) => entry.building === options.profile.building)
+      : [];
+    rejectUnimplementedLevels(scenario, this.diary);
     this.profile = options.profile;
-    this.levels = options.scenario.levels;
+    this.levels = scenario.levels;
     this.random = createRandom(options.seed ?? options.scenario.seed);
     this.climate = options.climate ?? WINTER_MEDITERRANEAN;
     this.realOutdoor = options.outdoor;
@@ -399,7 +410,8 @@ export class BuildingSimulation {
     // mismos días, pero programada para empezar a una hora fija con sol.
     for (const id of this.washingMachines.keys()) {
       const habitualStart = this.random.chance(0.55) ? this.random.between(10 * 60, 22 * 60) : null;
-      const scheduled = habitualStart !== null && this.level('E-4') >= 1;
+      const zone = this.installation(id)?.zone;
+      const scheduled = habitualStart !== null && this.level('E-4', zone === undefined ? [] : [zone]) >= 1;
       this.washStartMinuteToday.set(id, scheduled ? SCHEDULED_WASH_START_MINUTE : habitualStart);
     }
   }
@@ -442,8 +454,17 @@ export class BuildingSimulation {
     }
   }
 
-  private level(serviceId: string): number {
-    return this.levels[serviceId] ?? 0;
+  /** El del diario en la fecha de hoy y esas zonas, si lo hay; si no, el del escenario. */
+  private level(serviceId: string, zones: readonly string[]): number {
+    const fromDiary =
+      this.diary.length > 0 && this.currentDate !== null
+        ? diaryLevel(this.diary, { building: this.profile.building, date: this.currentDate, serviceId, zones })
+        : undefined;
+    return fromDiary ?? this.levels[serviceId] ?? 0;
+  }
+
+  private servedZones(installation: Installation): readonly string[] {
+    return installation.serves ?? [installation.zone];
   }
 
   /**
@@ -474,7 +495,8 @@ export class BuildingSimulation {
       const hvacUnit = this.hvacUnits.get(installation.id);
       const zone = this.zones.get(installation.zone);
       if (!hvacUnit || !zone) continue;
-      if (this.level('MC-3') >= 1) {
+      const levelZones = this.servedZones(installation);
+      if (this.level('MC-3', levelZones) >= 1) {
         const [start, end] = hvacUnit.program ?? [0, 0];
         const inProgram = local.minuteOfDay >= start && local.minuteOfDay < end;
         // Con calor se apaga a mano, como en el nivel 0; el programa lo vuelve a encender en su siguiente tramo.
@@ -493,12 +515,12 @@ export class BuildingSimulation {
 
       const served = installation.serves ?? [];
       let heated = served;
-      if (this.level('H-1a') >= 2) {
+      if (this.level('H-1a', levelZones) >= 2) {
         for (const zoneId of served) this.updateThermostat(hvacUnit.callingZones, zoneId);
         heated = served.filter((zoneId) => hvacUnit.callingZones.has(zoneId));
       }
       const windowStops =
-        this.level('DE-2') >= 1 &&
+        this.level('DE-2', levelZones) >= 1 &&
         served.some((zoneId) => {
           const servedZone = this.zones.get(zoneId);
           return (
@@ -539,11 +561,11 @@ export class BuildingSimulation {
    */
   private updateLights(stepSeconds: number): void {
     const daylight = this.outdoor.solarRadiation * DAYLIGHT_LUX_PER_WATT_M2;
-    const automaticDetection = this.level('L-1a') >= 2;
     for (const installation of this.profile.installations) {
       const light = this.lights.get(installation.id);
       const zone = this.zones.get(installation.zone);
       if (!light || !zone) continue;
+      const automaticDetection = this.level('L-1a', [installation.zone]) >= 2;
       if (zone.occupied) {
         light.switchOffAt = null;
         if (!light.on && daylight < DARK_DAYLIGHT_LUX) {
@@ -558,7 +580,7 @@ export class BuildingSimulation {
         light.on = false;
         light.switchOffAt = null;
       }
-      if (light.on && this.level('L-2') >= 3) {
+      if (light.on && this.level('L-2', [installation.zone]) >= 3) {
         const missingPercent = (100 * (ARTIFICIAL_LIGHT_LUX - daylight)) / ARTIFICIAL_LIGHT_LUX;
         light.brightnessPercent = Math.min(100, Math.max(MINIMUM_DIMMING_PERCENT, missingPercent));
       }
@@ -601,7 +623,9 @@ export class BuildingSimulation {
       }
     }
     const ventilationAirChanges =
-      this.level('V-1a') >= 3 ? this.demandVentilationAirChanges() : AIR_CHANGES_PER_HOUR_CLOSED;
+      this.level('V-1a', [...this.zones.keys()]) >= 3
+        ? this.demandVentilationAirChanges()
+        : AIR_CHANGES_PER_HOUR_CLOSED;
     const artificialLuxByZone = new Map<string, number>();
     for (const [id, light] of this.lights) {
       const zoneId = this.installation(id)?.zone;
@@ -673,8 +697,11 @@ function pick(metric: Metric, values: Partial<Record<Metric, number>>): number |
   return values[metric];
 }
 
-function rejectUnimplementedLevels(scenario: Scenario): void {
-  for (const [serviceId, level] of Object.entries(scenario.levels)) {
+function rejectUnimplementedLevels(scenario: Scenario, diary: readonly DiaryEntry[]): void {
+  const fromDiary = diary.flatMap((entry) =>
+    typeof entry.expected === 'number' ? [[entry.service, entry.expected] as const] : [],
+  );
+  for (const [serviceId, level] of [...Object.entries(scenario.levels), ...fromDiary]) {
     const implemented = IMPLEMENTED_LEVELS[serviceId];
     if (!implemented) throw new Error(`El escenario ${scenario.id} usa ${serviceId}, que el simulador no simula`);
     if (!implemented.includes(level)) {

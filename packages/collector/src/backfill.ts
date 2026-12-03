@@ -4,7 +4,14 @@
 //
 // Se niega a escribir en otra base que no sea sri_sim, lo diga o no PGDATABASE.
 import { parseArgs } from 'node:util';
-import { checkProfileMaps, loadIngestSettings, loadMaps, loadProfile, loadScenario } from '@sri/shared';
+import {
+  checkProfileMaps,
+  loadIngestSettings,
+  loadMaps,
+  loadProfile,
+  loadScenario,
+  loadScenarioDiary,
+} from '@sri/shared';
 import { assertBackfillDatabase, runBackfill } from './backfill-run.ts';
 import { currentDatabase, openDatabase } from './db.ts';
 import { migrate } from './migrate.ts';
@@ -29,6 +36,7 @@ const profile = loadProfile(options.building);
 const maps = loadMaps();
 const missingMaps = checkProfileMaps(profile, maps);
 if (missingMaps.length > 0) throw new Error(`Faltan mapas:\n${missingMaps.join('\n')}`);
+const scenario = loadScenario(options.scenario);
 const days = Number(options.days);
 // Por defecto, las últimas `days` semanas completas hasta hoy a las 00:00 UTC.
 const today = Math.floor(Date.now() / DAY_MILLISECONDS) * DAY_MILLISECONDS;
@@ -47,7 +55,8 @@ const startedAt = Date.now();
 const { readings } = await runBackfill(
   {
     profile,
-    scenario: loadScenario(options.scenario),
+    scenario,
+    ...(scenario.diary ? { diary: loadScenarioDiary() } : {}),
     maps,
     settings: loadIngestSettings(),
     from,
