@@ -52,6 +52,32 @@ export function parseScenarioDiary(text: string, label: string): DiaryEntry[] {
   });
 }
 
+export interface DiaryLevelQuery {
+  building: string;
+  /** Fecha local. */
+  date: string;
+  serviceId: string;
+  /** Zonas de la unidad: un equipo, las que sirve; una luz, la suya. */
+  zones: readonly string[];
+}
+
+/**
+ * Nivel que el diario fija para un servicio en una fecha y unas zonas, o
+ * `undefined` si no dice nada. La fila de una de esas zonas manda sobre la de
+ * todo el edificio («*»).
+ */
+export function diaryLevel(entries: readonly DiaryEntry[], query: DiaryLevelQuery): number | undefined {
+  let wholeBuildingLevel: number | undefined;
+  for (const entry of entries) {
+    if (typeof entry.expected !== 'number') continue;
+    if (entry.building !== query.building || entry.service !== query.serviceId) continue;
+    if (query.date < entry.from || query.date > entry.to) continue;
+    if (query.zones.includes(entry.zone)) return entry.expected;
+    if (entry.zone === WHOLE_BUILDING) wholeBuildingLevel = entry.expected;
+  }
+  return wholeBuildingLevel;
+}
+
 export function loadScenarioDiary(path: string = join(DOCS_DIR, 'escenarios.csv')): DiaryEntry[] {
   let text: string;
   try {

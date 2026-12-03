@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from './catalog.ts';
-import { loadScenarioDiary, parseScenarioDiary } from './diary.ts';
+import { diaryLevel, loadScenarioDiary, parseScenarioDiary } from './diary.ts';
 
 const HEADER = 'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion';
 
@@ -42,5 +42,34 @@ describe('docs/escenarios.csv', () => {
       expected: 1,
       description: 'con; punto y coma',
     });
+  });
+});
+
+describe('diaryLevel', () => {
+  const entries = parseScenarioDiary(
+    [
+      HEADER,
+      '2026-12-01;2026-12-14;b;*;*;base;periodo',
+      '2026-12-01;2026-12-07;b;*;MC-3;0;todo el edificio',
+      '2026-12-08;2026-12-14;b;*;MC-3;0;todo el edificio',
+      '2026-12-08;2026-12-14;b;bath;MC-3;1;solo el baño',
+      '2026-12-08;2026-12-14;other;*;E-4;1;otro edificio',
+    ].join('\n'),
+    'x',
+  );
+  const level = (date: string, zones: string[], serviceId = 'MC-3', building = 'b') =>
+    diaryLevel(entries, { building, date, serviceId, zones });
+
+  it('la fila de la zona manda sobre la de todo el edificio, en sus fechas (ambas incluidas)', () => {
+    expect(level('2026-12-07', ['bath'])).toBe(0);
+    expect(level('2026-12-08', ['bath'])).toBe(1);
+    expect(level('2026-12-14', ['bedroom', 'bath'])).toBe(1);
+    expect(level('2026-12-14', ['bedroom'])).toBe(0);
+  });
+
+  it('sin fila del servicio, del edificio o de la fecha, no dice nada', () => {
+    expect(level('2026-12-15', ['bath'])).toBeUndefined();
+    expect(level('2026-12-10', ['bath'], 'E-4')).toBeUndefined();
+    expect(level('2026-12-10', [], 'E-4', 'other')).toBe(1);
   });
 });
