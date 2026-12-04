@@ -1,6 +1,14 @@
 // Textos en castellano de lo que da la API (D-96: la API da datos, la web pone
 // los textos). Funciones puras, con tests.
-import type { ApiDatabase, DailyAggregate, DataOriginView, ServiceApplicabilityView } from '@sri/shared/api';
+import type {
+  ApiDatabase,
+  Confidence,
+  DailyAggregate,
+  DataOriginView,
+  ServiceApplicabilityView,
+  ServiceStatus,
+  SourceState,
+} from '@sri/shared/api';
 
 const numberFormat = (decimals: number) =>
   new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
@@ -69,22 +77,22 @@ export const APPLICABILITY_LABELS: Record<ServiceApplicabilityView['state'], str
   partial: 'parcial',
 };
 
-export const SERVICE_STATUS_LABELS = {
+export const SERVICE_STATUS_LABELS: Record<ServiceStatus, string> = {
   inferred: 'inferido',
   declared: 'declarado',
   absent_scored_zero: 'ausente (nivel 0)',
   not_evaluable: 'no evaluable',
   excluded: 'fuera por el triaje',
-} as const;
+};
 
-export const CONFIDENCE_LABELS = { alta: 'alta', media: 'media', baja: 'baja' } as const;
+export const CONFIDENCE_LABELS: Record<Confidence, string> = { alta: 'alta', media: 'media', baja: 'baja' };
 
-export const SOURCE_STATE_LABELS = {
+export const SOURCE_STATE_LABELS: Record<SourceState, string> = {
   reading: 'leyendo',
   'network-down': 'sin red',
   'device-down': 'el equipo no responde',
   'unknown-down': 'sin datos (causa desconocida)',
-} as const;
+};
 
 export const KEY_FUNCTIONALITY_LABELS: Record<string, string> = {
   energy_performance_operation: 'Rendimiento energético y funcionamiento',
@@ -102,6 +110,19 @@ export function dailyAggregateLabel(aggregate: DailyAggregate, unit: string): st
     case 'daily_increase':
       return `aumento diario (${unit})`;
   }
+}
+
+/** «Del 7/12/2026 al 14/12/2026 (sin incluirlo), 7 días.» */
+export function windowLabel(window: { from: string; to: string; days: number }): string {
+  return `Del ${formatDate(window.from)} al ${formatDate(window.to)} (sin incluirlo), ${window.days} días.`;
+}
+
+/**
+ * Si algo se ve con la etiqueta «simulado»: en la base de simulación todo lo
+ * es; en la real, solo lo que viene de instalaciones virtuales (D-28).
+ */
+export function isSimulated(databaseIsSimulation: boolean, origin: DataOriginView): boolean {
+  return databaseIsSimulation || origin !== 'measured';
 }
 
 /** Un día con menos de esto de datos se marca como parcial en las gráficas. */

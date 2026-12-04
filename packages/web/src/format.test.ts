@@ -10,7 +10,9 @@ import {
   formatLevel,
   formatPercent,
   formatShare,
+  isSimulated,
   placeLabel,
+  windowLabel,
 } from './format.ts';
 
 describe('formato de la web', () => {
@@ -31,6 +33,15 @@ describe('formato de la web', () => {
     expect(placeLabel('*')).toBe('edificio');
     expect(placeLabel('bedroom_f3')).toBe('bedroom_f3');
     expect(dailyAggregateLabel('mean', '°C')).toBe('media diaria (°C)');
+  });
+
+  it('el texto de la ventana y qué se marca como simulado', () => {
+    expect(windowLabel({ from: '2026-12-07', to: '2026-12-14', days: 7 })).toBe(
+      'Del 7/12/2026 al 14/12/2026 (sin incluirlo), 7 días.',
+    );
+    expect(isSimulated(false, 'measured')).toBe(false);
+    expect(isSimulated(false, 'mixed')).toBe(true);
+    expect(isSimulated(true, 'measured')).toBe(true);
   });
 
   it('hay un texto para cada valor de los enumerados del contrato', () => {
