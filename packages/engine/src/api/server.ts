@@ -1,31 +1,57 @@
 // API del motor (PLAN §5.2 y §11): pocas rutas, solo de lectura, que la web
 // consume. Las dependencias llegan por `ApiContext`, así que los tests usan la
-// configuración que quieran sin base de datos. Cada respuesta pasa por su
-// esquema de `@sri/shared/api` antes de salir: el contrato se cumple o la ruta
-// falla, nunca se envía otra forma. Los errores también siguen el contrato
-// (`ApiErrorSchema`), y un error interno no enseña sus detalles (D-96).
-import { BuildingDetailSchema, BuildingListSchema, type ApiError } from '@sri/shared/api';
+// configuración y las fuentes de datos que quieran, sin base de datos. Cada
+// respuesta pasa por su esquema de `@sri/shared/api` antes de salir: el
+// contrato se cumple o la ruta falla, nunca se envía otra forma. Los errores
+// también siguen el contrato (`ApiErrorSchema`), y un error interno no enseña
+// sus detalles (D-96).
 import { expectedSeries } from '@sri/collector';
-import type { Catalog, Maps, Profile } from '@sri/shared';
+import type { Profile } from '@sri/shared';
+import {
+  BuildingDetailSchema,
+  BuildingListSchema,
+  ComparisonResponseSchema,
+  DataStatusResponseSchema,
+  DatabaseQuerySchema,
+  EstimateResponseSchema,
+  ServiceEvidenceSchema,
+  WindowQuerySchema,
+  type ApiError,
+} from '@sri/shared/api';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyServerOptions } from 'fastify';
 import { z } from 'zod';
 import { classifyServices } from '../applicability.ts';
+import type { SetupConfig } from '../window.ts';
 import { buildingDetail, buildingSummary } from './building-view.ts';
+import { ApiInputError, ResultStore, type ResultSources } from './results.ts';
 
 export interface ApiContext {
   /** Los ids de los edificios que se pueden pedir. */
   buildingIds(): string[];
   loadProfile(id: string): Profile;
-  catalog: Catalog;
-  maps: Maps;
+  config: SetupConfig;
+  sources: ResultSources;
+  now?: () => number;
 }
 
 const BuildingParamsSchema = z.object({ id: z.string() });
-
-const INTERNAL_ERROR: ApiError = { error: 'Error interno de la API' };
+const ServiceParamsSchema = z.object({ id: z.string(), serviceId: z.string() });
 
 /** Los errores de Fastify por una petición mal formada traen su código 4xx. */
 const ClientErrorSchema = z.object({ statusCode: z.number().int().min(400).max(499), message: z.string() });
+
+const INTERNAL_ERROR: ApiError = { error: 'Error interno de la API' };
+
+class NotFoundError extends Error {
+  readonly statusCode = 404;
+}
+
+/** Valida los parámetros de la petición; si no valen, es un error de quien pide (400). */
+function parseInput<Schema extends z.ZodType>(schema: Schema, input: unknown): z.infer<Schema> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) throw new ApiInputError(`Parámetros no válidos: ${z.prettifyError(parsed.error)}`);
+  return parsed.data;
+}
 
 export function createApiServer(context: ApiContext, options: FastifyServerOptions = {}): FastifyInstance {
   const server = Fastify({
@@ -34,6 +60,18 @@ export function createApiServer(context: ApiContext, options: FastifyServerOptio
     frameworkErrors: (_error, _request, reply: FastifyReply) =>
       reply.code(400).send({ error: 'Petición mal formada' } satisfies ApiError),
   });
+  const results = new ResultStore({
+    catalog: context.config.catalog,
+    setupConfig: context.config,
+    sources: context.sources,
+    ...(context.now ? { now: context.now } : {}),
+  });
+
+  /** El perfil de un edificio que se puede pedir; si no, la ruta acaba en 404. */
+  const profileOf = (id: string): Profile => {
+    if (!context.buildingIds().includes(id)) throw new NotFoundError(`No hay ningún edificio «${id}»`);
+    return context.loadProfile(id);
+  };
 
   server.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'No existe esa ruta' }));
   server.setErrorHandler((error, request, reply) => {
@@ -51,14 +89,47 @@ export function createApiServer(context: ApiContext, options: FastifyServerOptio
     }),
   );
 
-  server.get('/api/buildings/:id', async (request, reply) => {
-    const { id } = BuildingParamsSchema.parse(request.params);
-    if (!context.buildingIds().includes(id)) {
-      return reply.code(404).send({ error: `No hay ningún edificio «${id}»` });
-    }
-    const profile = context.loadProfile(id);
-    const applicability = classifyServices(profile, context.catalog, expectedSeries(profile, context.maps));
-    return BuildingDetailSchema.parse(buildingDetail(profile, context.catalog, applicability));
+  server.get('/api/buildings/:id', async (request) => {
+    const profile = profileOf(parseInput(BuildingParamsSchema, request.params).id);
+    const { catalog, maps } = context.config;
+    const applicability = classifyServices(profile, catalog, expectedSeries(profile, maps));
+    return BuildingDetailSchema.parse(buildingDetail(profile, catalog, applicability));
+  });
+
+  server.get('/api/buildings/:id/estimate', async (request) => {
+    const profile = profileOf(parseInput(BuildingParamsSchema, request.params).id);
+    const query = parseInput(WindowQuerySchema, request.query);
+    return EstimateResponseSchema.parse(await results.estimate(profile, query));
+  });
+
+  server.get('/api/buildings/:id/services/:serviceId', async (request) => {
+    const params = parseInput(ServiceParamsSchema, request.params);
+    const profile = profileOf(params.id);
+    const evidence = await results.serviceEvidence(
+      profile,
+      params.serviceId,
+      parseInput(WindowQuerySchema, request.query),
+    );
+    if (!evidence) throw new NotFoundError(`${params.serviceId} no tiene regla de inferencia`);
+    return ServiceEvidenceSchema.parse(evidence);
+  });
+
+  server.get('/api/buildings/:id/comparison', async (request) => {
+    const profile = profileOf(parseInput(BuildingParamsSchema, request.params).id);
+    const { database } = parseInput(DatabaseQuerySchema, request.query);
+    return ComparisonResponseSchema.parse(await results.comparison(profile, database));
+  });
+
+  server.get('/api/buildings/:id/data-status', async (request) => {
+    const profile = profileOf(parseInput(BuildingParamsSchema, request.params).id);
+    const { database } = parseInput(DatabaseQuerySchema, request.query);
+    return DataStatusResponseSchema.parse(await results.dataStatus(profile, database));
+  });
+
+  server.post('/api/buildings/:id/refresh', async (request, reply) => {
+    const profile = profileOf(parseInput(BuildingParamsSchema, request.params).id);
+    results.clear(profile.building);
+    return reply.code(204).send();
   });
 
   return server;

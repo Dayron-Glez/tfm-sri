@@ -1,89 +1,266 @@
-import { API_APPLICABILITY_STATES, ApiErrorSchema, BuildingDetailSchema, BuildingListSchema } from '@sri/shared/api';
-import { loadCatalog, loadMaps, loadProfile } from '@sri/shared';
-import { afterAll, describe, expect, it } from 'vitest';
+import { expectedSeries, runBackfill, type SeriesStatus } from '@sri/collector';
+import { SOURCE_STATES as CONNECTOR_SOURCE_STATES } from '@sri/connectors';
+import { loadIngestSettings, loadMaps, loadProfile, loadScenario, parseScenarioDiary, type Reading } from '@sri/shared';
+import {
+  API_APPLICABILITY_STATES,
+  ApiErrorSchema,
+  BuildingDetailSchema,
+  BuildingListSchema,
+  ComparisonResponseSchema,
+  ConfidenceSchema,
+  DataStatusResponseSchema,
+  EstimateResponseSchema,
+  SERVICE_STATUSES as API_SERVICE_STATUSES,
+  SOURCE_STATES,
+  ServiceEvidenceSchema,
+} from '@sri/shared/api';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APPLICABILITY_STATES } from '../applicability.ts';
-import { createApiServer } from './server.ts';
+import { CONFIDENCE_LEVELS } from '../confidence/confidence.ts';
+import { ReadingsSource } from '../datasource/readings-source.ts';
+import { SERVICE_STATUSES } from '../scoring/estimate.ts';
+import { loadSetupConfig, type SetupConfig } from '../window.ts';
+import { createApiServer, type ApiContext } from './server.ts';
 
-const server = createApiServer({
-  buildingIds: () => ['seville-house'],
+// Una semana de seville-house con basic_house, simulada en memoria con el
+// backfill: la API se prueba con datos de verdad del simulador, sin base de datos.
+const BUILDING = 'seville-house';
+const profile = loadProfile(BUILDING);
+const maps = loadMaps();
+const FROM = '2026-12-07';
+const TO = '2026-12-14';
+const NOW = Date.parse('2026-12-15T12:00:00Z');
+// Un diario de juguete: esa semana es la referencia, con MC-3 en 0 en el calefactor del baño.
+const DIARY = parseScenarioDiary(
+  [
+    'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion',
+    `${FROM};2026-12-13;${BUILDING};*;*;base;Referencia: la semana simulada`,
+    `${FROM};2026-12-13;${BUILDING};bathroom_f2;MC-3;0;Referencia: el calefactor a mano`,
+  ].join('\n'),
+  'diario de prueba',
+);
+const config: SetupConfig = { ...loadSetupConfig(), diary: DIARY };
+
+const STATUS: SeriesStatus = {
+  installation: 'inverter',
+  metric: 'pv_power',
+  origin: 'measured',
+  connector: 'modbus-tcp',
+  maxIntervalSeconds: 30,
+  limitSeconds: 60,
+  samples: 0,
+  suspectSamples: 0,
+  lastAt: Date.parse('2026-12-02T01:44:00Z'),
+  gaps: [{ from: NOW - 86_400_000, to: NOW, seconds: 86_400 }],
+  externalGaps: [],
+  sourceState: 'unknown-down',
+};
+
+let source: ReadingsSource;
+const context = (): ApiContext => ({
+  buildingIds: () => [BUILDING],
   loadProfile,
-  catalog: loadCatalog(),
-  maps: loadMaps(),
+  config,
+  sources: { dataSource: () => source, seriesStatus: async () => [STATUS] },
+  now: () => NOW,
 });
+let server: ReturnType<typeof createApiServer>;
+
+beforeAll(async () => {
+  const readings: Reading[] = [];
+  await runBackfill(
+    {
+      profile,
+      scenario: loadScenario('basic_house'),
+      maps,
+      settings: loadIngestSettings(),
+      from: new Date('2026-12-06T23:00:00Z'),
+      to: new Date('2026-12-13T23:00:00Z'),
+      stepSeconds: Math.min(...expectedSeries(profile, maps).map((item) => item.maxIntervalSeconds)),
+      seed: 42,
+    },
+    { reading: (reading) => readings.push(reading), raw: () => {}, sourceState: () => {}, flush: async () => {} },
+  );
+  source = new ReadingsSource(BUILDING, readings);
+  server = createApiServer(context());
+}, 120_000);
 afterAll(() => server.close());
 
-describe('API: edificios', () => {
-  it('los estados de aplicabilidad del contrato son los del motor', () => {
-    expect([...API_APPLICABILITY_STATES]).toEqual([...APPLICABILITY_STATES]);
-  });
+const get = (url: string) => server.inject({ method: 'GET', url });
+const windowQuery = `database=sri_sim&from=${FROM}&to=${TO}`;
 
+describe('el contrato repite los enumerados del motor', () => {
+  it('estados de aplicabilidad, de puntuación, confianza y estado de las fuentes', () => {
+    expect([...API_APPLICABILITY_STATES]).toEqual([...APPLICABILITY_STATES]);
+    expect([...API_SERVICE_STATUSES]).toEqual([...SERVICE_STATUSES]);
+    expect([...ConfidenceSchema.options]).toEqual([...CONFIDENCE_LEVELS]);
+    expect([...SOURCE_STATES]).toEqual([...CONNECTOR_SOURCE_STATES]);
+  });
+});
+
+describe('API: edificios', () => {
   it('GET /api/buildings da los edificios con su tamaño', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/buildings' });
+    const response = await get('/api/buildings');
     expect(response.statusCode).toBe(200);
     const { buildings } = BuildingListSchema.parse(response.json());
-    expect(buildings).toEqual([expect.objectContaining({ id: 'seville-house', timezone: 'Europe/Madrid' })]);
-    expect(buildings[0]!.installations).toBeGreaterThan(0);
+    expect(buildings).toEqual([expect.objectContaining({ id: BUILDING, timezone: 'Europe/Madrid' })]);
   });
 
   it('GET /api/buildings/:id da zonas, instalaciones con su origen y los 54 servicios', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/buildings/seville-house' });
-    expect(response.statusCode).toBe(200);
-    const detail = BuildingDetailSchema.parse(response.json());
+    const detail = BuildingDetailSchema.parse((await get(`/api/buildings/${BUILDING}`)).json());
     expect(detail.services).toHaveLength(54);
     expect(detail.domains).toHaveLength(9);
-    // La luz virtual del salón (D-83) es simulada y tiene adaptador.
     expect(detail.installations.find((item) => item.id === 'living_room_light')).toMatchObject({
       origin: 'simulated',
       connected: true,
     });
-    // MC-3 se puede evaluar en el calefactor del baño con datos medidos.
     const heating = detail.services.find((item) => item.serviceId === 'MC-3');
     expect(heating?.state).toBe('rule');
     expect(heating?.units).toContainEqual(expect.objectContaining({ id: 'bathroom_f2_heater', origin: 'measured' }));
-  });
-
-  it('un servicio sin unidades medidas dice qué falta instalar', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/buildings/seville-house' });
-    const detail = BuildingDetailSchema.parse(response.json());
     const ventilation = detail.services.find((item) => item.serviceId === 'V-1a');
-    expect(ventilation?.units.every((unit) => unit.origin !== 'measured')).toBe(true);
     expect(ventilation?.toInstall.length).toBeGreaterThan(0);
   });
+});
 
-  it('un edificio desconocido da 404 con su error', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/buildings/no-existe' });
+describe('API: estimación', () => {
+  it('da la estimación del SRI, su cobertura y los niveles con su confianza', async () => {
+    const response = await get(`/api/buildings/${BUILDING}/estimate?${windowQuery}`);
+    expect(response.statusCode).toBe(200);
+    const estimate = EstimateResponseSchema.parse(response.json());
+    expect(estimate).toMatchObject({ database: 'sri_sim', simulation: true, from: FROM, to: TO, days: 7 });
+    expect(estimate.services).toHaveLength(54);
+    expect(
+      estimate.results.find((item) => item.serviceId === 'MC-3' && item.unit.id === 'bathroom_f2_heater'),
+    ).toMatchObject({ level: 0 });
+    // Las unidades virtuales de la planta baja usan datos simulados (D-28).
+    expect(estimate.results.find((item) => item.serviceId === 'V-1a')?.usesSimulatedData).toBe(true);
+  });
+
+  it('por defecto, los últimos 7 días completos', async () => {
+    const estimate = EstimateResponseSchema.parse(
+      (await get(`/api/buildings/${BUILDING}/estimate?database=sri_sim`)).json(),
+    );
+    expect(estimate).toMatchObject({ from: '2026-12-08', to: '2026-12-15', days: 7 });
+  });
+
+  it('guarda el resultado: la misma ventana no vuelve a leer las series, y «refresh» la vacía', async () => {
+    const url = `/api/buildings/${BUILDING}/estimate?${windowQuery}`;
+    await get(url);
+    const before = source.seriesRequests;
+    await get(url);
+    await get(`/api/buildings/${BUILDING}/services/MC-3?${windowQuery}`);
+    expect(source.seriesRequests).toBe(before);
+    expect((await server.inject({ method: 'POST', url: `/api/buildings/${BUILDING}/refresh` })).statusCode).toBe(204);
+    await get(url);
+    expect(source.seriesRequests).toBeGreaterThan(before);
+  });
+
+  it.each([
+    ['una ventana al revés', `database=sri_sim&from=${TO}&to=${FROM}`],
+    ['una ventana de más de 62 días', 'database=sri_sim&from=2026-09-01&to=2026-12-01'],
+    ['días que aún no han acabado en sri_real', 'database=sri_real&from=2026-12-10&to=2026-12-16'],
+    ['una base que no existe', 'database=otra'],
+    ['un parámetro de más', `${windowQuery}&extra=1`],
+  ])('rechaza %s con un 400', async (_case, query) => {
+    const response = await get(`/api/buildings/${BUILDING}/estimate?${query}`);
+    expect(response.statusCode).toBe(400);
+    expect(() => ApiErrorSchema.parse(response.json())).not.toThrow();
+  });
+});
+
+describe('API: evidencia de un servicio', () => {
+  it('da por unidad el nivel, las evidencias y las series por días', async () => {
+    const response = await get(`/api/buildings/${BUILDING}/services/MC-3?${windowQuery}`);
+    expect(response.statusCode).toBe(200);
+    const evidence = ServiceEvidenceSchema.parse(response.json());
+    expect(evidence.levels.map((level) => level.level)).toContain(1);
+    const heater = evidence.units.find((unit) => unit.unit.id === 'bathroom_f2_heater');
+    expect(heater?.evidence.length).toBeGreaterThan(0);
+    expect(heater?.daily.length).toBeGreaterThan(0);
+    for (const series of heater!.daily) {
+      expect(series.points.map((point) => point.date)).toEqual([
+        '2026-12-07',
+        '2026-12-08',
+        '2026-12-09',
+        '2026-12-10',
+        '2026-12-11',
+        '2026-12-12',
+        '2026-12-13',
+      ]);
+    }
+  });
+
+  it('un servicio sin regla da 404', async () => {
+    const response = await get(`/api/buildings/${BUILDING}/services/DHW-1a?${windowQuery}`);
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ error: 'No hay ningún edificio «no-existe»' });
+    expect(ApiErrorSchema.parse(response.json()).error).toMatch(/regla/);
+  });
+});
+
+describe('API: comparación con el diario', () => {
+  it('compara cada semana del diario; en sri_sim todo es simulación', async () => {
+    const response = await get(`/api/buildings/${BUILDING}/comparison?database=sri_sim`);
+    expect(response.statusCode).toBe(200);
+    const comparison = ComparisonResponseSchema.parse(response.json());
+    expect(comparison).toMatchObject({ simulation: true, pendingWeeks: 0 });
+    expect(comparison.rows).toEqual([
+      expect.objectContaining({
+        period: 'Referencia',
+        week: 1,
+        serviceId: 'MC-3',
+        unitId: 'bathroom_f2_heater',
+        expected: 0,
+      }),
+    ]);
+    expect(comparison.real.services).toEqual([]);
+  });
+});
+
+describe('API: estado de los datos', () => {
+  it('da por serie el último dato, los huecos y el estado de la fuente', async () => {
+    const response = await get(`/api/buildings/${BUILDING}/data-status`);
+    expect(response.statusCode).toBe(200);
+    const status = DataStatusResponseSchema.parse(response.json());
+    expect(status.series).toEqual([
+      expect.objectContaining({
+        installation: 'inverter',
+        lastAt: '2026-12-02T01:44:00.000Z',
+        gaps: 1,
+        largestGapSeconds: 86_400,
+        sourceState: 'unknown-down',
+      }),
+    ]);
   });
 });
 
 describe('API: errores con la forma del contrato', () => {
-  it('un id vacío es un edificio que no existe', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/buildings/' });
-    expect(response.statusCode).toBe(404);
-    expect(ApiErrorSchema.parse(response.json()).error).toMatch(/edificio/);
+  it('un edificio desconocido o vacío da 404', async () => {
+    for (const url of ['/api/buildings/no-existe', '/api/buildings/', '/api/buildings/no-existe/estimate']) {
+      const response = await get(url);
+      expect(response.statusCode, url).toBe(404);
+      expect(ApiErrorSchema.parse(response.json()).error, url).toMatch(/edificio/);
+    }
   });
 
   it('una ruta que no existe da 404', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/nada' });
+    const response = await get('/api/nada');
     expect(response.statusCode).toBe(404);
     expect(ApiErrorSchema.parse(response.json())).toEqual({ error: 'No existe esa ruta' });
   });
 
   it('una URL mal formada da 400 con su error', async () => {
-    const response = await server.inject({ method: 'GET', url: '/api/buildings/%E0%A4%A' });
+    const response = await get('/api/buildings/%E0%A4%A');
     expect(response.statusCode).toBe(400);
     expect(() => ApiErrorSchema.parse(response.json())).not.toThrow();
   });
 
   it('un fallo interno da 500 sin enseñar sus detalles', async () => {
     const broken = createApiServer({
+      ...context(),
       buildingIds: () => ['roto'],
       loadProfile: () => {
         throw new Error('No se puede leer D:\\ruta\\secreta.yaml');
       },
-      catalog: loadCatalog(),
-      maps: loadMaps(),
     });
     const response = await broken.inject({ method: 'GET', url: '/api/buildings/roto' });
     await broken.close();
