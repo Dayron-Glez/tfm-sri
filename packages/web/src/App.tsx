@@ -1,13 +1,16 @@
 // Web de resultados (PLAN §11): una sola página con cinco secciones. El
 // edificio, la base y la ventana se eligen en la cabecera; cambiar algo vuelve
 // a pedir lo que depende de ello. Los edificios salen de la API: ninguno está
-// fijado en el código. Las secciones llegan en las issues #109 a #111.
-import { BuildingListSchema } from '@sri/shared/api';
-import { useState } from 'react';
+// fijado en el código. Del resumen se llega a la evidencia de cada servicio
+// (criterio de aceptación de la fase 5).
+import { BuildingDetailSchema, BuildingListSchema, type BuildingList } from '@sri/shared/api';
+import { useState, type ReactNode } from 'react';
 import { apiGet, apiPost, type Selection } from './api/client.ts';
 import { useResource } from './api/use-resource.ts';
-import { Header, SECTIONS } from './components/Header.tsx';
+import { Header, SECTIONS, type SectionId } from './components/Header.tsx';
 import { ResourceView } from './components/ResourceView.tsx';
+import { BuildingSection } from './sections/BuildingSection.tsx';
+import { SummarySection } from './sections/SummarySection.tsx';
 
 export function App() {
   const [buildings, reloadBuildings] = useResource(
@@ -27,12 +30,33 @@ export function App() {
   );
 }
 
-function Results({ buildings }: { buildings: Parameters<typeof Header>[0]['buildings'] }) {
+function Section({ id, children }: { id: SectionId; children: ReactNode }) {
+  const label = SECTIONS.find((section) => section.id === id)?.label ?? id;
+  return (
+    <section id={id} className="section">
+      <h2>{label}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Results({ buildings }: { buildings: BuildingList['buildings'] }) {
   const [selection, setSelection] = useState<Selection>({ building: buildings[0]!.id, database: 'sri_real' });
   /** Cambia al recalcular, para que las secciones vuelvan a pedir sus datos. */
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+
+  // Se pide una vez: lo usan la sección del edificio y el selector de servicios.
+  const [detail, reloadDetail] = useResource(
+    (signal) => apiGet(`/buildings/${selection.building}`, {}, BuildingDetailSchema, signal),
+    [selection.building, version],
+  );
+  const simulation = selection.database === 'sri_sim';
+
+  const select = (next: Selection) => {
+    setSelection(next);
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -52,16 +76,22 @@ function Results({ buildings }: { buildings: Parameters<typeof Header>[0]['build
       <Header
         buildings={buildings}
         selection={selection}
-        onSelect={setSelection}
+        onSelect={select}
         onRefresh={() => void refresh()}
         refreshing={refreshing}
         refreshError={refreshError}
       />
-      <main className="main" data-version={version}>
-        {SECTIONS.map((section) => (
-          <section key={section.id} id={section.id} className="section">
-            <h2>{section.label}</h2>
-          </section>
+      <main className="main">
+        <Section id="resumen">
+          <SummarySection selection={selection} version={version} onOpenService={() => {}} />
+        </Section>
+        <Section id="edificio">
+          <BuildingSection detail={detail} onRetry={reloadDetail} simulation={simulation} />
+        </Section>
+        {SECTIONS.filter((section) => ['servicio', 'escenarios', 'datos'].includes(section.id)).map((section) => (
+          <Section key={section.id} id={section.id}>
+            <p className="muted">En construcción (#110, #111).</p>
+          </Section>
         ))}
       </main>
     </>
