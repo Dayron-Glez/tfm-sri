@@ -1,0 +1,256 @@
+/* Estilos de la web de resultados. Colores como variables, con modo oscuro. */
+:root {
+  --background: #f7f7f5;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #5d6670;
+  --border: #d8dbe0;
+  --accent: #1f6feb;
+  --ok: #1a7f37;
+  --warning: #9a6700;
+  --error: #cf222e;
+  --simulated: #8250df;
+  --simulated-soft: #f3edff;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f1216;
+    --surface: #171b21;
+    --text: #e6e8eb;
+    --muted: #9aa3ad;
+    --border: #2d333b;
+    --accent: #58a6ff;
+    --ok: #3fb950;
+    --warning: #d29922;
+    --error: #f85149;
+    --simulated: #bc8cff;
+    --simulated-soft: #2a2140;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-title h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.header-controls label {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+select,
+button,
+input {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.nav a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.main {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.section {
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  scroll-margin-top: 9rem;
+  overflow-x: auto;
+}
+
+.section h2 {
+  margin-top: 0;
+}
+
+.status {
+  color: var(--muted);
+}
+
+.status-error {
+  color: var(--error);
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.badge-simulated {
+  color: var(--simulated);
+  background: var(--simulated-soft);
+  border: 1px solid var(--simulated);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+td.number,
+th.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin: 0.5rem 0 1rem;
+}
+
+.headline-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.coverage {
+  padding-left: 1.25rem;
+}
+
+.inline-label {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.unit {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart figcaption {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.levels {
+  font-size: 0.875rem;
+}
+
+td.hit {
+  color: var(--ok);
+}
+
+td.miss {
+  color: var(--error);
+}
+
+tr.health-gaps td:nth-child(2),
+tr.health-empty td:nth-child(2) {
+  color: var(--error);
+}
+
+tr.health-external td:nth-child(2) {
+  color: var(--warning);
+}
+
+tr.health-ok td:nth-child(2) {
+  color: var(--ok);
+}
