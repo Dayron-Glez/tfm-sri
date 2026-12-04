@@ -231,7 +231,8 @@ describe('API: estado de los datos', () => {
     expect(status.series).toEqual([
       expect.objectContaining({
         installation: 'inverter',
-        lastAt: '2026-12-02T01:44:00.000Z',
+        // A la hora: al minuto delataría cuándo hay alguien en una zona (D-96).
+        lastAt: '2026-12-02T01:00:00.000Z',
         gaps: 1,
         largestGapSeconds: 86_400,
         sourceState: 'unknown-down',

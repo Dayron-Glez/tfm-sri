@@ -342,6 +342,7 @@ export const DataStatusResponseSchema = z
           connector: z.string(),
           samples: z.number().int(),
           suspectSamples: z.number().int(),
+          /** El último dato, a la hora (D-96); null si no hay ninguno. */
           lastAt: z.iso.datetime().nullable(),
           gaps: z.number().int(),
           largestGapSeconds: z.number().nullable(),
