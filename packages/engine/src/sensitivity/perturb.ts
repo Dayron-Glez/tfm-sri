@@ -41,20 +41,21 @@ export function withGaps(series: readonly RawSeries[], settings: GapPerturbation
 }
 
 /**
- * Suma a cada muestra de una métrica continua un ruido normal con una
- * desviación típica de `relative` veces la de la serie. Las métricas de estado
- * (ocupación, contacto, encendido) y los contadores no cambian.
+ * Multiplica cada muestra de una métrica continua por (1 + N(0, `relative`)):
+ * un error proporcional a lo medido, como la precisión de los sensores (D-94).
+ * Un 0 sigue siendo 0, así que el ruido no inventa arranques de un equipo
+ * apagado. Las métricas de estado (ocupación, contacto, encendido) y los
+ * contadores no cambian.
  */
 export function withNoise(series: readonly RawSeries[], relative: number, random: Random): RawSeries[] {
   if (relative <= 0) return [...series];
   return series.map((item) => {
-    if (METRIC_KIND[item.point.metric] !== 'continuous' || item.samples.length < 2) return item;
-    const deviation = relative * standardDeviation(item.samples.map((sampleItem) => sampleItem.value));
+    if (METRIC_KIND[item.point.metric] !== 'continuous') return item;
     return {
       ...item,
       samples: item.samples.map((sampleItem) => ({
         ...sampleItem,
-        value: sampleItem.value + random.normal(0, deviation),
+        value: sampleItem.value * (1 + random.normal(0, relative)),
       })),
     };
   });
@@ -68,9 +69,4 @@ function sample(size: number, count: number, random: Random): number[] {
     [order[position], order[chosen]] = [order[chosen]!, order[position]!];
   }
   return order.slice(0, count);
-}
-
-function standardDeviation(values: readonly number[]): number {
-  const mean = values.reduce((total, value) => total + value, 0) / values.length;
-  return Math.sqrt(values.reduce((total, value) => total + (value - mean) ** 2, 0) / values.length);
 }

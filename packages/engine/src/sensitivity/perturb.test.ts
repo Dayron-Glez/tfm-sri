@@ -59,18 +59,18 @@ describe('withGaps', () => {
 });
 
 describe('withNoise', () => {
-  it('añade ruido a las métricas continuas, proporcional a su dispersión', () => {
-    const [noisy] = withNoise([temperature], 0.2, createRandom(2));
-    const differences = noisy!.samples.map((item, index) => item.value - temperature.samples[index]!.value);
-    const deviation = Math.sqrt(differences.reduce((total, value) => total + value ** 2, 0) / differences.length);
-    // La desviación típica de un seno es 1/√2 de su amplitud (1 °C).
-    expect(deviation).toBeGreaterThan(0.2 * 0.6);
-    expect(deviation).toBeLessThan(0.2 * 0.8);
+  it('añade a las métricas continuas un error proporcional a cada lectura', () => {
+    const [noisy] = withNoise([other], 0.1, createRandom(2));
+    const errors = noisy!.samples.map((item) => item.value / 18 - 1);
+    const deviation = Math.sqrt(errors.reduce((total, value) => total + value ** 2, 0) / errors.length);
+    expect(deviation).toBeGreaterThan(0.09);
+    expect(deviation).toBeLessThan(0.11);
   });
 
-  it('no toca las métricas de estado ni una serie constante', () => {
-    const [state, constant] = withNoise([occupancy, other], 0.5, createRandom(2));
+  it('un 0 sigue siendo 0, y las métricas de estado no cambian', () => {
+    const off = minuteSeries('heater', 'temperature', () => 0);
+    const [state, zero] = withNoise([occupancy, off], 0.5, createRandom(2));
     expect(state).toEqual(occupancy);
-    expect(constant!.samples.every((item) => item.value === 18)).toBe(true);
+    expect(zero!.samples.every((item) => item.value === 0)).toBe(true);
   });
 });
