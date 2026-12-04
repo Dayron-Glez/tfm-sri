@@ -61,7 +61,7 @@ const context = (): ApiContext => ({
   buildingIds: () => [BUILDING],
   loadProfile,
   config,
-  sources: { dataSource: () => source, seriesStatus: async () => [STATUS] },
+  sources: { dataSource: () => source, seriesStatus: async () => ({ series: [STATUS], sourceStates: true }) },
   now: () => NOW,
 });
 let server: ReturnType<typeof createApiServer>;
@@ -221,6 +221,7 @@ describe('API: estado de los datos', () => {
     const response = await get(`/api/buildings/${BUILDING}/data-status`);
     expect(response.statusCode).toBe(200);
     const status = DataStatusResponseSchema.parse(response.json());
+    expect(status.sourceStates).toBe(true);
     expect(status.series).toEqual([
       expect.objectContaining({
         installation: 'inverter',

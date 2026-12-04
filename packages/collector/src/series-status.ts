@@ -13,7 +13,7 @@ export interface SeriesStatusQuery {
   settings: Pick<IngestSettings, 'gapTolerance' | 'maxRecoverySeconds'>;
   /** ms */
   from: number;
-  /** ms; lo que aún no ha pasado no es un hueco, así que nunca va más allá de ahora. */
+  /** ms; lo que aún no ha pasado no es un hueco, así que quien llama no pasa de ahora. */
   to: number;
 }
 
@@ -61,9 +61,18 @@ export function classifySeriesGaps(
   return { gaps, externalGaps };
 }
 
-export async function seriesStatus(database: Database, query: SeriesStatusQuery): Promise<SeriesStatus[]> {
-  const { profile, settings, from } = query;
-  const to = Math.min(query.to, Date.now());
+export interface SeriesStatusReport {
+  series: SeriesStatus[];
+  /**
+   * Hay tabla `source_states` (migración 002). Sin ella no se pueden separar los
+   * cortes de red: todos los huecos salen como inesperados (D-70).
+   */
+  sourceStates: boolean;
+}
+
+/** La ventana llega cerrada: quien llama decide hasta cuándo (nunca más allá de ahora). */
+export async function seriesStatus(database: Database, query: SeriesStatusQuery): Promise<SeriesStatusReport> {
+  const { profile, settings, from, to } = query;
   const statesTable = await database.query<{ exists: boolean }>(
     "SELECT to_regclass('source_states') IS NOT NULL AS exists",
   );
@@ -123,5 +132,5 @@ export async function seriesStatus(database: Database, query: SeriesStatusQuery)
       sourceState: changes.at(-1)?.state ?? null,
     });
   }
-  return statuses;
+  return { series: statuses, sourceStates: hasStates };
 }

@@ -2,7 +2,7 @@
 // comparación con el diario y estado de los datos. Se calculan al pedirlos y se
 // guardan en memoria por edificio, base y ventana; `clear` los vacía. Se guarda
 // la promesa, así que dos peticiones iguales a la vez calculan una sola vez.
-import type { SeriesStatus, SeriesStatusQuery } from '@sri/collector';
+import type { SeriesStatusQuery, SeriesStatusReport } from '@sri/collector';
 import { addDays, localMidnight, localTime, type Catalog, type Profile, type Timestamp } from '@sri/shared';
 import type {
   ApiDatabase,
@@ -37,7 +37,7 @@ export class ApiInputError extends Error {
 /** Lo que la API lee de cada base. */
 export interface ResultSources {
   dataSource(database: ApiDatabase): DataSource;
-  seriesStatus(database: ApiDatabase, query: SeriesStatusQuery): Promise<SeriesStatus[]>;
+  seriesStatus(database: ApiDatabase, query: SeriesStatusQuery): Promise<SeriesStatusReport>;
 }
 
 export interface ResultStoreOptions {
@@ -162,7 +162,7 @@ export class ResultStore {
   async dataStatus(profile: Profile, database: ApiDatabase): Promise<DataStatusResponse> {
     const to = this.now();
     const from = to - DATA_STATUS_HOURS * 3_600_000;
-    const statuses = await this.options.sources.seriesStatus(database, {
+    const report = await this.options.sources.seriesStatus(database, {
       profile,
       maps: this.options.setupConfig.maps,
       settings: this.options.setupConfig.ingest,
@@ -172,9 +172,10 @@ export class ResultStore {
     return {
       building: profile.building,
       database,
+      sourceStates: report.sourceStates,
       from: new Date(from).toISOString(),
       to: new Date(to).toISOString(),
-      series: statuses.map((status) => ({
+      series: report.series.map((status) => ({
         installation: status.installation,
         metric: status.metric,
         origin: status.origin,

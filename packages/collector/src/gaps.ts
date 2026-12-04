@@ -32,7 +32,7 @@ console.log(`[gaps] ${profile.building} en ${await currentDatabase(database)}, $
 
 const formatGap = (gap: Gap) => `${new Date(gap.from).toISOString()} → ${new Date(gap.to).toISOString()}`;
 
-const statuses = await seriesStatus(database, {
+const { series: statuses, sourceStates } = await seriesStatus(database, {
   profile,
   maps: loadMaps(),
   settings: loadIngestSettings(),
@@ -40,6 +40,7 @@ const statuses = await seriesStatus(database, {
   to,
 });
 await database.end();
+if (!sourceStates) console.warn('[gaps] sin tabla source_states: no se pueden separar los cortes de red (D-70)');
 
 let problems = 0;
 for (const status of statuses) {

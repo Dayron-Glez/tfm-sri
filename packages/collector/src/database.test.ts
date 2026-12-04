@@ -116,13 +116,14 @@ describe.skipIf(!database)('estado de las series (pnpm gaps y la API)', () => {
       state: 'reading',
     });
     await writer.close();
-    const statuses = await seriesStatus(database!, {
+    const { series: statuses, sourceStates } = await seriesStatus(database!, {
       profile: loadProfile('seville-house'),
       maps: loadMaps(),
       settings: { gapTolerance: 2, maxRecoverySeconds: 300 },
       from: Date.parse('2026-11-21T10:00:00Z'),
       to: Date.parse('2026-11-21T10:10:00Z'),
     });
+    expect(sourceStates).toBe(true);
     const temperature = statuses.find(
       (item) => item.installation === 'living_room_environment' && item.metric === 'temperature',
     );

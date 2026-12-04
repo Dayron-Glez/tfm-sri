@@ -26,4 +26,5 @@ export {
   type ClassifiedGaps,
   type SeriesStatus,
   type SeriesStatusQuery,
+  type SeriesStatusReport,
 } from './series-status.ts';

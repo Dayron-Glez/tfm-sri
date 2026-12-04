@@ -309,6 +309,8 @@ export const DataStatusResponseSchema = z
   .object({
     building: z.string(),
     database: DatabaseSchema,
+    /** Hay registro de los cortes de red: sin él, todos los huecos salen como inesperados (D-70). */
+    sourceStates: z.boolean(),
     /** Las últimas 24 h. */
     from: z.iso.datetime(),
     to: z.iso.datetime(),
