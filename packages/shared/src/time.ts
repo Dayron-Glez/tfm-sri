@@ -44,6 +44,12 @@ export function localTime(timestamp: Timestamp, timeZone: string): LocalTime {
   };
 }
 
+/** Una fecha local («2026-11-21») más `days` días; sin zona horaria, porque solo cuenta días. */
+export function addDays(date: string, days: number): string {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
 /**
  * El instante en que empieza una fecha local («2026-11-21») en una zona horaria.
  * El desfase se mide en el propio instante, así que vale también los días de
