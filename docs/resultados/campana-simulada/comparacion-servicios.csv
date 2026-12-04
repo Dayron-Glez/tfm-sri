@@ -1,0 +1,5 @@
+datos,servicio,semanas,aciertos,acierto,matriz
+simulados,DE-2,6,4,0.666667,0>0:2 0>desconocido:2 1>1:2
+simulados,E-4,6,3,0.5,0>0:2 0>desconocido:2 1>1:1 1>desconocido:1
+simulados,L-1a,6,6,1,0>0:4 2>2:2
+simulados,MC-3,6,4,0.666667,0>0:2 0>1:1 0>desconocido:1 1>1:2
