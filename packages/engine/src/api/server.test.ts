@@ -179,7 +179,8 @@ describe('API: evidencia de un servicio', () => {
     expect(evidence.levels.map((level) => level.level)).toContain(1);
     const heater = evidence.units.find((unit) => unit.unit.id === 'bathroom_f2_heater');
     expect(heater?.evidence.length).toBeGreaterThan(0);
-    expect(heater?.daily.length).toBeGreaterThan(0);
+    // El enchufe da potencia y relé: solo se dibuja la potencia, que es la que decide (#118).
+    expect(heater?.daily.map((series) => series.metric)).toEqual(['power']);
     for (const series of heater!.daily) {
       expect(series.points.map((point) => point.date)).toEqual([
         '2026-12-07',
