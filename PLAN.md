@@ -619,6 +619,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 ### Fase 5 — API y web
 - API (Fastify) y web React con las cinco secciones, etiquetas de «simulado» y selector de edificio.
 - **Aceptación:** del resumen a la evidencia de cada servicio; los datos virtuales se distinguen a simple vista.
+- **Estado (04/12/2026): cumplida.** `pnpm api` y `pnpm dev:web`: «Ver evidencia» en el resumen lleva a la evidencia del servicio, con sus gráficas por días; todo lo virtual, y todo lo de `sri_sim`, lleva «simulado». Contrato zod en `@sri/shared/api` y gráficas por días (D-96).
 
 ### Fase 5b — Interoperabilidad NGSI-LD (recortable)
 - Paquete `ngsi-ld-export`: publica en Orion-LD el último estado de cada instalación (de los topics canónicos) y la última estimación del SRI (de la API del motor), creando o actualizando entidades (`entityOperations/upsert`) según `docs/interoperabilidad-ngsi-ld.md`.
