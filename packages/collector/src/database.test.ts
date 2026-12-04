@@ -1,10 +1,11 @@
 // Integración con TimescaleDB (sri_test). Se salta si no hay Postgres (pnpm infra:up).
 // Todas las pruebas con base de datos van en este fichero: comparten sri_test y
 // Vitest ejecuta los ficheros en paralelo.
-import type { Reading } from '@sri/shared';
+import { loadMaps, loadProfile, type Reading } from '@sri/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { currentDatabase } from './db.ts';
 import { migrate } from './migrate.ts';
+import { seriesStatus } from './series-status.ts';
 import { TEST_DATABASE, openTestDatabase } from './test-database.ts';
 import { MeasurementWriter } from './writer.ts';
 
@@ -101,5 +102,37 @@ describe.skipIf(!database)('escritura', () => {
       'SELECT installation, state FROM source_states',
     );
     expect(result.rows).toEqual([{ installation: 'pv_inverter', state: 'network-down' }]);
+  });
+});
+
+describe.skipIf(!database)('estado de las series (pnpm gaps y la API)', () => {
+  it('da por serie esperada los datos, el último, los huecos y el estado de la fuente', async () => {
+    const writer = new MeasurementWriter(database!, { flushMilliseconds: 60_000 });
+    writer.addSourceState({
+      at: '2026-11-21T10:01:00.000Z',
+      building: 'seville-house',
+      installation: 'inverter',
+      connector: 'modbus-tcp',
+      state: 'reading',
+    });
+    await writer.close();
+    const statuses = await seriesStatus(database!, {
+      profile: loadProfile('seville-house'),
+      maps: loadMaps(),
+      settings: { gapTolerance: 2, maxRecoverySeconds: 300 },
+      from: Date.parse('2026-11-21T10:00:00Z'),
+      to: Date.parse('2026-11-21T10:10:00Z'),
+    });
+    const temperature = statuses.find(
+      (item) => item.installation === 'living_room_environment' && item.metric === 'temperature',
+    );
+    // Las dos medidas simuladas de la sección «escritura»; la medida no cuenta: el perfil dice que es virtual.
+    expect(temperature).toMatchObject({ origin: 'simulated', samples: 2, suspectSamples: 1 });
+    expect(temperature?.lastAt).toBe(Date.parse('2026-11-21T10:05:00Z'));
+    expect(statuses.find((item) => item.installation === 'inverter')?.sourceState).toBe('reading');
+    // El inversor da un dato cada 30 s: sin ninguno, los 10 min son un hueco.
+    const empty = statuses.find((item) => item.installation === 'inverter' && item.metric === 'pv_power');
+    expect(empty).toMatchObject({ samples: 0, lastAt: null });
+    expect(empty?.gaps).toHaveLength(1);
   });
 });
