@@ -10,6 +10,7 @@ import { useResource } from './api/use-resource.ts';
 import { Header, SECTIONS, type SectionId } from './components/Header.tsx';
 import { ResourceView } from './components/ResourceView.tsx';
 import { BuildingSection } from './sections/BuildingSection.tsx';
+import { ServiceSection } from './sections/ServiceSection.tsx';
 import { SummarySection } from './sections/SummarySection.tsx';
 
 export function App() {
@@ -46,6 +47,7 @@ function Results({ buildings }: { buildings: BuildingList['buildings'] }) {
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [serviceId, setServiceId] = useState<string | undefined>(undefined);
 
   // Se pide una vez: lo usan la sección del edificio y el selector de servicios.
   const [detail, reloadDetail] = useResource(
@@ -55,6 +57,7 @@ function Results({ buildings }: { buildings: BuildingList['buildings'] }) {
   const simulation = selection.database === 'sri_sim';
 
   const select = (next: Selection) => {
+    if (next.building !== selection.building) setServiceId(undefined);
     setSelection(next);
   };
 
@@ -83,14 +86,36 @@ function Results({ buildings }: { buildings: BuildingList['buildings'] }) {
       />
       <main className="main">
         <Section id="resumen">
-          <SummarySection selection={selection} version={version} onOpenService={() => {}} />
+          <SummarySection selection={selection} version={version} onOpenService={setServiceId} />
         </Section>
         <Section id="edificio">
           <BuildingSection detail={detail} onRetry={reloadDetail} simulation={simulation} />
         </Section>
-        {SECTIONS.filter((section) => ['servicio', 'escenarios', 'datos'].includes(section.id)).map((section) => (
+        <Section id="servicio">
+          <ResourceView resource={detail} what="los servicios del edificio" onRetry={reloadDetail}>
+            {(value) => {
+              const ruleServiceIds = value.services
+                .filter((service) => service.state === 'rule')
+                .map((service) => service.serviceId);
+              const selected =
+                serviceId !== undefined && ruleServiceIds.includes(serviceId) ? serviceId : ruleServiceIds[0];
+              return selected === undefined ? (
+                <p className="muted">Este edificio no tiene servicios que se infieran con regla.</p>
+              ) : (
+                <ServiceSection
+                  selection={selection}
+                  version={version}
+                  serviceIds={ruleServiceIds}
+                  serviceId={selected}
+                  onSelectService={setServiceId}
+                />
+              );
+            }}
+          </ResourceView>
+        </Section>
+        {SECTIONS.filter((section) => ['escenarios', 'datos'].includes(section.id)).map((section) => (
           <Section key={section.id} id={section.id}>
-            <p className="muted">En construcción (#110, #111).</p>
+            <p className="muted">En construcción (#111).</p>
           </Section>
         ))}
       </main>
