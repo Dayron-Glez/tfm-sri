@@ -1,0 +1,52 @@
+import { API_APPLICABILITY_STATES, SERVICE_STATUSES, SOURCE_STATES } from '@sri/shared/api';
+import { describe, expect, it } from 'vitest';
+import {
+  APPLICABILITY_LABELS,
+  SERVICE_STATUS_LABELS,
+  SOURCE_STATE_LABELS,
+  dailyAggregateLabel,
+  formatDate,
+  formatDateTime,
+  formatLevel,
+  formatPercent,
+  formatShare,
+  isSimulated,
+  placeLabel,
+  windowLabel,
+} from './format.ts';
+
+describe('formato de la web', () => {
+  it('porcentajes y números con coma decimal', () => {
+    expect(formatPercent(7.799)).toBe('7,8 %');
+    expect(formatPercent(null)).toBe('—');
+    expect(formatShare(0.8333)).toBe('83 %');
+  });
+
+  it('fechas en día/mes/año, y la hora en la zona del edificio', () => {
+    expect(formatDate('2026-12-07')).toBe('7/12/2026');
+    expect(formatDateTime('2026-12-04T10:40:00.000Z', 'Europe/Madrid')).toBe('4/12/2026, 11:40');
+  });
+
+  it('niveles y unidades', () => {
+    expect(formatLevel(2)).toBe('2');
+    expect(formatLevel('desconocido')).toBe('desconocido');
+    expect(placeLabel('*')).toBe('edificio');
+    expect(placeLabel('bedroom_f3')).toBe('bedroom_f3');
+    expect(dailyAggregateLabel('mean', '°C')).toBe('media diaria (°C)');
+  });
+
+  it('el texto de la ventana y qué se marca como simulado', () => {
+    expect(windowLabel({ from: '2026-12-07', to: '2026-12-14', days: 7 })).toBe(
+      'Del 7/12/2026 al 14/12/2026 (sin incluirlo), 7 días.',
+    );
+    expect(isSimulated(false, 'measured')).toBe(false);
+    expect(isSimulated(false, 'mixed')).toBe(true);
+    expect(isSimulated(true, 'measured')).toBe(true);
+  });
+
+  it('hay un texto para cada valor de los enumerados del contrato', () => {
+    expect(Object.keys(APPLICABILITY_LABELS).sort()).toEqual([...API_APPLICABILITY_STATES].sort());
+    expect(Object.keys(SERVICE_STATUS_LABELS).sort()).toEqual([...SERVICE_STATUSES].sort());
+    expect(Object.keys(SOURCE_STATE_LABELS).sort()).toEqual([...SOURCE_STATES].sort());
+  });
+});

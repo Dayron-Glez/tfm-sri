@@ -128,6 +128,7 @@ export type ApiDatabase = z.infer<typeof DatabaseSchema>;
 /** Un nivel inferido o «desconocido» (la regla no llega a juzgar). */
 export const RuleLevelSchema = z.union([z.number().int(), z.literal('desconocido')]);
 export const ConfidenceSchema = z.enum(['alta', 'media', 'baja']);
+export type Confidence = z.infer<typeof ConfidenceSchema>;
 
 /** La ventana pedida, en días locales: `from` incluido y `to` sin incluir. */
 export const WindowQuerySchema = z
@@ -166,6 +167,7 @@ export const UnitResultSchema = z
 export type UnitResult = z.infer<typeof UnitResultSchema>;
 
 export const SERVICE_STATUSES = ['inferred', 'declared', 'absent_scored_zero', 'not_evaluable', 'excluded'] as const;
+export type ServiceStatus = (typeof SERVICE_STATUSES)[number];
 
 export const EstimateResponseSchema = z
   .object({
@@ -320,6 +322,7 @@ export const ComparisonResponseSchema = z
 export type ComparisonResponse = z.infer<typeof ComparisonResponseSchema>;
 
 export const SOURCE_STATES = ['reading', 'network-down', 'device-down', 'unknown-down'] as const;
+export type SourceState = (typeof SOURCE_STATES)[number];
 
 export const DataStatusResponseSchema = z
   .object({

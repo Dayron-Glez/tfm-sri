@@ -40,6 +40,6 @@
     "vitest": "^5.1.0"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,mjs,json,yml,yaml}": "prettier --write"
+    "*.{ts,tsx,js,mjs,json,yml,yaml,css,html}": "prettier --write"
   }
 }
