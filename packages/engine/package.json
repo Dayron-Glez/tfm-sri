@@ -8,12 +8,14 @@
   },
   "scripts": {
     "sri": "node src/cli.ts",
+    "api": "node src/api/main.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@sri/collector": "workspace:*",
     "@sri/connectors": "workspace:*",
     "@sri/shared": "workspace:*",
+    "fastify": "^5.12.8",
     "zod": "^4.6.7"
   }
 }
