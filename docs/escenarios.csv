@@ -7,11 +7,11 @@ desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
 2026-11-28;2026-12-11;seville-house;bathroom_f2;DE-2;0;Referencia: abrir la ventana del baño no para el calefactor
 2026-12-12;2026-12-25;seville-house;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
 2026-12-12;2026-12-25;seville-house;bathroom_f2;MC-3;1;Escenario 1: programador semanal del calefactor del baño de la planta 2
-2026-12-12;2026-12-25;seville-house;*;E-4;1;Escenario 1: lavadora programada en horas de sol
+2026-12-12;2026-12-25;seville-house;*;E-4;0;Escenario 1: la lavadora sigue poniéndose a cualquier hora (D-95)
 2026-12-12;2026-12-25;seville-house;bedroom_f3;L-1a;0;Escenario 1: la luz sigue como en la referencia
 2026-12-12;2026-12-25;seville-house;bathroom_f2;DE-2;0;Escenario 1: la ventana sigue sin parar el calefactor
-2026-12-26;2027-01-08;seville-house;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 y E-4 incluidos)
+2026-12-26;2027-01-08;seville-house;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 incluido)
 2026-12-26;2027-01-08;seville-house;bathroom_f2;MC-3;0;Escenario 2: el calefactor vuelve a encenderse a mano
-2026-12-26;2027-01-08;seville-house;*;E-4;0;Escenario 2: la lavadora vuelve a ponerse a cualquier hora
+2026-12-26;2027-01-08;seville-house;*;E-4;0;Escenario 2: la lavadora sigue poniéndose a cualquier hora
 2026-12-26;2027-01-08;seville-house;bedroom_f3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
 2026-12-26;2027-01-08;seville-house;bathroom_f2;DE-2;1;Escenario 2: la ventana del baño corta el calefactor (automatización)
