@@ -923,6 +923,7 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 **Consecuencias.**
 - Habrá unos 6 eventos en cada periodo de dos semanas y unos 12 en las cuatro semanas en que L-1a sigue en el nivel de referencia. El mínimo de eventos de la regla de la fase 4 tiene que poder alcanzarse con eso.
 - La memoria del TFM tiene que decir que los eventos de L-1a son, sobre todo, provocados.
+- *04/12/2026:* la lámpara no se usó del 22/11 al 04/12 porque su enchufe se quedó en OFF tras las pruebas de las automatizaciones, no porque se apagara al salir. Las salidas empiezan el 04/12 (D-95).
 - DE-2 tiene el mismo problema: el escenario 2 necesita aperturas de la ventana con el calefactor en marcha (D-76). Se decide aparte.
 
 ## 30/11/2026 — KPIs de electricidad
@@ -932,7 +933,7 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 **Contexto.** Según el PLAN (§9.3), E-4 se mide con la tasa de autoconsumo y con la parte del consumo desplazable en horas de sol frente a la referencia, y en el escenario 1 la lavadora va «en horas de sol» (§3.3). Pero en la calibración la lavadora ya gastó el 97 % de su energía en horas de sol, y del 28 al 29/11 el 98 %: la referencia ya está en el máximo, y la subida 0 → 1 no se vería. El nivel 1 del catálogo es «programación del consumo eléctrico», no «consumo con sol».
 
 **Decisión.**
-- **Escenario 1 (12/12–25/12).** Los lavados se ponen con el inicio diferido de la lavadora para que empiecen a una hora fija con sol, la misma todos los días que se lave. En la referencia y en el escenario 2, como siempre. Lo decidió el autor el 30/11/2026, frente a mantener el KPI previsto (E-4 no se detectaría en real) y a provocar lavados sin sol en la referencia (dejaría de ser el hábito de la casa).
+- **Escenario 1 (12/12–25/12).** Los lavados se ponen con el inicio diferido de la lavadora para que empiecen a una hora fija con sol, la misma todos los días que se lave. En la referencia y en el escenario 2, como siempre. Lo decidió el autor el 30/11/2026, frente a mantener el KPI previsto (E-4 no se detectaría en real) y a provocar lavados sin sol en la referencia (dejaría de ser el hábito de la casa). *04/12/2026:* anulado; la lavadora no puede empezar a una hora fija y E-4 se queda en 0 toda la campaña real (D-95).
 - **E-4.**
   - Tasa de autoconsumo: la parte de la producción FV que no se exporta, intervalo a intervalo, con `pv_power` y `grid_power`. Se acota entre 0 y la producción, porque la FV y la red se leen en instantes distintos (D-71).
   - Parte del consumo de las cargas desplazables (`power` de los `circuit_meter`) en horas de sol.
@@ -1468,6 +1469,26 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
   - `program_off_midweek`:
     - MC-3 del calefactor tarda en ver la bajada: con 9 días con programa y 5 sin él, da 1 con una semilla, y 0 con confianza media con las otras dos.
     - Desactivar el programa también hace fallar H-1a con dos semillas (da 0, con confianza baja). Queda por comprobar si es porque, encendido a mano, el equipo funciona menos rato y las zonas que sirve se igualan.
+
+## 04/12/2026 — Ajustes de la campaña
+
+### D-95 · E-4 fuera del escenario 1 real y referencia corta de L-1a
+
+**Contexto.** Dos problemas aparecieron el 04/12, a una semana del escenario 1.
+- **La lavadora no puede empezar a una hora fija.** El escenario 1 pedía usar su inicio diferido para que empezara siempre a la misma hora con sol (D-79). Pero la hora de lavar depende de cada día. Del 20/11 al 04/12 lavó 11 días, siempre entre las 11:07 y las 15:53, nunca a una hora fija.
+- **La lámpara del dormitorio P3 no pudo encenderse del 21/11 al 04/12.** Su enchufe se quedó en OFF el 21/11 a las 13:23, tras la última prueba de las automatizaciones, que se desactivaron ese día (D-62). Con el enchufe apagado, el interruptor del cable de la lámpara no hace nada. No hubo ningún evento de L-1a en la calibración ni en la primera semana de la referencia.
+
+**Decisión.**
+- **E-4 se queda en el nivel 0 toda la campaña real.** El diario lo pone en 0 también en el escenario 1, y la lavadora se usa como siempre. Lo decidió el autor el 04/12/2026, frente a usar el inicio diferido solo los días que se pudiera y a buscar otra hora fija.
+  - El cambio de nivel de E-4 queda probado solo en simulación: la campaña `journal` (D-93) y las curvas (D-94).
+  - La regla de E-4 se sigue evaluando en real, y debería dar 0 todas las semanas.
+- **El escenario 1 real solo cambia MC-3.** El A-B-A real (subida y bajada) queda solo para MC-3; L-1a y DE-2 suben en el escenario 2.
+- **El enchufe de la lámpara se encendió el 04/12 a las 11:40** por Zigbee2MQTT. Las reglas siguen desactivadas hasta el escenario 2.
+- **Las salidas con la lámpara encendida (D-78) empiezan el 04/12**: 4 la primera semana y al menos 3 por semana después. Si la referencia no llega a los 5 eventos de L-1a, dará «desconocido». El escenario 1, en que L-1a sigue en 0, sirve de nivel de partida para la subida del escenario 2.
+
+**Consecuencias.**
+- Los resultados de la campaña simulada (`docs/resultados/campana-simulada/`, D-93) se hicieron con el diario anterior, con E-4 en 1 en el escenario 1. Se quedan como prueba simulada del cambio de E-4. Si se vuelve a lanzar `journal`, E-4 ya no cambia.
+- PLAN §3.3: E-4 pasa de la validación real a solo simulación.
 
 ---
 
