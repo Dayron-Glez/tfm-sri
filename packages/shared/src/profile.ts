@@ -1,5 +1,6 @@
 // Perfil del edificio (PLAN.md §8.2): todo lo específico de un edificio está
 // en `config/edificios/*.yaml`; el código no sabe nada de ninguno.
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { ServiceIdSchema } from './catalog.ts';
@@ -215,9 +216,19 @@ export function checkProfileMaps(profile: Profile, maps: Maps): string[] {
 }
 
 /** Por id (`config/edificios/<id>.yaml`) o por ruta. */
+const PROFILES_DIR = join(CONFIG_DIR, 'edificios');
+
 export function loadProfile(idOrPath: string): Profile {
-  const path = /[\\/]|\.ya?ml$/i.test(idOrPath) ? idOrPath : join(CONFIG_DIR, 'edificios', `${idOrPath}.yaml`);
+  const path = /[\\/]|\.ya?ml$/i.test(idOrPath) ? idOrPath : join(PROFILES_DIR, `${idOrPath}.yaml`);
   return readConfigFile(path, ProfileSchema);
+}
+
+/** Los ids de los perfiles de `config/edificios/` (el nombre de cada fichero), en orden. */
+export function listProfileIds(directory: string = PROFILES_DIR): string[] {
+  return readdirSync(directory)
+    .filter((name) => /\.ya?ml$/i.test(name))
+    .map((name) => name.replace(/\.ya?ml$/i, ''))
+    .sort();
 }
 
 const MILLISECONDS_PER_UNIT = { s: 1_000, m: 60_000, h: 3_600_000 } as const;

@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { loadMaps } from './maps.ts';
-import { ProfileSchema, checkProfileMaps, durationToMilliseconds, isConnected, loadProfile } from './profile.ts';
+import {
+  ProfileSchema,
+  checkProfileMaps,
+  durationToMilliseconds,
+  isConnected,
+  listProfileIds,
+  loadProfile,
+} from './profile.ts';
+
+describe('listProfileIds', () => {
+  it('da los perfiles de config/edificios, y cada uno se puede cargar', () => {
+    const ids = listProfileIds();
+    expect(ids).toContain('seville-house');
+    for (const id of ids) expect(loadProfile(id).building).toBe(id);
+  });
+});
 
 const base = {
   building: 'b',
