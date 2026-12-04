@@ -12,7 +12,11 @@
   --simulated: #8250df;
   --simulated-soft: #f3edff;
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   line-height: 1.45;
 }
 
