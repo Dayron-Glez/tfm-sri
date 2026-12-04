@@ -221,8 +221,12 @@ export interface BuildingSimulationOptions {
 export class BuildingSimulation {
   readonly profile: Profile;
   private readonly levels: Scenario['levels'];
+  private readonly conditions: Scenario['conditions'];
+  private readonly changes: Scenario['changes'];
   /** Filas del diario de este edificio; vacío si el escenario no lo sigue. */
   private readonly diary: readonly DiaryEntry[];
+  /** Día de la simulación: el primero es 1. */
+  private dayNumber = 0;
   private readonly random: Random;
   private readonly climate: Climate;
   private readonly realOutdoor: (() => OutdoorConditions | undefined) | undefined;
@@ -247,6 +251,8 @@ export class BuildingSimulation {
     rejectUnimplementedLevels(scenario, this.diary);
     this.profile = options.profile;
     this.levels = scenario.levels;
+    this.conditions = scenario.conditions;
+    this.changes = scenario.changes;
     this.random = createRandom(options.seed ?? options.scenario.seed);
     this.climate = options.climate ?? WINTER_MEDITERRANEAN;
     this.realOutdoor = options.outdoor;
@@ -393,15 +399,19 @@ export class BuildingSimulation {
   private startDayIfNeeded(local: LocalTime): void {
     if (local.date === this.currentDate) return;
     this.currentDate = local.date;
-    this.dayWeather = nextDayWeather(this.dayWeather, this.climate, this.random);
+    this.dayNumber += 1;
+    const sky = this.changes.findLast((change) => change.sky && change.fromDay <= this.dayNumber)?.sky;
+    const climate = sky ? { ...this.climate, skyProbabilities: sky } : this.climate;
+    this.dayWeather = nextDayWeather(this.dayWeather, climate, this.random);
     const isWeekend = local.weekday === 0 || local.weekday === 6;
+    const { occupancyJitterMinutes, skippedRangeChance } = this.conditions;
     for (const zone of this.profile.zones) {
       const pattern = OCCUPANCY_BY_USE[zone.use ?? 'other'];
       const ranges: MinuteRange[] = [];
       for (const [startHour, endHour] of isWeekend ? pattern.weekend : pattern.workday) {
-        if (this.random.chance(0.1)) continue; // algunos días esa franja no se usa
-        const startMinute = startHour * 60 + this.random.normal(0, 20);
-        const endMinute = endHour * 60 + this.random.normal(0, 20);
+        if (this.random.chance(skippedRangeChance)) continue; // algunos días esa franja no se usa
+        const startMinute = startHour * 60 + this.random.normal(0, occupancyJitterMinutes);
+        const endMinute = endHour * 60 + this.random.normal(0, occupancyJitterMinutes);
         if (endMinute > startMinute + 5) ranges.push([Math.max(0, startMinute), Math.min(1439, endMinute)]);
       }
       this.occupancyTodayByZone.set(zone.id, ranges);
@@ -454,13 +464,19 @@ export class BuildingSimulation {
     }
   }
 
-  /** El del diario en la fecha de hoy y esas zonas, si lo hay; si no, el del escenario. */
+  /**
+   * El del diario en la fecha de hoy y esas zonas, si lo hay; si no, el del
+   * último cambio del escenario que ya ha empezado, y si no, el del escenario.
+   */
   private level(serviceId: string, zones: readonly string[]): number {
     const fromDiary =
       this.diary.length > 0 && this.currentDate !== null
         ? diaryLevel(this.diary, { building: this.profile.building, date: this.currentDate, serviceId, zones })
         : undefined;
-    return fromDiary ?? this.levels[serviceId] ?? 0;
+    const changed = this.changes.findLast(
+      (change) => change.fromDay <= this.dayNumber && change.levels[serviceId] !== undefined,
+    );
+    return fromDiary ?? changed?.levels[serviceId] ?? this.levels[serviceId] ?? 0;
   }
 
   private servedZones(installation: Installation): readonly string[] {
@@ -701,7 +717,8 @@ function rejectUnimplementedLevels(scenario: Scenario, diary: readonly DiaryEntr
   const fromDiary = diary.flatMap((entry) =>
     typeof entry.expected === 'number' ? [[entry.service, entry.expected] as const] : [],
   );
-  for (const [serviceId, level] of [...Object.entries(scenario.levels), ...fromDiary]) {
+  const fromChanges = scenario.changes.flatMap((change) => Object.entries(change.levels));
+  for (const [serviceId, level] of [...Object.entries(scenario.levels), ...fromChanges, ...fromDiary]) {
     const implemented = IMPLEMENTED_LEVELS[serviceId];
     if (!implemented) throw new Error(`El escenario ${scenario.id} usa ${serviceId}, que el simulador no simula`);
     if (!implemented.includes(level)) {

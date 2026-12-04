@@ -1,4 +1,11 @@
-import { loadProfile, loadScenario, loadScenarioDiary, parseScenarioDiary, type Metric } from '@sri/shared';
+import {
+  loadProfile,
+  loadScenario,
+  loadScenarioDiary,
+  parseScenarioDiary,
+  type Metric,
+  type Scenario,
+} from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import { BuildingSimulation } from './building.ts';
 
@@ -339,6 +346,98 @@ describe('BuildingSimulation (diario, escenario journal, D-92)', () => {
     expect(
       () => new BuildingSimulation({ profile, scenario: journal, diary, startTime: MONDAY_MIDNIGHT }),
     ).not.toThrow();
+  });
+});
+
+describe('BuildingSimulation (condiciones y cambios por día, D-94)', () => {
+  const localMinuteOfDay = (minute: number) => (minute + 1 + 60) % 1440;
+  const localDay = (minute: number) => Math.floor((minute + 1 + 60) / 1440);
+  const OVERCAST = { clear: 0, partlyCloudy: 0, overcast: 1 };
+  const CLEAR = { clear: 1, partlyCloudy: 0, overcast: 0 };
+
+  function simulateScenario(
+    days: number,
+    requested: [string, Metric][],
+    overrides: Partial<Pick<Scenario, 'conditions' | 'changes' | 'levels'>>,
+  ): number[][] {
+    const simulation = new BuildingSimulation({
+      profile,
+      scenario: { ...scenario, ...overrides },
+      startTime: MONDAY_MIDNIGHT,
+      seed: 7,
+    });
+    const series = requested.map(() => [] as number[]);
+    for (let minute = 0; minute < days * 24 * 60; minute++) {
+      simulation.step(60);
+      requested.forEach(([installationId, metric], index) => {
+        series[index]!.push(simulation.value(installationId, metric) ?? Number.NaN);
+      });
+    }
+    return series;
+  }
+
+  const dailyMax = (values: number[]) =>
+    values.reduce<number[]>((maxima, value, minute) => {
+      const day = localDay(minute);
+      maxima[day] = Math.max(maxima[day] ?? 0, value);
+      return maxima;
+    }, []);
+
+  it('cambia el cielo desde el día indicado: despejado y después cubierto', () => {
+    const [radiation] = simulateScenario(6, [['weather', 'solar_radiation']], {
+      changes: [
+        { fromDay: 1, levels: {}, sky: CLEAR },
+        { fromDay: 4, levels: {}, sky: OVERCAST },
+      ],
+    });
+    const maxima = dailyMax(radiation!);
+    for (const day of [0, 1, 2]) expect(maxima[day]!, `día ${day + 1}`).toBeGreaterThan(300);
+    for (const day of [3, 4, 5]) expect(maxima[day]!, `día ${day + 1}`).toBeLessThan(0.25 * maxima[0]!);
+  });
+
+  it('cambia el nivel desde el día indicado: E-4 0 la primera semana y 1 la segunda', () => {
+    const [power] = simulateScenario(14, [['washing_machine', 'power']], {
+      changes: [{ fromDay: 8, levels: { 'E-4': 1 } }],
+    });
+    const starts = power!.flatMap((watts, minute) =>
+      minute > 0 && watts > 1500 && power![minute - 1]! < 1500 ? [minute] : [],
+    );
+    const firstWeek = starts.filter((minute) => localDay(minute) < 7).map(localMinuteOfDay);
+    const secondWeek = starts.filter((minute) => localDay(minute) >= 7).map(localMinuteOfDay);
+    expect(firstWeek.length).toBeGreaterThan(0);
+    expect(firstWeek).not.toContain(12 * 60);
+    expect(secondWeek.length).toBeGreaterThan(1);
+    expect(new Set(secondWeek)).toEqual(new Set([12 * 60]));
+  });
+
+  it('con más dispersión, la hora de entrada a una zona cambia más de un día a otro', () => {
+    const entrySpread = (occupancyJitterMinutes: number) => {
+      const [occupancy] = simulateScenario(14, [['bedroom_f3_environment', 'occupancy']], {
+        conditions: { occupancyJitterMinutes, skippedRangeChance: 0 },
+      });
+      // La primera entrada de cada día laborable: la franja de la mañana.
+      const firstEntries = new Map<number, number>();
+      occupancy!.forEach((value, minute) => {
+        const day = localDay(minute);
+        if (minute > 0 && value === 1 && occupancy![minute - 1] === 0 && !firstEntries.has(day)) {
+          firstEntries.set(day, localMinuteOfDay(minute));
+        }
+      });
+      const weekdays = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11].flatMap((day) => firstEntries.get(day) ?? []);
+      return Math.max(...weekdays) - Math.min(...weekdays);
+    };
+    expect(entrySpread(60)).toBeGreaterThan(entrySpread(5));
+  });
+
+  it('rechaza un nivel no implementado en un cambio', () => {
+    expect(
+      () =>
+        new BuildingSimulation({
+          profile,
+          scenario: { ...scenario, changes: [{ fromDay: 2, levels: { 'L-1a': 3 } }] },
+          startTime: MONDAY_MIDNIGHT,
+        }),
+    ).toThrow(/no está implementado/);
   });
 });
 
