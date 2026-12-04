@@ -89,7 +89,7 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 |---|---|---|
 | MC-3 | **0 → 1** (programador semanal del calefactor del baño P2; potencia del enchufe, D-62) | resto de niveles |
 | L-1a | **0 → 2** (lámpara del dormitorio P3 con enchufe S60ZBTPF + automatización, D-51) | resto |
-| E-4 | **0 → 1** (lavadora programada a una hora fija con sol, D-79; medidor del inversor + enchufe) | resto |
+| E-4 | 0 en toda la campaña (la lavadora no puede empezar a una hora fija, D-95; medidor del inversor + enchufe) | 0 → 1 → 0 (`journal`, D-93) y resto |
 | DE-2 | **0 → 1** (ventana del baño P2 que corta el calefactor, con automatización propia, D-62) | resto |
 | E-3 | **no presente** en el triaje: la vivienda no tiene batería y no se puntúa (D-46) | edificio simulado 2 con batería |
 | H-1a | no evaluable en real (falta un 2.º sensor del mismo equipo) | 0, 1 y 2; planta baja virtual |
@@ -98,12 +98,12 @@ Las reglas declaran **capacidades** (tipo de instalación + métrica + ámbito, 
 
 - **Campaña de seis semanas en invierno, en tres fases de dos semanas** (D-45; sustituye al A-B-A de D-19), después de la semana de calibración:
   - **Referencia** (28/11–11/12): la vivienda tal como está.
-  - **Escenario 1** (12/12–25/12): programador semanal del calefactor del baño (MC-3, baño P2) y lavadora programada a una hora fija con sol (E-4, todo el edificio).
-  - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3) y ventana del baño que corta el calefactor (DE-2, baño P2); MC-3 y E-4 vuelven a la referencia.
-- Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 y E-4 dan subida y bajada (0 → 1 → 0); L-1a y DE-2, subida tras cuatro semanas de referencia. La lavadora y la luz, que están en el mismo dormitorio, nunca cambian a la vez.
-- **Ausencias con la lámpara encendida (L-1a, D-78).** Desde el 01/12 y hasta el final de la campaña, quien use el dormitorio P3 sale dejando la lámpara encendida al menos 3 veces por semana, en días distintos, y está fuera al menos 30 min. Se hace igual en todos los periodos y no se anota cuándo. Sin esas ausencias apenas hay eventos, porque la lámpara se apaga casi siempre al salir. Con ellas, la referencia muestra que la luz se queda encendida y el escenario 2, que la automatización la apaga.
-- **Lavadora programada (E-4, D-79).** En el escenario 1, los lavados se ponen con el inicio diferido de la lavadora para que empiecen a una hora fija con sol, la misma todos los días que se lave. En la calibración la lavadora ya iba casi siempre en horas de sol, así que lo que distingue el nivel 1 («programación del consumo») es la hora fija. Antes del 12/12 se comprueba que el programador fija la hora de inicio y no solo la de fin.
-- **En la vivienda se infieren 7 servicios; en simulación, 8** (D-46). De los 7 de la vivienda, 4 se validan con datos reales (MC-3, L-1a, E-4, DE-2) y 3 solo con instalaciones virtuales (H-1a, V-1a, L-2). E-3 sale «no presente».
+  - **Escenario 1** (12/12–25/12): programador semanal del calefactor del baño (MC-3, baño P2). La lavadora programada (E-4) salió de la campaña real el 04/12 (D-95).
+  - **Escenario 2** (26/12–08/01): luz que se apaga sola en el dormitorio P3 (L-1a, dormitorio P3) y ventana del baño que corta el calefactor (DE-2, baño P2); MC-3 vuelve a la referencia.
+- Dentro de cada escenario, **cada cambio afecta a un servicio y una zona distintos**, para que un efecto no se confunda con otro. Los escenarios no se acumulan: MC-3 da subida y bajada (0 → 1 → 0); L-1a y DE-2, subida tras cuatro semanas de referencia.
+- **Ausencias con la lámpara encendida (L-1a, D-78, D-95).** Desde el 04/12 (el enchufe estuvo en OFF del 21/11 al 04/12) y hasta el final de la campaña, quien use el dormitorio P3 sale dejando la lámpara encendida al menos 3 veces por semana, en días distintos, y está fuera al menos 30 min. Se hace igual en todos los periodos y no se anota cuándo. Sin esas ausencias apenas hay eventos, porque la lámpara se apaga casi siempre al salir. Con ellas, la referencia muestra que la luz se queda encendida y el escenario 2, que la automatización la apaga.
+- **Lavadora (E-4, D-79, D-95).** Se usa como siempre toda la campaña: su hora de inicio depende de cada día y no puede ser fija. E-4 se evalúa en real con el nivel 0, y su subida a 1 se prueba solo en simulación.
+- **En la vivienda se infieren 7 servicios; en simulación, 8** (D-46). De los 7 de la vivienda, 4 se evalúan con datos reales (MC-3, L-1a, E-4, DE-2); 3 de ellos cambian de nivel en la campaña (E-4 se queda en 0, D-95). Otros 3 se evalúan solo con instalaciones virtuales (H-1a, V-1a, L-2). E-3 sale «no presente».
 - Los servicios «no evaluables» los detecta `sri applicability` indicando qué faltaría instalar.
 - **Los datos virtuales nunca entran en la validación real** (D-28).
 
@@ -445,7 +445,7 @@ desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion
 …
 2026-12-12;2026-12-25;seville-house;*;*;base;Escenario 1: el resto de servicios sigue como en la referencia
 2026-12-12;2026-12-25;seville-house;bathroom_f2;MC-3;1;Escenario 1: programador semanal del calefactor del baño de la planta 2
-2026-12-12;2026-12-25;seville-house;*;E-4;1;Escenario 1: lavadora programada en horas de sol
+2026-12-12;2026-12-25;seville-house;*;E-4;0;Escenario 1: la lavadora sigue poniéndose a cualquier hora (D-95)
 2026-12-26;2027-01-08;seville-house;*;*;base;Escenario 2: el resto de servicios vuelve a la referencia (MC-3 y E-4 incluidos)
 2026-12-26;2027-01-08;seville-house;bedroom_f3;L-1a;2;Escenario 2: luz que se apaga sola sin presencia
 2026-12-26;2027-01-08;seville-house;bathroom_f2;DE-2;1;Escenario 2: la ventana del baño corta el calefactor (automatización)
@@ -535,7 +535,7 @@ Los umbrales son **orientativos**: se ajustan solo con la semana de calibración
 
 ### 9.5 Comparación y resultados
 
-- **Real (referencia, escenario 1, escenario 2; D-45):** por servicio, zona y semana, nivel inferido frente a esperado. Aciertos (%), matriz de confusión, detección de la subida al entrar en un escenario y de la bajada al salir (MC-3 y E-4), y semana de estabilización (contraste de H3: menos de dos semanas).
+- **Real (referencia, escenario 1, escenario 2; D-45):** por servicio, zona y semana, nivel inferido frente a esperado. Aciertos (%), matriz de confusión, detección de la subida al entrar en un escenario y de la bajada al salir (MC-3; E-4 solo en simulación, D-95), y semana de estabilización (contraste de H3: menos de dos semanas).
 - **Simulación (D-20):** escenarios difíciles (ocupación irregular, huecos, días nublados seguidos, horario desactivado a mitad de semana) y **curvas de sensibilidad**: aciertos frente a días de datos, % de huecos y ruido. Resultado clave: días necesarios para inferir cada servicio.
 - `sri compare` infiere cada semana con los días desde que empieza su periodo: la semana 2 usa 14 días (ventana acumulada, D-93).
 - `sri compare --export` genera las tablas de la campaña para la memoria; `sri sensitivity --export`, las curvas y los escenarios difíciles, simulados en memoria con `config/sensibilidad.yaml` (D-94).
