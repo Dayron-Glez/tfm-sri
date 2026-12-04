@@ -1401,8 +1401,73 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
   | Subida en el escenario 2 | DE-2 | semana 1 | semana 1 |
   | Subida en el escenario 2 | L-1a | semana 1 | semana 1 |
 
-  Los seis cambios se detectan dentro de su periodo y se estabilizan antes de dos semanas: se cumple el criterio 3 de la fase 4. L-1a acierta las 6 semanas. Las «desconocido» son siempre de la semana 1 (E-4 y DE-2 con 7 días).
+  Los seis cambios se detectan dentro de su periodo y se estabilizan antes de dos semanas: se cumple el criterio 3 de la fase 4. Las tablas están en `docs/resultados/campana-simulada/` (`sri compare --export`). L-1a acierta las 6 semanas. Las «desconocido» son siempre de la semana 1 (E-4 y DE-2 con 7 días).
 - **Falso positivo de MC-3 en la referencia** (semana 2, confianza baja): los arranques a mano simulados se apartan una mediana de 9 min de la hora habitual, y el límite es 10 min. Ni los umbrales ni el simulador se ajustan para que salga: es un resultado y se estudia en las curvas de sensibilidad (#92). La subida de MC-3 del escenario 1 se ve en la semana 1, pero la referencia ya decía 1 la semana anterior, así que esa detección no es informativa en esta semilla.
+
+## 04/12/2026 — Escenarios difíciles y curvas de sensibilidad
+
+### D-94 · `sri sensitivity`: escenarios difíciles y curvas en memoria
+
+**Contexto.** D-20 pide, como criterio 2 de la fase 4, escenarios difíciles (ocupación irregular, huecos, días nublados seguidos y programa desactivado a mitad de semana) y curvas de acierto frente a días de datos, % de huecos y ruido. De ahí salen los días que necesita cada servicio.
+
+**Decisión.**
+- **Escenarios con condiciones y cambios por día** (`shared/src/scenario.ts`). Un escenario puede llevar:
+  - `conditions`: la dispersión de la hora de cada franja de ocupación (por defecto, 20 min) y la probabilidad de saltarse una franja (por defecto, 0,1);
+  - `changes`: desde el día N de la simulación, otros niveles u otro cielo.
+
+  Sin ellos, el simulador hace lo mismo que antes y con los mismos números aleatorios: `basic_house` y `smart_house` no cambian.
+- **Tres escenarios difíciles** (`config/escenarios/`), sobre los niveles de `smart_house`:
+
+  | Escenario | Qué cambia |
+  |---|---|
+  | `irregular_occupancy` | Franjas que se mueven 60 min y se saltan un día de cada tres |
+  | `overcast_days` | Cinco días cubiertos seguidos (del 4 al 8) |
+  | `program_off_midweek` | MC-3 = 0 desde el día 10, el miércoles de la segunda semana |
+
+  Su nivel esperado es el del último día.
+- **Huecos y ruido se aplican a las series**, no al simulador (`engine/src/sensitivity/perturb.ts`, puras y con semilla):
+  - **Huecos:** cada instalación calla en tramos de 3 h sorteados, todas sus métricas a la vez, hasta la parte pedida de la ventana.
+  - **Ruido:** cada lectura continua se multiplica por (1 + N(0, r)), un error proporcional a lo medido, como la precisión de los sensores. Las de estado y los contadores no cambian.
+  - **Por qué proporcional:** un ruido proporcional a la dispersión de la serie sumaba ±75 W a un calefactor apagado, cosa que ningún medidor da, e inventaba arranques. Con ese modelo, MC-3 bajaba al 0 % de acierto con r = 0,25.
+- **El experimento es configuración** (`config/sensibilidad.yaml`):
+  - 14 días desde un lunes, con las semillas 42, 7 y 1234;
+  - curvas con `basic_house` y `smart_house`;
+  - 1 a 14 días, de 0 a 50 % de huecos y de 0 a 50 % de error;
+  - objetivo de acierto, 90 %.
+- **`pnpm sri sensitivity`** simula en memoria con el backfill, sin escribir en `sri_sim`.
+  - Las curvas evalúan solo la regla.
+  - Los escenarios difíciles se infieren con su confianza.
+  - Un ensayo cuyo nivel esperado no puede dar la regla no cuenta (D-72).
+  - `--export` escribe `curvas.csv`, `dias-necesarios.csv` y `escenarios-dificiles.csv`.
+  - Todo es simulación y nunca entra en la validación real (D-28).
+- **`sri compare --export`** escribe las tablas de la campaña: semanas, servicios y cambios, con una columna que dice si son datos reales o simulados.
+  - **Por qué dos comandos:** las curvas no leen la base de datos, y repetirlas en cada comparación tardaría minutos.
+
+**Consecuencias** (`docs/resultados/sensibilidad/`, 6 ensayos por punto):
+- **Días que necesita cada unidad para acertar el 90 %:**
+
+  | Días | Unidades |
+  |---|---|
+  | 2 | H-1a |
+  | 7 | L-2 y V-1a |
+  | 10 | MC-3 (calefactor), L-1a (dormitorio P3 y salón) |
+  | 14 | E-4 |
+  | No se llega | DE-2 (83 % con 14 días: con la semilla 1234, en `basic_house` solo hay 2 aperturas, D-90). MC-3 en los conductos de la planta baja da siempre «desconocido», porque no tienen potencia ni estado (D-86) |
+
+  Con menos días, el fallo es «desconocido», no un nivel equivocado: las reglas no juzgan sin el mínimo de eventos. Es lo que la ventana acumulada de `sri compare` deja ver (D-93).
+- **El falso positivo de MC-3 en la campaña simulada (D-93) no se repite:** con 10 y con 14 días, MC-3 del calefactor acierta en los 6 ensayos.
+- **Huecos:**
+  - H-1a, V-1a y MC-3 aguantan hasta el 30 %.
+  - L-1a baja desde el 20 %; DE-2 y E-4 caen con el 30 % porque se quedan sin eventos.
+- **Ruido:**
+  - E-4, MC-3, L-1a y H-1a no cambian ni con un 50 % de error, porque usan potencias y estados.
+  - L-2 y V-1a bajan desde el 10 % (al 67 % y al 83 %), porque dependen de la pendiente de la iluminancia y del CO₂.
+- **Escenarios difíciles:**
+  - `irregular_occupancy` no hace fallar ninguna unidad juzgable salvo DE-2 con una semilla, que da «desconocido» por falta de aperturas.
+  - Con `overcast_days`, E-4 da «desconocido» con una semilla, y DE-2 con otra.
+  - `program_off_midweek`:
+    - MC-3 del calefactor tarda en ver la bajada: con 9 días con programa y 5 sin él, da 1 con una semilla, y 0 con confianza media con las otras dos.
+    - Desactivar el programa también hace fallar H-1a con dos semillas (da 0, con confianza baja). Queda por comprobar si es porque, encendido a mano, el equipo funciona menos rato y las zonas que sirve se igualan.
 
 ---
 
