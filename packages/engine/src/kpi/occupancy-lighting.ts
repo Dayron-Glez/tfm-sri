@@ -18,6 +18,15 @@ export interface OccupancyLightingInput {
 const LIGHT_SOURCES = ['power', 'state', 'illuminance'] as const satisfies readonly Metric[];
 export type LightSource = (typeof LIGHT_SOURCES)[number];
 
+/** La serie de la luz que manda entre las candidatas: la potencia, luego el relé, luego la iluminancia. */
+export function lightSeries(candidates: readonly DatasetSeries[]): DatasetSeries | undefined {
+  for (const metric of LIGHT_SOURCES) {
+    const series = candidates.find((candidate) => candidate.point.metric === metric);
+    if (series) return series;
+  }
+  return undefined;
+}
+
 export interface OccupancyLightingKpis {
   source: LightSource | null;
   /** La zona se queda vacía con la luz encendida y se llega a saber cuándo se apaga o que pasa de `leftOnMinutes`. */
@@ -39,8 +48,8 @@ export function occupancyLightingKpis(
   settings: KpiThresholds,
 ): OccupancyLightingKpis {
   const { onWatts, illuminanceStepLux, leftOnMinutes } = settings['L-1a'];
-  const source = LIGHT_SOURCES.find((metric) => input.light.some((series) => series.point.metric === metric)) ?? null;
-  const light = input.light.find((series) => series.point.metric === source);
+  const light = lightSeries(input.light);
+  const source = LIGHT_SOURCES.find((metric) => metric === light?.point.metric) ?? null;
   const lightRuns = light ? lightOnRuns(light, onWatts, illuminanceStepLux) : [];
   const absences = activeRuns(input.occupancy.samples, (value) => value < 0.5, 0, input.occupancy.gaps);
   const leftOnMs = leftOnMinutes * 60_000;
