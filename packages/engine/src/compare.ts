@@ -2,7 +2,7 @@
 // campaña, el nivel inferido frente al que fija `docs/escenarios.csv`. Pura: la
 // inferencia de cada semana ya está hecha. Los resultados con datos simulados
 // nunca entran en el resumen real (D-28): van en el suyo, aparte.
-import { diaryLevel, type DiaryEntry } from '@sri/shared';
+import { addDays, diaryLevel, type DiaryEntry } from '@sri/shared';
 import type { RuleUnit } from './applicability.ts';
 import type { Confidence } from './confidence/confidence.ts';
 import { diaryPeriods } from './dataset/calendar.ts';
@@ -92,6 +92,14 @@ export interface Comparison {
 export interface CompareOptions {
   /** La base es de simulación (sri_sim): todo va al resumen simulado. */
   simulation: boolean;
+}
+
+/**
+ * El nombre corto de un periodo: lo que va antes de «:» en su descripción del
+ * diario («Escenario 1: …» → «Escenario 1»), o la descripción entera si no lleva.
+ */
+export function periodLabel(period: DiaryEntry): string {
+  return period.description.split(':')[0]!.trim();
 }
 
 /** Las semanas de los periodos evaluables («base»), en orden. La última de un periodo puede ser más corta. */
@@ -238,9 +246,4 @@ function stabilizationWeek(rows: readonly ComparisonRow[]): number | null {
     else week ??= row.week.number;
   }
   return week;
-}
-
-function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }

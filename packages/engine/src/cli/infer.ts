@@ -2,28 +2,13 @@
 // ventana de días locales, con su confianza y sus evidencias (PLAN §9.2). Lee
 // de la base de datos del collector (sri_real o sri_sim), nunca de un broker
 // (D-44). El resultado es parte de la estimación del SRI, no un certificado.
-import { BACKFILL_DATABASE, currentDatabase, expectedSeries, openDatabase } from '@sri/collector';
-import {
-  loadCatalog,
-  loadIngestSettings,
-  loadMaps,
-  loadProfile,
-  loadScenarioDiary,
-  loadThresholds,
-  localMidnight,
-  type DiaryEntry,
-  type Maps,
-  type Profile,
-  type Thresholds,
-  type Timestamp,
-} from '@sri/shared';
-import { classifyServices, type Applicability } from '../applicability.ts';
+import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
+import { localMidnight } from '@sri/shared';
+import type { Applicability } from '../applicability.ts';
 import { CollectorSource } from '../datasource/collector-source.ts';
-import type { DataSource } from '../datasource/datasource.ts';
-import { loadDataset, seriesIntervals } from '../datasource/load-dataset.ts';
-import { inferLevels, type Inference, type RuleResult } from '../infer.ts';
+import type { Inference, RuleResult } from '../infer.ts';
 import { formatPercent } from '../rules/rule.ts';
-import { RULES } from '../rules/rules.ts';
+import { inferWindow, loadInferenceSetup } from '../window.ts';
 import { ORIGIN_LABELS, place } from './applicability.ts';
 import { printTable } from './table.ts';
 
@@ -42,49 +27,6 @@ export interface LoadedInference {
   applicability: Applicability;
   inference: Inference;
   databaseName: string;
-}
-
-/** La configuración que necesita la inferencia de cualquier ventana de un edificio. */
-export interface InferenceSetup {
-  profile: Profile;
-  maps: Maps;
-  thresholds: Thresholds;
-  diary: DiaryEntry[];
-  applicability: Applicability;
-}
-
-export function loadInferenceSetup(building: string): InferenceSetup {
-  const profile = loadProfile(building);
-  const maps = loadMaps();
-  return {
-    profile,
-    maps,
-    thresholds: loadThresholds(),
-    diary: loadScenarioDiary(),
-    applicability: classifyServices(profile, loadCatalog(), expectedSeries(profile, maps)),
-  };
-}
-
-/** Infiere los niveles de una ventana [from, to) leída de la base de datos. */
-export async function inferWindow(
-  source: DataSource,
-  setup: InferenceSetup,
-  from: Timestamp,
-  to: Timestamp,
-): Promise<Inference> {
-  const { profile, maps, thresholds } = setup;
-  const dataset = await loadDataset(source, {
-    building: profile.building,
-    timeZone: profile.timezone,
-    from,
-    to,
-    capabilities: RULES.flatMap((rule) => rule.requires),
-    maxIntervalSeconds: seriesIntervals(profile, maps),
-    thresholds: thresholds.dataset,
-    ingest: loadIngestSettings(),
-    diary: setup.diary,
-  });
-  return inferLevels(dataset, setup.applicability, thresholds);
 }
 
 /** Lee la ventana de la base de datos e infiere los niveles: lo comparten `infer` y `estimate`. */

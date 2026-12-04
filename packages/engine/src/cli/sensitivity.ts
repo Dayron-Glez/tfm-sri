@@ -6,6 +6,7 @@
 // Todo es simulación: nada de esto entra en la validación real (D-28).
 import { expectedSeries, runBackfill } from '@sri/collector';
 import {
+  addDays,
   createRandom,
   loadCatalog,
   loadIngestSettings,
@@ -295,9 +296,4 @@ function exportCsv(
       result.level === expected ? 1 : 0,
     ]),
   );
-}
-
-function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }

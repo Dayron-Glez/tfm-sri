@@ -1,7 +1,7 @@
 import { parseScenarioDiary } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import type { RuleUnit } from './applicability.ts';
-import { campaignWeeks, compareWithDiary, type CampaignWeek, type WeekInference } from './compare.ts';
+import { campaignWeeks, compareWithDiary, periodLabel, type CampaignWeek, type WeekInference } from './compare.ts';
 import type { RuleResult } from './infer.ts';
 import { UNKNOWN_LEVEL, type RuleLevel } from './rules/rule.ts';
 
@@ -47,6 +47,14 @@ function weekly(results: (week: CampaignWeek, index: number) => RuleResult[]): W
     inference: { building: 'casa', from: 0, to: 0, days: 7, results: results(week, index) },
   }));
 }
+
+describe('periodLabel', () => {
+  it('es lo que va antes de «:», o la descripción entera', () => {
+    const [, reference] = DIARY;
+    expect(periodLabel(reference!)).toBe('Referencia');
+    expect(periodLabel({ ...reference!, description: 'Sin dos puntos' })).toBe('Sin dos puntos');
+  });
+});
 
 describe('campaignWeeks', () => {
   it('parte cada periodo de referencia o escenario en semanas, sin la calibración', () => {

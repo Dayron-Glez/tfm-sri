@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { localMidnight, localTime } from './time.ts';
+import { addDays, localMidnight, localTime } from './time.ts';
+
+describe('addDays', () => {
+  it('cuenta días de calendario, también al cambiar de mes y de año', () => {
+    expect(addDays('2026-11-28', 7)).toBe('2026-12-05');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-12-05', -7)).toBe('2026-11-28');
+    // El día del cambio de hora sigue siendo un día.
+    expect(addDays('2026-10-24', 1)).toBe('2026-10-25');
+  });
+});
 
 const MADRID = 'Europe/Madrid';
 

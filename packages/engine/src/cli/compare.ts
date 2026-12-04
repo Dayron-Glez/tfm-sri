@@ -4,19 +4,12 @@
 // base de simulación (sri_sim) todo es simulado; en la real, las unidades con
 // datos simulados van aparte y no entran en la validación (D-28).
 import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
-import { localMidnight, type DiaryEntry } from '@sri/shared';
-import {
-  campaignWeeks,
-  compareWithDiary,
-  type CampaignWeek,
-  type Comparison,
-  type ComparisonSummary,
-  type WeekInference,
-} from '../compare.ts';
+import { compareCampaign, type CampaignComparison } from '../campaign.ts';
+import { campaignWeeks, periodLabel, type Comparison, type ComparisonSummary } from '../compare.ts';
 import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
+import { loadInferenceSetup } from '../window.ts';
 import { place } from './applicability.ts';
-import { inferWindow, loadInferenceSetup } from './infer.ts';
 import { writeCsv } from './csv.ts';
 import { printTable } from './table.ts';
 
@@ -33,37 +26,28 @@ const DIRECTION_NAMES = { up: 'subida', down: 'bajada' } as const;
 
 export async function runCompare(options: CompareCliOptions): Promise<void> {
   const setup = loadInferenceSetup(options.building);
-  const { timezone } = setup.profile;
-  const weeks = campaignWeeks(setup.diary, setup.profile.building);
-  if (weeks.length === 0)
+  if (campaignWeeks(setup.diary, setup.profile.building).length === 0)
     throw new Error(`El diario no tiene periodos de referencia ni escenarios de ${options.building}`);
 
   const database = openDatabase(options.database);
   let databaseName: string;
-  const inferred: WeekInference[] = [];
-  let pending: CampaignWeek[];
+  let campaign: CampaignComparison;
   try {
     databaseName = await currentDatabase(database);
-    const simulation = databaseName === BACKFILL_DATABASE;
-    // Una base real aún no tiene las semanas que no han acabado; un backfill las escribe enteras.
-    const now = Date.now();
-    const ready = weeks.filter((week) => simulation || localMidnight(week.next, timezone) <= now);
-    pending = weeks.filter((week) => !ready.includes(week));
-    const source = new CollectorSource(database);
-    for (const week of ready) {
-      console.error(
-        `[compare] ${periodName(week.period)}, semana ${week.number} (${week.windowFirst} a ${week.last})…`,
-      );
-      const from = localMidnight(week.windowFirst, timezone);
-      const to = localMidnight(week.next, timezone);
-      inferred.push({ week, inference: await inferWindow(source, setup, from, to) });
-    }
+    campaign = await compareCampaign(new CollectorSource(database), setup, {
+      simulation: databaseName === BACKFILL_DATABASE,
+      now: Date.now(),
+      onWeek: (week) =>
+        console.error(
+          `[compare] ${periodLabel(week.period)}, semana ${week.number} (${week.windowFirst} a ${week.last})…`,
+        ),
+    });
   } finally {
     await database.end();
   }
 
   const simulation = databaseName === BACKFILL_DATABASE;
-  const comparison = compareWithDiary(inferred, setup.diary, { simulation });
+  const { comparison, compared, pending } = campaign;
   if (options.export) {
     exportCsv(options.export, comparison);
     console.error(`[compare] CSV en ${options.export}`);
@@ -76,7 +60,7 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
   }
   console.log(
     `Comparación con el diario de ${setup.profile.building} en ${databaseName}${simulation ? ' (simulación)' : ''}: ` +
-      `${inferred.length} semanas comparadas${pending.length > 0 ? `, ${pending.length} sin acabar` : ''}\n`,
+      `${compared.length} semanas comparadas${pending.length > 0 ? `, ${pending.length} sin acabar` : ''}\n`,
   );
   printWeeks(comparison);
   if (!simulation) {
@@ -89,7 +73,7 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
 
 function printWeeks(comparison: Comparison): void {
   const rows = comparison.rows.map((row) => [
-    `${periodName(row.week.period)}, semana ${row.week.number}`,
+    `${periodLabel(row.week.period)}, semana ${row.week.number}`,
     row.serviceId,
     `${place(row.unit.id)}${row.simulated ? ' *' : ''}`,
     String(row.expected),
@@ -120,7 +104,7 @@ function printSummary(summary: ComparisonSummary): void {
   printTable(
     ['Cambio', 'Servicio', 'Unidad', 'Niveles', 'Semanas', 'Detección', 'Estabilización'],
     summary.changes.map((change) => [
-      `${DIRECTION_NAMES[change.direction]} en ${periodName(change.period)}`,
+      `${DIRECTION_NAMES[change.direction]} en ${periodLabel(change.period)}`,
       change.serviceId,
       place(change.unitId),
       `${change.previous} → ${change.current}`,
@@ -155,7 +139,7 @@ function exportCsv(directory: string, comparison: Comparison): void {
       'acierto',
     ],
     comparison.rows.map((row) => [
-      periodName(row.week.period),
+      periodLabel(row.week.period),
       row.week.number,
       row.week.windowFirst,
       row.week.last,
@@ -194,7 +178,7 @@ function exportCsv(directory: string, comparison: Comparison): void {
     summaries.flatMap(([simulated, summary]) =>
       summary.changes.map((change) => [
         data(simulated),
-        periodName(change.period),
+        periodLabel(change.period),
         change.serviceId,
         change.unitId,
         change.previous,
@@ -206,11 +190,6 @@ function exportCsv(directory: string, comparison: Comparison): void {
       ]),
     ),
   );
-}
-
-/** «Escenario 1» de «Escenario 1: …». */
-function periodName(period: DiaryEntry): string {
-  return period.description.split(':')[0]!.trim();
 }
 
 function weekLabel(week: number | null): string {
