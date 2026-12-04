@@ -25,7 +25,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Pieza | Comando | Disponible desde |
 |---|---|---|
 | Infraestructura (Mosquitto de la vivienda en `localhost:1883`, Mosquitto de pruebas en `localhost:1884`, TimescaleDB en `localhost:5432`) | `pnpm infra:up` | Fase 0 ✅ |
-| Web (React + Vite) en <http://localhost:5173> | `pnpm dev:web` | Fase 0 ✅ (esqueleto) |
+| Web de resultados (React + Vite) en <http://localhost:5173>: resumen, edificio, servicio con su evidencia, escenarios y datos (necesita `pnpm api`) | `pnpm dev:web` | Fase 5 ✅ |
 | Simulador en tiempo real (`basic_house`): Zigbee2MQTT en `zigbee2mqtt/#` del broker de pruebas + inversor Modbus TCP en `127.0.0.1:6607` | `pnpm sim -- --simulate-measured` | Fase 1 ✅ |
 | Ingesta: adaptadores → `sri_real` / `sri_sim` + topics canónicos `sri/#` | `pnpm ingest` | Fase 2 ✅ |
 | Backfill acelerado en `sri_sim` e informe de huecos | `pnpm backfill`, `pnpm gaps` | Fase 2 ✅ |
@@ -35,7 +35,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Motor: estimación del SRI con el método oficial | `pnpm sri estimate` | Fase 4 |
 | Motor: niveles inferidos semana a semana frente al diario de la campaña | `pnpm sri compare` | Fase 4 |
 | Motor: escenarios difíciles y curvas de sensibilidad (simulación en memoria) | `pnpm sri sensitivity` | Fase 4 |
-| API del motor (la web lee de aquí) en <http://127.0.0.1:3001> | `pnpm api` | Fase 5 |
+| API del motor (la web lee de aquí) en <http://127.0.0.1:3001> | `pnpm api` | Fase 5 ✅ |
 | Zigbee2MQTT nativo en Windows (hardware real), interfaz en <http://localhost:8080> | tarea programada `Zigbee2MQTT` | Fase 6 ✅ |
 
 Con Docker Desktop abierto, la infraestructura arranca sola (`restart: unless-stopped`).
@@ -88,7 +88,7 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 | `pnpm infra:logs` | Logs de los contenedores en directo |
 | `pnpm infra:stop` | Para los contenedores **sin borrar datos** |
 | `pnpm fiware:up` / `pnpm fiware:stop` | Arranca o para el perfil opcional `fiware` (Orion-LD en `localhost:1026` + MongoDB). Nada del sistema lo necesita ([`docs/interoperabilidad-ngsi-ld.md`](docs/interoperabilidad-ngsi-ld.md)) |
-| `pnpm dev:web` | Web en modo desarrollo (recarga al guardar) |
+| `pnpm dev:web` | Web de resultados en modo desarrollo, con `pnpm api` en marcha (Vite le pasa `/api`). Cinco secciones: resumen (estimación del SRI y niveles), edificio (zonas, instalaciones y los 54 servicios), servicio (evidencia y gráficas por días), escenarios (la campaña frente al diario) y datos (estado de la ingesta en 24 h). Lo simulado lleva la etiqueta «simulado» (D-28, D-96) |
 | `pnpm sim` | Simulador en tiempo real (`--building`, `--scenario`, `--mode full\|hybrid`, `--step-seconds`, `--seed`). En `full`, un perfil con instalaciones reales exige `--simulate-measured` (D-57); `hybrid` simula solo las virtuales, con el tiempo real de Open-Meteo. `full` publica en el broker de pruebas (`localhost:1884`) y `hybrid` en el de la vivienda (D-66); `--mqtt` lo cambia |
 | `pnpm ingest` | Ingesta del perfil (`--building`): lee los adaptadores, escribe en la base de `PGDATABASE` y publica `sri/#`. `--modbus-host 127.0.0.1` lee el inversor del simulador. En la vivienda la arranca con Windows la tarea `Ingesta` (D-64) |
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`). Con `--scenario journal`, los niveles cambian por fecha y zona según `docs/escenarios.csv` (D-92) |

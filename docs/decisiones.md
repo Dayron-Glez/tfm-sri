@@ -1506,6 +1506,9 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - **Las gráficas de evidencia son por días, nunca por horas.** Dan un valor al día por serie: la media, la energía, las horas en marcha o las horas ocupadas.
 - **Solo en la propia máquina.** La API escucha en `127.0.0.1:3001` y la web la usa por el proxy de Vite. No hay login (PLAN §11).
 
+- **Privacidad en la sección de datos.** El último dato de cada serie se da a la hora, no al minuto. Basta para saber si un sensor está vivo; los huecos se cuentan aparte. Al minuto delataría cuándo hay alguien en una zona, a través del sensor de presencia, la luz o la ventana.
+- **Días parciales.** Cada punto de las gráficas por días lleva la parte del día con datos. Con huecos, una suma (horas en marcha, energía) sale más baja que la real, y la web dibuja esos días más claros.
+
 **Consecuencias.**
 - Un cambio de forma en una respuesta rompe primero los tests de la API, no la web.
 - La comparación de la campaña tarda un par de minutos la primera vez. La web lo dice mientras calcula.

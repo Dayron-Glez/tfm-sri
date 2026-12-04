@@ -28,6 +28,7 @@ const DEFAULT_WINDOW_DAYS = 7;
 /** Más días tardan demasiado en una petición: la campaña entera son 42. */
 const MAX_WINDOW_DAYS = 62;
 const DATA_STATUS_HOURS = 24;
+const HOUR_MS = 3_600_000;
 /** Cada ventana guarda su inferencia y sus series por días: se quedan solo las últimas. */
 const MAX_CACHED_WINDOWS = 20;
 
@@ -166,7 +167,7 @@ export class ResultStore {
   /** Siempre en vivo: es el estado de la ingesta de las últimas 24 h. */
   async dataStatus(profile: Profile, database: ApiDatabase): Promise<DataStatusResponse> {
     const to = this.now();
-    const from = to - DATA_STATUS_HOURS * 3_600_000;
+    const from = to - DATA_STATUS_HOURS * HOUR_MS;
     const report = await this.options.sources.seriesStatus(database, {
       profile,
       maps: this.options.setupConfig.maps,
@@ -187,7 +188,7 @@ export class ResultStore {
         connector: status.connector,
         samples: status.samples,
         suspectSamples: status.suspectSamples,
-        lastAt: status.lastAt === null ? null : new Date(status.lastAt).toISOString(),
+        lastAt: status.lastAt === null ? null : new Date(floorToHour(status.lastAt)).toISOString(),
         gaps: status.gaps.length,
         largestGapSeconds: status.gaps.length === 0 ? null : Math.max(...status.gaps.map((gap) => gap.seconds)),
         externalGaps: status.externalGaps.length,
@@ -271,6 +272,15 @@ export class ResultStore {
     });
     return promise;
   }
+}
+
+/**
+ * El último dato, a la hora: basta para saber si un sensor está vivo, y al
+ * minuto delataría cuándo hay alguien en una zona (el de un sensor de
+ * presencia, una luz o una ventana). Evidencias de ocupación agregadas (D-96).
+ */
+function floorToHour(timestamp: Timestamp): Timestamp {
+  return Math.floor(timestamp / HOUR_MS) * HOUR_MS;
 }
 
 function windowFields(profile: Profile, window: ResolvedWindow) {

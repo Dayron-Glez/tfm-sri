@@ -10,6 +10,8 @@ import { useResource } from './api/use-resource.ts';
 import { Header, SECTIONS, type SectionId } from './components/Header.tsx';
 import { ResourceView } from './components/ResourceView.tsx';
 import { BuildingSection } from './sections/BuildingSection.tsx';
+import { DataSection } from './sections/DataSection.tsx';
+import { ScenariosSection } from './sections/ScenariosSection.tsx';
 import { ServiceSection } from './sections/ServiceSection.tsx';
 import { SummarySection } from './sections/SummarySection.tsx';
 
@@ -54,6 +56,7 @@ function Results({ buildings }: { buildings: BuildingList['buildings'] }) {
     (signal) => apiGet(`/buildings/${selection.building}`, {}, BuildingDetailSchema, signal),
     [selection.building, version],
   );
+  const timeZone = buildings.find((building) => building.id === selection.building)?.timezone ?? 'UTC';
   const simulation = selection.database === 'sri_sim';
 
   const select = (next: Selection) => {
@@ -113,11 +116,12 @@ function Results({ buildings }: { buildings: BuildingList['buildings'] }) {
             }}
           </ResourceView>
         </Section>
-        {SECTIONS.filter((section) => ['escenarios', 'datos'].includes(section.id)).map((section) => (
-          <Section key={section.id} id={section.id}>
-            <p className="muted">En construcción (#111).</p>
-          </Section>
-        ))}
+        <Section id="escenarios">
+          <ScenariosSection selection={selection} version={version} />
+        </Section>
+        <Section id="datos">
+          <DataSection selection={selection} version={version} timeZone={timeZone} />
+        </Section>
       </main>
     </>
   );
