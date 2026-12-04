@@ -6,27 +6,37 @@ import { useCallback, useEffect, useState } from 'react';
 export type Resource<Value> =
   { status: 'loading' } | { status: 'ready'; value: Value } | { status: 'error'; message: string };
 
+interface Loaded<Value> {
+  /** Las claves con que se pidió: si ya no son las actuales, el valor es de otra selección. */
+  keys: string;
+  resource: Resource<Value>;
+}
+
 export function useResource<Value>(
   load: (signal: AbortSignal) => Promise<Value>,
   keys: readonly unknown[],
 ): [Resource<Value>, () => void] {
-  const [resource, setResource] = useState<Resource<Value>>({ status: 'loading' });
+  const currentKeys = JSON.stringify(keys);
+  const [loaded, setLoaded] = useState<Loaded<Value> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
   useEffect(() => {
     const controller = new AbortController();
-    setResource({ status: 'loading' });
+    setLoaded({ keys: currentKeys, resource: { status: 'loading' } });
     load(controller.signal).then(
-      (value) => setResource({ status: 'ready', value }),
+      (value) => setLoaded({ keys: currentKeys, resource: { status: 'ready', value } }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        setResource({ status: 'error', message: error instanceof Error ? error.message : String(error) });
+        const message = error instanceof Error ? error.message : String(error);
+        setLoaded({ keys: currentKeys, resource: { status: 'error', message } });
       },
     );
     return () => controller.abort();
     // `load` cambia en cada render: son las claves las que dicen cuándo hay que volver a pedir.
-  }, [...keys, attempt]);
+  }, [currentKeys, attempt]);
 
+  // El efecto corre después de pintar: hasta entonces, lo cargado es de las claves anteriores.
+  const resource: Resource<Value> = loaded && loaded.keys === currentKeys ? loaded.resource : { status: 'loading' };
   return [resource, reload];
 }
