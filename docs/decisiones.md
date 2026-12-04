@@ -1490,6 +1490,26 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - Los resultados de la campaña simulada (`docs/resultados/campana-simulada/`, D-93) se hicieron con el diario anterior, con E-4 en 1 en el escenario 1. Se quedan como prueba simulada del cambio de E-4. Si se vuelve a lanzar `journal`, E-4 ya no cambia.
 - PLAN §3.3: E-4 pasa de la validación real a solo simulación.
 
+## 04/12/2026 — API y web
+
+### D-96 · API con contrato zod, cálculo al pedirlo y gráficas por días
+
+**Contexto.** La fase 5 pone el motor detrás de una API (Fastify) y una web React de una sola página (PLAN §11). La web es otro programa: lo que recibe son datos externos y hay que validarlos (CLAUDE.md). Además, las evidencias de ocupación tienen que ser agregadas y nunca horarios personales.
+
+**Decisión.** La aprobó el autor el 04/12/2026, con el plan de la fase 5.
+- **Contrato en `@sri/shared/api`** (`shared/src/api.ts`).
+  - Es un esquema zod por respuesta. Solo depende de zod y del modelo, así que el navegador no arrastra nada de Node.
+  - La API pasa cada respuesta por su esquema antes de enviarla, y la web la vuelve a validar al recibirla.
+  - Los enumerados del motor se repiten en el contrato, y un test comprueba que coinciden.
+- **La API devuelve datos, no textos.** Da estados y orígenes como enumerados; los textos en castellano los pone la web.
+- **Se calcula al pedirlo y se guarda en memoria.** La clave es el edificio, la base y la ventana. Un botón «Recalcular» vacía la caché. No hay tablas de resultados ni procesos aparte.
+- **Las gráficas de evidencia son por días, nunca por horas.** Dan un valor al día por serie: la media, la energía, las horas en marcha o las horas ocupadas.
+- **Solo en la propia máquina.** La API escucha en `127.0.0.1:3001` y la web la usa por el proxy de Vite. No hay login (PLAN §11).
+
+**Consecuencias.**
+- Un cambio de forma en una respuesta rompe primero los tests de la API, no la web.
+- La comparación de la campaña tarda un par de minutos la primera vez. La web lo dice mientras calcula.
+
 ---
 
 ## Pendiente de verificar
