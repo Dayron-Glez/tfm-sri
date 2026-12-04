@@ -1,0 +1,16 @@
+# Curvas de sensibilidad y escenarios difíciles (D-20, D-94). Lo lee
+# `pnpm sri sensitivity`; todo se simula en memoria, sin escribir en sri_sim.
+building: seville-house
+from: '2026-12-07' # un lunes
+days: 14
+seeds: [42, 7, 1234]
+# Las curvas se miden con la vivienda manual y con la automatizada.
+reference: [basic_house, smart_house]
+difficult: [irregular_occupancy, overcast_days, program_off_midweek]
+curves:
+  days: [1, 2, 3, 4, 5, 7, 10, 14]
+  gapShare: [0, 0.1, 0.2, 0.3, 0.5]
+  # Error relativo de cada lectura continua: 0,05 es un ±5 % (D-94).
+  noise: [0, 0.05, 0.1, 0.2, 0.5]
+gapHours: 3
+target: 0.9

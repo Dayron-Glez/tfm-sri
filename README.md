@@ -34,7 +34,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Motor: niveles de los servicios con regla y su confianza | `pnpm sri infer` | Fase 4 |
 | Motor: estimación del SRI con el método oficial | `pnpm sri estimate` | Fase 4 |
 | Motor: niveles inferidos semana a semana frente al diario de la campaña | `pnpm sri compare` | Fase 4 |
-| Motor: comparación con el diario de la campaña | `pnpm sri compare` | Fase 4 |
+| Motor: escenarios difíciles y curvas de sensibilidad (simulación en memoria) | `pnpm sri sensitivity` | Fase 4 |
 | API del motor (la web lee de aquí) | — | Fase 5 |
 | Zigbee2MQTT nativo en Windows (hardware real), interfaz en <http://localhost:8080> | tarea programada `Zigbee2MQTT` | Fase 6 ✅ |
 
@@ -96,7 +96,8 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 | `pnpm sri applicability` | Clasifica los 54 servicios para un perfil (`--building`, `--json`) y dice qué falta instalar para evaluar cada regla con datos medidos (D-74). No lee la base de datos: las series salen de los mapas |
 | `pnpm sri infer` | Estimación de los niveles de los servicios con regla de un edificio, con su confianza y sus evidencias (`--building`, `--from AAAA-MM-DD`, `--to AAAA-MM-DD` sin incluirlo, en días locales; `--database sri_real\|sri_sim`, `--json`). Marca los niveles que usan datos simulados (D-28, D-89) |
 | `pnpm sri estimate` | Estimación del SRI con el método oficial (Sur de Europa, residencial) a partir de los niveles de `sri infer` y de los declarados en el perfil, con las mismas opciones. Da el total, la clase, las funcionalidades clave, los criterios y la cobertura. Los no evaluables quedan fuera del cálculo (D-91). No es un certificado oficial (D-47) |
-| `pnpm sri compare` | Niveles inferidos semana a semana frente a `docs/escenarios.csv`: aciertos, matriz de confusión y semana en que se detecta y se estabiliza cada cambio de nivel (`--building`, `--database sri_real\|sri_sim`, `--json`). En `sri_real` compara solo las semanas acabadas, y las unidades con datos simulados van aparte; en `sri_sim`, todo es simulación (D-28, D-93) |
+| `pnpm sri compare` | Niveles inferidos semana a semana frente a `docs/escenarios.csv`: aciertos, matriz de confusión y semana en que se detecta y se estabiliza cada cambio de nivel (`--building`, `--database sri_real\|sri_sim`, `--export <carpeta>` para los CSV, `--json`). En `sri_real` compara solo las semanas acabadas, y las unidades con datos simulados van aparte; en `sri_sim`, todo es simulación (D-28, D-93) |
+| `pnpm sri sensitivity` | Simula en memoria los escenarios de `config/sensibilidad.yaml` y da el acierto de las reglas frente a días de datos, huecos y ruido, los días que necesita cada servicio y los niveles de los escenarios difíciles (`--config`, `--export <carpeta>` para los CSV, `--json`). Tarda unos minutos y no escribe en ninguna base (D-94) |
 | `pnpm sim:inverter` | Lee el inversor por Modbus con su mapa (`--host` para el real) |
 | `pnpm automations` | Automatizaciones locales de [`config/automatizaciones.yaml`](config/automatizaciones.yaml) con `enabled: true` (D-62). `-- --force <id>` prueba una regla desactivada. En la vivienda las arranca con Windows la tarea `Automatizaciones` (ver abajo) |
 | `pnpm test` / `pnpm test:watch` | Tests (Vitest) una vez / en continuo |

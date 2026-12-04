@@ -1,0 +1,7 @@
+datos,periodo,servicio,unidad,antes,despues,cambio,semanas,deteccion,estabilizacion
+simulados,Escenario 1,E-4,*,0,1,subida,2,2,2
+simulados,Escenario 1,MC-3,bathroom_f2_heater,0,1,subida,2,1,1
+simulados,Escenario 2,DE-2,bathroom_f2_heater,0,1,subida,2,1,1
+simulados,Escenario 2,E-4,*,1,0,bajada,2,2,2
+simulados,Escenario 2,L-1a,bedroom_f3,0,2,subida,2,1,1
+simulados,Escenario 2,MC-3,bathroom_f2_heater,1,0,bajada,2,1,1

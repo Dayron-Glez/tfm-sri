@@ -1,0 +1,10 @@
+servicio,unidad,dias
+DE-2,bathroom_f2_heater,
+E-4,*,14
+H-1a,ducted_ac_f0,2
+L-1a,bedroom_f3,10
+L-1a,living_room,10
+L-2,living_room,7
+MC-3,bathroom_f2_heater,10
+MC-3,ducted_ac_f0,
+V-1a,living_room,7
