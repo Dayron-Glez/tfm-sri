@@ -1,8 +1,7 @@
-// Cabecera: el edificio y la base que se ven, la navegación por secciones y
-// «Recalcular», que vacía lo que la API tiene calculado (D-96).
-import { API_DATABASES, BuildingListSchema, type ApiDatabase } from '@sri/shared/api';
-import { apiGet, type Selection } from '../api/client.ts';
-import { useResource } from '../api/use-resource.ts';
+// Cabecera: el edificio, la base y la ventana que se ven, la navegación por
+// secciones y «Recalcular», que vacía lo que la API tiene calculado (D-96).
+import { API_DATABASES, type ApiDatabase, type BuildingList } from '@sri/shared/api';
+import type { Selection } from '../api/client.ts';
 import { DATABASE_LABELS } from '../format.ts';
 
 export const SECTIONS = [
@@ -12,6 +11,7 @@ export const SECTIONS = [
   { id: 'escenarios', label: 'Escenarios' },
   { id: 'datos', label: 'Datos' },
 ] as const;
+export type SectionId = (typeof SECTIONS)[number]['id'];
 
 /** Un campo de fecha vacío quita ese extremo de la ventana: la API pone el suyo por defecto. */
 function withDate(selection: Selection, field: 'from' | 'to', value: string): Selection {
@@ -20,17 +20,16 @@ function withDate(selection: Selection, field: 'from' | 'to', value: string): Se
 }
 
 interface HeaderProps {
+  buildings: BuildingList['buildings'];
   selection: Selection;
   onSelect: (selection: Selection) => void;
   onRefresh: () => void;
   refreshing: boolean;
+  /** El error del último «Recalcular», si falló. */
+  refreshError: string | null;
 }
 
-export function Header({ selection, onSelect, onRefresh, refreshing }: HeaderProps) {
-  const [buildings] = useResource((signal) => apiGet('/buildings', {}, BuildingListSchema, signal), []);
-  const buildingIds =
-    buildings.status === 'ready' ? buildings.value.buildings.map((building) => building.id) : [selection.building];
-
+export function Header({ buildings, selection, onSelect, onRefresh, refreshing, refreshError }: HeaderProps) {
   return (
     <header className="header">
       <div className="header-title">
@@ -42,11 +41,11 @@ export function Header({ selection, onSelect, onRefresh, refreshing }: HeaderPro
           Edificio
           <select
             value={selection.building}
-            onChange={(event) => onSelect({ ...selection, building: event.target.value })}
+            onChange={(event) => onSelect({ building: event.target.value, database: selection.database })}
           >
-            {buildingIds.map((id) => (
-              <option key={id} value={id}>
-                {id}
+            {buildings.map((building) => (
+              <option key={building.id} value={building.id}>
+                {building.id}
               </option>
             ))}
           </select>
@@ -92,6 +91,11 @@ export function Header({ selection, onSelect, onRefresh, refreshing }: HeaderPro
           {refreshing ? 'Recalculando…' : 'Recalcular'}
         </button>
       </div>
+      {refreshError && (
+        <p className="status-error" role="alert">
+          No se ha podido recalcular: {refreshError}
+        </p>
+      )}
       <nav className="nav" aria-label="Secciones">
         {SECTIONS.map((section) => (
           <a key={section.id} href={`#${section.id}`}>
