@@ -9,7 +9,7 @@ const ShareSchema = z.number().min(0).max(1);
 export const SensitivitySchema = z
   .object({
     building: z.string().min(1),
-    /** Primer día, a las 00:00 UTC. */
+    /** Primer día local del edificio: la simulación empieza a su medianoche. */
     from: z.iso.date(),
     days: z.number().int().min(1),
     seeds: z.array(z.number().int()).min(1),
@@ -23,7 +23,7 @@ export const SensitivitySchema = z
         days: z.array(z.number().int().min(1)).min(1),
         /** Parte de la ventana que falta en cada instalación. */
         gapShare: z.array(ShareSchema).min(1),
-        /** Desviación típica del ruido, como parte de la de cada serie. */
+        /** Desviación típica del error relativo de cada lectura continua. */
         noise: z.array(z.number().min(0)).min(1),
       })
       .strict(),

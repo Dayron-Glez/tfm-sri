@@ -10,6 +10,7 @@ difficult: [irregular_occupancy, overcast_days, program_off_midweek]
 curves:
   days: [1, 2, 3, 4, 5, 7, 10, 14]
   gapShare: [0, 0.1, 0.2, 0.3, 0.5]
-  noise: [0, 0.1, 0.25, 0.5, 1]
+  # Error relativo de cada lectura continua: 0,05 es un ±5 % (D-94).
+  noise: [0, 0.05, 0.1, 0.2, 0.5]
 gapHours: 3
 target: 0.9
