@@ -3,7 +3,7 @@
 // guardan en memoria por edificio, base y ventana; `clear` los vacía. Se guarda
 // la promesa, así que dos peticiones iguales a la vez calculan una sola vez.
 import type { SeriesStatusQuery, SeriesStatusReport } from '@sri/collector';
-import { addDays, localMidnight, localTime, type Catalog, type Profile, type Timestamp } from '@sri/shared';
+import { addDays, localMidnight, localTime, type Profile, type Timestamp } from '@sri/shared';
 import type {
   ApiDatabase,
   ComparisonResponse,
@@ -28,6 +28,8 @@ const DEFAULT_WINDOW_DAYS = 7;
 /** Más días tardan demasiado en una petición: la campaña entera son 42. */
 const MAX_WINDOW_DAYS = 62;
 const DATA_STATUS_HOURS = 24;
+/** Cada ventana guarda su inferencia y sus series por días: se quedan solo las últimas. */
+const MAX_CACHED_WINDOWS = 20;
 
 /** Un error de la petición (400), con un texto que se puede enseñar. */
 export class ApiInputError extends Error {
@@ -41,7 +43,6 @@ export interface ResultSources {
 }
 
 export interface ResultStoreOptions {
-  catalog: Catalog;
   setupConfig: SetupConfig;
   sources: ResultSources;
   now?: () => Timestamp;
@@ -67,7 +68,6 @@ const unitKey = (serviceId: string, unitId: string) => `${serviceId}|${unitId}`;
 export class ResultStore {
   private readonly windows = new Map<string, Promise<WindowResult>>();
   private readonly comparisons = new Map<string, Promise<ComparisonResponse>>();
-  private readonly setups = new Map<string, InferenceSetup>();
   private readonly now: () => Timestamp;
   private readonly options: ResultStoreOptions;
 
@@ -86,7 +86,7 @@ export class ResultStore {
   async estimate(profile: Profile, query: WindowQuery): Promise<EstimateResponse> {
     const result = await this.windowResult(profile, query);
     const { estimate, inference, window } = result;
-    const servicesById = new Map(this.options.catalog.services.map((service) => [service.id, service]));
+    const servicesById = new Map(this.options.setupConfig.catalog.services.map((service) => [service.id, service]));
     return {
       ...windowFields(profile, window),
       total: estimate.total,
@@ -105,10 +105,14 @@ export class ResultStore {
     };
   }
 
-  /** La evidencia de un servicio con regla, o undefined si no tiene regla en este edificio. */
+  /**
+   * La evidencia de un servicio que se infiere con su regla en este edificio
+   * (aplicabilidad `rule`), o undefined si no: sin regla, sin unidades o sin datos.
+   */
   async serviceEvidence(profile: Profile, serviceId: string, query: WindowQuery): Promise<ServiceEvidence | undefined> {
-    const service = this.options.catalog.services.find((item) => item.id === serviceId);
-    if (!service || !ruleFor(serviceId)) return undefined;
+    const service = this.options.setupConfig.catalog.services.find((item) => item.id === serviceId);
+    const applicability = this.setupOf(profile).applicability.services.find((item) => item.serviceId === serviceId);
+    if (!service || !ruleFor(serviceId) || applicability?.state !== 'rule') return undefined;
     const result = await this.windowResult(profile, query);
     return {
       ...windowFields(profile, result.window),
@@ -194,32 +198,37 @@ export class ResultStore {
   private windowResult(profile: Profile, query: WindowQuery): Promise<WindowResult> {
     const window = this.resolveWindow(profile, query);
     const key = `${profile.building}|${window.database}|${window.from}|${window.to}`;
-    return this.cached(this.windows, key, async () => {
-      const setup = this.setupOf(profile);
-      const dataset = await loadWindowDataset(
-        this.options.sources.dataSource(window.database),
-        setup,
-        localMidnight(window.from, profile.timezone),
-        localMidnight(window.to, profile.timezone),
-      );
-      const inference = inferLevels(dataset, setup.applicability, setup.thresholds);
-      const daily = new Map<string, DailySeries[]>();
-      for (const result of inference.results) {
-        const rule = ruleFor(result.serviceId);
-        if (!rule) continue;
-        const series = [...new Set(unitSeries(dataset, rule.requires, result.unit).flat())];
-        daily.set(
-          unitKey(result.serviceId, result.unit.id),
-          series.map((item) => dailySeries(dataset, item)),
+    return this.cached(
+      this.windows,
+      key,
+      async () => {
+        const setup = this.setupOf(profile);
+        const dataset = await loadWindowDataset(
+          this.options.sources.dataSource(window.database),
+          setup,
+          localMidnight(window.from, profile.timezone),
+          localMidnight(window.to, profile.timezone),
         );
-      }
-      return {
-        window,
-        inference,
-        estimate: estimateSri(this.options.catalog, setup.applicability, inference.results),
-        daily,
-      };
-    });
+        const inference = inferLevels(dataset, setup.applicability, setup.thresholds);
+        const daily = new Map<string, DailySeries[]>();
+        for (const result of inference.results) {
+          const rule = ruleFor(result.serviceId);
+          if (!rule) continue;
+          const series = [...new Set(unitSeries(dataset, rule.requires, result.unit).flat())];
+          daily.set(
+            unitKey(result.serviceId, result.unit.id),
+            series.map((item) => dailySeries(dataset, item)),
+          );
+        }
+        return {
+          window,
+          inference,
+          estimate: estimateSri(this.options.setupConfig.catalog, setup.applicability, inference.results),
+          daily,
+        };
+      },
+      MAX_CACHED_WINDOWS,
+    );
   }
 
   /** La ventana pedida o, por defecto, los últimos 7 días completos. */
@@ -237,26 +246,28 @@ export class ResultStore {
     return { database: query.database, from, to, days };
   }
 
+  /** Con el perfil de esta petición: así «Recalcular» ve un perfil que ha cambiado. Es barato (aplicabilidad). */
   private setupOf(profile: Profile): InferenceSetup {
-    let setup = this.setups.get(profile.building);
-    if (!setup) {
-      setup = inferenceSetup(profile, this.options.setupConfig);
-      this.setups.set(profile.building, setup);
-    }
-    return setup;
+    return inferenceSetup(profile, this.options.setupConfig);
   }
 
   private cached<Value>(
     cache: Map<string, Promise<Value>>,
     key: string,
     compute: () => Promise<Value>,
+    maxEntries = Number.POSITIVE_INFINITY,
   ): Promise<Value> {
     const existing = cache.get(key);
     if (existing) return existing;
     const promise = compute();
     cache.set(key, promise);
-    // Un fallo no se guarda: la próxima petición lo vuelve a intentar.
-    promise.catch(() => cache.delete(key));
+    // El Map guarda el orden de entrada: se van primero las más antiguas.
+    while (cache.size > maxEntries) cache.delete(cache.keys().next().value!);
+    // Un fallo no se guarda: la próxima petición lo vuelve a intentar. Solo se
+    // borra si sigue siendo esta promesa: tras un «Recalcular» puede haber otra.
+    promise.catch(() => {
+      if (cache.get(key) === promise) cache.delete(key);
+    });
     return promise;
   }
 }

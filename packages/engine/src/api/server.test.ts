@@ -190,8 +190,11 @@ describe('API: evidencia de un servicio', () => {
     }
   });
 
-  it('un servicio sin regla da 404', async () => {
-    const response = await get(`/api/buildings/${BUILDING}/services/DHW-1a?${windowQuery}`);
+  it.each([
+    ['sin regla', 'DHW-1a'],
+    ['con regla pero que no está en el edificio (sin batería)', 'E-3'],
+  ])('un servicio %s da 404', async (_case, serviceId) => {
+    const response = await get(`/api/buildings/${BUILDING}/services/${serviceId}?${windowQuery}`);
     expect(response.statusCode).toBe(404);
     expect(ApiErrorSchema.parse(response.json()).error).toMatch(/regla/);
   });
@@ -253,6 +256,24 @@ describe('API: errores con la forma del contrato', () => {
     const response = await get('/api/buildings/%E0%A4%A');
     expect(response.statusCode).toBe(400);
     expect(() => ApiErrorSchema.parse(response.json())).not.toThrow();
+  });
+
+  it('un cálculo que falla no se guarda: la petición siguiente lo vuelve a intentar', async () => {
+    let failures = 1;
+    const flaky = createApiServer({
+      ...context(),
+      sources: {
+        ...context().sources,
+        dataSource: () => {
+          if (failures-- > 0) throw new Error('la base no responde');
+          return source;
+        },
+      },
+    });
+    const url = `/api/buildings/${BUILDING}/estimate?${windowQuery}`;
+    expect((await flaky.inject({ method: 'GET', url })).statusCode).toBe(500);
+    expect((await flaky.inject({ method: 'GET', url })).statusCode).toBe(200);
+    await flaky.close();
   });
 
   it('un fallo interno da 500 sin enseñar sus detalles', async () => {

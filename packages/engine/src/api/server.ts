@@ -61,7 +61,6 @@ export function createApiServer(context: ApiContext, options: FastifyServerOptio
       reply.code(400).send({ error: 'Petición mal formada' } satisfies ApiError),
   });
   const results = new ResultStore({
-    catalog: context.config.catalog,
     setupConfig: context.config,
     sources: context.sources,
     ...(context.now ? { now: context.now } : {}),
@@ -110,7 +109,7 @@ export function createApiServer(context: ApiContext, options: FastifyServerOptio
       params.serviceId,
       parseInput(WindowQuerySchema, request.query),
     );
-    if (!evidence) throw new NotFoundError(`${params.serviceId} no tiene regla de inferencia`);
+    if (!evidence) throw new NotFoundError(`${params.serviceId} no se infiere con su regla en este edificio`);
     return ServiceEvidenceSchema.parse(evidence);
   });
 
