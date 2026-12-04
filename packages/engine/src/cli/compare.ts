@@ -17,12 +17,15 @@ import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
 import { place } from './applicability.ts';
 import { inferWindow, loadInferenceSetup } from './infer.ts';
+import { writeCsv } from './csv.ts';
 import { printTable } from './table.ts';
 
 export interface CompareCliOptions {
   building: string;
   /** sri_real o sri_sim; si no, la de PGDATABASE. */
   database?: string;
+  /** Carpeta en que escribir los CSV. */
+  export?: string;
   json: boolean;
 }
 
@@ -61,6 +64,10 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
 
   const simulation = databaseName === BACKFILL_DATABASE;
   const comparison = compareWithDiary(inferred, setup.diary, { simulation });
+  if (options.export) {
+    exportCsv(options.export, comparison);
+    console.error(`[compare] CSV en ${options.export}`);
+  }
   if (options.json) {
     console.log(
       JSON.stringify({ database: databaseName, simulation, pendingWeeks: pending.length, ...comparison }, null, 2),
@@ -121,6 +128,83 @@ function printSummary(summary: ComparisonSummary): void {
       weekLabel(change.detectionWeek),
       weekLabel(change.stabilizationWeek),
     ]),
+  );
+}
+
+/**
+ * Tres tablas: cada semana y unidad, el resumen por servicio y los cambios de
+ * nivel. La columna `datos` dice si la fila es de la validación real o de
+ * simulación (D-28).
+ */
+function exportCsv(directory: string, comparison: Comparison): void {
+  const data = (simulated: boolean) => (simulated ? 'simulados' : 'reales');
+  writeCsv(
+    directory,
+    'comparacion-semanas.csv',
+    [
+      'periodo',
+      'semana',
+      'desde',
+      'hasta',
+      'servicio',
+      'unidad',
+      'datos',
+      'esperado',
+      'inferido',
+      'confianza',
+      'acierto',
+    ],
+    comparison.rows.map((row) => [
+      periodName(row.week.period),
+      row.week.number,
+      row.week.windowFirst,
+      row.week.last,
+      row.serviceId,
+      row.unit.id,
+      data(row.simulated),
+      row.expected,
+      row.inferred,
+      row.confidence,
+      row.hit ? 1 : 0,
+    ]),
+  );
+  const summaries = [
+    [false, comparison.real],
+    [true, comparison.simulated],
+  ] as const;
+  writeCsv(
+    directory,
+    'comparacion-servicios.csv',
+    ['datos', 'servicio', 'semanas', 'aciertos', 'acierto', 'matriz'],
+    summaries.flatMap(([simulated, summary]) =>
+      summary.services.map((service) => [
+        data(simulated),
+        service.serviceId,
+        service.compared,
+        service.hits,
+        service.accuracy,
+        service.confusion.map((cell) => `${cell.expected}>${cell.inferred}:${cell.count}`).join(' '),
+      ]),
+    ),
+  );
+  writeCsv(
+    directory,
+    'comparacion-cambios.csv',
+    ['datos', 'periodo', 'servicio', 'unidad', 'antes', 'despues', 'cambio', 'semanas', 'deteccion', 'estabilizacion'],
+    summaries.flatMap(([simulated, summary]) =>
+      summary.changes.map((change) => [
+        data(simulated),
+        periodName(change.period),
+        change.serviceId,
+        change.unitId,
+        change.previous,
+        change.current,
+        DIRECTION_NAMES[change.direction],
+        change.weeksCompared,
+        change.detectionWeek ?? '',
+        change.stabilizationWeek ?? '',
+      ]),
+    ),
   );
 }
 
