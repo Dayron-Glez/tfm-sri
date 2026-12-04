@@ -14,7 +14,7 @@ import {
   SOURCE_STATES,
   ServiceEvidenceSchema,
 } from '@sri/shared/api';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { APPLICABILITY_STATES } from '../applicability.ts';
 import { CONFIDENCE_LEVELS } from '../confidence/confidence.ts';
 import { ReadingsSource } from '../datasource/readings-source.ts';
@@ -24,6 +24,9 @@ import { createApiServer, type ApiContext } from './server.ts';
 
 // Una semana de seville-house con basic_house, simulada en memoria con el
 // backfill: la API se prueba con datos de verdad del simulador, sin base de datos.
+// Cada inferencia con confianza tarda unos segundos, y en la CI más: de ahí el margen.
+vi.setConfig({ testTimeout: 60_000 });
+
 const BUILDING = 'seville-house';
 const profile = loadProfile(BUILDING);
 const maps = loadMaps();
