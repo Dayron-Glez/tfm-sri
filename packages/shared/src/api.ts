@@ -118,6 +118,221 @@ export const BuildingDetailSchema = z
   .strict();
 export type BuildingDetail = z.infer<typeof BuildingDetailSchema>;
 
+// ── Resultados (estimación, servicio, escenarios y datos) ───────────────────
+
+/** Las bases que puede leer la API: la vivienda y la simulación (D-11). */
+export const API_DATABASES = ['sri_real', 'sri_sim'] as const;
+export const DatabaseSchema = z.enum(API_DATABASES);
+export type ApiDatabase = z.infer<typeof DatabaseSchema>;
+
+/** Un nivel inferido o «desconocido» (la regla no llega a juzgar). */
+export const RuleLevelSchema = z.union([z.number().int(), z.literal('desconocido')]);
+export const ConfidenceSchema = z.enum(['alta', 'media', 'baja']);
+
+/** La ventana pedida, en días locales: `from` incluido y `to` sin incluir. */
+export const WindowQuerySchema = z
+  .object({
+    database: DatabaseSchema.default('sri_real'),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .strict();
+export type WindowQuery = z.infer<typeof WindowQuerySchema>;
+
+export const DatabaseQuerySchema = z.object({ database: DatabaseSchema.default('sri_real') }).strict();
+
+const WindowSchema = {
+  building: z.string(),
+  database: DatabaseSchema,
+  /** La base es de simulación: todo lo que se ve es simulado (D-28). */
+  simulation: z.boolean(),
+  from: z.iso.date(),
+  to: z.iso.date(),
+  days: z.number().int(),
+};
+
+export const UnitResultSchema = z
+  .object({
+    serviceId: z.string(),
+    unit: RuleUnitViewSchema,
+    level: RuleLevelSchema,
+    confidence: ConfidenceSchema,
+    /** Parte de las submuestras de días con el mismo nivel. */
+    agreement: z.number(),
+    /** Alguna de las series usadas es simulada (D-28). */
+    usesSimulatedData: z.boolean(),
+  })
+  .strict();
+export type UnitResult = z.infer<typeof UnitResultSchema>;
+
+export const SERVICE_STATUSES = ['inferred', 'declared', 'absent_scored_zero', 'not_evaluable', 'excluded'] as const;
+
+export const EstimateResponseSchema = z
+  .object({
+    ...WindowSchema,
+    /** Estimación del SRI en %, nunca un certificado (D-47); null si nada puntúa. */
+    total: z.number().nullable(),
+    sriClass: z.string().nullable(),
+    keyFunctionalities: z.record(z.string(), z.number().nullable()),
+    services: z.array(
+      z
+        .object({
+          serviceId: z.string(),
+          name: z.string(),
+          domain: z.string(),
+          status: z.enum(SERVICE_STATUSES),
+          levels: z.array(z.number().int()),
+          usesSimulatedData: z.boolean(),
+        })
+        .strict(),
+    ),
+    coverage: z
+      .object({
+        inferred: z.array(z.string()),
+        declared: z.array(z.string()),
+        absentScoredZero: z.array(z.string()),
+        notEvaluable: z.array(z.string()),
+        excluded: z.array(z.string()),
+        simulated: z.array(z.string()),
+      })
+      .strict(),
+    results: z.array(UnitResultSchema),
+  })
+  .strict();
+export type EstimateResponse = z.infer<typeof EstimateResponseSchema>;
+
+export const DAILY_AGGREGATES = ['mean', 'hours_active', 'daily_increase'] as const;
+export const DailyAggregateSchema = z.enum(DAILY_AGGREGATES);
+export type DailyAggregate = z.infer<typeof DailyAggregateSchema>;
+
+/** Una serie de la evidencia, por días (D-96): nunca por horas. */
+export const DailySeriesSchema = z
+  .object({
+    installation: z.string(),
+    metric: MetricSchema,
+    origin: OriginSchema,
+    aggregate: DailyAggregateSchema,
+    unit: z.string(),
+    points: z.array(z.object({ date: z.iso.date(), value: z.number().nullable() }).strict()),
+  })
+  .strict();
+export type DailySeries = z.infer<typeof DailySeriesSchema>;
+
+export const ServiceEvidenceSchema = z
+  .object({
+    ...WindowSchema,
+    serviceId: z.string(),
+    name: z.string(),
+    domain: z.string(),
+    levels: z.array(z.object({ level: z.number().int(), description: z.string() }).strict()),
+    units: z.array(
+      UnitResultSchema.extend({
+        evidence: z.array(
+          z.object({ kpi: z.string(), value: z.number().nullable(), explanation: z.string() }).strict(),
+        ),
+        daily: z.array(DailySeriesSchema),
+      }).strict(),
+    ),
+  })
+  .strict();
+export type ServiceEvidence = z.infer<typeof ServiceEvidenceSchema>;
+
+const LevelChangeSchema = z
+  .object({
+    serviceId: z.string(),
+    unitId: z.string(),
+    previous: z.number().int(),
+    current: z.number().int(),
+    direction: z.enum(['up', 'down']),
+    period: z.string(),
+    weeksCompared: z.number().int(),
+    detectionWeek: z.number().int().nullable(),
+    stabilizationWeek: z.number().int().nullable(),
+  })
+  .strict();
+
+const ComparisonSummarySchema = z
+  .object({
+    services: z.array(
+      z
+        .object({
+          serviceId: z.string(),
+          compared: z.number().int(),
+          hits: z.number().int(),
+          accuracy: z.number(),
+          confusion: z.array(
+            z.object({ expected: z.number().int(), inferred: RuleLevelSchema, count: z.number().int() }).strict(),
+          ),
+        })
+        .strict(),
+    ),
+    changes: z.array(LevelChangeSchema),
+  })
+  .strict();
+
+export const ComparisonResponseSchema = z
+  .object({
+    building: z.string(),
+    database: DatabaseSchema,
+    simulation: z.boolean(),
+    /** Semanas que aún no han acabado en la base real. */
+    pendingWeeks: z.number().int(),
+    rows: z.array(
+      z
+        .object({
+          /** «Referencia», «Escenario 1»… */
+          period: z.string(),
+          week: z.number().int(),
+          /** Primer día de la ventana acumulada y último día de la semana (D-93). */
+          windowFirst: z.iso.date(),
+          last: z.iso.date(),
+          serviceId: z.string(),
+          unitId: z.string(),
+          expected: z.number().int(),
+          inferred: RuleLevelSchema,
+          confidence: ConfidenceSchema,
+          hit: z.boolean(),
+          simulated: z.boolean(),
+        })
+        .strict(),
+    ),
+    /** Sin ninguna unidad con datos simulados (D-28). */
+    real: ComparisonSummarySchema,
+    simulated: ComparisonSummarySchema,
+  })
+  .strict();
+export type ComparisonResponse = z.infer<typeof ComparisonResponseSchema>;
+
+export const SOURCE_STATES = ['reading', 'network-down', 'device-down', 'unknown-down'] as const;
+
+export const DataStatusResponseSchema = z
+  .object({
+    building: z.string(),
+    database: DatabaseSchema,
+    /** Las últimas 24 h. */
+    from: z.iso.datetime(),
+    to: z.iso.datetime(),
+    series: z.array(
+      z
+        .object({
+          installation: z.string(),
+          metric: MetricSchema,
+          origin: OriginSchema,
+          connector: z.string(),
+          samples: z.number().int(),
+          suspectSamples: z.number().int(),
+          lastAt: z.iso.datetime().nullable(),
+          gaps: z.number().int(),
+          largestGapSeconds: z.number().nullable(),
+          externalGaps: z.number().int(),
+          sourceState: z.enum(SOURCE_STATES).nullable(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type DataStatusResponse = z.infer<typeof DataStatusResponseSchema>;
+
 /** Respuesta de error de cualquier ruta. */
 export const ApiErrorSchema = z.object({ error: z.string() }).strict();
 export type ApiError = z.infer<typeof ApiErrorSchema>;
