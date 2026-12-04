@@ -4,7 +4,7 @@
 // siempre en pocos minutos, y lo que delata el control manual son los olvidos
 // (D-87).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
-import { occupancyLightingKpis } from '../kpi/occupancy-lighting.ts';
+import { lightSeries, occupancyLightingKpis } from '../kpi/occupancy-lighting.ts';
 import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
 
 export const occupancyLightingRule: ServiceRule = {
@@ -46,5 +46,9 @@ export const occupancyLightingRule: ServiceRule = {
       explanation: `Se apaga una mediana de ${formatNumber(median ?? 0)} min después de quedarse vacía la zona.`,
     };
     return { level: automatic ? 2 : 0, evidence: [events, forgotten, off] };
+  },
+  chosenSeries(inputs) {
+    const [[occupancy] = [], light = []] = inputs;
+    return [occupancy, lightSeries(light)].filter((series) => series !== undefined);
   },
 };

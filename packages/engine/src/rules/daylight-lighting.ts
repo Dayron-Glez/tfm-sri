@@ -2,8 +2,17 @@
 // Solo distingue el 0 y el 3 (D-87): si la luz artificial baja casi lo mismo
 // que sube la natural, se regula; si no depende de ella, no.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
+import type { DatasetSeries } from '../dataset/dataset.ts';
 import { daylightLightingKpis } from '../kpi/daylight-lighting.ts';
 import { UNKNOWN_LEVEL, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
+
+/** La luz natural: la radiación y, solo si no la hay, la producción FV. */
+function outdoorSeries(candidates: readonly DatasetSeries[]): DatasetSeries | undefined {
+  return (
+    candidates.find((series) => series.point.metric === 'solar_radiation') ??
+    candidates.find((series) => series.point.metric === 'pv_power')
+  );
+}
 
 export const daylightLightingRule: ServiceRule = {
   serviceId: 'L-2',
@@ -12,10 +21,7 @@ export const daylightLightingRule: ServiceRule = {
   evaluate(dataset, inputs, thresholds) {
     const { maxRegulationSlope, minLitHours } = thresholds.rules['L-2'];
     const [[illuminance] = [], outdoors = [], [occupancy] = []] = inputs;
-    // La radiación es la luz natural; la producción FV, solo si no hay radiación.
-    const outdoor =
-      outdoors.find((series) => series.point.metric === 'solar_radiation') ??
-      outdoors.find((series) => series.point.metric === 'pv_power');
+    const outdoor = outdoorSeries(outdoors);
     const kpis =
       illuminance && outdoor
         ? daylightLightingKpis(dataset, { illuminance, outdoor, occupancy }, thresholds.kpi)
@@ -43,5 +49,9 @@ export const daylightLightingRule: ServiceRule = {
         : `La luz artificial no baja con la natural (${formatNumber(slope, 2)} lux por lux): no se regula.`,
     };
     return { level: regulated ? 3 : 0, evidence: [lit, response] };
+  },
+  chosenSeries(inputs) {
+    const [[illuminance] = [], outdoors = [], [occupancy] = []] = inputs;
+    return [illuminance, outdoorSeries(outdoors), occupancy].filter((series) => series !== undefined);
   },
 };

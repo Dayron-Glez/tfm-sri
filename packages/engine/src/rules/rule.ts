@@ -29,7 +29,20 @@ export interface ServiceRule {
   /** Los niveles que puede devolver: menos que los del catálogo si la regla no distingue todos (D-72). */
   levels: readonly number[];
   /** `inputs`: las series de la unidad para cada capacidad de `requires`, en el mismo orden (`unitSeries`). */
-  evaluate(dataset: Dataset, inputs: readonly (readonly DatasetSeries[])[], thresholds: Thresholds): RuleEvaluation;
+  evaluate(dataset: Dataset, inputs: RuleInputs, thresholds: Thresholds): RuleEvaluation;
+  /**
+   * Las series que usa de verdad cuando una capacidad tiene alternativas (la
+   * potencia antes que el relé, por ejemplo), con la misma elección que
+   * `evaluate`. Sin ella, todas las de `inputs`.
+   */
+  chosenSeries?(inputs: RuleInputs): DatasetSeries[];
+}
+
+export type RuleInputs = readonly (readonly DatasetSeries[])[];
+
+/** Las series que pesan en el nivel de una regla: las que se dibujan como evidencia. */
+export function seriesUsedBy(rule: ServiceRule, inputs: RuleInputs): DatasetSeries[] {
+  return rule.chosenSeries ? rule.chosenSeries(inputs) : inputs.flat();
 }
 
 /** Un número para una explicación: con coma decimal y sin ceros de más. */

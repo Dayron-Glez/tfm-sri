@@ -19,6 +19,7 @@ import { periodLabel, type ComparisonSummary } from '../compare.ts';
 import type { DataSource } from '../datasource/datasource.ts';
 import { unitSeries } from '../datasource/load-dataset.ts';
 import { inferLevels, type Inference, type RuleResult } from '../infer.ts';
+import { seriesUsedBy } from '../rules/rule.ts';
 import { ruleFor } from '../rules/rules.ts';
 import { estimateSri, type SriEstimate } from '../scoring/estimate.ts';
 import { inferenceSetup, loadWindowDataset, type InferenceSetup, type SetupConfig } from '../window.ts';
@@ -216,7 +217,8 @@ export class ResultStore {
         for (const result of inference.results) {
           const rule = ruleFor(result.serviceId);
           if (!rule) continue;
-          const series = [...new Set(unitSeries(dataset, rule.requires, result.unit).flat())];
+          // Solo las que pesan en el nivel: el relé de un enchufe no, si hay potencia (#118).
+          const series = [...new Set(seriesUsedBy(rule, unitSeries(dataset, rule.requires, result.unit)))];
           daily.set(
             unitKey(result.serviceId, result.unit.id),
             series.map((item) => dailySeries(dataset, item)),

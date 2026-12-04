@@ -2,6 +2,7 @@
 // equipo para casi siempre al abrir una ventana de las zonas que sirve, están
 // combinados (1); si sigue en marcha, no (0).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
+import { equipmentSeries } from '../kpi/runs.ts';
 import { windowHeatingKpis } from '../kpi/window-heating.ts';
 import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
 
@@ -36,5 +37,9 @@ export const windowHeatingRule: ServiceRule = {
         : `El equipo solo para en el ${formatPercent(stopped)} de las aperturas, menos del ${formatPercent(minStoppedShare)}: la ventana no detiene la climatización.`,
     };
     return { level: combined ? 1 : 0, evidence: [events, reaction] };
+  },
+  chosenSeries([windows = [], equipment = []]) {
+    const running = equipmentSeries(equipment);
+    return running ? [...windows, running] : [...windows];
   },
 };
