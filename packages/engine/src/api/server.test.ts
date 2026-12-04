@@ -1,4 +1,4 @@
-import { API_APPLICABILITY_STATES, BuildingDetailSchema, BuildingListSchema } from '@sri/shared/api';
+import { API_APPLICABILITY_STATES, ApiErrorSchema, BuildingDetailSchema, BuildingListSchema } from '@sri/shared/api';
 import { loadCatalog, loadMaps, loadProfile } from '@sri/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { APPLICABILITY_STATES } from '../applicability.ts';
@@ -54,5 +54,40 @@ describe('API: edificios', () => {
     const response = await server.inject({ method: 'GET', url: '/api/buildings/no-existe' });
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ error: 'No hay ningún edificio «no-existe»' });
+  });
+});
+
+describe('API: errores con la forma del contrato', () => {
+  it('un id vacío es un edificio que no existe', async () => {
+    const response = await server.inject({ method: 'GET', url: '/api/buildings/' });
+    expect(response.statusCode).toBe(404);
+    expect(ApiErrorSchema.parse(response.json()).error).toMatch(/edificio/);
+  });
+
+  it('una ruta que no existe da 404', async () => {
+    const response = await server.inject({ method: 'GET', url: '/api/nada' });
+    expect(response.statusCode).toBe(404);
+    expect(ApiErrorSchema.parse(response.json())).toEqual({ error: 'No existe esa ruta' });
+  });
+
+  it('una URL mal formada da 400 con su error', async () => {
+    const response = await server.inject({ method: 'GET', url: '/api/buildings/%E0%A4%A' });
+    expect(response.statusCode).toBe(400);
+    expect(() => ApiErrorSchema.parse(response.json())).not.toThrow();
+  });
+
+  it('un fallo interno da 500 sin enseñar sus detalles', async () => {
+    const broken = createApiServer({
+      buildingIds: () => ['roto'],
+      loadProfile: () => {
+        throw new Error('No se puede leer D:\\ruta\\secreta.yaml');
+      },
+      catalog: loadCatalog(),
+      maps: loadMaps(),
+    });
+    const response = await broken.inject({ method: 'GET', url: '/api/buildings/roto' });
+    await broken.close();
+    expect(response.statusCode).toBe(500);
+    expect(ApiErrorSchema.parse(response.json())).toEqual({ error: 'Error interno de la API' });
   });
 });

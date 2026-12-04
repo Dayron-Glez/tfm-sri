@@ -36,8 +36,10 @@ export function buildingDetail(profile: Profile, catalog: Catalog, applicability
     })),
     domains: catalog.domains.map((domain) => ({ id: domain.id, name: domain.name_es })),
     services: applicability.services.map((item) => {
+      // La aplicabilidad sale del mismo catálogo: si falta un servicio, el error está antes de la API.
       const service = servicesById.get(item.serviceId);
-      return serviceView(item, service?.name_es ?? item.serviceId, service?.domain ?? '');
+      if (!service) throw new Error(`El catálogo no tiene ${item.serviceId}`);
+      return serviceView(item, service.name_es, service.domain);
     }),
     warnings: applicability.warnings,
   };
