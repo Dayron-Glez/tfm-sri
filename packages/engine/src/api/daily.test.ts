@@ -62,11 +62,25 @@ describe('dailySeries: un valor al día, nunca por horas (D-96)', () => {
     for (const point of daily.points) expect(point.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it('un día sin datos da null, no 0', () => {
+  it('un día sin datos da null, no 0, y cobertura 0', () => {
     const gappy = dataset(
       [{ installation: 'sensor', zone: 'z', metric: 'temperature', samples: every(5, 0, DAY, () => 20) }],
       2,
     );
-    expect(dailySeries(gappy, seriesOf(gappy, 'sensor', 'temperature')).points[1]!.value).toBeNull();
+    const [first, second] = dailySeries(gappy, seriesOf(gappy, 'sensor', 'temperature')).points;
+    // El último intervalo del día ya toca el hueco que empieza a medianoche.
+    expect(first!.coverage).toBeGreaterThan(0.99);
+    expect(second).toMatchObject({ value: null, coverage: 0 });
+  });
+
+  it('un día con huecos dice qué parte del día tiene datos', () => {
+    // Ocupación solo hasta las 12:00: media jornada.
+    const half = dataset(
+      [{ installation: 'sensor', zone: 'z', metric: 'occupancy', samples: every(5, 0, 12 * 60, () => 1) }],
+      1,
+    );
+    const [day] = dailySeries(half, seriesOf(half, 'sensor', 'occupancy')).points;
+    expect(day!.coverage).toBeGreaterThan(0.45);
+    expect(day!.coverage).toBeLessThan(0.55);
   });
 });

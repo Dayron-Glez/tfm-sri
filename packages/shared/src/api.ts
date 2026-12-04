@@ -213,7 +213,20 @@ export const DailySeriesSchema = z
     origin: OriginSchema,
     aggregate: DailyAggregateSchema,
     unit: z.string(),
-    points: z.array(z.object({ date: z.iso.date(), value: z.number().nullable() }).strict()),
+    points: z.array(
+      z
+        .object({
+          date: z.iso.date(),
+          /** null si el día no tiene ningún dato. */
+          value: z.number().nullable(),
+          /**
+           * Parte del día con datos (0-1). Con huecos, una suma (horas, energía)
+           * sale más baja que la real: la web lo marca.
+           */
+          coverage: z.number().min(0).max(1),
+        })
+        .strict(),
+    ),
   })
   .strict();
 export type DailySeries = z.infer<typeof DailySeriesSchema>;

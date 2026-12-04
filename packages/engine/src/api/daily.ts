@@ -20,13 +20,14 @@ export function dailySeries(dataset: Dataset, series: DatasetSeries): DailySerie
   const { metric } = series.point;
   const aggregate = AGGREGATE_BY_KIND[METRIC_KIND[metric]];
   const stepHours = dataset.stepMinutes / 60;
-  const byDate = new Map<string, number[]>();
+  const byDate = new Map<string, { values: number[]; slots: number }>();
   series.buckets.forEach((bucket, index) => {
     const date = dataset.calendar[index]?.date;
     if (date === undefined) return;
-    const values = byDate.get(date) ?? [];
-    if (bucket.value !== null) values.push(bucket.value);
-    byDate.set(date, values);
+    const day = byDate.get(date) ?? { values: [], slots: 0 };
+    day.slots += 1;
+    if (bucket.value !== null) day.values.push(bucket.value);
+    byDate.set(date, day);
   });
   return {
     installation: series.point.installation,
@@ -34,9 +35,10 @@ export function dailySeries(dataset: Dataset, series: DatasetSeries): DailySerie
     origin: series.point.origin,
     aggregate,
     unit: aggregate === 'hours_active' ? 'h' : METRIC_UNITS[metric],
-    points: [...byDate.entries()].map(([date, values]) => ({
+    points: [...byDate.entries()].map(([date, { values, slots }]) => ({
       date,
       value: aggregateDay(aggregate, values, stepHours),
+      coverage: values.length / slots,
     })),
   };
 }
