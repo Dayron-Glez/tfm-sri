@@ -9,7 +9,7 @@
   --ok: #1a7f37;
   --warning: #9a6700;
   --error: #cf222e;
-  --simulated: #8250df;
+  --simulated: #6e40c9;
   --simulated-soft: #f3edff;
   color-scheme: light;
   font-family:
@@ -257,4 +257,14 @@ tr.health-external td:nth-child(2) {
 
 tr.health-ok td:nth-child(2) {
   color: var(--ok);
+}
+
+/* Texto solo para lectores de pantalla (cabeceras de columnas sin texto visible). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
