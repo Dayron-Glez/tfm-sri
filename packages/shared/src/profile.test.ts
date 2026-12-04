@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadMaps } from './maps.ts';
 import {
@@ -14,6 +17,12 @@ describe('listProfileIds', () => {
     const ids = listProfileIds();
     expect(ids).toContain('seville-house');
     for (const id of ids) expect(loadProfile(id).building).toBe(id);
+  });
+
+  it('solo cuenta los .yaml, que son los que loadProfile encuentra por id', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'perfiles-'));
+    for (const name of ['b.yaml', 'a.yaml', 'c.yml', 'D.YAML', 'notas.txt']) writeFileSync(join(directory, name), '');
+    expect(listProfileIds(directory)).toEqual(['a', 'b']);
   });
 });
 

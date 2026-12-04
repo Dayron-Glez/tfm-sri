@@ -215,19 +215,22 @@ export function checkProfileMaps(profile: Profile, maps: Maps): string[] {
   return problems;
 }
 
-/** Por id (`config/edificios/<id>.yaml`) o por ruta. */
 const PROFILES_DIR = join(CONFIG_DIR, 'edificios');
 
+/** Por id (`config/edificios/<id>.yaml`) o por ruta. */
 export function loadProfile(idOrPath: string): Profile {
   const path = /[\\/]|\.ya?ml$/i.test(idOrPath) ? idOrPath : join(PROFILES_DIR, `${idOrPath}.yaml`);
   return readConfigFile(path, ProfileSchema);
 }
 
-/** Los ids de los perfiles de `config/edificios/` (el nombre de cada fichero), en orden. */
+/**
+ * Los ids que acepta `loadProfile`: los `<id>.yaml` de `config/edificios/`, en
+ * orden. Solo `.yaml`, porque `loadProfile` busca por id con esa extensión.
+ */
 export function listProfileIds(directory: string = PROFILES_DIR): string[] {
   return readdirSync(directory)
-    .filter((name) => /\.ya?ml$/i.test(name))
-    .map((name) => name.replace(/\.ya?ml$/i, ''))
+    .filter((name) => name.endsWith('.yaml'))
+    .map((name) => name.slice(0, -'.yaml'.length))
     .sort();
 }
 
