@@ -50,4 +50,8 @@ export const daylightLightingRule: ServiceRule = {
     };
     return { level: regulated ? 3 : 0, evidence: [lit, response] };
   },
+  chosenSeries(inputs) {
+    const [[illuminance] = [], outdoors = [], [occupancy] = []] = inputs;
+    return [illuminance, outdoorSeries(outdoors), occupancy].filter((series) => series !== undefined);
+  },
 };

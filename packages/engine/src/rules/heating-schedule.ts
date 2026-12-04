@@ -5,8 +5,14 @@
 // manual (D-86).
 import { isHvac } from '@sri/shared';
 import { RULE_CAPABILITIES } from '../capabilities.ts';
+import type { DatasetSeries } from '../dataset/dataset.ts';
 import { heatingScheduleKpis } from '../kpi/heating-schedule.ts';
+import { equipmentSeries } from '../kpi/runs.ts';
 import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+
+/** Solo las series del propio equipo: la temperatura de las zonas no decide (D-86). */
+const equipmentOnly = (candidates: readonly DatasetSeries[]) =>
+  candidates.filter((series) => isHvac(series.point.installationType));
 
 export const heatingScheduleRule: ServiceRule = {
   serviceId: 'MC-3',
@@ -15,7 +21,7 @@ export const heatingScheduleRule: ServiceRule = {
   evaluate(dataset, inputs, thresholds) {
     const { maxDispersionMinutes, minDays } = thresholds.rules['MC-3'];
     const [candidates = []] = inputs;
-    const equipment = candidates.filter((series) => isHvac(series.point.installationType));
+    const equipment = equipmentOnly(candidates);
     if (equipment.length === 0) {
       return {
         level: UNKNOWN_LEVEL,
@@ -60,5 +66,9 @@ export const heatingScheduleRule: ServiceRule = {
       explanation: `${formatPercent(kpis.onScheduleShare ?? 0)} de los días arranca a ± ${thresholds.kpi['MC-3'].toleranceMinutes} min de la hora habitual.`,
     };
     return { level: scheduled ? 1 : 0, evidence: [days, regularity, onSchedule] };
+  },
+  chosenSeries([candidates = []]) {
+    const equipment = equipmentSeries(equipmentOnly(candidates));
+    return equipment ? [equipment] : [];
   },
 };
