@@ -4,7 +4,7 @@
 // modelo, para que la web lo pueda importar sin nada de Node
 // (`@sri/shared/api`).
 import { z } from 'zod';
-import { InstallationTypeSchema, OriginSchema } from './model.ts';
+import { InstallationTypeSchema, MetricSchema, OriginSchema } from './model.ts';
 
 /** Los mismos estados que `APPLICABILITY_STATES` del motor (D-74); un test comprueba que coinciden. */
 export const API_APPLICABILITY_STATES = [
@@ -80,8 +80,8 @@ export type RuleUnitView = z.infer<typeof RuleUnitViewSchema>;
 /** Lo que falta instalar en una unidad para evaluar la regla con datos medidos. */
 export const MissingCapabilityViewSchema = z
   .object({
-    metrics: z.array(z.string()),
-    installationTypes: z.array(z.string()),
+    metrics: z.array(MetricSchema),
+    installationTypes: z.array(InstallationTypeSchema),
     /** `*`: en cualquier parte del edificio. */
     zones: z.array(z.string()),
     count: z.number().int(),
