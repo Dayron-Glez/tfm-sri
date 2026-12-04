@@ -94,6 +94,14 @@ export interface CompareOptions {
   simulation: boolean;
 }
 
+/**
+ * El nombre corto de un periodo: lo que va antes de «:» en su descripción del
+ * diario («Escenario 1: …» → «Escenario 1»), o la descripción entera si no lleva.
+ */
+export function periodLabel(period: DiaryEntry): string {
+  return period.description.split(':')[0]!.trim();
+}
+
 /** Las semanas de los periodos evaluables («base»), en orden. La última de un periodo puede ser más corta. */
 export function campaignWeeks(diary: readonly DiaryEntry[], building: string): CampaignWeek[] {
   return diaryPeriods(diary, building)

@@ -257,7 +257,9 @@ const LevelChangeSchema = z
     previous: z.number().int(),
     current: z.number().int(),
     direction: z.enum(['up', 'down']),
+    /** Nombre corto del periodo del diario («Escenario 1») y su primer día, que lo identifica. */
     period: z.string(),
+    periodFrom: z.iso.date(),
     weeksCompared: z.number().int(),
     detectionWeek: z.number().int().nullable(),
     stabilizationWeek: z.number().int().nullable(),
@@ -293,8 +295,9 @@ export const ComparisonResponseSchema = z
     rows: z.array(
       z
         .object({
-          /** «Referencia», «Escenario 1»… */
+          /** «Referencia», «Escenario 1»… y su primer día, que lo identifica. */
           period: z.string(),
+          periodFrom: z.iso.date(),
           week: z.number().int(),
           /** Primer día de la ventana acumulada y último día de la semana (D-93). */
           windowFirst: z.iso.date(),

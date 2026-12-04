@@ -15,7 +15,7 @@ import type {
   WindowQuery,
 } from '@sri/shared/api';
 import { compareCampaign } from '../campaign.ts';
-import type { ComparisonSummary } from '../compare.ts';
+import { periodLabel, type ComparisonSummary } from '../compare.ts';
 import type { DataSource } from '../datasource/datasource.ts';
 import { unitSeries } from '../datasource/load-dataset.ts';
 import { inferLevels, type Inference, type RuleResult } from '../infer.ts';
@@ -144,7 +144,8 @@ export class ResultStore {
         simulation,
         pendingWeeks: pending.length,
         rows: comparison.rows.map((row) => ({
-          period: periodName(row.week.period.description),
+          period: periodLabel(row.week.period),
+          periodFrom: row.week.period.from,
           week: row.week.number,
           windowFirst: row.week.windowFirst,
           last: row.week.last,
@@ -309,15 +310,11 @@ function summaryView(summary: ComparisonSummary): ComparisonResponse['real'] {
       previous: change.previous,
       current: change.current,
       direction: change.direction,
-      period: periodName(change.period.description),
+      period: periodLabel(change.period),
+      periodFrom: change.period.from,
       weeksCompared: change.weeksCompared,
       detectionWeek: change.detectionWeek,
       stabilizationWeek: change.stabilizationWeek,
     })),
   };
-}
-
-/** «Escenario 1» de «Escenario 1: …». */
-function periodName(description: string): string {
-  return description.split(':')[0]!.trim();
 }

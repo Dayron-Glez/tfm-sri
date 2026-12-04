@@ -4,9 +4,8 @@
 // base de simulación (sri_sim) todo es simulado; en la real, las unidades con
 // datos simulados van aparte y no entran en la validación (D-28).
 import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
-import type { DiaryEntry } from '@sri/shared';
 import { compareCampaign, type CampaignComparison } from '../campaign.ts';
-import { campaignWeeks, type Comparison, type ComparisonSummary } from '../compare.ts';
+import { campaignWeeks, periodLabel, type Comparison, type ComparisonSummary } from '../compare.ts';
 import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
 import { loadInferenceSetup } from '../window.ts';
@@ -40,7 +39,7 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
       now: Date.now(),
       onWeek: (week) =>
         console.error(
-          `[compare] ${periodName(week.period)}, semana ${week.number} (${week.windowFirst} a ${week.last})…`,
+          `[compare] ${periodLabel(week.period)}, semana ${week.number} (${week.windowFirst} a ${week.last})…`,
         ),
     });
   } finally {
@@ -74,7 +73,7 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
 
 function printWeeks(comparison: Comparison): void {
   const rows = comparison.rows.map((row) => [
-    `${periodName(row.week.period)}, semana ${row.week.number}`,
+    `${periodLabel(row.week.period)}, semana ${row.week.number}`,
     row.serviceId,
     `${place(row.unit.id)}${row.simulated ? ' *' : ''}`,
     String(row.expected),
@@ -105,7 +104,7 @@ function printSummary(summary: ComparisonSummary): void {
   printTable(
     ['Cambio', 'Servicio', 'Unidad', 'Niveles', 'Semanas', 'Detección', 'Estabilización'],
     summary.changes.map((change) => [
-      `${DIRECTION_NAMES[change.direction]} en ${periodName(change.period)}`,
+      `${DIRECTION_NAMES[change.direction]} en ${periodLabel(change.period)}`,
       change.serviceId,
       place(change.unitId),
       `${change.previous} → ${change.current}`,
@@ -140,7 +139,7 @@ function exportCsv(directory: string, comparison: Comparison): void {
       'acierto',
     ],
     comparison.rows.map((row) => [
-      periodName(row.week.period),
+      periodLabel(row.week.period),
       row.week.number,
       row.week.windowFirst,
       row.week.last,
@@ -179,7 +178,7 @@ function exportCsv(directory: string, comparison: Comparison): void {
     summaries.flatMap(([simulated, summary]) =>
       summary.changes.map((change) => [
         data(simulated),
-        periodName(change.period),
+        periodLabel(change.period),
         change.serviceId,
         change.unitId,
         change.previous,
@@ -191,11 +190,6 @@ function exportCsv(directory: string, comparison: Comparison): void {
       ]),
     ),
   );
-}
-
-/** «Escenario 1» de «Escenario 1: …». */
-function periodName(period: DiaryEntry): string {
-  return period.description.split(':')[0]!.trim();
 }
 
 function weekLabel(week: number | null): string {
