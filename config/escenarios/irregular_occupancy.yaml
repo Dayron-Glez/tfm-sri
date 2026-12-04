@@ -1,0 +1,18 @@
+# Escenario difícil (D-20, D-94): la vivienda automatizada de smart_house con
+# ocupantes de horario irregular. Las franjas de ocupación se mueven una hora
+# de un día a otro (desviación típica) y un día de cada tres no se usan.
+id: irregular_occupancy
+description: Automatizada, con ocupantes de horario irregular.
+seed: 42
+levels:
+  H-1a: 2
+  MC-3: 1
+  V-1a: 3
+  L-1a: 2
+  L-2: 3
+  DE-2: 1
+  E-3: 0
+  E-4: 1
+conditions:
+  occupancyJitterMinutes: 60
+  skippedRangeChance: 0.3

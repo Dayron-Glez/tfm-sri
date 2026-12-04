@@ -1,0 +1,19 @@
+# Escenario difícil (D-20, D-94): la vivienda automatizada de smart_house en la
+# que alguien desactiva el programa de la climatización a mitad de la segunda
+# semana (desde el día 10: el miércoles, si la simulación empieza en lunes).
+# Desde entonces, los equipos se encienden a mano.
+id: program_off_midweek
+description: Automatizada, con el programa de la climatización desactivado a mitad de la segunda semana.
+seed: 42
+levels:
+  H-1a: 2
+  MC-3: 1
+  V-1a: 3
+  L-1a: 2
+  L-2: 3
+  DE-2: 1
+  E-3: 0
+  E-4: 1
+changes:
+  - fromDay: 10
+    levels: { MC-3: 0 }

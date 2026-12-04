@@ -1,0 +1,20 @@
+# Escenario difícil (D-20, D-94): la vivienda automatizada de smart_house con
+# cinco días cubiertos seguidos (del 4 al 8). Antes y después, el cielo de
+# siempre en invierno (55 % despejado, 30 % parcialmente nublado, 15 % cubierto).
+id: overcast_days
+description: Automatizada, con cinco días cubiertos seguidos.
+seed: 42
+levels:
+  H-1a: 2
+  MC-3: 1
+  V-1a: 3
+  L-1a: 2
+  L-2: 3
+  DE-2: 1
+  E-3: 0
+  E-4: 1
+changes:
+  - fromDay: 4
+    sky: { clear: 0, partlyCloudy: 0, overcast: 1 }
+  - fromDay: 9
+    sky: { clear: 0.55, partlyCloudy: 0.3, overcast: 0.15 }

@@ -34,6 +34,12 @@ describe('config/escenarios', () => {
     ).toEqual({ fromDay: 2, levels: { 'MC-3': 0 }, sky: { clear: 0, partlyCloudy: 0, overcast: 1 } });
   });
 
+  it('los escenarios difíciles validan (D-20, D-94)', () => {
+    expect(loadScenario('irregular_occupancy').conditions.occupancyJitterMinutes).toBe(60);
+    expect(loadScenario('overcast_days').changes.map((change) => change.fromDay)).toEqual([4, 9]);
+    expect(loadScenario('program_off_midweek').changes[0]?.levels).toEqual({ 'MC-3': 0 });
+  });
+
   it('acepta una ruta además de un id', () => {
     expect(loadScenario('config/escenarios/basic_house.yaml').id).toBe('basic_house');
   });
