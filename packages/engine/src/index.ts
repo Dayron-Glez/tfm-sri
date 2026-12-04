@@ -113,6 +113,17 @@ export {
   type ServiceSummary,
   type WeekInference,
 } from './compare.ts';
+export { withGaps, withNoise, type GapPerturbation } from './sensitivity/perturb.ts';
+export {
+  CURVE_AXES,
+  curvePoints,
+  daysNeeded,
+  scenarioLevel,
+  type CurveAxis,
+  type CurvePoint,
+  type DaysNeeded,
+  type Trial,
+} from './sensitivity/curves.ts';
 export {
   SERVICE_STATUSES,
   estimateSri,

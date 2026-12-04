@@ -4,7 +4,7 @@
 import { METRIC_KIND, type Random } from '@sri/shared';
 import type { RawSeries } from '../dataset/gaps.ts';
 
-export interface GapSettings {
+export interface GapPerturbation {
   /** Parte de la ventana que falta en cada instalación (0-1). */
   share: number;
   /** Duración de cada hueco. */
@@ -19,7 +19,7 @@ export interface GapSettings {
  * tramos de esa duración y se sortean los que faltan, así que los huecos no se
  * solapan y suman justo la parte pedida (redondeada a tramos enteros).
  */
-export function withGaps(series: readonly RawSeries[], settings: GapSettings, random: Random): RawSeries[] {
+export function withGaps(series: readonly RawSeries[], settings: GapPerturbation, random: Random): RawSeries[] {
   if (settings.share <= 0) return [...series];
   const blockMs = settings.gapHours * 3_600_000;
   const blocks = Math.floor((settings.to - settings.from) / blockMs);
