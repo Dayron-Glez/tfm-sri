@@ -65,4 +65,9 @@ export const selfConsumptionRule: ServiceRule = {
     };
     return { level: scheduled ? 1 : 0, evidence: [days, regularity, spread, selfConsumption] };
   },
+  chosenSeries(inputs) {
+    // load_power no se lee: el autoconsumo sale de la producción y de la red.
+    const [[pv] = [], [grid] = [], , shiftable = []] = inputs;
+    return [pv, grid, ...shiftable].filter((series) => series !== undefined);
+  },
 };
