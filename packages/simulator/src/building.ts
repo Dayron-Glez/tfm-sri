@@ -34,7 +34,8 @@ const IMPLEMENTED_LEVELS: Record<string, readonly number[]> = {
   'L-1a': [0, 2],
   'L-2': [0, 3],
   'DE-2': [0, 1],
-  'E-3': [0],
+  // 0: sin batería; 1, a horas fijas desde la red; 3, con el excedente de la FV.
+  'E-3': [0, 1, 3],
   'E-4': [0, 1],
 };
 
@@ -89,7 +90,18 @@ const DEFAULT_RATED_POWER_WATTS: Partial<Record<Installation['type'], number>> =
   heating_emitter: 1500,
   lighting_circuit: 9,
   pv_inverter: 5000,
+  battery: 3000,
 };
+/** Capacidad útil de una batería doméstica (LUNA2000 de 10 kWh). */
+const BATTERY_CAPACITY_KWH = 10;
+const BATTERY_MIN_SOC_PERCENT = 10;
+const BATTERY_MAX_SOC_PERCENT = 100;
+/** E-3 1: carga desde la red de madrugada y descarga por la tarde, sin mirar la FV. */
+const BATTERY_TIMED_CHARGE: MinuteRange = [2 * 60, 5 * 60];
+const BATTERY_TIMED_DISCHARGE: MinuteRange = [18 * 60, 22 * 60];
+const BATTERY_TIMED_WATTS = 1500;
+/** Por debajo de esto, el excedente o la falta de FV no mueve la batería. */
+const BATTERY_DEADBAND_WATTS = 50;
 
 type HourRange = [startHour: number, endHour: number];
 type MinuteRange = [startMinute: number, endMinute: number];
@@ -187,6 +199,12 @@ interface WashingMachineState extends ApplianceState {
   cycleStartedAt: Timestamp | null;
 }
 
+interface BatteryState {
+  socPercent: number;
+  /** Positivo al cargar. */
+  powerWatts: number;
+}
+
 interface InverterState {
   pvWatts: number;
   loadWatts: number;
@@ -241,6 +259,7 @@ export class BuildingSimulation {
   private readonly lights = new Map<string, LightState>();
   private readonly washingMachines = new Map<string, WashingMachineState>();
   private readonly inverters = new Map<string, InverterState>();
+  private readonly batteries = new Map<string, BatteryState>();
 
   constructor(options: BuildingSimulationOptions) {
     const { scenario } = options;
@@ -294,6 +313,9 @@ export class BuildingSimulation {
       // Sin más información, un medidor de circuito simula una carga desplazable tipo lavadora.
       if (installation.type === 'circuit_meter') {
         this.washingMachines.set(id, { on: true, powerWatts: 0.5, energyKwh: 0, cycleStartedAt: null });
+      }
+      if (installation.type === 'battery') {
+        this.batteries.set(id, { socPercent: 50, powerWatts: 0 });
       }
       if (installation.type === 'pv_inverter') {
         this.inverters.set(id, {
@@ -373,6 +395,11 @@ export class BuildingSimulation {
           grid_import_energy: inverter.gridImportKwh,
           grid_export_energy: inverter.gridExportKwh,
         });
+      }
+      case 'battery': {
+        const battery = this.batteries.get(installation.id);
+        if (!battery) return undefined;
+        return pick(metric, { battery_soc: battery.socPercent, battery_power: battery.powerWatts });
       }
       case 'weather_service':
         return pick(metric, { temperature: this.outdoor.temperature, solar_radiation: this.outdoor.solarRadiation });
@@ -694,18 +721,64 @@ export class BuildingSimulation {
         (someoneCooking ? 1200 : 0) +
         this.random.normal(0, 15),
     );
+    const pvWatts = this.profile.installations.reduce((total, installation) => {
+      if (!this.inverters.has(installation.id)) return total;
+      const ratedPower = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.pv_inverter ?? 5000;
+      return total + Math.min(ratedPower, (ratedPower * this.outdoor.solarRadiation * PV_SYSTEM_EFFICIENCY) / 1000);
+    }, 0);
+    const batteryWatts = this.updateBatteries(local, stepSeconds, pvWatts - loadWatts);
     for (const installation of this.profile.installations) {
       const inverter = this.inverters.get(installation.id);
       if (!inverter) continue;
       const ratedPower = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.pv_inverter ?? 5000;
       inverter.pvWatts = Math.min(ratedPower, (ratedPower * this.outdoor.solarRadiation * PV_SYSTEM_EFFICIENCY) / 1000);
       inverter.loadWatts = loadWatts;
-      inverter.gridWatts = loadWatts - inverter.pvWatts;
+      // El medidor de red ve también lo que carga (o da) la batería.
+      inverter.gridWatts = loadWatts + batteryWatts - inverter.pvWatts;
       inverter.energyKwh += (inverter.pvWatts * stepSeconds) / 3_600_000;
       const gridKwh = (inverter.gridWatts * stepSeconds) / 3_600_000;
       if (gridKwh > 0) inverter.gridImportKwh += gridKwh;
       else inverter.gridExportKwh -= gridKwh;
     }
+  }
+
+  /**
+   * E-3 3: carga con el excedente de la FV y descarga cuando falta (lo que
+   * le pide la casa). E-3 0 o 1: a horas fijas desde la red, sin mirar la FV.
+   * Da la potencia total de las baterías (positiva al cargar).
+   */
+  private updateBatteries(local: LocalTime, stepSeconds: number, surplusWatts: number): number {
+    let totalWatts = 0;
+    for (const installation of this.profile.installations) {
+      const battery = this.batteries.get(installation.id);
+      if (!battery) continue;
+      const maxWatts = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.battery ?? 3000;
+      let wanted: number;
+      if (this.level('E-3', [installation.zone]) >= 3) {
+        wanted = Math.abs(surplusWatts) < BATTERY_DEADBAND_WATTS ? 0 : surplusWatts;
+      } else {
+        const minute = local.minuteOfDay;
+        const inRange = ([start, end]: MinuteRange) => minute >= start && minute < end;
+        wanted = inRange(BATTERY_TIMED_CHARGE)
+          ? BATTERY_TIMED_WATTS
+          : inRange(BATTERY_TIMED_DISCHARGE)
+            ? -BATTERY_TIMED_WATTS
+            : 0;
+      }
+      // Lo que cabe en la batería en este paso, sin pasar de su potencia ni de sus límites de carga.
+      const hours = stepSeconds / 3600;
+      const roomKwh = ((BATTERY_MAX_SOC_PERCENT - battery.socPercent) / 100) * BATTERY_CAPACITY_KWH;
+      const availableKwh = ((battery.socPercent - BATTERY_MIN_SOC_PERCENT) / 100) * BATTERY_CAPACITY_KWH;
+      const limit = hours > 0 ? { charge: (roomKwh * 1000) / hours, discharge: (availableKwh * 1000) / hours } : null;
+      const watts = Math.max(
+        -Math.min(maxWatts, limit ? Math.max(0, limit.discharge) : maxWatts),
+        Math.min(wanted, maxWatts, limit ? Math.max(0, limit.charge) : maxWatts),
+      );
+      battery.powerWatts = watts;
+      battery.socPercent += ((watts * hours) / 1000 / BATTERY_CAPACITY_KWH) * 100;
+      totalWatts += watts;
+    }
+    return totalWatts;
   }
 }
 

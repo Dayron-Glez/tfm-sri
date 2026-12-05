@@ -462,3 +462,60 @@ describe('tiempo exterior real (modo híbrido, D-28)', () => {
     expect(simulation.value('weather', 'solar_radiation')).toBe(0); // medianoche
   });
 });
+
+describe('batería del edificio 2 (E-3, D-46)', () => {
+  const building2 = loadProfile('sim-building-2');
+  /** Tres días a paso de un minuto: potencia de la batería, su carga, la FV y la red. */
+  function simulateBattery(level: number) {
+    const simulation = new BuildingSimulation({
+      profile: building2,
+      scenario: { ...scenario, levels: { ...scenario.levels, 'E-3': level } },
+      startTime: MONDAY_MIDNIGHT,
+      seed: 11,
+    });
+    const samples: { battery: number; soc: number; pv: number; grid: number; load: number; minute: number }[] = [];
+    for (let minute = 0; minute < 3 * 24 * 60; minute++) {
+      simulation.step(60);
+      samples.push({
+        battery: simulation.value('battery', 'battery_power') ?? Number.NaN,
+        soc: simulation.value('battery', 'battery_soc') ?? Number.NaN,
+        pv: simulation.value('inverter', 'pv_power') ?? Number.NaN,
+        grid: simulation.value('inverter', 'grid_power') ?? Number.NaN,
+        load: simulation.value('inverter', 'load_power') ?? Number.NaN,
+        minute,
+      });
+    }
+    return samples;
+  }
+
+  it('E-3 3: carga solo con excedente de la FV, sin importar de la red, y descarga cuando falta', () => {
+    const samples = simulateBattery(3);
+    const charging = samples.filter((sample) => sample.battery > 0);
+    const discharging = samples.filter((sample) => sample.battery < 0);
+    expect(charging.length).toBeGreaterThan(60);
+    expect(discharging.length).toBeGreaterThan(60);
+    expect(charging.every((sample) => sample.grid <= 1 && sample.pv > sample.load)).toBe(true);
+    expect(discharging.every((sample) => sample.pv < sample.load)).toBe(true);
+  });
+
+  it('E-3 1: carga de madrugada desde la red y descarga por la tarde, a 1,5 kW', () => {
+    const samples = simulateBattery(1);
+    // Hora local de Madrid en invierno: UTC + 1.
+    const localMinute = (sample: { minute: number }) => (sample.minute + 1 + 60) % 1440;
+    const charging = samples.filter((sample) => sample.battery > 0);
+    expect(charging.length).toBeGreaterThan(60);
+    expect(charging.every((sample) => localMinute(sample) >= 120 && localMinute(sample) <= 300)).toBe(true);
+    expect(charging.every((sample) => sample.grid > 0)).toBe(true);
+    expect(Math.max(...samples.map((sample) => Math.abs(sample.battery)))).toBeLessThanOrEqual(1500);
+  });
+
+  it('el estado de carga se queda entre el 10 % y el 100 %, y la red cuadra con la batería', () => {
+    for (const level of [1, 3]) {
+      for (const sample of simulateBattery(level)) {
+        expect(sample.soc).toBeGreaterThanOrEqual(10 - 1e-9);
+        expect(sample.soc).toBeLessThanOrEqual(100 + 1e-9);
+        expect(sample.grid).toBeCloseTo(sample.load + sample.battery - sample.pv, 6);
+      }
+    }
+  });
+});
