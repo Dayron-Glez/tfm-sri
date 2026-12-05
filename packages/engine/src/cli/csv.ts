@@ -20,10 +20,14 @@ export function writeCsv(
 
 /** Un fichero de la exportación (CSV, SVG) en la carpeta indicada, que se crea si no existe. */
 export function writeExport(directory: string, name: string, content: string): void {
-  // `pnpm sri` corre dentro de packages/engine: una ruta relativa es la de donde se lanzó pnpm.
-  const base = resolve(process.env['INIT_CWD'] ?? process.cwd(), directory);
+  const base = fromLaunchDirectory(directory);
   mkdirSync(base, { recursive: true });
   writeFileSync(join(base, name), content, 'utf8');
+}
+
+/** `pnpm sri` corre dentro de packages/engine: una ruta relativa es la de donde se lanzó pnpm. */
+export function fromLaunchDirectory(path: string): string {
+  return resolve(process.env['INIT_CWD'] ?? process.cwd(), path);
 }
 
 function csvCell(value: CsvValue): string {
