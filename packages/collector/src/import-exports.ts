@@ -5,7 +5,7 @@
 //
 //   pnpm import-exports -- --building seville-house --installation inverter "C:/…/Exportación FusionSolar"
 import { readdirSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readExportWorksheet } from '@sri/connectors';
 import { isConnected, loadIngestSettings, loadMaps, loadProfile } from '@sri/shared';
@@ -38,7 +38,9 @@ if (!map)
 const files = positionals.flatMap(exportFiles);
 if (files.length === 0) throw new Error('No hay ningún .xlsx en lo indicado');
 const sheets: ExportSheet[] = [];
-for (const file of files) sheets.push({ name: basename(file), worksheet: await readExportWorksheet(map, file) });
+// La ruta, no solo el nombre: dos exportaciones del mismo día en carpetas distintas se llaman igual.
+for (const file of files)
+  sheets.push({ name: relative(process.cwd(), file), worksheet: await readExportWorksheet(map, file) });
 
 // Lo importado es medido: va a la base real, nunca a la de simulación (D-11).
 const database = openDatabase(process.env.PGDATABASE ?? 'sri_real');
