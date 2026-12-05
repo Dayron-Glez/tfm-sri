@@ -8,7 +8,8 @@ import { expectedSeries } from '@sri/collector';
 import { EstimateResponseSchema } from '@sri/shared/api';
 import { ReadingSchema, loadMaps, loadProfile, type Metric, type Reading } from '@sri/shared';
 import mqtt from 'mqtt';
-import { upsertEntities } from './broker.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { brokerAvailable, upsertEntities } from './broker.ts';
 import { loadExporterConfig, loadOwnContext } from './config.ts';
 import { deviceUpdates, estimateEntity, staticEntities } from './entities.ts';
 
@@ -30,6 +31,11 @@ for (const series of expectedSeries(profile, loadMaps())) {
   metricsByInstallation.set(series.installation.id, list);
 }
 
+// `pnpm fiware:up` no espera a que el broker acepte peticiones.
+while (!(await brokerAvailable(config.brokerUrl))) {
+  console.log(`[ngsi-ld] esperando al broker en ${config.brokerUrl}…`);
+  await sleep(2000);
+}
 await upsertEntities(config.brokerUrl, staticEntities(profile, metricsByInstallation, ownContext));
 console.log(`[ngsi-ld] ${profile.building}: edificio, zonas e instalaciones en ${config.brokerUrl}`);
 
@@ -47,13 +53,25 @@ client.on('message', (_topic, payload) => {
   if (parsed.success) pending.push(parsed.data);
 });
 
+let flushing = false;
 async function flush(): Promise<void> {
+  // Un envío lento no se solapa con el siguiente.
+  if (flushing) return;
+  flushing = true;
   const readings = pending;
   pending = [];
-  const updates = deviceUpdates(readings, excluded, ownContext);
-  if (updates.length === 0) return;
-  await upsertEntities(config.brokerUrl, updates);
-  console.log(`[ngsi-ld] último estado de ${updates.length} instalaciones`);
+  try {
+    const updates = deviceUpdates(readings, excluded, ownContext);
+    if (updates.length === 0) return;
+    await upsertEntities(config.brokerUrl, updates, config.flushSeconds * 1000);
+    console.log(`[ngsi-ld] último estado de ${updates.length} instalaciones`);
+  } catch (error) {
+    // Vuelven a la cola: una métrica que solo llega al cambiar se quedaría vieja en el broker.
+    pending = readings.concat(pending);
+    throw error;
+  } finally {
+    flushing = false;
+  }
 }
 
 async function exportEstimate(): Promise<void> {

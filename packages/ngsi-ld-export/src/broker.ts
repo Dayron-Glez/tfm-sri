@@ -19,13 +19,18 @@ const UpsertResultSchema = z.object({
 /** Orion-LD admite lotes de hasta unas cien entidades. */
 const BATCH_SIZE = 100;
 
-export async function upsertEntities(brokerUrl: string, entities: readonly Entity[]): Promise<void> {
+export async function upsertEntities(
+  brokerUrl: string,
+  entities: readonly Entity[],
+  timeoutMilliseconds = 30_000,
+): Promise<void> {
   for (let start = 0; start < entities.length; start += BATCH_SIZE) {
     const batch = entities.slice(start, start + BATCH_SIZE);
     const response = await fetch(new URL('/ngsi-ld/v1/entityOperations/upsert?options=update', brokerUrl), {
       method: 'POST',
       headers: { 'Content-Type': 'application/ld+json' },
       body: JSON.stringify(batch),
+      signal: AbortSignal.timeout(timeoutMilliseconds),
     });
     if (!response.ok) {
       throw new Error(`El broker rechazó el envío (${response.status}): ${(await response.text()).slice(0, 300)}`);
