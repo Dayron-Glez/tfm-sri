@@ -75,6 +75,16 @@ export function localDateTime(dateTime: string, timeZone: string, repeated: Repe
     .slice(1)
     .map((part) => Number(part ?? 0));
   const wallClock = Date.UTC(year, month - 1, day, hour, minute, second);
+  const check = new Date(wallClock);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute
+  ) {
+    throw new Error(`Fecha u hora imposible: ${dateTime}`);
+  }
   const offsetAt = (timestamp: Timestamp) => {
     const local = localTime(timestamp, timeZone);
     const [localYear = 0, localMonth = 1, localDay = 1] = local.date.split('-').map(Number);

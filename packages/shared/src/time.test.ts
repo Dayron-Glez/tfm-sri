@@ -59,7 +59,10 @@ describe('localDateTime', () => {
     expect(new Date(localDateTime('2026-03-29 02:30:00', MADRID)).toISOString()).toBe('2026-03-29T01:30:00.000Z');
   });
 
-  it('rechaza otro formato', () => {
+  it('rechaza otro formato y las fechas u horas imposibles', () => {
     expect(() => localDateTime('09/11/2026 13:05', MADRID)).toThrow('AAAA-MM-DD hh:mm:ss');
+    for (const impossible of ['2026-11-31 10:00:00', '2026-02-30 12:05', '2026-11-09 24:30:00']) {
+      expect(() => localDateTime(impossible, MADRID)).toThrow('imposible');
+    }
   });
 });
