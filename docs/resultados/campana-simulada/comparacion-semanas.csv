@@ -1,25 +1,25 @@
-periodo,semana,desde,hasta,servicio,unidad,datos,esperado,inferido,confianza,acierto
-Referencia,1,2026-11-28,2026-12-04,MC-3,bathroom_f2_heater,simulados,0,desconocido,alta,0
-Referencia,1,2026-11-28,2026-12-04,DE-2,bathroom_f2_heater,simulados,0,desconocido,alta,0
-Referencia,1,2026-11-28,2026-12-04,L-1a,bedroom_f3,simulados,0,0,alta,1
-Referencia,1,2026-11-28,2026-12-04,E-4,*,simulados,0,desconocido,alta,0
-Referencia,2,2026-11-28,2026-12-11,MC-3,bathroom_f2_heater,simulados,0,1,baja,0
-Referencia,2,2026-11-28,2026-12-11,DE-2,bathroom_f2_heater,simulados,0,0,media,1
-Referencia,2,2026-11-28,2026-12-11,L-1a,bedroom_f3,simulados,0,0,alta,1
-Referencia,2,2026-11-28,2026-12-11,E-4,*,simulados,0,0,alta,1
-Escenario 1,1,2026-12-12,2026-12-18,MC-3,bathroom_f2_heater,simulados,1,1,alta,1
-Escenario 1,1,2026-12-12,2026-12-18,DE-2,bathroom_f2_heater,simulados,0,desconocido,alta,0
-Escenario 1,1,2026-12-12,2026-12-18,L-1a,bedroom_f3,simulados,0,0,alta,1
-Escenario 1,1,2026-12-12,2026-12-18,E-4,*,simulados,1,desconocido,alta,0
-Escenario 1,2,2026-12-12,2026-12-25,MC-3,bathroom_f2_heater,simulados,1,1,alta,1
-Escenario 1,2,2026-12-12,2026-12-25,DE-2,bathroom_f2_heater,simulados,0,0,alta,1
-Escenario 1,2,2026-12-12,2026-12-25,L-1a,bedroom_f3,simulados,0,0,alta,1
-Escenario 1,2,2026-12-12,2026-12-25,E-4,*,simulados,1,1,alta,1
-Escenario 2,1,2026-12-26,2027-01-01,MC-3,bathroom_f2_heater,simulados,0,0,alta,1
-Escenario 2,1,2026-12-26,2027-01-01,DE-2,bathroom_f2_heater,simulados,1,1,baja,1
-Escenario 2,1,2026-12-26,2027-01-01,L-1a,bedroom_f3,simulados,2,2,alta,1
-Escenario 2,1,2026-12-26,2027-01-01,E-4,*,simulados,0,desconocido,alta,0
-Escenario 2,2,2026-12-26,2027-01-08,MC-3,bathroom_f2_heater,simulados,0,0,alta,1
-Escenario 2,2,2026-12-26,2027-01-08,DE-2,bathroom_f2_heater,simulados,1,1,alta,1
-Escenario 2,2,2026-12-26,2027-01-08,L-1a,bedroom_f3,simulados,2,2,alta,1
-Escenario 2,2,2026-12-26,2027-01-08,E-4,*,simulados,0,0,alta,1
+periodo,semana,desde,hasta,servicio,unidad,datos,esperado,inferido,confianza,cobertura,acierto
+Referencia,1,2026-11-28,2026-12-04,MC-3,bathroom_f2_heater,simulados,0,desconocido,alta,1,0
+Referencia,1,2026-11-28,2026-12-04,DE-2,bathroom_f2_heater,simulados,0,desconocido,alta,1,0
+Referencia,1,2026-11-28,2026-12-04,L-1a,bedroom_f3,simulados,0,0,alta,1,1
+Referencia,1,2026-11-28,2026-12-04,E-4,*,simulados,0,desconocido,alta,1,0
+Referencia,2,2026-11-28,2026-12-11,MC-3,bathroom_f2_heater,simulados,0,1,baja,1,0
+Referencia,2,2026-11-28,2026-12-11,DE-2,bathroom_f2_heater,simulados,0,0,media,1,1
+Referencia,2,2026-11-28,2026-12-11,L-1a,bedroom_f3,simulados,0,0,alta,1,1
+Referencia,2,2026-11-28,2026-12-11,E-4,*,simulados,0,0,alta,1,1
+Escenario 1,1,2026-12-12,2026-12-18,MC-3,bathroom_f2_heater,simulados,1,1,alta,1,1
+Escenario 1,1,2026-12-12,2026-12-18,DE-2,bathroom_f2_heater,simulados,0,desconocido,alta,1,0
+Escenario 1,1,2026-12-12,2026-12-18,L-1a,bedroom_f3,simulados,0,0,alta,1,1
+Escenario 1,1,2026-12-12,2026-12-18,E-4,*,simulados,1,desconocido,alta,1,0
+Escenario 1,2,2026-12-12,2026-12-25,MC-3,bathroom_f2_heater,simulados,1,1,alta,1,1
+Escenario 1,2,2026-12-12,2026-12-25,DE-2,bathroom_f2_heater,simulados,0,0,alta,1,1
+Escenario 1,2,2026-12-12,2026-12-25,L-1a,bedroom_f3,simulados,0,0,alta,1,1
+Escenario 1,2,2026-12-12,2026-12-25,E-4,*,simulados,1,1,alta,1,1
+Escenario 2,1,2026-12-26,2027-01-01,MC-3,bathroom_f2_heater,simulados,0,0,alta,1,1
+Escenario 2,1,2026-12-26,2027-01-01,DE-2,bathroom_f2_heater,simulados,1,1,baja,1,1
+Escenario 2,1,2026-12-26,2027-01-01,L-1a,bedroom_f3,simulados,2,2,alta,1,1
+Escenario 2,1,2026-12-26,2027-01-01,E-4,*,simulados,0,desconocido,alta,1,0
+Escenario 2,2,2026-12-26,2027-01-08,MC-3,bathroom_f2_heater,simulados,0,0,alta,1,1
+Escenario 2,2,2026-12-26,2027-01-08,DE-2,bathroom_f2_heater,simulados,1,1,alta,1,1
+Escenario 2,2,2026-12-26,2027-01-08,L-1a,bedroom_f3,simulados,2,2,alta,1,1
+Escenario 2,2,2026-12-26,2027-01-08,E-4,*,simulados,0,0,alta,1,1
