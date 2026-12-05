@@ -17,7 +17,8 @@ import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
 import { loadInferenceSetup } from '../window.ts';
 import { place } from './applicability.ts';
-import { writeCsv } from './csv.ts';
+import { writeCsv, writeExport } from './csv.ts';
+import { stabilityChartSvg } from './stability-chart.ts';
 import { printTable } from './table.ts';
 
 export interface CompareCliOptions {
@@ -57,7 +58,8 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
   const { comparison, compared, pending } = campaign;
   if (options.export) {
     exportCsv(options.export, comparison);
-    console.error(`[compare] CSV en ${options.export}`);
+    exportStability(options.export, comparison);
+    console.error(`[compare] CSV y gráficas de estabilidad en ${options.export}`);
   }
   if (options.json) {
     console.log(
@@ -229,6 +231,13 @@ function exportCsv(directory: string, comparison: Comparison): void {
       ]),
     ),
   );
+}
+
+/** Una gráfica de estabilidad por servicio: `estabilidad-<servicio>.svg`. */
+function exportStability(directory: string, comparison: Comparison): void {
+  for (const serviceId of [...new Set(comparison.rows.map((row) => row.serviceId))].sort()) {
+    writeExport(directory, `estabilidad-${serviceId}.svg`, stabilityChartSvg(comparison.rows, serviceId));
+  }
 }
 
 function weekLabel(week: number | null): string {
