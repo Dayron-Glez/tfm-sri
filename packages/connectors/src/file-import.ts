@@ -12,6 +12,8 @@ export interface ExportValue {
   ts: string;
   metric: Metric;
   value: number;
+  /** El mensaje crudo de su fila (`fichero#fila`). */
+  source: string;
 }
 
 export interface ExportSkips {
@@ -93,10 +95,11 @@ export function parseExportSheet(input: ParseExportInput): ParsedExport {
     const cells: Record<string, unknown> = {};
     for (const [header, column] of headers) cells[header] = jsonValue(row.getCell(column).value);
     const payload: ExportRowPayload = { instant: ts, cells };
+    const source = `${input.sourceName}#${rowNumber}`;
     raw.push({
       receivedAt: input.importedAt,
       connector: 'file-import',
-      source: `${input.sourceName}#${rowNumber}`,
+      source,
       payload,
     });
 
@@ -105,7 +108,7 @@ export function parseExportSheet(input: ParseExportInput): ParsedExport {
       if (map.skipItalic && cell.font?.italic) {
         skips.italic++;
       } else if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
-        values.push({ ts, metric: column.metric, value: cell.value * column.factor * column.sign });
+        values.push({ ts, metric: column.metric, value: cell.value * column.factor * column.sign, source });
       } else if (typeof cell.value === 'string' && missing.has(cell.value.trim())) {
         skips.missing++;
       } else {

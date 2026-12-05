@@ -53,10 +53,10 @@ describe('exportaciones de FusionSolar', () => {
       ]),
     );
     expect(parsed.values).toEqual([
-      { ts: '2026-11-09T11:05:00.000Z', metric: 'pv_power', value: 1353 },
-      { ts: '2026-11-09T11:05:00.000Z', metric: 'energy', value: 45594.43 },
-      { ts: '2026-11-09T11:10:00.000Z', metric: 'pv_power', value: 1400 },
-      { ts: '2026-11-09T11:10:00.000Z', metric: 'energy', value: 45594.55 },
+      { ts: '2026-11-09T11:05:00.000Z', metric: 'pv_power', value: 1353, source: 'prueba.xlsx#5' },
+      { ts: '2026-11-09T11:05:00.000Z', metric: 'energy', value: 45594.43, source: 'prueba.xlsx#5' },
+      { ts: '2026-11-09T11:10:00.000Z', metric: 'pv_power', value: 1400, source: 'prueba.xlsx#6' },
+      { ts: '2026-11-09T11:10:00.000Z', metric: 'energy', value: 45594.55, source: 'prueba.xlsx#6' },
     ]);
     expect(parsed.raw).toHaveLength(2);
     expect(parsed.raw[0]).toMatchObject({ connector: 'file-import', source: 'prueba.xlsx#5', receivedAt: IMPORTED_AT });
@@ -71,9 +71,9 @@ describe('exportaciones de FusionSolar', () => {
       worksheet(METER_HEADER, [['SN0001/Power Sensor', '2026-11-09 12:05:00', -341, 24706.96, 23609.64]]),
     );
     expect(parsed.values).toEqual([
-      { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_power', value: 341 },
-      { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_export_energy', value: 23609.64 },
-      { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_import_energy', value: 24706.96 },
+      { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_power', value: 341, source: 'prueba.xlsx#5' },
+      { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_export_energy', value: 23609.64, source: 'prueba.xlsx#5' },
+      { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_import_energy', value: 24706.96, source: 'prueba.xlsx#5' },
     ]);
   });
 
@@ -125,9 +125,9 @@ describe('lecturas de las exportaciones', () => {
       installation: inverter,
       map,
       values: [
-        { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_power', value: 341 },
-        { ts: '2026-11-09T11:05:00.000Z', metric: 'pv_power', value: 1353 },
-        { ts: '2026-11-09T11:10:00.000Z', metric: 'pv_power', value: 1400 },
+        { ts: '2026-11-09T11:05:00.000Z', metric: 'grid_power', value: 341, source: 'prueba.xlsx#5' },
+        { ts: '2026-11-09T11:05:00.000Z', metric: 'pv_power', value: 1353, source: 'prueba.xlsx#5' },
+        { ts: '2026-11-09T11:10:00.000Z', metric: 'pv_power', value: 1400, source: 'prueba.xlsx#6' },
       ],
     });
     expect(readings.map((reading) => [reading.ts.slice(11, 16), reading.metric, reading.value])).toEqual([
