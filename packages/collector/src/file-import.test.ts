@@ -1,6 +1,7 @@
-import type { Reading } from '@sri/shared';
+import { loadMaps, loadProfile, type Reading } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
-import { gapFillingReadings } from './file-import.ts';
+import { gapFillingReadings, importLimits } from './file-import.ts';
+import { expectedSeries } from './series.ts';
 
 const reading = (ts: string, metric: Reading['metric'] = 'pv_power'): Reading => ({
   ts,
@@ -47,5 +48,19 @@ describe('gapFillingReadings con muchas lecturas', () => {
     );
     const stored = new Map([['pv_power' as const, [start]]]);
     expect(gapFillingReadings(year, stored, new Map([['pv_power', 45_000]]))).toHaveLength(year.length - 1);
+  });
+});
+
+describe('importLimits (D-97)', () => {
+  const maps = loadMaps();
+  const map = maps.fileById.get('fusionsolar')!;
+  const series = expectedSeries(loadProfile('seville-house'), maps);
+
+  it('el de Modbus para lo que da Modbus, y el de la exportación para lo que solo da ella', () => {
+    const limits = importLimits(series, 'inverter', map, 1.5);
+    expect(limits.get('pv_power')).toBe(45_000);
+    expect(limits.get('grid_import_energy')).toBe(45_000);
+    const onlyExport = importLimits(series, 'otra', map, 1.5);
+    expect(onlyExport.get('pv_power')).toBe(450_000);
   });
 });

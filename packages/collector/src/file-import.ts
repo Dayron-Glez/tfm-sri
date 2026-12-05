@@ -11,9 +11,18 @@ import {
   type ExportWorksheet,
   type RawMessage,
 } from '@sri/connectors';
-import { isConnected, type IngestSettings, type Maps, type Metric, type Profile, type Reading } from '@sri/shared';
+import {
+  fileMapMetrics,
+  isConnected,
+  type FileMap,
+  type IngestSettings,
+  type Maps,
+  type Metric,
+  type Profile,
+  type Reading,
+} from '@sri/shared';
 import type { Database } from './db.ts';
-import { expectedSeries } from './series.ts';
+import { expectedSeries, type ExpectedSeries } from './series.ts';
 import { MeasurementWriter } from './writer.ts';
 
 /**
@@ -48,6 +57,28 @@ function firstAtOrAfter(sorted: readonly number[], at: number): number {
     else high = middle;
   }
   return low;
+}
+
+/**
+ * Lo que separa, en ms, una lectura importada de un dato guardado para que
+ * cuente como hueco: lo de la fuente en directo (intervalo × tolerancia). Una
+ * métrica que solo da la exportación usa el paso de la exportación: así nunca
+ * se escribe junto a un dato ya guardado, y reimportar no la repite.
+ */
+export function importLimits(
+  series: readonly ExpectedSeries[],
+  installationId: string,
+  map: FileMap,
+  gapTolerance: number,
+): Map<Metric, number> {
+  const limits = new Map<Metric, number>();
+  for (const metric of fileMapMetrics(map)) limits.set(metric, map.intervalSeconds * gapTolerance * 1000);
+  for (const item of series) {
+    if (item.installation.id === installationId && limits.has(item.metric)) {
+      limits.set(item.metric, item.maxIntervalSeconds * gapTolerance * 1000);
+    }
+  }
+  return limits;
 }
 
 export interface ExportSheet {
@@ -102,13 +133,12 @@ export async function importExports(database: Database, options: ImportOptions):
   const readings = fileImportReadings({ building: profile.building, installation, map, values });
   if (readings.length === 0) return { read: 0, written: 0, skips };
 
-  // El límite es el de la fuente en directo: lo que separa sus datos sin que haya hueco.
-  const limitByMetric = new Map<Metric, number>();
-  for (const series of expectedSeries(profile, maps)) {
-    if (series.installation.id === installation.id) {
-      limitByMetric.set(series.metric, series.maxIntervalSeconds * options.settings.gapTolerance * 1000);
-    }
-  }
+  const limitByMetric = importLimits(
+    expectedSeries(profile, maps),
+    installation.id,
+    map,
+    options.settings.gapTolerance,
+  );
   // Van en orden de instante (fileImportReadings).
   const first = Date.parse(readings[0]?.ts ?? '');
   const last = Date.parse(readings.at(-1)?.ts ?? '');
