@@ -71,7 +71,9 @@ describe('edificio 2: aplicabilidad sin tocar el motor (fase 4b)', () => {
     const withRule = applicability.services
       .filter((service) => service.state === 'rule')
       .map((service) => service.serviceId);
-    expect(withRule.sort()).toEqual(['DE-2', 'E-3', 'E-4', 'H-1a', 'MC-3']);
+    expect(withRule.sort()).toEqual(['DE-2', 'E-3', 'H-1a', 'MC-3']);
+    // Con la batería en alterna no hay load_power (D-99): a E-4 le faltan datos.
+    expect(applicability.services.find((service) => service.serviceId === 'E-4')?.state).toBe('missing_data');
     const heating = applicability.services.find((service) => service.serviceId === 'MC-3');
     expect(heating?.coverage?.units.map((unit) => unit.equipment)).toEqual(['heat_pump']);
   });

@@ -77,7 +77,8 @@ installations:
     origin: simulated
     ratedPower: 5000
     connector: modbus-tcp
-    source: { host: 127.0.0.1, port: 6607, unitId: 0, map: huawei-sun2000-l1, every: 30s }
+    # Con la batería en alterna, FV + red no es el consumo: sin load_power derivado (D-99).
+    source: { host: 127.0.0.1, port: 6607, unitId: 0, map: huawei-sun2000-l1-ac-battery, every: 30s }
 
   - id: battery
     type: battery
