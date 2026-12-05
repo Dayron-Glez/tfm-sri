@@ -93,7 +93,7 @@ function printWeeks(comparison: Comparison): void {
     row.hit ? 'sí' : 'no',
   ]);
   printTable(['Semana', 'Servicio', 'Unidad', 'Esperado', 'Inferido', 'Confianza', 'Datos', 'Acierto'], rows);
-  console.log('\n* Datos simulados. «Datos»: parte de la ventana con datos en las series de la regla.');
+  console.log('\n* Datos simulados. «Datos»: parte de la ventana acumulada con datos en las series de la regla.');
 }
 
 function printCoverage(comparison: Comparison): void {

@@ -49,4 +49,8 @@ export const ventilationRule: ServiceRule = {
     };
     return { level, evidence: [periods, peak, trend] };
   },
+  chosenSeries(inputs) {
+    const [[co2] = [], [occupancy] = []] = inputs;
+    return [co2, occupancy].filter((series) => series !== undefined);
+  },
 };

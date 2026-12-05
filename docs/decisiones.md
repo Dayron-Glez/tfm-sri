@@ -1544,7 +1544,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 **Contexto.** La fase 7 pide, además de las tablas de aciertos y cambios que ya da `sri compare --export` (D-93), una tabla de cobertura y una gráfica de estabilidad (PLAN §12). Un «desconocido» o un fallo puede salir de la regla o de que faltaran datos (el inversor sin red desde el 02/12, por ejemplo), y la tabla de aciertos sola no lo distingue.
 
 **Decisión.** La tomó Claude el 05/12/2026, con la autorización del autor para adelantar la fase 7.
-- **Cobertura de datos de un nivel:** la parte de la ventana sin huecos, de cualquier causa, en las series que pesan en el nivel (`seriesUsedBy`). Se toma la de la serie que menos tiene, porque la regla las necesita todas. Va en `RuleResult.dataCoverage` y en cada fila de la comparación.
+- **Cobertura de datos de un nivel:** la parte de la ventana con la que se infiere, sin huecos de cualquier causa. En la campaña es la ventana acumulada desde el principio del periodo (D-93): la misma con la que sale el nivel que se compara, no solo la última semana. Se mide en las series que pesan en el nivel (`seriesUsedBy`: las reglas que eligen entre alternativas o descartan series lo dicen con `chosenSeries`). Se toma la de la serie que menos tiene, porque la regla las necesita todas. Va en `RuleResult.dataCoverage` y en cada fila de la comparación.
 - **Tabla de cobertura** (`cobertura.csv`, con `--export`): por servicio, separando lo real de lo simulado, la media, la mínima y las semanas por debajo del 90 %. El umbral es de presentación, como el de los días parciales de la web (D-96), y no toca ninguna regla.
 
 **Consecuencias.**
