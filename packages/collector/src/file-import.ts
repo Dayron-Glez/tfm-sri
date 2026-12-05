@@ -1,0 +1,160 @@
+// Importación de las exportaciones de una plataforma (FusionSolar) en las
+// series de una instalación con respaldo por ficheros (D-97). Solo rellena los
+// huecos de la fuente en directo: donde ya hay datos no escribe, para no mezclar
+// dos fuentes en los mismos minutos (los contadores de energía de una y otra no
+// tienen por qué coincidir al decimal). Reimportar no duplica nada.
+import {
+  fileImportReadings,
+  parseExportSheet,
+  type ExportRowPayload,
+  type ExportSkips,
+  type ExportValue,
+  type ExportWorksheet,
+  type RawMessage,
+} from '@sri/connectors';
+import { isConnected, type IngestSettings, type Maps, type Metric, type Profile, type Reading } from '@sri/shared';
+import type { Database } from './db.ts';
+import { expectedSeries } from './series.ts';
+import { MeasurementWriter } from './writer.ts';
+
+/**
+ * Las lecturas importadas que caen en un hueco de la serie: más lejos que el
+ * límite de su métrica de cualquier dato ya guardado (de la fuente en directo o
+ * de una importación anterior, que cae en el mismo instante). `storedByMetric`,
+ * ordenado.
+ */
+export function gapFillingReadings(
+  readings: readonly Reading[],
+  storedByMetric: ReadonlyMap<Metric, readonly number[]>,
+  limitByMetric: ReadonlyMap<Metric, number>,
+): Reading[] {
+  return readings.filter((reading) => {
+    const stored = storedByMetric.get(reading.metric) ?? [];
+    const limit = limitByMetric.get(reading.metric) ?? 0;
+    const at = Date.parse(reading.ts);
+    // `stored` va ordenado: basta mirar los dos datos que rodean el instante.
+    const next = firstAtOrAfter(stored, at);
+    const neighbours = [stored[next - 1], stored[next]].filter((timestamp) => timestamp !== undefined);
+    return !neighbours.some((timestamp) => Math.abs(timestamp - at) < limit);
+  });
+}
+
+/** El índice del primer instante `>= at` de una lista ordenada (su longitud si no hay). */
+function firstAtOrAfter(sorted: readonly number[], at: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((sorted[middle] ?? Number.POSITIVE_INFINITY) < at) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+export interface ExportSheet {
+  /** El nombre del fichero, para los mensajes crudos. */
+  name: string;
+  worksheet: ExportWorksheet;
+}
+
+export interface ImportOptions {
+  profile: Profile;
+  maps: Maps;
+  settings: Pick<IngestSettings, 'gapTolerance'>;
+  installationId: string;
+  sheets: readonly ExportSheet[];
+  /** ISO UTC de la importación. */
+  importedAt: string;
+}
+
+export interface ImportSummary {
+  /** Lecturas que dan los ficheros. */
+  read: number;
+  /** Las que caen en huecos de la fuente en directo y se escriben. */
+  written: number;
+  skips: ExportSkips;
+}
+
+export async function importExports(database: Database, options: ImportOptions): Promise<ImportSummary> {
+  const { profile, maps } = options;
+  const installation = profile.installations.find((item) => item.id === options.installationId);
+  if (!installation || !isConnected(installation)) {
+    throw new Error(`${options.installationId}: no es una instalación conectada de ${profile.building}`);
+  }
+  const map = installation.fileBackup && maps.fileById.get(installation.fileBackup.map);
+  if (!map) throw new Error(`${installation.id}: no tiene respaldo por ficheros (fileBackup) con un mapa que exista`);
+
+  const values: ExportValue[] = [];
+  const rawBySource = new Map<string, RawMessage>();
+  const skips: ExportSkips = { missing: 0, italic: 0, invalid: 0, rows: 0 };
+  for (const sheet of options.sheets) {
+    const parsed = parseExportSheet({
+      map,
+      worksheet: sheet.worksheet,
+      timeZone: profile.timezone,
+      sourceName: sheet.name,
+      importedAt: options.importedAt,
+    });
+    values.push(...parsed.values);
+    for (const message of parsed.raw) rawBySource.set(message.source, message);
+    for (const key of Object.keys(skips) as (keyof ExportSkips)[]) skips[key] += parsed.skips[key];
+  }
+  const readings = fileImportReadings({ building: profile.building, installation, map, values });
+  if (readings.length === 0) return { read: 0, written: 0, skips };
+
+  // El límite es el de la fuente en directo: lo que separa sus datos sin que haya hueco.
+  const limitByMetric = new Map<Metric, number>();
+  for (const series of expectedSeries(profile, maps)) {
+    if (series.installation.id === installation.id) {
+      limitByMetric.set(series.metric, series.maxIntervalSeconds * options.settings.gapTolerance * 1000);
+    }
+  }
+  const instants = readings.map((reading) => Date.parse(reading.ts));
+  const margin = Math.max(0, ...limitByMetric.values());
+  const stored = await storedTimestamps(database, {
+    building: profile.building,
+    installation: installation.id,
+    origin: installation.origin,
+    from: Math.min(...instants) - margin,
+    to: Math.max(...instants) + margin,
+  });
+  const filling = gapFillingReadings(readings, stored, limitByMetric);
+
+  const writer = new MeasurementWriter(database, { flushMilliseconds: 60_000 });
+  for (const reading of filling) writer.add(reading);
+  // El mensaje crudo de cada fila que aporta algo, una sola vez: reimportar no lo repite.
+  const usedRows = new Set(filling.map((reading) => reading.ts));
+  for (const message of rawBySource.values()) {
+    const ts = rawInstant(message);
+    if (ts !== null && usedRows.has(ts)) writer.addRaw(message);
+  }
+  await writer.flush();
+  return { read: readings.length, written: writer.counts.measurements, skips };
+}
+
+async function storedTimestamps(
+  database: Database,
+  query: { building: string; installation: string; origin: string; from: number; to: number },
+): Promise<Map<Metric, number[]>> {
+  const result = await database.query<{ metric: Metric; t: number }>(
+    `SELECT p.metric, (extract(epoch FROM m.ts) * 1000)::float8 AS t
+     FROM measurements m JOIN points p ON p.id = m.point_id
+     WHERE p.building = $1 AND p.installation = $2 AND p.origin = $3
+       AND m.ts >= to_timestamp($4 / 1000.0) AND m.ts <= to_timestamp($5 / 1000.0)
+     ORDER BY m.ts`,
+    [query.building, query.installation, query.origin, query.from, query.to],
+  );
+  const byMetric = new Map<Metric, number[]>();
+  for (const row of result.rows) {
+    const list = byMetric.get(row.metric);
+    if (list) list.push(row.t);
+    else byMetric.set(row.metric, [row.t]);
+  }
+  return byMetric;
+}
+
+/** El instante (ISO UTC) de la fila de un mensaje crudo importado. */
+function rawInstant(message: RawMessage): string | null {
+  const payload = message.payload as Partial<ExportRowPayload> | null;
+  return typeof payload?.instant === 'string' ? payload.instant : null;
+}

@@ -1,9 +1,11 @@
 // Integración con TimescaleDB (sri_test). Se salta si no hay Postgres (pnpm infra:up).
 // Todas las pruebas con base de datos van en este fichero: comparten sri_test y
 // Vitest ejecuta los ficheros en paralelo.
-import { loadMaps, loadProfile, type Reading } from '@sri/shared';
+import ExcelJS from 'exceljs';
+import { loadIngestSettings, loadMaps, loadProfile, type Reading } from '@sri/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { currentDatabase } from './db.ts';
+import { importExports } from './file-import.ts';
 import { migrate } from './migrate.ts';
 import { seriesStatus } from './series-status.ts';
 import { TEST_DATABASE, openTestDatabase } from './test-database.ts';
@@ -135,5 +137,121 @@ describe.skipIf(!database)('estado de las series (pnpm gaps y la API)', () => {
     const empty = statuses.find((item) => item.installation === 'inverter' && item.metric === 'pv_power');
     expect(empty).toMatchObject({ samples: 0, lastAt: null });
     expect(empty?.gaps).toHaveLength(1);
+  });
+});
+
+describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
+  const house = loadProfile('seville-house');
+  const profile = {
+    ...house,
+    installations: house.installations.map((installation) =>
+      installation.id === 'inverter' ? { ...installation, fileBackup: { map: 'fusionsolar' } } : installation,
+    ),
+  };
+  const modbus = (ts: string, metric: Reading['metric'], value: number): Reading =>
+    reading({
+      ts,
+      zone: '*',
+      installation: 'inverter',
+      installationType: 'pv_inverter',
+      metric,
+      value,
+      unit: 'W',
+      origin: 'measured',
+    });
+
+  // Hora local de Madrid (UTC+1): de 11:00 a 11:20, una fila cada 5 min.
+  function sheet(header: string[], device: string, row: (index: number) => number[]): ExcelJS.Worksheet {
+    const worksheet = new ExcelJS.Workbook().addWorksheet('5 minutes');
+    worksheet.addRows([['Time range:'], ['Export time:'], ['N/A']]);
+    worksheet.addRow(['Site Name', 'Management Domain', 'ManageObject', 'Start Time', ...header]);
+    for (let index = 0; index <= 4; index++) {
+      worksheet.addRow([
+        'PLANTA',
+        '/d',
+        device,
+        `2026-12-02 11:${String(index * 5).padStart(2, '0')}:00`,
+        ...row(index),
+      ]);
+    }
+    return worksheet;
+  }
+  const sheets = [
+    {
+      name: 'inversor.xlsx',
+      worksheet: sheet(['Active power(kW)', 'Total yield(kWh)'], 'SN1', (index) => [1 + index / 10, 100 + index]),
+    },
+    {
+      name: 'medidor.xlsx',
+      worksheet: sheet(
+        ['Active power(W)', 'Positive active energy(kWh)', 'Negative active energy(kWh)'],
+        'SN1/Power Sensor',
+        () => [-200, 50, 60],
+      ),
+    },
+  ];
+  const run = () =>
+    importExports(database!, {
+      profile,
+      maps: loadMaps(),
+      settings: loadIngestSettings(),
+      installationId: 'inverter',
+      sheets,
+      importedAt: '2026-12-05T12:00:00.000Z',
+    });
+
+  it('rellena solo el hueco de Modbus, y reimportar no escribe nada', async () => {
+    const writer = new MeasurementWriter(database!, { flushMilliseconds: 60_000 });
+    // Modbus lee hasta las 10:00:30 UTC y vuelve a las 10:20.
+    for (const ts of ['2026-12-02T10:00:00.000Z', '2026-12-02T10:00:30.000Z', '2026-12-02T10:20:00.000Z']) {
+      writer.add(modbus(ts, 'pv_power', 900));
+    }
+    await writer.flush();
+
+    const first = await run();
+    // 5 filas × 6 métricas (2 del inversor, 3 del medidor y load_power).
+    expect(first.read).toBe(30);
+    const rows = await database!.query<{ metric: string; t: string; value: number }>(
+      `SELECT p.metric, to_char(m.ts AT TIME ZONE 'UTC', 'HH24:MI') AS t, m.value FROM measurements m
+       JOIN points p ON p.id = m.point_id WHERE p.installation = 'inverter' AND p.metric = 'pv_power' ORDER BY m.ts`,
+    );
+    // Las 10:00 y las 10:20 ya las tiene Modbus: se quedan como estaban.
+    expect(rows.rows.map((row) => `${row.t}=${row.value}`)).toEqual([
+      '10:00=900',
+      '10:00=900',
+      '10:05=1100',
+      '10:10=1200',
+      '10:15=1300',
+      '10:20=900',
+    ]);
+    // Las demás métricas no tienen Modbus en este rato: las 5 filas.
+    expect(first.written).toBe(3 + 5 * 5);
+    const load = await database!.query(
+      `SELECT m.value FROM measurements m JOIN points p ON p.id = m.point_id
+       WHERE p.installation = 'inverter' AND p.metric = 'load_power' AND m.ts = '2026-12-02T10:05:00Z'`,
+    );
+    expect(load.rows).toEqual([{ value: 1300 }]);
+    const raw = await database!.query("SELECT count(*)::int AS n FROM raw_messages WHERE connector = 'file-import'");
+    expect(raw.rows[0]).toEqual({ n: 10 });
+
+    const second = await run();
+    expect(second.written).toBe(0);
+    const rawAgain = await database!.query(
+      "SELECT count(*)::int AS n FROM raw_messages WHERE connector = 'file-import'",
+    );
+    expect(rawAgain.rows[0]).toEqual({ n: 10 });
+  });
+
+  it('una instalación sin respaldo por ficheros no se importa', async () => {
+    await expect(
+      importExports(database!, {
+        profile: house,
+        maps: loadMaps(),
+        settings: loadIngestSettings(),
+        installationId: 'inverter',
+        sheets,
+        importedAt: '2026-12-05T12:00:00.000Z',
+      }),
+    ).rejects.toThrow('no tiene respaldo por ficheros');
   });
 });

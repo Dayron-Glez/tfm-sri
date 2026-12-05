@@ -11,6 +11,7 @@
     "ingest": "node src/ingest.ts",
     "backfill": "node src/backfill.ts",
     "gaps": "node src/gaps.ts",
+    "import": "node src/import.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "exceljs": "^4.4.0"
   }
 }
