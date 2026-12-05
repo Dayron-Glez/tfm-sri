@@ -20,6 +20,12 @@ const UNIT_CODES: Record<string, string> = {
   'W/m²': 'D54',
 };
 
+/** Unidades sin código UN/CEFACT: van como texto. */
+const UNIT_TEXTS: Record<string, string> = { '€/kWh': 'EUR/kWh' };
+
+/** Dos decimales (~1 km): la ubicación sale aproximada aunque el perfil sea más preciso. */
+const approximate = (degrees: number) => Math.round(degrees * 100) / 100;
+
 export interface Entity {
   id: string;
   type: string;
@@ -33,7 +39,9 @@ const relationship = (object: string | string[]) => ({ type: 'Relationship', obj
 export const buildingId = (building: string) => `urn:ngsi-ld:Building:${building}`;
 export const zoneId = (building: string, zone: string) => `urn:ngsi-ld:Zone:${building}:${zone}`;
 export const deviceId = (building: string, installation: string) => `urn:ngsi-ld:Device:${building}:${installation}`;
-export const kpiId = (building: string) => `urn:ngsi-ld:KeyPerformanceIndicator:${building}:sri`;
+/** La de la base de simulación es otra entidad: nunca pisa la estimación real (D-28). */
+export const kpiId = (building: string, database: string = 'sri_real') =>
+  `urn:ngsi-ld:KeyPerformanceIndicator:${building}:sri${database === 'sri_sim' ? ':sim' : ''}`;
 
 /**
  * El edificio, sus zonas y sus instalaciones, sin medidas. `metricsByInstallation`
@@ -54,7 +62,7 @@ export function staticEntities(
       // La ubicación aproximada del perfil; nunca la dirección exacta (D-25).
       location: {
         type: 'GeoProperty',
-        value: { type: 'Point', coordinates: [profile.location.lon, profile.location.lat] },
+        value: { type: 'Point', coordinates: [approximate(profile.location.lon), approximate(profile.location.lat)] },
       },
     },
   ];
@@ -111,11 +119,13 @@ export function deviceUpdates(
     let entity = byDevice.get(id);
     if (!entity) byDevice.set(id, (entity = { id, type: 'Device', '@context': [DEVICE_CONTEXT, ownContext] }));
     const unitCode = UNIT_CODES[reading.unit];
+    const unitText = UNIT_TEXTS[reading.unit];
     entity[reading.metric] = {
       type: 'Property',
       value: reading.value,
       observedAt: reading.ts,
       ...(unitCode ? { unitCode } : {}),
+      ...(unitText ? { unitText: property(unitText) } : {}),
       ...(reading.quality === 'suspect' ? { quality: property('suspect') } : {}),
     };
   }
@@ -133,7 +143,7 @@ export function estimateEntity(
   ownContext: Record<string, unknown>,
 ): Entity {
   return {
-    id: kpiId(building),
+    id: kpiId(building, estimate.database),
     type: 'KeyPerformanceIndicator',
     '@context': [KPI_CONTEXT, ownContext],
     process: property('Smart Readiness Indicator'),
@@ -142,6 +152,9 @@ export function estimateEntity(
     category: property(['quantitative']),
     ...(estimate.total === null ? {} : { kpiValue: property(estimate.total) }),
     estimateStatus: property(estimate.total === null ? 'not_scored' : 'estimate'),
+    // Lo simulado se distingue también fuera del sistema (D-28).
+    simulation: property(estimate.simulation),
+    database: property(estimate.database),
     coverage: property(estimate.coverage),
     services: property(
       estimate.services.map((service) => ({

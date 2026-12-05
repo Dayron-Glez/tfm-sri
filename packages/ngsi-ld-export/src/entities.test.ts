@@ -1,4 +1,7 @@
-import { loadProfile, type Reading } from '@sri/shared';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CONFIG_DIR, ProfileSchema, loadProfile, type Reading } from '@sri/shared';
 import { EstimateResponseSchema } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
 import { loadExporterConfig, loadOwnContext } from './config.ts';
@@ -27,6 +30,14 @@ describe('configuración del exportador', () => {
     expect(config.enabled).toBe(false);
     expect(config.excludedMetrics).toContain('occupancy');
   });
+
+  it('una copia sin excludedMetrics tampoco exporta la ocupación', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'ngsi-ld-'));
+    const path = join(directory, 'exportador.yaml');
+    const original = readFileSync(join(CONFIG_DIR, 'ngsi-ld', 'exportador.yaml'), 'utf8');
+    writeFileSync(path, original.replace(/^excludedMetrics:.*$/m, ''));
+    expect(loadExporterConfig(path).excludedMetrics).toEqual(['occupancy']);
+  });
 });
 
 describe('entidades NGSI-LD', () => {
@@ -44,6 +55,29 @@ describe('entidades NGSI-LD', () => {
     expect(inverter).not.toHaveProperty('refZone');
     const virtualHeating = entities.find((entity) => entity.id === deviceId('seville-house', 'ducted_ac_f0'));
     expect(virtualHeating).toMatchObject({ origin: { value: 'simulated' }, servedZones: { type: 'Relationship' } });
+  });
+
+  it('la ubicación sale con dos decimales aunque el perfil sea más preciso', () => {
+    const precise = ProfileSchema.parse({ ...profile, location: { lat: 37.391234, lon: -5.982117 } });
+    const building = staticEntities(precise, new Map(), context).find((entity) => entity.type === 'Building');
+    expect(building).toMatchObject({ location: { value: { coordinates: [-5.98, 37.39] } } });
+  });
+
+  it('el precio, sin código UN/CEFACT, lleva la unidad como texto', () => {
+    const [update] = deviceUpdates(
+      [
+        reading({
+          installation: 'tariff',
+          installationType: 'grid_tariff',
+          metric: 'price',
+          unit: '€/kWh',
+          value: 0.12,
+        }),
+      ],
+      new Set(),
+      context,
+    );
+    expect(update?.['price']).toMatchObject({ value: 0.12, unitText: { value: 'EUR/kWh' } });
   });
 
   it('el último valor de cada métrica, con su unidad UN/CEFACT, y sin la ocupación', () => {
@@ -102,5 +136,8 @@ describe('entidades NGSI-LD', () => {
       services: { value: [{ serviceId: 'MC-3', usesSimulatedData: false }] },
     });
     expect(estimateEntity('seville-house', { ...estimate, total: null }, context)).not.toHaveProperty('kpiValue');
+    // La de sri_sim es otra entidad, marcada como simulación (D-28).
+    const simulated = estimateEntity('seville-house', { ...estimate, database: 'sri_sim', simulation: true }, context);
+    expect(simulated).toMatchObject({ id: `${kpiId('seville-house')}:sim`, simulation: { value: true } });
   });
 });

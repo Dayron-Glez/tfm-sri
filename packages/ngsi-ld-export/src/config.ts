@@ -1,6 +1,6 @@
 // Configuración del exportador (config/ngsi-ld/exportador.yaml), validada con zod.
 import { join } from 'node:path';
-import { CONFIG_DIR, MetricSchema, readConfigFile } from '@sri/shared';
+import { CONFIG_DIR, MetricSchema, readConfigFile, type Metric } from '@sri/shared';
 import { z } from 'zod';
 
 const ExporterConfigSchema = z
@@ -14,8 +14,11 @@ const ExporterConfigSchema = z
     apiUrl: z.url(),
     flushSeconds: z.number().positive(),
     estimateEverySeconds: z.number().positive(),
-    /** Métricas que nunca salen (privacidad, D-25). */
-    excludedMetrics: z.array(MetricSchema).default([]),
+    /** Métricas que nunca salen (privacidad, D-25). La ocupación, siempre, la diga o no la configuración. */
+    excludedMetrics: z
+      .array(MetricSchema)
+      .default([])
+      .transform((metrics) => [...new Set<Metric>(['occupancy', ...metrics])]),
   })
   .strict();
 export type ExporterConfig = z.infer<typeof ExporterConfigSchema>;
