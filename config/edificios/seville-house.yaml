@@ -120,6 +120,9 @@ installations:
     ratedPower: 5000
     connector: modbus-tcp
     source: { host: 192.168.200.1, port: 6607, unitId: 0, map: huawei-sun2000-l1, every: 30s } # AP propio; verificar en la fase 6 (D-23)
+    # Si falla el punto de acceso, las exportaciones de 5 min de FusionSolar
+    # rellenan sus huecos en las mismas series (pnpm import, D-97).
+    fileBackup: { map: fusionsolar }
 
   - id: weather
     type: weather_service

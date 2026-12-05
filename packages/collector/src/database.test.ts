@@ -141,11 +141,12 @@ describe.skipIf(!database)('estado de las series (pnpm gaps y la API)', () => {
 });
 
 describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
-  const house = loadProfile('seville-house');
-  const profile = {
-    ...house,
-    installations: house.installations.map((installation) =>
-      installation.id === 'inverter' ? { ...installation, fileBackup: { map: 'fusionsolar' } } : installation,
+  // seville-house ya tiene el respaldo de FusionSolar en el inversor.
+  const profile = loadProfile('seville-house');
+  const withoutBackup = {
+    ...profile,
+    installations: profile.installations.map((installation) =>
+      installation.id === 'inverter' ? { ...installation, fileBackup: undefined } : installation,
     ),
   };
   const modbus = (ts: string, metric: Reading['metric'], value: number): Reading =>
@@ -245,7 +246,7 @@ describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
   it('una instalación sin respaldo por ficheros no se importa', async () => {
     await expect(
       importExports(database!, {
-        profile: house,
+        profile: withoutBackup,
         maps: loadMaps(),
         settings: loadIngestSettings(),
         installationId: 'inverter',

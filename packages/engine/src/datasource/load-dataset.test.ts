@@ -132,23 +132,24 @@ describe('unitSeries', () => {
 });
 
 describe('seriesIntervals', () => {
-  it('da el intervalo esperado de cada serie de seville-house, con la del inversor a 30 s', () => {
-    const intervalsOfHouse = seriesIntervals(loadProfile('seville-house'), loadMaps());
-    expect(intervalsOfHouse.get('inverter/pv_power')).toBe(30);
+  const house = loadProfile('seville-house');
+
+  it('da el intervalo esperado de cada serie de seville-house; el inversor, con el respaldo de FusionSolar, a 5 min (D-97)', () => {
+    const intervalsOfHouse = seriesIntervals(house, loadMaps());
+    expect(intervalsOfHouse.get('inverter/pv_power')).toBe(300);
+    expect(intervalsOfHouse.get('inverter/grid_import_energy')).toBe(300);
     expect(intervalsOfHouse.size).toBeGreaterThan(10);
   });
 
-  it('con respaldo por ficheros, las series de la exportación admiten su paso de 5 min (D-97)', () => {
-    const house = loadProfile('seville-house');
-    const withBackup = {
+  it('sin respaldo por ficheros, el del sondeo de Modbus, y las demás series no cambian', () => {
+    const withoutBackup = {
       ...house,
       installations: house.installations.map((installation) =>
-        installation.id === 'inverter' ? { ...installation, fileBackup: { map: 'fusionsolar' } } : installation,
+        installation.id === 'inverter' ? { ...installation, fileBackup: undefined } : installation,
       ),
     };
-    const intervals = seriesIntervals(withBackup, loadMaps());
-    expect(intervals.get('inverter/pv_power')).toBe(300);
-    expect(intervals.get('inverter/grid_import_energy')).toBe(300);
+    const intervals = seriesIntervals(withoutBackup, loadMaps());
+    expect(intervals.get('inverter/pv_power')).toBe(30);
     expect(intervals.get('office_environment/temperature')).toBe(
       seriesIntervals(house, loadMaps()).get('office_environment/temperature'),
     );
