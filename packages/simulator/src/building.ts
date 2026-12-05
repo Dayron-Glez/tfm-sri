@@ -91,7 +91,21 @@ const DEFAULT_RATED_POWER_WATTS: Partial<Record<Installation['type'], number>> =
   lighting_circuit: 9,
   pv_inverter: 5000,
   battery: 3000,
+  dhw_heater: 1500,
+  ev_charger: 7400,
 };
+/** Termo de ACS: lo que se gasta en cada ducha y lo que pierde el depósito. */
+const DHW_SHOWER_KWH = 1.2;
+const DHW_STANDBY_LOSS_KWH_PER_HOUR = 0.05;
+/** El termostato del termo arranca cuando falta tanto calor en el depósito. */
+const DHW_RESTART_DEFICIT_KWH = 0.4;
+/** Duchas: por la mañana y por la noche, si hay alguien en casa. */
+const DHW_SHOWER_MINUTES = [7 * 60 + 15, 21 * 60 + 30] as const;
+/** Vehículo eléctrico: llega a casa por la tarde en días laborables, y a veces el fin de semana. */
+const EV_WORKDAY_ARRIVAL_MINUTE = 19 * 60;
+const EV_ARRIVAL_JITTER_MINUTES = 45;
+const EV_WEEKEND_SESSION_CHANCE = 0.4;
+const EV_SESSION_KWH: [minimum: number, maximum: number] = [6, 14];
 /** Capacidad útil de una batería doméstica (LUNA2000 de 10 kWh). */
 const BATTERY_CAPACITY_KWH = 10;
 const BATTERY_MIN_SOC_PERCENT = 10;
@@ -199,6 +213,18 @@ interface WashingMachineState extends ApplianceState {
   cycleStartedAt: Timestamp | null;
 }
 
+interface DhwHeaterState extends ApplianceState {
+  /** Calor que falta en el depósito para volver a la consigna. */
+  deficitKwh: number;
+}
+
+interface EvChargerState extends ApplianceState {
+  /** Llegada del vehículo hoy (minuto del día), o null si hoy no carga. */
+  arrivalMinuteToday: number | null;
+  /** Lo que le falta por cargar a la sesión en curso. */
+  pendingKwh: number;
+}
+
 interface BatteryState {
   socPercent: number;
   /** Positivo al cargar. */
@@ -260,6 +286,8 @@ export class BuildingSimulation {
   private readonly washingMachines = new Map<string, WashingMachineState>();
   private readonly inverters = new Map<string, InverterState>();
   private readonly batteries = new Map<string, BatteryState>();
+  private readonly dhwHeaters = new Map<string, DhwHeaterState>();
+  private readonly evChargers = new Map<string, EvChargerState>();
 
   constructor(options: BuildingSimulationOptions) {
     const { scenario } = options;
@@ -314,6 +342,12 @@ export class BuildingSimulation {
       if (installation.type === 'circuit_meter') {
         this.washingMachines.set(id, { on: true, powerWatts: 0.5, energyKwh: 0, cycleStartedAt: null });
       }
+      if (installation.type === 'dhw_heater') {
+        this.dhwHeaters.set(id, { on: false, powerWatts: 0, energyKwh: 0, deficitKwh: 0 });
+      }
+      if (installation.type === 'ev_charger') {
+        this.evChargers.set(id, { on: false, powerWatts: 0, energyKwh: 0, arrivalMinuteToday: null, pendingKwh: 0 });
+      }
       if (installation.type === 'battery') {
         this.batteries.set(id, { socPercent: 50, powerWatts: 0 });
       }
@@ -328,6 +362,9 @@ export class BuildingSimulation {
         });
       }
     }
+    // El primer día se planificó antes de crear los cargadores.
+    const today = this.localNow();
+    this.planEvSessions(today.weekday === 0 || today.weekday === 6);
     this.step(0); // calcula el estado derivado (consumo, iluminancia…) del instante inicial
   }
 
@@ -344,6 +381,8 @@ export class BuildingSimulation {
     this.updateHvacUnits(local, stepSeconds);
     this.updateLights(stepSeconds);
     this.updateWashingMachines(local, stepSeconds);
+    this.updateDhwHeaters(local, stepSeconds);
+    this.updateEvChargers(local, stepSeconds);
     this.updateZones(stepSeconds);
     this.updateInverters(local, stepSeconds);
   }
@@ -395,6 +434,12 @@ export class BuildingSimulation {
           grid_import_energy: inverter.gridImportKwh,
           grid_export_energy: inverter.gridExportKwh,
         });
+      }
+      case 'dhw_heater':
+      case 'ev_charger': {
+        const appliance = this.dhwHeaters.get(installation.id) ?? this.evChargers.get(installation.id);
+        if (!appliance) return undefined;
+        return pick(metric, { state: appliance.on ? 1 : 0, power: appliance.powerWatts, energy: appliance.energyKwh });
       }
       case 'battery': {
         const battery = this.batteries.get(installation.id);
@@ -450,6 +495,18 @@ export class BuildingSimulation {
       const zone = this.installation(id)?.zone;
       const scheduled = habitualStart !== null && this.level('E-4', zone === undefined ? [] : [zone]) >= 1;
       this.washStartMinuteToday.set(id, scheduled ? SCHEDULED_WASH_START_MINUTE : habitualStart);
+    }
+    this.planEvSessions(isWeekend);
+  }
+
+  /** La llegada del vehículo hoy. Solo sortea si hay cargador: los demás edificios siguen con los mismos números. */
+  private planEvSessions(isWeekend: boolean): void {
+    for (const charger of this.evChargers.values()) {
+      const charges = !isWeekend || this.random.chance(EV_WEEKEND_SESSION_CHANCE);
+      const baseMinute = isWeekend ? 13 * 60 : EV_WORKDAY_ARRIVAL_MINUTE;
+      charger.arrivalMinuteToday = charges
+        ? Math.min(1430, Math.max(0, baseMinute + this.random.normal(0, EV_ARRIVAL_JITTER_MINUTES)))
+        : null;
     }
   }
 
@@ -657,6 +714,52 @@ export class BuildingSimulation {
     }
   }
 
+  /**
+   * Termo eléctrico con termostato: cada ducha (si hay alguien en casa) y las
+   * pérdidas del depósito dejan un déficit; a partir de un mínimo calienta a su
+   * potencia hasta recuperarlo.
+   */
+  private updateDhwHeaters(local: LocalTime, stepSeconds: number): void {
+    const someoneHome = [...this.zones.values()].some((zone) => zone.occupied);
+    const stepMinutes = stepSeconds / 60;
+    const showerNow = DHW_SHOWER_MINUTES.some(
+      (minute) => local.minuteOfDay >= minute && local.minuteOfDay < minute + stepMinutes,
+    );
+    for (const installation of this.profile.installations) {
+      const heater = this.dhwHeaters.get(installation.id);
+      if (!heater) continue;
+      heater.deficitKwh += (DHW_STANDBY_LOSS_KWH_PER_HOUR * stepSeconds) / 3600;
+      if (showerNow && someoneHome) heater.deficitKwh += DHW_SHOWER_KWH;
+      if (!heater.on && heater.deficitKwh >= DHW_RESTART_DEFICIT_KWH) heater.on = true;
+      const ratedWatts = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.dhw_heater ?? 1500;
+      const stepKwh = heater.on ? Math.min(heater.deficitKwh, (ratedWatts * stepSeconds) / 3_600_000) : 0;
+      heater.deficitKwh -= stepKwh;
+      heater.powerWatts = stepSeconds > 0 ? (stepKwh * 3_600_000) / stepSeconds : 0;
+      heater.energyKwh += stepKwh;
+      if (heater.deficitKwh <= 1e-9) heater.on = false;
+    }
+  }
+
+  /** Cargador de VE: al llegar el vehículo, carga a su potencia lo que le falte a la batería. */
+  private updateEvChargers(local: LocalTime, stepSeconds: number): void {
+    const stepMinutes = stepSeconds / 60;
+    for (const installation of this.profile.installations) {
+      const charger = this.evChargers.get(installation.id);
+      if (!charger) continue;
+      const arrival = charger.arrivalMinuteToday;
+      if (arrival !== null && local.minuteOfDay >= arrival && local.minuteOfDay < arrival + stepMinutes) {
+        const [minimum, maximum] = EV_SESSION_KWH;
+        charger.pendingKwh = this.random.between(minimum, maximum);
+      }
+      const ratedWatts = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.ev_charger ?? 7400;
+      const stepKwh = Math.min(charger.pendingKwh, (ratedWatts * stepSeconds) / 3_600_000);
+      charger.pendingKwh -= stepKwh;
+      charger.on = stepKwh > 0;
+      charger.powerWatts = stepSeconds > 0 ? (stepKwh * 3_600_000) / stepSeconds : 0;
+      charger.energyKwh += stepKwh;
+    }
+  }
+
   private updateZones(stepSeconds: number): void {
     const stepHours = stepSeconds / 3600;
     const heatingByZone = new Map<string, number>();
@@ -712,7 +815,13 @@ export class BuildingSimulation {
       (zone) => zone.use === 'kitchen' && this.zones.get(zone.id)?.occupied,
     );
     const fridgeWatts = local.minuteOfDay % 40 < 15 ? 110 : 0;
-    const appliances = [...this.hvacUnits.values(), ...this.lights.values(), ...this.washingMachines.values()];
+    const appliances = [
+      ...this.hvacUnits.values(),
+      ...this.lights.values(),
+      ...this.washingMachines.values(),
+      ...this.dhwHeaters.values(),
+      ...this.evChargers.values(),
+    ];
     const loadWatts = Math.max(
       0,
       appliances.reduce((total, appliance) => total + appliance.powerWatts, 0) +
