@@ -36,6 +36,7 @@ function result(serviceId: string, unit: RuleUnit, level: RuleLevel, usesSimulat
     agreement: 1,
     usesSimulatedData,
     series: [],
+    dataCoverage: 1,
     evidence: [],
   };
 }

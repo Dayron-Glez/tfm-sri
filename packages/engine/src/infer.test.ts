@@ -69,6 +69,20 @@ describe('inferLevels', () => {
     expect(result?.evidence.length).toBeGreaterThan(0);
   });
 
+  it('da la cobertura de datos de la serie que menos tiene de las que usa la regla', () => {
+    const [full] = inferLevels(data, applicability([unit]), thresholds, [windowHeatingRule]).results;
+    expect(full?.dataCoverage).toBeCloseTo(1, 3);
+    // La ventana pierde el último día entero.
+    const [heater, contact] = specs;
+    const lastDayOff = (spec: SeriesSpec): SeriesSpec => ({
+      ...spec,
+      samples: spec.samples.filter(([minutes]) => minutes < (DAYS - 1) * DAY),
+    });
+    const gappy = dataset([lastDayOff(heater!), contact!], DAYS);
+    const [partial] = inferLevels(gappy, applicability([unit]), thresholds, [windowHeatingRule]).results;
+    expect(partial?.dataCoverage).toBeCloseTo((DAYS - 1) / DAYS, 2);
+  });
+
   it('con 6 días y un mínimo de 5 aperturas, las submuestras de 5 días aún dan el mismo nivel', () => {
     const [result] = inferLevels(data, applicability([unit]), thresholds, [windowHeatingRule]).results;
     expect(result).toMatchObject({ agreement: 1, confidence: 'alta' });

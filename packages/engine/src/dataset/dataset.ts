@@ -55,6 +55,17 @@ export interface Dataset {
   powerCuts: Interval[];
 }
 
+/**
+ * La parte (0-1) de la ventana del dataset en que una serie tiene datos: lo
+ * que no cae en ninguno de sus huecos, sea cual sea su causa.
+ */
+export function seriesCoverage(series: DatasetSeries, window: Interval): number {
+  const length = window.to - window.from;
+  if (length <= 0) return 0;
+  const missing = series.gaps.reduce((sum, gap) => sum + overlap(gap, window), 0);
+  return Math.max(0, 1 - missing / length);
+}
+
 export function buildDataset(input: DatasetInput): Dataset {
   const stepMs = input.thresholds.stepMinutes * 60_000;
   const grid = { from: Math.floor(input.from / stepMs) * stepMs, to: Math.ceil(input.to / stepMs) * stepMs, stepMs };
