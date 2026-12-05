@@ -615,6 +615,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 ### Fase 4b — Prueba de generalidad (recortable)
 - Edificio simulado 2 (bomba de calor por HTTP, ACS, cargador de VE, batería). (`file-import` pasa a la fase 6, D-39.)
 - **Aceptación:** el edificio 2 se incorpora **sin tocar el código del motor**; `sri applicability` lo clasifica y las reglas compatibles se ejecutan.
+- **Estado (05/12/2026): cumplida.** `sim-building-2` (bomba de calor por HTTP, ACS, VE y batería) entra con configuración, mapas y simulador; `sri applicability` clasifica sus 54 servicios y `sri infer` da los niveles de su escenario en H-1a, MC-3, DE-2 y E-3 (D-99).
 
 ### Fase 5 — API y web
 - API (Fastify) y web React con las cinco secciones, etiquetas de «simulado» y selector de edificio.
