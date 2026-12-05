@@ -203,9 +203,11 @@ describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
 
   it('rellena solo el hueco de Modbus, y reimportar no escribe nada', async () => {
     const writer = new MeasurementWriter(database!, { flushMilliseconds: 60_000 });
-    // Modbus lee hasta las 10:00:30 UTC y vuelve a las 10:20.
+    // Modbus lee el inversor (no el medidor) hasta las 10:00:30 UTC y vuelve a las 10:20.
     for (const ts of ['2026-12-02T10:00:00.000Z', '2026-12-02T10:00:30.000Z', '2026-12-02T10:20:00.000Z']) {
       writer.add(modbus(ts, 'pv_power', 900));
+      writer.add({ ...modbus(ts, 'energy', 100), unit: 'kWh' });
+      writer.add(modbus(ts, 'load_power', 1100));
     }
     await writer.flush();
 
@@ -225,22 +227,23 @@ describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
       '10:15=1300',
       '10:20=900',
     ]);
-    // Las demás métricas no tienen Modbus en este rato: las 5 filas.
-    expect(first.written).toBe(3 + 5 * 5);
+    // pv_power, energy y load_power, solo las 3 filas del hueco; las del medidor, las 5.
+    expect(first.written).toBe(3 * 3 + 3 * 5);
     const load = await database!.query(
       `SELECT m.value FROM measurements m JOIN points p ON p.id = m.point_id
        WHERE p.installation = 'inverter' AND p.metric = 'load_power' AND m.ts = '2026-12-02T10:05:00Z'`,
     );
     expect(load.rows).toEqual([{ value: 1300 }]);
     const raw = await database!.query("SELECT count(*)::int AS n FROM raw_messages WHERE connector = 'file-import'");
-    expect(raw.rows[0]).toEqual({ n: 10 });
+    // Las filas del inversor de las 10:00 y las 10:20 no aportan nada: sin su mensaje crudo.
+    expect(raw.rows[0]).toEqual({ n: 3 + 5 });
 
     const second = await run();
     expect(second.written).toBe(0);
     const rawAgain = await database!.query(
       "SELECT count(*)::int AS n FROM raw_messages WHERE connector = 'file-import'",
     );
-    expect(rawAgain.rows[0]).toEqual({ n: 10 });
+    expect(rawAgain.rows[0]).toEqual({ n: 3 + 5 });
   });
 
   it('una instalación sin respaldo por ficheros no se importa', async () => {

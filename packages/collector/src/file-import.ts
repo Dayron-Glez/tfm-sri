@@ -6,7 +6,6 @@
 import {
   fileImportReadings,
   parseExportSheet,
-  type ExportRowPayload,
   type ExportSkips,
   type ExportValue,
   type ExportWorksheet,
@@ -85,7 +84,7 @@ export async function importExports(database: Database, options: ImportOptions):
   if (!map) throw new Error(`${installation.id}: no tiene respaldo por ficheros (fileBackup) con un mapa que exista`);
 
   const values: ExportValue[] = [];
-  const rawBySource = new Map<string, RawMessage>();
+  const raw: RawMessage[] = [];
   const skips: ExportSkips = { missing: 0, italic: 0, invalid: 0, rows: 0 };
   for (const sheet of options.sheets) {
     const parsed = parseExportSheet({
@@ -97,7 +96,7 @@ export async function importExports(database: Database, options: ImportOptions):
     });
     // Sin «push(...lista)»: con meses de exportaciones, el spread desborda la pila.
     for (const value of parsed.values) values.push(value);
-    for (const message of parsed.raw) rawBySource.set(message.source, message);
+    for (const message of parsed.raw) raw.push(message);
     for (const key of Object.keys(skips) as (keyof ExportSkips)[]) skips[key] += parsed.skips[key];
   }
   const readings = fileImportReadings({ building: profile.building, installation, map, values });
@@ -125,12 +124,10 @@ export async function importExports(database: Database, options: ImportOptions):
 
   const writer = new MeasurementWriter(database, { flushMilliseconds: 60_000 });
   for (const reading of filling) writer.add(reading);
-  // El mensaje crudo de cada fila que aporta algo, una sola vez: reimportar no lo repite.
-  const usedRows = new Set(filling.map((reading) => reading.ts));
-  for (const message of rawBySource.values()) {
-    const ts = rawInstant(message);
-    if (ts !== null && usedRows.has(ts)) writer.addRaw(message);
-  }
+  // El mensaje crudo de cada fila que aporta algo (una derivada, las filas de
+  // sus sumandos): reimportar no lo repite, porque ya no aporta nada.
+  const used = usedSources(filling, values, map.derived);
+  for (const message of raw) if (used.has(message.source)) writer.addRaw(message);
   await writer.flush();
   return { read: readings.length, written: writer.counts.measurements, skips };
 }
@@ -156,8 +153,23 @@ async function storedTimestamps(
   return byMetric;
 }
 
-/** El instante (ISO UTC) de la fila de un mensaje crudo importado. */
-function rawInstant(message: RawMessage): string | null {
-  const payload = message.payload as Partial<ExportRowPayload> | null;
-  return typeof payload?.instant === 'string' ? payload.instant : null;
+/** Las filas (`fichero#fila`) de las que salen las lecturas que se escriben. */
+function usedSources(
+  written: readonly Reading[],
+  values: readonly ExportValue[],
+  derived: readonly { metric: Metric; sumOf: readonly Metric[] }[],
+): Set<string> {
+  const sourcesByValue = new Map<string, string[]>();
+  for (const value of values) {
+    const key = `${value.ts}|${value.metric}`;
+    const list = sourcesByValue.get(key);
+    if (list) list.push(value.source);
+    else sourcesByValue.set(key, [value.source]);
+  }
+  const used = new Set<string>();
+  for (const reading of written) {
+    const parts = derived.find((item) => item.metric === reading.metric)?.sumOf ?? [reading.metric];
+    for (const part of parts) for (const source of sourcesByValue.get(`${reading.ts}|${part}`) ?? []) used.add(source);
+  }
+  return used;
 }
