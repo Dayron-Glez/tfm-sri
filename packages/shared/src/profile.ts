@@ -81,12 +81,20 @@ const InstallationBase = {
   ratedPower: z.number().positive().optional(),
 };
 
+/**
+ * Una segunda fuente de las mismas series: exportaciones que se importan a
+ * posteriori para rellenar los huecos de la fuente en directo (D-97).
+ */
+const FileBackupSchema = z.object({ map: z.string().min(1) }).strict();
+
+const ConnectedBase = { ...InstallationBase, fileBackup: FileBackupSchema.optional() };
+
 const ConnectedInstallationSchema = z.discriminatedUnion('connector', [
-  z.object({ ...InstallationBase, connector: z.literal('mqtt-z2m'), source: Z2mSourceSchema }).strict(),
-  z.object({ ...InstallationBase, connector: z.literal('modbus-tcp'), source: ModbusSourceSchema }).strict(),
-  z.object({ ...InstallationBase, connector: z.literal('http-poll'), source: HttpPollSourceSchema }).strict(),
-  z.object({ ...InstallationBase, connector: z.literal('file-import'), source: FileImportSourceSchema }).strict(),
-  z.object({ ...InstallationBase, connector: z.literal('bacnet'), source: z.record(z.string(), z.unknown()) }).strict(),
+  z.object({ ...ConnectedBase, connector: z.literal('mqtt-z2m'), source: Z2mSourceSchema }).strict(),
+  z.object({ ...ConnectedBase, connector: z.literal('modbus-tcp'), source: ModbusSourceSchema }).strict(),
+  z.object({ ...ConnectedBase, connector: z.literal('http-poll'), source: HttpPollSourceSchema }).strict(),
+  z.object({ ...ConnectedBase, connector: z.literal('file-import'), source: FileImportSourceSchema }).strict(),
+  z.object({ ...ConnectedBase, connector: z.literal('bacnet'), source: z.record(z.string(), z.unknown()) }).strict(),
 ]);
 
 /** Sin datos: declarativa (D-24) o solo topología, como un equipo virtual (D-28). */
@@ -198,6 +206,9 @@ export function checkProfileMaps(profile: Profile, maps: Maps): string[] {
     }
     if (installation.connector === 'modbus-tcp' && !maps.modbusById.has(installation.source.map)) {
       problems.push(`${installation.id}: no hay mapa Modbus «${installation.source.map}»`);
+    }
+    if (installation.fileBackup && !maps.fileById.has(installation.fileBackup.map)) {
+      problems.push(`${installation.id}: no hay mapa de ficheros «${installation.fileBackup.map}»`);
     }
     if (installation.connector === 'http-poll') {
       const map = maps.httpById.get(installation.source.provider);

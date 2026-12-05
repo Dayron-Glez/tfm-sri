@@ -76,6 +76,22 @@ describe('perfil: validación cruzada', () => {
     expect(ProfileSchema.safeParse({ ...base, installations, presence: { persianas: true } }).success).toBe(false);
   });
 
+  it('fileBackup necesita un mapa de ficheros que exista (D-97)', () => {
+    const inverter = {
+      id: 'fv',
+      type: 'pv_inverter',
+      zone: '*',
+      connector: 'modbus-tcp',
+      source: { host: '127.0.0.1', port: 6607, unitId: 0, map: 'huawei-sun2000-l1', every: '30s' },
+    };
+    const withBackup = (map: string) =>
+      ProfileSchema.parse({ ...base, installations: [{ ...inverter, fileBackup: { map } }] });
+    expect(checkProfileMaps(withBackup('fusionsolar'), loadMaps())).toEqual([]);
+    expect(checkProfileMaps(withBackup('no-existe'), loadMaps())).toEqual([
+      expect.stringContaining('no hay mapa de ficheros «no-existe»'),
+    ]);
+  });
+
   it('origin vale measured por defecto', () => {
     const profile = ProfileSchema.parse({
       ...base,
