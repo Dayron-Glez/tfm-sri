@@ -49,6 +49,36 @@ describe('stabilityChartSvg', () => {
     expect(simulated).toContain('bath · datos simulados');
   });
 
+  it('una semana sin fila corta el escalón del esperado', () => {
+    // La cocina tiene las cuatro semanas; el baño no tiene la tercera.
+    const kitchen = (index: number): ComparisonRow => ({
+      ...row(index, 0, 0),
+      unit: { id: 'kitchen', zones: ['kitchen'], origin: 'measured' },
+    });
+    const gappy = stabilityChartSvg([row(0, 0, 0), row(1, 0, 0), row(3, 1, 1), ...[0, 1, 2, 3].map(kitchen)], 'MC-3');
+    const path = /<path d="([^"]+)"/.exec(gappy)?.[1] ?? '';
+    expect(path.match(/M/g)).toHaveLength(2);
+  });
+
+  it('dos periodos con la misma etiqueta son columnas distintas', () => {
+    const aba = campaignWeeks(
+      parseScenarioDiary(
+        [
+          'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion',
+          '2026-11-28;2026-12-04;casa;*;*;base;Referencia: antes',
+          '2026-12-05;2026-12-11;casa;*;*;base;Escenario 1: cambio',
+          '2026-12-12;2026-12-18;casa;*;*;base;Referencia: vuelta',
+        ].join('\n'),
+        'diario A-B-A',
+      ),
+      'casa',
+    );
+    const rowsAba = aba.map((week, index): ComparisonRow => ({ ...row(0, 0, 0), week, expected: index === 1 ? 1 : 0 }));
+    const svg = stabilityChartSvg(rowsAba, 'MC-3');
+    expect(svg.match(/<circle [^>]*><title>/g)).toHaveLength(3);
+    expect(svg.match(/stroke-dasharray/g)).toHaveLength(2);
+  });
+
   it('nada para un servicio sin filas', () => {
     expect(stabilityChartSvg(rows, 'DE-2')).toBe('');
   });

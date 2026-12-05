@@ -20,6 +20,8 @@ const COLORS = {
 
 interface Column {
   key: string;
+  /** El inicio del periodo: lo que lo distingue. */
+  periodFrom: string;
   period: string;
   week: number;
 }
@@ -73,7 +75,7 @@ export function stabilityChartSvg(rows: readonly ComparisonRow[], serviceId: str
     // Separadores de periodo y etiquetas de semana.
     columns.forEach((column, index) => {
       const previous = columns[index - 1];
-      if (previous && previous.period !== column.period) {
+      if (previous && previous.periodFrom !== column.periodFrom) {
         const x = MARGIN.left + (index * plotWidth) / columns.length;
         parts.push(
           `<line x1="${x}" x2="${x}" y1="${plotTop - 6}" y2="${plotTop + plotHeight}" stroke="${COLORS.muted}" stroke-width="1" stroke-dasharray="3 3"/>`,
@@ -94,7 +96,9 @@ export function stabilityChartSvg(rows: readonly ComparisonRow[], serviceId: str
         const y = levelY(row.expected);
         const from = columnX(index) - halfColumn;
         const to = columnX(index) + halfColumn;
-        return `${position === 0 ? 'M' : 'L'}${from} ${y} L${to} ${y}`;
+        // Una semana sin fila corta el escalón: el diario no fija nada ahí para la unidad.
+        const continues = position > 0 && expected[position - 1]?.index === index - 1;
+        return `${continues ? 'L' : 'M'}${from} ${y} L${to} ${y}`;
       })
       .join(' ');
     parts.push(`<path d="${path}" fill="none" stroke="${COLORS.expected}" stroke-width="2"/>`);
@@ -123,16 +127,21 @@ function legend(x: number, y: number): string {
   ].join('\n');
 }
 
-/** Las semanas, en el orden de la campaña. */
+/** Las semanas, en el orden de la campaña: por el inicio del periodo y el número de semana. */
 function weekColumns(rows: readonly ComparisonRow[]): Column[] {
   const columns: Column[] = [];
   for (const row of rows) {
     const key = columnKey(row);
     if (!columns.some((column) => column.key === key)) {
-      columns.push({ key, period: periodLabel(row.week.period), week: row.week.number });
+      columns.push({
+        key,
+        periodFrom: row.week.period.from,
+        period: periodLabel(row.week.period),
+        week: row.week.number,
+      });
     }
   }
-  return columns;
+  return columns.sort((first, second) => first.periodFrom.localeCompare(second.periodFrom) || first.week - second.week);
 }
 
 /** Los niveles del eje, de 0 al mayor que aparece. */
@@ -142,7 +151,8 @@ function levelRange(rows: readonly ComparisonRow[]): number[] {
   return Array.from({ length: highest + 1 }, (_, level) => level);
 }
 
-const columnKey = (row: ComparisonRow) => `${periodLabel(row.week.period)}|${row.week.number}`;
+// Por el periodo, no por su etiqueta: dos periodos pueden llamarse igual (un A-B-A).
+const columnKey = (row: ComparisonRow) => `${row.week.period.from}|${row.week.number}`;
 const panelKey = (row: ComparisonRow) => `${row.unit.id}|${row.simulated}`;
 
 /** «Referencia» → «Ref.», «Escenario 1» → «Esc. 1»: cabe debajo de cada semana. */
