@@ -57,13 +57,26 @@ export function addDays(date: string, days: number): string {
  */
 export function localMidnight(date: string, timeZone: string): Timestamp {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Fecha como «AAAA-MM-DD»: ${date}`);
-  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
-  const utcMidnight = Date.UTC(year, month - 1, day);
+  return localDateTime(`${date} 00:00:00`, timeZone);
+}
+
+/**
+ * Una fecha y hora locales («2026-11-09 13:05:00», con espacio o «T») → el
+ * instante. En la hora que se repite al atrasar el reloj da la primera; en la
+ * que no existe al adelantarlo, la hora de después.
+ */
+export function localDateTime(dateTime: string, timeZone: string): Timestamp {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(dateTime);
+  if (!match) throw new Error(`Fecha y hora como «AAAA-MM-DD hh:mm:ss»: ${dateTime}`);
+  const [year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0] = match
+    .slice(1)
+    .map((part) => Number(part ?? 0));
+  const wallClock = Date.UTC(year, month - 1, day, hour, minute, second);
   const offsetAt = (timestamp: Timestamp) => {
     const local = localTime(timestamp, timeZone);
     const [localYear = 0, localMonth = 1, localDay = 1] = local.date.split('-').map(Number);
     return Date.UTC(localYear, localMonth - 1, localDay) + Math.round(local.minuteOfDay * 60_000) - timestamp;
   };
-  const guess = utcMidnight - offsetAt(utcMidnight);
-  return utcMidnight - offsetAt(guess);
+  const guess = wallClock - offsetAt(wallClock);
+  return wallClock - offsetAt(guess);
 }
