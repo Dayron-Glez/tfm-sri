@@ -47,6 +47,18 @@ describe('localDateTime', () => {
     expect(new Date(localDateTime('2026-10-25 03:05:00', MADRID)).toISOString()).toBe('2026-10-25T02:05:00.000Z');
   });
 
+  it('la hora que se repite al atrasar el reloj: la primera, o la segunda si se pide', () => {
+    expect(new Date(localDateTime('2026-10-25 02:30:00', MADRID)).toISOString()).toBe('2026-10-25T00:30:00.000Z');
+    expect(new Date(localDateTime('2026-10-25 02:30:00', MADRID, 'second')).toISOString()).toBe(
+      '2026-10-25T01:30:00.000Z',
+    );
+    expect(localDateTime('2026-11-09 13:05:00', MADRID, 'second')).toBe(localDateTime('2026-11-09 13:05:00', MADRID));
+  });
+
+  it('la hora que no existe al adelantarlo es la de después', () => {
+    expect(new Date(localDateTime('2026-03-29 02:30:00', MADRID)).toISOString()).toBe('2026-03-29T01:30:00.000Z');
+  });
+
   it('rechaza otro formato', () => {
     expect(() => localDateTime('09/11/2026 13:05', MADRID)).toThrow('AAAA-MM-DD hh:mm:ss');
   });
