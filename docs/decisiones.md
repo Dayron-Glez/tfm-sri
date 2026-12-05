@@ -1531,6 +1531,8 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 **Consecuencias.**
 - Para recuperar un corte basta con exportar esos días de FusionSolar (*Device Management → Export Performance Data*) e importarlos. E-4 se calcula igual, a 5 min.
 - Con el respaldo, un corte de Modbus de menos de 7,5 min ya no es un hueco para el motor: se mantiene el último valor. Es menos que un paso de 5 min de diferencia.
+- Un corte de luz (D-13) necesita ahora dos datos bajos seguidos de `load_power`: a 5 min, una sola lectura baja ya duraba más que el mínimo de 60 s.
+- La hora que se repite al atrasar el reloj llega dos veces en la exportación; la segunda vez de un mismo equipo se lee con el desfase de invierno.
 - El nombre del script no puede ser `pnpm import`: es un comando propio de pnpm y borra el lockfile.
 
 ---
