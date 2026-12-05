@@ -25,6 +25,15 @@ export interface ExportSkips {
   rows: number;
 }
 
+/** La hoja de una exportación, tal como la da ExcelJS. */
+export type ExportWorksheet = ExcelJS.Worksheet;
+
+/** El mensaje crudo de una fila: todas sus celdas, con el instante (ISO UTC) ya convertido. */
+export interface ExportRowPayload {
+  instant: string;
+  cells: Record<string, unknown>;
+}
+
 export interface ParsedExport {
   values: ExportValue[];
   raw: RawMessage[];
@@ -33,7 +42,7 @@ export interface ParsedExport {
 
 export interface ParseExportInput {
   map: FileMap;
-  worksheet: ExcelJS.Worksheet;
+  worksheet: ExportWorksheet;
   timeZone: string;
   /** Nombre del fichero, para los mensajes crudos. */
   sourceName: string;
@@ -42,7 +51,7 @@ export interface ParseExportInput {
 }
 
 /** Lee la hoja del mapa de un fichero `.xlsx`. */
-export async function readExportWorksheet(map: FileMap, path: string): Promise<ExcelJS.Worksheet> {
+export async function readExportWorksheet(map: FileMap, path: string): Promise<ExportWorksheet> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(path);
   const worksheet = workbook.getWorksheet(map.sheet);
@@ -79,8 +88,9 @@ export function parseExportSheet(input: ParseExportInput): ParsedExport {
       skips.rows++;
       continue;
     }
-    const payload: Record<string, unknown> = {};
-    for (const [header, column] of headers) payload[header] = jsonValue(row.getCell(column).value);
+    const cells: Record<string, unknown> = {};
+    for (const [header, column] of headers) cells[header] = jsonValue(row.getCell(column).value);
+    const payload: ExportRowPayload = { instant: ts, cells };
     raw.push({
       receivedAt: input.importedAt,
       connector: 'file-import',

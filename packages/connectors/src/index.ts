@@ -16,8 +16,10 @@ export {
   fileImportReadings,
   parseExportSheet,
   readExportWorksheet,
+  type ExportRowPayload,
   type ExportSkips,
   type ExportValue,
+  type ExportWorksheet,
   type FileImportTranslationInput,
   type ParsedExport,
 } from './file-import.ts';

@@ -60,6 +60,10 @@ describe('exportaciones de FusionSolar', () => {
     ]);
     expect(parsed.raw).toHaveLength(2);
     expect(parsed.raw[0]).toMatchObject({ connector: 'file-import', source: 'prueba.xlsx#5', receivedAt: IMPORTED_AT });
+    expect(parsed.raw[0]?.payload).toMatchObject({
+      instant: '2026-11-09T11:05:00.000Z',
+      cells: { 'Start Time': '2026-11-09 12:05:00', 'Active power(kW)': 1.353 },
+    });
   });
 
   it('el medidor: negativo al importar pasa a positivo, y las energías a su sentido', () => {
