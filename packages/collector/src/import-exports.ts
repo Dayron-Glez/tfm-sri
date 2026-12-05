@@ -3,7 +3,7 @@
 // donde faltó la fuente en directo (D-97). Acepta ficheros o carpetas (busca los
 // .xlsx dentro). Escribe en la base de PGDATABASE, sri_real si no se indica.
 //
-//   pnpm import -- --building seville-house --installation inverter "C:/…/Exportación FusionSolar"
+//   pnpm import-exports -- --building seville-house --installation inverter "C:/…/Exportación FusionSolar"
 import { readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -21,7 +21,7 @@ const { values: options, positionals } = parseArgs({
   allowPositionals: true,
 });
 if (!options.installation || positionals.length === 0) {
-  throw new Error('Uso: pnpm import -- --installation <id> <fichero o carpeta>…');
+  throw new Error('Uso: pnpm import-exports -- --installation <id> <fichero o carpeta>…');
 }
 
 const profile = loadProfile(options.building);
