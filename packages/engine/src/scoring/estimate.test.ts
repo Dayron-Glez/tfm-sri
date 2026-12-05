@@ -85,6 +85,7 @@ const result = (serviceId: string, unit: string, level: RuleLevel, usesSimulated
   agreement: 1,
   usesSimulatedData,
   series: [],
+  dataCoverage: 1,
   evidence: [],
 });
 

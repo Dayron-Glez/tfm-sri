@@ -5,11 +5,11 @@
 import type { Thresholds } from '@sri/shared';
 import type { Applicability, RuleUnit } from './applicability.ts';
 import { levelConfidence, type Confidence } from './confidence/confidence.ts';
-import type { Dataset } from './dataset/dataset.ts';
+import { seriesCoverage, type Dataset } from './dataset/dataset.ts';
 import type { SeriesPoint } from './dataset/gaps.ts';
 import { datasetDays } from './dataset/select-days.ts';
 import { unitSeries } from './datasource/load-dataset.ts';
-import type { Evidence, RuleLevel, ServiceRule } from './rules/rule.ts';
+import { seriesUsedBy, type Evidence, type RuleLevel, type ServiceRule } from './rules/rule.ts';
 import { RULES } from './rules/rules.ts';
 
 export interface RuleResult {
@@ -23,6 +23,11 @@ export interface RuleResult {
   usesSimulatedData: boolean;
   /** Las series que usó la regla, con su origen. */
   series: SeriesPoint[];
+  /**
+   * La parte (0-1) de la ventana con datos en las series que pesan en el nivel
+   * (`seriesUsedBy`): la de la que menos tiene, porque la regla las necesita todas.
+   */
+  dataCoverage: number;
   evidence: Evidence[];
 }
 
@@ -47,6 +52,9 @@ export function inferLevels(
       const { level, evidence } = rule.evaluate(dataset, inputs, thresholds);
       const { confidence, agreement } = levelConfidence(rule, dataset, inputs, level, thresholds);
       const series = [...new Set(inputs.flat())].map((item) => item.point);
+      const window = { from: dataset.from, to: dataset.to };
+      const used = seriesUsedBy(rule, inputs);
+      const dataCoverage = used.length === 0 ? 0 : Math.min(...used.map((item) => seriesCoverage(item, window)));
       return {
         serviceId: rule.serviceId,
         unit,
@@ -55,6 +63,7 @@ export function inferLevels(
         agreement,
         usesSimulatedData: series.some((point) => point.origin === 'simulated'),
         series,
+        dataCoverage,
         evidence,
       };
     });

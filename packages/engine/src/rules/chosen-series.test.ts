@@ -6,6 +6,9 @@ import { heatingEmissionRule } from './heating-emission.ts';
 import { heatingScheduleRule } from './heating-schedule.ts';
 import { occupancyLightingRule } from './occupancy-lighting.ts';
 import { seriesUsedBy } from './rule.ts';
+import { selfConsumptionRule } from './self-consumption.ts';
+import { storageRule } from './storage.ts';
+import { ventilationRule } from './ventilation.ts';
 import { windowHeatingRule } from './window-heating.ts';
 
 const flat = (zone: string, installation: string, metric: SeriesSpec['metric'], extra: Partial<SeriesSpec> = {}) => ({
@@ -65,6 +68,50 @@ describe('las series que usa cada regla (#118)', () => {
     expect(names(seriesUsedBy(daylightLightingRule, inputs))).toEqual([
       'kitchen_environment/illuminance',
       'weather/solar_radiation',
+    ]);
+  });
+
+  it('E-4: la producción, la red y las cargas desplazables, sin load_power', () => {
+    const inverter = (metric: SeriesSpec['metric']) =>
+      flat('*', 'inverter', metric, { installationType: 'pv_inverter' });
+    const inputs = [
+      series([inverter('pv_power')]),
+      series([inverter('grid_power')]),
+      series([inverter('load_power')]),
+      series([flat('*', 'washer', 'power', { installationType: 'circuit_meter' })]),
+    ];
+    expect(names(seriesUsedBy(selfConsumptionRule, inputs))).toEqual([
+      'inverter/pv_power',
+      'inverter/grid_power',
+      'washer/power',
+    ]);
+  });
+
+  it('V-1a: solo el primer sensor de CO2 y de ocupación, que son los que lee', () => {
+    const inputs = [
+      series([flat('living', 'living_environment', 'co2')]),
+      series([flat('living', 'living_environment', 'occupancy'), flat('living', 'living_presence', 'occupancy')]),
+    ];
+    expect(names(seriesUsedBy(ventilationRule, inputs))).toEqual([
+      'living_environment/co2',
+      'living_environment/occupancy',
+    ]);
+  });
+
+  it('E-3: la potencia de la batería, la FV y la red, sin el estado de carga', () => {
+    const battery = (metric: SeriesSpec['metric']) => flat('*', 'battery', metric, { installationType: 'battery' });
+    const inputs = [
+      series([battery('battery_soc')]),
+      series([battery('battery_power')]),
+      series([
+        flat('*', 'inverter', 'grid_power', { installationType: 'pv_inverter' }),
+        flat('*', 'inverter', 'pv_power', { installationType: 'pv_inverter' }),
+      ]),
+    ];
+    expect(names(seriesUsedBy(storageRule, inputs))).toEqual([
+      'battery/battery_power',
+      'inverter/pv_power',
+      'inverter/grid_power',
     ]);
   });
 

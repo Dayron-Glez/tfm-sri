@@ -44,6 +44,8 @@ export interface ComparisonRow {
   hit: boolean;
   /** Usa datos simulados, o toda la base es simulada: no entra en la validación real. */
   simulated: boolean;
+  /** Parte de la ventana con datos en las series de la regla (`RuleResult.dataCoverage`). */
+  dataCoverage: number;
 }
 
 export interface ConfusionCell {
@@ -142,6 +144,7 @@ export function compareWithDiary(
           confidence: result.confidence,
           hit: result.level === expected,
           simulated: options.simulation || result.usesSimulatedData,
+          dataCoverage: result.dataCoverage,
         },
       ];
     }),
@@ -160,6 +163,41 @@ export function compareWithDiary(
       building,
     ),
   };
+}
+
+/** Por debajo de esto, una semana se cuenta como con pocos datos en la tabla de cobertura. */
+export const LOW_DATA_COVERAGE = 0.9;
+
+/** La cobertura de datos de un servicio en la campaña, real o simulada. */
+export interface CoverageSummary {
+  serviceId: string;
+  simulated: boolean;
+  /** Semanas y unidades comparadas. */
+  compared: number;
+  mean: number;
+  min: number;
+  /** Cuántas tienen menos de `LOW_DATA_COVERAGE`. */
+  lowWeeks: number;
+}
+
+/** La tabla de cobertura de la campaña: primero lo real, luego lo simulado, por servicio. */
+export function coverageSummary(rows: readonly ComparisonRow[]): CoverageSummary[] {
+  const summaries: CoverageSummary[] = [];
+  for (const simulated of [false, true]) {
+    const ofKind = rows.filter((row) => row.simulated === simulated);
+    for (const serviceId of [...new Set(ofKind.map((row) => row.serviceId))].sort()) {
+      const coverages = ofKind.filter((row) => row.serviceId === serviceId).map((row) => row.dataCoverage);
+      summaries.push({
+        serviceId,
+        simulated,
+        compared: coverages.length,
+        mean: coverages.reduce((sum, coverage) => sum + coverage, 0) / coverages.length,
+        min: Math.min(...coverages),
+        lowWeeks: coverages.filter((coverage) => coverage < LOW_DATA_COVERAGE).length,
+      });
+    }
+  }
+  return summaries;
 }
 
 function summarize(rows: readonly ComparisonRow[], diary: readonly DiaryEntry[], building: string): ComparisonSummary {

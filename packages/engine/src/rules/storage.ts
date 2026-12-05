@@ -4,8 +4,17 @@
 // (1). Cada parte necesita su serie (la red o la FV, D-79): decide con las que
 // haya. Sin batería no se ejecuta: el servicio no está presente (D-46).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
+import type { DatasetSeries } from '../dataset/dataset.ts';
 import { storageKpis } from '../kpi/storage.ts';
 import { UNKNOWN_LEVEL, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+
+/** La producción FV y la red, la que haya de cada una (D-79). */
+function productionSeries(production: readonly DatasetSeries[]) {
+  return {
+    pv: production.find((series) => series.point.metric === 'pv_power'),
+    grid: production.find((series) => series.point.metric === 'grid_power'),
+  };
+}
 
 export const storageRule: ServiceRule = {
   serviceId: 'E-3',
@@ -14,8 +23,7 @@ export const storageRule: ServiceRule = {
   evaluate(dataset, inputs, thresholds) {
     const { minSurplusChargeShare, minSunlessDischargeShare, minChargedKwh } = thresholds.rules['E-3'];
     const [, [battery] = [], production = []] = inputs;
-    const pv = production.find((series) => series.point.metric === 'pv_power');
-    const grid = production.find((series) => series.point.metric === 'grid_power');
+    const { pv, grid } = productionSeries(production);
     const kpis = battery
       ? storageKpis(dataset, { battery, pv, grid }, thresholds.kpi)
       : { chargedKwh: 0, surplusChargeShare: null, sunlessDischargeShare: null };
@@ -57,5 +65,11 @@ export const storageRule: ServiceRule = {
       (surplus === null || surplus >= minSurplusChargeShare) &&
       (sunless === null || sunless >= minSunlessDischargeShare);
     return { level: managed ? 3 : 1, evidence };
+  },
+  chosenSeries(inputs) {
+    // battery_soc no se lee: la carga y la descarga salen de la potencia.
+    const [, [battery] = [], production = []] = inputs;
+    const { pv, grid } = productionSeries(production);
+    return [battery, pv, grid].filter((series) => series !== undefined);
   },
 };

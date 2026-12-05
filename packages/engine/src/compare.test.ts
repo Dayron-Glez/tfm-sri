@@ -1,7 +1,14 @@
 import { parseScenarioDiary } from '@sri/shared';
 import { describe, expect, it } from 'vitest';
 import type { RuleUnit } from './applicability.ts';
-import { campaignWeeks, compareWithDiary, periodLabel, type CampaignWeek, type WeekInference } from './compare.ts';
+import {
+  campaignWeeks,
+  compareWithDiary,
+  coverageSummary,
+  periodLabel,
+  type CampaignWeek,
+  type WeekInference,
+} from './compare.ts';
 import type { RuleResult } from './infer.ts';
 import { UNKNOWN_LEVEL, type RuleLevel } from './rules/rule.ts';
 
@@ -27,7 +34,13 @@ const DIARY = parseScenarioDiary(
 const BATH: RuleUnit = { id: 'bath', zones: ['bath'], origin: 'measured' };
 const KITCHEN: RuleUnit = { id: 'kitchen', zones: ['kitchen'], origin: 'measured' };
 
-function result(serviceId: string, unit: RuleUnit, level: RuleLevel, usesSimulatedData = false): RuleResult {
+function result(
+  serviceId: string,
+  unit: RuleUnit,
+  level: RuleLevel,
+  usesSimulatedData = false,
+  dataCoverage = 1,
+): RuleResult {
   return {
     serviceId,
     unit,
@@ -36,6 +49,7 @@ function result(serviceId: string, unit: RuleUnit, level: RuleLevel, usesSimulat
     agreement: 1,
     usesSimulatedData,
     series: [],
+    dataCoverage,
     evidence: [],
   };
 }
@@ -190,5 +204,24 @@ describe('compareWithDiary', () => {
     expect(comparison.real.services).toEqual([]);
     expect(comparison.simulated.services[0]).toMatchObject({ serviceId: 'MC-3', compared: 6 });
     expect(comparison.rows.every((row) => row.simulated)).toBe(true);
+  });
+});
+
+describe('coverageSummary', () => {
+  it('por servicio, la cobertura media, la mínima y las semanas con pocos datos, con lo real aparte', () => {
+    // MC-3 real pierde la mitad de la semana 4 (el inversor sin red, por ejemplo); L-1a es simulado.
+    const comparison = compareWithDiary(
+      weekly((_, index) => [
+        result('MC-3', BATH, 0, false, index === 3 ? 0.5 : 1),
+        result('L-1a', BATH, 0, true, 0.95),
+      ]),
+      DIARY,
+      { simulation: false },
+    );
+    expect(comparison.rows.find((row) => row.week.number === 1)?.dataCoverage).toBe(1);
+    expect(coverageSummary(comparison.rows)).toEqual([
+      { serviceId: 'MC-3', simulated: false, compared: 6, mean: expect.closeTo(5.5 / 6, 10), min: 0.5, lowWeeks: 1 },
+      { serviceId: 'L-1a', simulated: true, compared: 6, mean: expect.closeTo(0.95, 10), min: 0.95, lowWeeks: 0 },
+    ]);
   });
 });
