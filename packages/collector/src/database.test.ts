@@ -162,18 +162,17 @@ describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
     });
 
   // Hora local de Madrid (UTC+1): de 11:00 a 11:20, una fila cada 5 min.
-  function sheet(header: string[], device: string, row: (index: number) => number[]): ExcelJS.Worksheet {
+  function sheet(
+    header: string[],
+    device: string,
+    row: (index: number) => number[],
+    date = '2026-12-02',
+  ): ExcelJS.Worksheet {
     const worksheet = new ExcelJS.Workbook().addWorksheet('5 minutes');
     worksheet.addRows([['Time range:'], ['Export time:'], ['N/A']]);
     worksheet.addRow(['Site Name', 'Management Domain', 'ManageObject', 'Start Time', ...header]);
     for (let index = 0; index <= 4; index++) {
-      worksheet.addRow([
-        'PLANTA',
-        '/d',
-        device,
-        `2026-12-02 11:${String(index * 5).padStart(2, '0')}:00`,
-        ...row(index),
-      ]);
+      worksheet.addRow(['PLANTA', '/d', device, `${date} 11:${String(index * 5).padStart(2, '0')}:00`, ...row(index)]);
     }
     return worksheet;
   }
@@ -244,6 +243,34 @@ describe.skipIf(!database)('importación de FusionSolar (D-97)', () => {
       "SELECT count(*)::int AS n FROM raw_messages WHERE connector = 'file-import'",
     );
     expect(rawAgain.rows[0]).toEqual({ n: 3 + 5 });
+  });
+
+  it('si falla a medias no queda nada escrito: medidas y crudos van en una transacción', async () => {
+    const otherDay = [
+      {
+        name: 'inversor-3.xlsx',
+        worksheet: sheet(['Active power(kW)', 'Total yield(kWh)'], 'SN1', () => [1, 2], '2026-12-03'),
+      },
+    ];
+    await database!.query('ALTER TABLE raw_messages RENAME TO raw_messages_off');
+    try {
+      await expect(
+        importExports(database!, {
+          profile,
+          maps: loadMaps(),
+          settings: loadIngestSettings(),
+          installationId: 'inverter',
+          sheets: otherDay,
+          importedAt: '2026-12-05T12:00:00.000Z',
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await database!.query('ALTER TABLE raw_messages_off RENAME TO raw_messages');
+    }
+    const written = await database!.query(
+      "SELECT count(*)::int AS n FROM measurements WHERE ts >= '2026-12-03T00:00:00Z' AND ts < '2026-12-04T00:00:00Z'",
+    );
+    expect(written.rows[0]).toEqual({ n: 0 });
   });
 
   it('una instalación sin respaldo por ficheros no se importa', async () => {

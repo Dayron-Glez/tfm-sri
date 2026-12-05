@@ -152,13 +152,25 @@ export async function importExports(database: Database, options: ImportOptions):
   });
   const filling = gapFillingReadings(readings, stored, limitByMetric);
 
-  const writer = new MeasurementWriter(database, { flushMilliseconds: 60_000 });
-  for (const reading of filling) writer.add(reading);
-  // El mensaje crudo de cada fila que aporta algo (una derivada, las filas de
-  // sus sumandos): reimportar no lo repite, porque ya no aporta nada.
-  const used = usedSources(filling, values, map.derived);
-  for (const message of raw) if (used.has(message.source)) writer.addRaw(message);
-  await writer.flush();
+  // Medidas y mensajes crudos, juntos o nada: si fallara a medias, reimportar ya
+  // no recuperaría los crudos de las medidas escritas.
+  const client = await database.connect();
+  const writer = new MeasurementWriter(client, { flushMilliseconds: 60_000 });
+  try {
+    await client.query('BEGIN');
+    for (const reading of filling) writer.add(reading);
+    // El mensaje crudo de cada fila que aporta algo (una derivada, las filas de
+    // sus sumandos): reimportar no lo repite, porque ya no aporta nada.
+    const used = usedSources(filling, values, map.derived);
+    for (const message of raw) if (used.has(message.source)) writer.addRaw(message);
+    await writer.flush();
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
   return { read: readings.length, written: writer.counts.measurements, skips };
 }
 
