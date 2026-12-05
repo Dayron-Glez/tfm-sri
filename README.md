@@ -37,6 +37,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Motor: niveles inferidos semana a semana frente al diario de la campaña | `pnpm sri compare` | Fase 4 |
 | Motor: escenarios difíciles y curvas de sensibilidad (simulación en memoria) | `pnpm sri sensitivity` | Fase 4 |
 | API del motor (la web lee de aquí) en <http://127.0.0.1:3001> | `pnpm api` | Fase 5 ✅ |
+| Exportación NGSI-LD opcional a Orion-LD (desactivada por defecto en `config/ngsi-ld/exportador.yaml`) | `pnpm fiware:up`, `pnpm ngsi-ld` | Fase 5b ✅ |
 | Zigbee2MQTT nativo en Windows (hardware real), interfaz en <http://localhost:8080> | tarea programada `Zigbee2MQTT` | Fase 6 ✅ |
 
 Con Docker Desktop abierto, la infraestructura arranca sola (`restart: unless-stopped`).
