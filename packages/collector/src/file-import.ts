@@ -95,7 +95,8 @@ export async function importExports(database: Database, options: ImportOptions):
       sourceName: sheet.name,
       importedAt: options.importedAt,
     });
-    values.push(...parsed.values);
+    // Sin «push(...lista)»: con meses de exportaciones, el spread desborda la pila.
+    for (const value of parsed.values) values.push(value);
     for (const message of parsed.raw) rawBySource.set(message.source, message);
     for (const key of Object.keys(skips) as (keyof ExportSkips)[]) skips[key] += parsed.skips[key];
   }
@@ -109,14 +110,16 @@ export async function importExports(database: Database, options: ImportOptions):
       limitByMetric.set(series.metric, series.maxIntervalSeconds * options.settings.gapTolerance * 1000);
     }
   }
-  const instants = readings.map((reading) => Date.parse(reading.ts));
+  // Van en orden de instante (fileImportReadings).
+  const first = Date.parse(readings[0]?.ts ?? '');
+  const last = Date.parse(readings.at(-1)?.ts ?? '');
   const margin = Math.max(0, ...limitByMetric.values());
   const stored = await storedTimestamps(database, {
     building: profile.building,
     installation: installation.id,
     origin: installation.origin,
-    from: Math.min(...instants) - margin,
-    to: Math.max(...instants) + margin,
+    from: first - margin,
+    to: last + margin,
   });
   const filling = gapFillingReadings(readings, stored, limitByMetric);
 

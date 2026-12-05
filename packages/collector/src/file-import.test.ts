@@ -38,3 +38,14 @@ describe('gapFillingReadings (D-97)', () => {
     expect(gapFillingReadings(imported, stored, limits).map((item) => item.metric)).toEqual(['energy']);
   });
 });
+
+describe('gapFillingReadings con muchas lecturas', () => {
+  it('un año de lecturas cada 5 min no desborda nada', () => {
+    const start = Date.parse('2026-01-01T00:00:00Z');
+    const year = Array.from({ length: 365 * 288 }, (_, index) =>
+      reading(new Date(start + index * 300_000).toISOString()),
+    );
+    const stored = new Map([['pv_power' as const, [start]]]);
+    expect(gapFillingReadings(year, stored, new Map([['pv_power', 45_000]]))).toHaveLength(year.length - 1);
+  });
+});
