@@ -1555,6 +1555,40 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 05/12/2026 — Edificio 2: prueba de generalidad
+
+### D-99 · El edificio 2 entra con configuración, mapas y simulador, sin tocar el motor
+
+**Contexto.** La fase 4b pide un segundo edificio con lo que la vivienda no tiene (PLAN §10.3): bomba de calor por HTTP, termo de ACS, cargador de vehículo eléctrico y batería. El criterio es que se incorpore sin cambiar el motor, que `sri applicability` lo clasifique y que las reglas compatibles se ejecuten.
+
+**Decisión.** La tomó Claude el 05/12/2026, con la autorización del autor para adelantar la fase 4b.
+- **Simulador, por tipo de instalación y sin nombres fijos:**
+  - **Batería:** con E-3 3, carga con el excedente de la FV y descarga lo que falta; con E-3 0 o 1, carga de madrugada desde la red y descarga por la tarde. Tiene 10 kWh útiles entre el 10 y el 100 % y entra en el balance de la red.
+  - **Termo:** calienta lo que dejan las duchas y las pérdidas del depósito.
+  - **Cargador:** carga entre 6 y 14 kWh al llegar el vehículo, hacia las 19:00 los laborables.
+  - Solo sortean si existen, así que la vivienda sigue dando los mismos números.
+- **Mapas ficticios, marcados sin verificar:** una API local de bomba de calor (`heat-pump-local`, HTTP) y un cargador por Modbus (`ev-charger-generic`). No imitan a ningún fabricante. La bomba de calor solo tiene datos en el backfill: el simulador en tiempo real no sirve su API, así que el edificio 2 se valida por backfill.
+- **El inversor del edificio 2 no deriva `load_power`** (`huawei-sun2000-l1-ac-battery`): con la batería acoplada en alterna, el medidor de red ve también lo que carga o da, y FV + red deja de ser el consumo. De noche daría 0 y parecería un corte de luz (D-13).
+- **Las instalaciones declarativas no se simulan** (el termo solar de la vivienda): la vivienda da los mismos números que antes de la fase 4b, y un test los fija.
+- **Perfil `sim-building-2`:**
+  - tres zonas servidas por la bomba, con sensores, ventanas y presencia;
+  - el termo, con un enchufe medido;
+  - el cargador, el inversor, la batería y el tiempo exterior.
+  - Su escenario es `building2`.
+
+**Resultado (14 días en `sri_sim`).**
+- `sri applicability` clasifica los 54 servicios: 4 con regla (H-1a, MC-3, DE-2 y E-3), 14 declarativos, 12 inferibles sin regla y 3 parciales. A E-4 le faltan datos: sin `load_power` no se puede evaluar.
+- `sri infer` da los niveles del escenario, todos con confianza alta: H-1a 2, MC-3 1, DE-2 1 y E-3 3.
+- **El motor no cambia.** Lo único nuevo en `packages/engine` son tests.
+
+**Consecuencias.**
+- **Un hallazgo para la memoria.** Con la calefacción a mano y el coche cargando a mediodía el fin de semana, una batería gestionada según la FV también descarga con sol cuando la FV no basta. En una semana de diciembre, solo el 58 % de la descarga fue sin sol (la regla pide el 70 %), y E-3 salió 1.
+  - Los umbrales están congelados con `reglas-v1` y no se tocan.
+  - Es un límite de la regla que conviene contar: el «descarga cuando no hay sol» de E-3 supone que las cargas grandes no coinciden con las horas de sol.
+- La fase 4b queda cumplida. E-4 no se evalúa en el edificio 2: haría falta medir el consumo de la casa, o que la batería estuviera detrás del inversor (acoplada en continua).
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

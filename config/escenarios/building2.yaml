@@ -1,0 +1,15 @@
+# Edificio 2 (fase 4b, PLAN §10.3): el nivel superior que el simulador sabe
+# simular en lo que tiene el edificio. La batería carga con el excedente de la
+# FV (E-3 3, D-46).
+id: building2
+description: Bomba de calor con programa diario y termostato por estancia, ventanas que la paran, luz y lavadora como en la vivienda manual, y batería según la FV.
+seed: 42
+levels:
+  H-1a: 2 # termostato en cada estancia que sirve la bomba
+  MC-3: 1 # programa: el mismo cada día
+  V-1a: 0
+  L-1a: 0
+  L-2: 0
+  DE-2: 1 # abrir una ventana de una zona servida para la bomba
+  E-3: 3 # la batería carga con el excedente de la FV y descarga cuando falta
+  E-4: 0

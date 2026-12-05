@@ -510,6 +510,32 @@ describe('batería del edificio 2 (E-3, D-46)', () => {
     expect(Math.max(...samples.map((sample) => Math.abs(sample.battery)))).toBeLessThanOrEqual(1500);
   });
 
+  it('E-3 0: la batería se queda parada', () => {
+    expect(simulateBattery(0).every((sample) => sample.battery === 0)).toBe(true);
+  });
+
+  it('con dos baterías y E-3 3, se reparten el excedente: ninguna carga importando de la red', () => {
+    const twoBatteries = ProfileSchema.parse({
+      ...building2,
+      installations: [
+        ...building2.installations,
+        { ...building2.installations.find((installation) => installation.id === 'battery')!, id: 'battery_2' },
+      ],
+    });
+    const simulation = new BuildingSimulation({
+      profile: twoBatteries,
+      scenario: { ...scenario, levels: { ...scenario.levels, 'E-3': 3 } },
+      startTime: Date.parse('2026-06-15T00:00:00Z'),
+      seed: 11,
+    });
+    for (let minute = 0; minute < 2 * 1440; minute++) {
+      simulation.step(60);
+      const charging =
+        (simulation.value('battery', 'battery_power') ?? 0) + (simulation.value('battery_2', 'battery_power') ?? 0);
+      if (charging > 0) expect(simulation.value('inverter', 'grid_power')).toBeLessThanOrEqual(1e-6);
+    }
+  });
+
   it('el estado de carga se queda entre el 10 % y el 100 %, y la red cuadra con la batería', () => {
     for (const level of [1, 3]) {
       for (const sample of simulateBattery(level)) {
@@ -539,11 +565,20 @@ describe('termo de ACS y cargador de VE (fase 4b)', () => {
       startTime: MONDAY_MIDNIGHT,
       seed: 3,
     });
-    const rows: { dhw: number; ev: number; evEnergy: number; dhwEnergy: number; load: number; minute: number }[] = [];
+    const rows: {
+      dhw: number;
+      dhwState: number;
+      ev: number;
+      evEnergy: number;
+      dhwEnergy: number;
+      load: number;
+      minute: number;
+    }[] = [];
     for (let minute = 0; minute < 7 * 24 * 60; minute++) {
       simulation.step(60);
       rows.push({
         dhw: simulation.value('dhw', 'power') ?? Number.NaN,
+        dhwState: simulation.value('dhw', 'state') ?? Number.NaN,
         ev: simulation.value('ev', 'power') ?? Number.NaN,
         dhwEnergy: simulation.value('dhw', 'energy') ?? Number.NaN,
         evEnergy: simulation.value('ev', 'energy') ?? Number.NaN,
@@ -583,9 +618,21 @@ describe('termo de ACS y cargador de VE (fase 4b)', () => {
     expect(charging.load).toBeGreaterThan(charging.ev);
   });
 
-  it('un edificio sin termo ni cargador sigue dando los mismos números', () => {
-    const [heater] = simulateMinutes(24, [['bathroom_f2_heater', 'power']]);
-    const [again] = simulateMinutes(24, [['bathroom_f2_heater', 'power']]);
-    expect(heater).toEqual(again);
+  it('la vivienda da los mismos números que antes de la fase 4b: su termo solar es declarativo', () => {
+    // Valores de 733638f: basic_house, semilla 7, tres días a paso de un minuto.
+    const simulation = new BuildingSimulation({ profile, scenario, startTime: MONDAY_MIDNIGHT, seed: 7 });
+    let load = 0;
+    for (let minute = 0; minute < 3 * 1440; minute++) {
+      simulation.step(60);
+      load += simulation.value('inverter', 'load_power') ?? 0;
+    }
+    expect(load / (3 * 1440)).toBeCloseTo(911.474, 2);
+    expect(simulation.value('inverter', 'grid_import_energy')).toBeCloseTo(51.6274, 3);
+    expect(simulation.value('solar_dhw', 'power')).toBeUndefined();
+  });
+
+  it('el enchufe del termo deja el relé cerrado: lo para su termostato', () => {
+    expect(rows.every((row) => row.dhwState === 1)).toBe(true);
+    expect(rows.some((row) => row.dhw === 0)).toBe(true);
   });
 });

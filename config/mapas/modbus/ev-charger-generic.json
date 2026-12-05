@@ -1,0 +1,14 @@
+{
+  "id": "ev-charger-generic",
+  "description": "Cargador de vehículo eléctrico por Modbus TCP: potencia, energía entregada y si está cargando. Solo lo usa el edificio simulado 2 (PLAN §10.3)",
+  "source": {
+    "reference": "Ficticio: no corresponde a ningún fabricante. Registros de retención contiguos como los de los cargadores con Modbus; el simulador expone este mapa",
+    "verified": false
+  },
+  "function": "holding",
+  "registers": [
+    { "name": "active_power", "address": 100, "type": "i32", "gain": 1, "unit": "W", "metric": "power" },
+    { "name": "session_energy_total", "address": 102, "type": "u32", "gain": 100, "unit": "kWh", "metric": "energy" },
+    { "name": "charging", "address": 104, "type": "u16", "gain": 1, "unit": "", "metric": "state" }
+  ]
+}

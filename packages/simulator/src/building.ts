@@ -34,7 +34,7 @@ const IMPLEMENTED_LEVELS: Record<string, readonly number[]> = {
   'L-1a': [0, 2],
   'L-2': [0, 3],
   'DE-2': [0, 1],
-  // 0: sin batería; 1, a horas fijas desde la red; 3, con el excedente de la FV.
+  // 0: sin batería (o parada); 1, a horas fijas desde la red; 3, con el excedente de la FV.
   'E-3': [0, 1, 3],
   'E-4': [0, 1],
 };
@@ -342,13 +342,16 @@ export class BuildingSimulation {
       if (installation.type === 'circuit_meter') {
         this.washingMachines.set(id, { on: true, powerWatts: 0.5, energyKwh: 0, cycleStartedAt: null });
       }
-      if (installation.type === 'dhw_heater') {
+      // Una instalación declarativa no tiene datos ni consumo que simular (el
+      // termo solar de la vivienda, D-24): solo los equipos de la fase 4b la miran.
+      const declarative = 'declarative' in installation && installation.declarative;
+      if (installation.type === 'dhw_heater' && !declarative) {
         this.dhwHeaters.set(id, { on: false, powerWatts: 0, energyKwh: 0, deficitKwh: 0 });
       }
-      if (installation.type === 'ev_charger') {
+      if (installation.type === 'ev_charger' && !declarative) {
         this.evChargers.set(id, { on: false, powerWatts: 0, energyKwh: 0, arrivalMinuteToday: null, pendingKwh: 0 });
       }
-      if (installation.type === 'battery') {
+      if (installation.type === 'battery' && !declarative) {
         this.batteries.set(id, { socPercent: 50, powerWatts: 0 });
       }
       if (installation.type === 'pv_inverter') {
@@ -435,11 +438,16 @@ export class BuildingSimulation {
           grid_export_energy: inverter.gridExportKwh,
         });
       }
-      case 'dhw_heater':
+      case 'dhw_heater': {
+        const heater = this.dhwHeaters.get(installation.id);
+        if (!heater) return undefined;
+        // El relé del enchufe queda cerrado: el que para el termo es su termostato.
+        return pick(metric, { state: 1, power: heater.powerWatts, energy: heater.energyKwh });
+      }
       case 'ev_charger': {
-        const appliance = this.dhwHeaters.get(installation.id) ?? this.evChargers.get(installation.id);
-        if (!appliance) return undefined;
-        return pick(metric, { state: appliance.on ? 1 : 0, power: appliance.powerWatts, energy: appliance.energyKwh });
+        const charger = this.evChargers.get(installation.id);
+        if (!charger) return undefined;
+        return pick(metric, { state: charger.on ? 1 : 0, power: charger.powerWatts, energy: charger.energyKwh });
       }
       case 'battery': {
         const battery = this.batteries.get(installation.id);
@@ -853,18 +861,23 @@ export class BuildingSimulation {
 
   /**
    * E-3 3: carga con el excedente de la FV y descarga cuando falta (lo que
-   * le pide la casa). E-3 0 o 1: a horas fijas desde la red, sin mirar la FV.
-   * Da la potencia total de las baterías (positiva al cargar).
+   * le pide la casa); con varias, se reparten lo que queda. E-3 1: a horas
+   * fijas desde la red, sin mirar la FV. E-3 0: parada. Da la potencia total
+   * de las baterías (positiva al cargar).
    */
   private updateBatteries(local: LocalTime, stepSeconds: number, surplusWatts: number): number {
     let totalWatts = 0;
+    let remainingWatts = surplusWatts;
     for (const installation of this.profile.installations) {
       const battery = this.batteries.get(installation.id);
       if (!battery) continue;
       const maxWatts = installation.ratedPower ?? DEFAULT_RATED_POWER_WATTS.battery ?? 3000;
+      const level = this.level('E-3', [installation.zone]);
       let wanted: number;
-      if (this.level('E-3', [installation.zone]) >= 3) {
-        wanted = Math.abs(surplusWatts) < BATTERY_DEADBAND_WATTS ? 0 : surplusWatts;
+      if (level === 0) {
+        wanted = 0;
+      } else if (level >= 3) {
+        wanted = Math.abs(remainingWatts) < BATTERY_DEADBAND_WATTS ? 0 : remainingWatts;
       } else {
         const minute = local.minuteOfDay;
         const inRange = ([start, end]: MinuteRange) => minute >= start && minute < end;
@@ -886,6 +899,7 @@ export class BuildingSimulation {
       battery.powerWatts = watts;
       battery.socPercent += ((watts * hours) / 1000 / BATTERY_CAPACITY_KWH) * 100;
       totalWatts += watts;
+      remainingWatts -= watts;
     }
     return totalWatts;
   }

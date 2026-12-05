@@ -1,0 +1,16 @@
+{
+  "id": "heat-pump-local",
+  "description": "API local de una bomba de calor aire-agua: el estado, la potencia eléctrica y la energía acumulada en un JSON. Solo la usa el edificio simulado 2 (PLAN §10.3), para probar una climatización leída por HTTP",
+  "source": {
+    "reference": "Ficticia: no corresponde a ningún fabricante. Imita la forma habitual de las API locales de estos equipos (un objeto con la hora y los valores); el simulador responde con ella en el backfill",
+    "verified": false
+  },
+  "url": "https://heat-pump.local/api/status?lat={lat}&lon={lon}&fields={vars}",
+  "timePath": "status.time",
+  "timeZone": "UTC",
+  "fields": [
+    { "var": "running", "path": "status.running", "metric": "state", "unit": "" },
+    { "var": "electrical_power", "path": "status.electrical_power", "metric": "power", "unit": "W" },
+    { "var": "electrical_energy", "path": "status.electrical_energy", "metric": "energy", "unit": "kWh" }
+  ]
+}
