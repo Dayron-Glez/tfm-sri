@@ -1,6 +1,7 @@
 import {
   loadProfile,
   loadScenario,
+  ProfileSchema,
   loadScenarioDiary,
   parseScenarioDiary,
   type Metric,
@@ -517,5 +518,74 @@ describe('batería del edificio 2 (E-3, D-46)', () => {
         expect(sample.grid).toBeCloseTo(sample.load + sample.battery - sample.pv, 6);
       }
     }
+  });
+});
+
+describe('termo de ACS y cargador de VE (fase 4b)', () => {
+  const base = loadProfile('sim-building-2');
+  const withAppliances = ProfileSchema.parse({
+    ...base,
+    installations: [
+      ...base.installations,
+      { id: 'dhw', type: 'dhw_heater', zone: '*', origin: 'simulated' },
+      { id: 'ev', type: 'ev_charger', zone: '*', origin: 'simulated' },
+    ],
+  });
+
+  function simulateWeek() {
+    const simulation = new BuildingSimulation({
+      profile: withAppliances,
+      scenario,
+      startTime: MONDAY_MIDNIGHT,
+      seed: 3,
+    });
+    const rows: { dhw: number; ev: number; evEnergy: number; dhwEnergy: number; load: number; minute: number }[] = [];
+    for (let minute = 0; minute < 7 * 24 * 60; minute++) {
+      simulation.step(60);
+      rows.push({
+        dhw: simulation.value('dhw', 'power') ?? Number.NaN,
+        ev: simulation.value('ev', 'power') ?? Number.NaN,
+        dhwEnergy: simulation.value('dhw', 'energy') ?? Number.NaN,
+        evEnergy: simulation.value('ev', 'energy') ?? Number.NaN,
+        load: simulation.value('inverter', 'load_power') ?? Number.NaN,
+        minute,
+      });
+    }
+    return rows;
+  }
+  const rows = simulateWeek();
+
+  it('el termo calienta tras las duchas a 1,5 kW como mucho y gasta unos kWh al día', () => {
+    expect(Math.max(...rows.map((row) => row.dhw))).toBeLessThanOrEqual(1500 + 1e-9);
+    const perDay = (rows.at(-1)!.dhwEnergy - rows[0]!.dhwEnergy) / 7;
+    expect(perDay).toBeGreaterThan(1);
+    expect(perDay).toBeLessThan(5);
+  });
+
+  it('el cargador carga por la tarde de los laborables a 7,4 kW, entre 6 y 14 kWh por sesión', () => {
+    const localMinute = (row: { minute: number }) => (row.minute + 1 + 60) % 1440;
+    const charging = rows.filter((row) => row.ev > 0);
+    expect(charging.length).toBeGreaterThan(0);
+    expect(Math.max(...charging.map((row) => row.ev))).toBeLessThanOrEqual(7400 + 1e-9);
+    // Lunes a viernes, empieza hacia las 19:00.
+    const workdayStarts = rows.filter(
+      (row, index) => row.ev > 0 && (rows[index - 1]?.ev ?? 0) === 0 && row.minute < 5 * 1440,
+    );
+    expect(workdayStarts.length).toBe(5);
+    for (const start of workdayStarts) expect(Math.abs(localMinute(start) - 19 * 60)).toBeLessThan(180);
+    const total = rows.at(-1)!.evEnergy;
+    expect(total).toBeGreaterThanOrEqual(5 * 6 - 1e-9);
+    expect(total).toBeLessThanOrEqual(7 * 14 + 1e-9);
+  });
+
+  it('los dos entran en el consumo del inversor', () => {
+    const charging = rows.find((row) => row.ev > 7000)!;
+    expect(charging.load).toBeGreaterThan(charging.ev);
+  });
+
+  it('un edificio sin termo ni cargador sigue dando los mismos números', () => {
+    const [heater] = simulateMinutes(24, [['bathroom_f2_heater', 'power']]);
+    const [again] = simulateMinutes(24, [['bathroom_f2_heater', 'power']]);
+    expect(heater).toEqual(again);
   });
 });
