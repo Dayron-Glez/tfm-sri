@@ -11,6 +11,7 @@ export {
 } from './backfill-run.ts';
 export {
   expectedSeries,
+  usableIntervalSeconds,
   findGaps,
   externalGap,
   networkDownInGap,

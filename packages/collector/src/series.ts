@@ -4,6 +4,7 @@
 import type { SourceState } from '@sri/connectors';
 import {
   durationToMilliseconds,
+  fileMapMetrics,
   isConnected,
   mappedFields,
   type ConnectedInstallation,
@@ -15,8 +16,18 @@ import {
 export interface ExpectedSeries {
   installation: ConnectedInstallation;
   metric: Metric;
-  /** Intervalo máximo esperado entre dos datos, en segundos. */
+  /** Intervalo máximo esperado entre dos datos de la fuente en directo, en segundos. */
   maxIntervalSeconds: number;
+  /**
+   * Si la serie tiene respaldo por ficheros (D-97): cada cuánto trae un dato la
+   * exportación. Donde falta la fuente en directo, la serie se rellena a ese paso.
+   */
+  backupIntervalSeconds?: number;
+}
+
+/** Lo que puede separar dos datos de la serie sin que sea un hueco: el paso de la fuente más lenta. */
+export function usableIntervalSeconds(series: ExpectedSeries): number {
+  return Math.max(series.maxIntervalSeconds, series.backupIntervalSeconds ?? 0);
 }
 
 export function expectedSeries(profile: Profile, maps: Maps): ExpectedSeries[] {
@@ -55,6 +66,10 @@ export function expectedSeries(profile: Profile, maps: Maps): ExpectedSeries[] {
       default:
         break;
     }
+  }
+  for (const item of series) {
+    const backup = item.installation.fileBackup && maps.fileById.get(item.installation.fileBackup.map);
+    if (backup && fileMapMetrics(backup).includes(item.metric)) item.backupIntervalSeconds = backup.intervalSeconds;
   }
   return series;
 }
