@@ -137,4 +137,20 @@ describe('seriesIntervals', () => {
     expect(intervalsOfHouse.get('inverter/pv_power')).toBe(30);
     expect(intervalsOfHouse.size).toBeGreaterThan(10);
   });
+
+  it('con respaldo por ficheros, las series de la exportación admiten su paso de 5 min (D-97)', () => {
+    const house = loadProfile('seville-house');
+    const withBackup = {
+      ...house,
+      installations: house.installations.map((installation) =>
+        installation.id === 'inverter' ? { ...installation, fileBackup: { map: 'fusionsolar' } } : installation,
+      ),
+    };
+    const intervals = seriesIntervals(withBackup, loadMaps());
+    expect(intervals.get('inverter/pv_power')).toBe(300);
+    expect(intervals.get('inverter/grid_import_energy')).toBe(300);
+    expect(intervals.get('office_environment/temperature')).toBe(
+      seriesIntervals(house, loadMaps()).get('office_environment/temperature'),
+    );
+  });
 });

@@ -2,7 +2,7 @@
 // carga una vez por edificio y ventana: la causa de un hueco depende de las
 // demás series y de los cortes de luz, que no estarían si se cargaran solo las
 // de una unidad. Cada unidad es después una vista pura sobre ese dataset.
-import { expectedSeries } from '@sri/collector';
+import { expectedSeries, usableIntervalSeconds } from '@sri/collector';
 import {
   WHOLE_BUILDING,
   type DatasetThresholds,
@@ -36,10 +36,17 @@ export interface LoadDatasetInput {
   diary?: readonly DiaryEntry[];
 }
 
-/** El intervalo máximo esperado de cada serie del perfil, que sale de los mapas. */
+/**
+ * El intervalo máximo esperado de cada serie del perfil, que sale de los mapas.
+ * Con respaldo por ficheros, el de la exportación: donde faltó la fuente en
+ * directo, la serie llega rellenada a ese paso y no es un hueco (D-97).
+ */
 export function seriesIntervals(profile: Profile, maps: Maps): Map<string, number> {
   return new Map(
-    expectedSeries(profile, maps).map((item) => [`${item.installation.id}/${item.metric}`, item.maxIntervalSeconds]),
+    expectedSeries(profile, maps).map((item) => [
+      `${item.installation.id}/${item.metric}`,
+      usableIntervalSeconds(item),
+    ]),
   );
 }
 
