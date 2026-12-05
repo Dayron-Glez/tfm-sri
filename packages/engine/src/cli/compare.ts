@@ -4,6 +4,7 @@
 // base de simulación (sri_sim) todo es simulado; en la real, las unidades con
 // datos simulados van aparte y no entran en la validación (D-28).
 import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
+import { loadScenarioDiary } from '@sri/shared';
 import { compareCampaign, type CampaignComparison } from '../campaign.ts';
 import {
   LOW_DATA_COVERAGE,
@@ -17,7 +18,7 @@ import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
 import { loadInferenceSetup } from '../window.ts';
 import { place } from './applicability.ts';
-import { writeCsv, writeExport } from './csv.ts';
+import { fromLaunchDirectory, writeCsv, writeExport } from './csv.ts';
 import { stabilityChartSvg } from './stability-chart.ts';
 import { printTable } from './table.ts';
 
@@ -27,13 +28,16 @@ export interface CompareCliOptions {
   database?: string;
   /** Carpeta en que escribir los CSV. */
   export?: string;
+  /** Otro diario: el de una campaña ya hecha, si el actual cambió después. */
+  diary?: string;
   json: boolean;
 }
 
 const DIRECTION_NAMES = { up: 'subida', down: 'bajada' } as const;
 
 export async function runCompare(options: CompareCliOptions): Promise<void> {
-  const setup = loadInferenceSetup(options.building);
+  const loaded = loadInferenceSetup(options.building);
+  const setup = options.diary ? { ...loaded, diary: loadScenarioDiary(fromLaunchDirectory(options.diary)) } : loaded;
   if (campaignWeeks(setup.diary, setup.profile.building).length === 0)
     throw new Error(`El diario no tiene periodos de referencia ni escenarios de ${options.building}`);
 

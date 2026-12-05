@@ -1551,7 +1551,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 **Consecuencias.**
 - La tabla de aciertos se lee junto a la de cobertura: un fallo en una semana con poca cobertura no es un fallo de la regla.
-- Las tablas de `docs/resultados/campana-simulada/` no se regeneran hasta repetir la campaña `journal` con el diario de D-95: con los datos de ahora, E-4 compararía el nivel esperado nuevo con datos simulados con el viejo.
+- Las tablas de `docs/resultados/campana-simulada/` no se regeneran hasta repetir la campaña `journal` con el diario de D-95: con los datos de ahora, E-4 compararía el nivel esperado nuevo con datos simulados con el viejo. *05/12/2026:* regeneradas con su propio diario, sin repetir la campaña (D-101).
 
 ---
 
@@ -1613,6 +1613,25 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 **Consecuencias.**
 - Con `pnpm fiware:up`, `pnpm ingest` y `pnpm api` en marcha, el broker tiene los 14 `Device` de la vivienda, sus zonas, el edificio y la estimación. La consulta real está en el apartado 5 del documento.
 - La prueba de integración se salta sin el perfil `fiware`: `pnpm test` y la CI no dependen de él.
+
+---
+
+## 05/12/2026 — Resultados de la campaña simulada
+
+### D-101 · La campaña simulada se compara con el diario con que se generó
+
+**Contexto.** Las tablas de la campaña simulada (D-93) no tenían la cobertura ni las gráficas de estabilidad (D-98). Para regenerarlas, D-98 preveía repetir la campaña `journal` con el diario de D-95. Pero ese diario deja E-4 en 0 todo el escenario 1: repetirla borraría la única prueba simulada del cambio de nivel de E-4, que D-95 decidió conservar. Además, la campaña tarda en generarse y en `sri_sim` no se borra nada sin permiso.
+
+**Decisión.**
+- `sri compare` admite `--diary <ruta>` para comparar con otro diario. Sin la opción, sigue siendo `docs/escenarios.csv`.
+- El diario con que se generó la campaña (`docs/escenarios.csv` en `7cd88ff`, antes de D-95) se guarda en `docs/resultados/campana-simulada/diario.csv`. Datos, diario y tablas van juntos, y se puede reproducir con:
+  `pnpm sri compare -- --database sri_sim --diary docs/resultados/campana-simulada/diario.csv --export docs/resultados/campana-simulada`
+- La campaña `journal` de `sri_sim` no se borra ni se repite.
+
+**Consecuencias.**
+- Los niveles y los aciertos son los mismos que en D-93, sin una sola diferencia. Lo nuevo es la columna `cobertura` (1 en todas las semanas, porque la simulación no tiene huecos), `cobertura.csv` y una gráfica de estabilidad por servicio.
+- La comparación tarda menos de un minuto: no hace falta generar datos.
+- E-4 cambia de nivel en la simulación (D-95) y se queda en 0 en la campaña real, que se compara con `docs/escenarios.csv`.
 
 ---
 

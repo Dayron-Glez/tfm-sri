@@ -3,7 +3,7 @@
 //   pnpm sri applicability -- --building seville-house [--json]
 //   pnpm sri infer -- --building seville-house --from 2026-11-21 --to 2026-11-28 [--database sri_real] [--json]
 //   pnpm sri estimate -- --building seville-house --from 2026-11-21 --to 2026-11-28 [--database sri_real] [--json]
-//   pnpm sri compare -- --building seville-house [--database sri_sim] [--json]
+//   pnpm sri compare -- --building seville-house [--database sri_sim] [--diary docs/escenarios.csv] [--export carpeta] [--json]
 //   pnpm sri sensitivity -- [--config config/sensibilidad.yaml] [--export docs/resultados/sensibilidad] [--json]
 import { parseArgs } from 'node:util';
 import { runApplicability } from './cli/applicability.ts';
@@ -23,6 +23,7 @@ const { values: options, positionals } = parseArgs({
     database: { type: 'string' },
     config: { type: 'string' },
     export: { type: 'string' },
+    diary: { type: 'string' },
   },
 });
 
