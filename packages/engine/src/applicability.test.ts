@@ -114,9 +114,9 @@ describe('aplicabilidad de sim-building-2', () => {
     });
   });
 
-  it('sin climatización: H-1a no está y MC-3 cuenta con 0 (triaje)', () => {
-    expect(services.get('H-1a')?.state).toBe('not_present');
-    expect(services.get('MC-3')?.state).toBe('absent_scored_zero');
+  it('la bomba de calor por HTTP, sin nombres fijos: H-1a y MC-3 con regla sobre ella (fase 4b)', () => {
+    expect(services.get('H-1a')).toMatchObject({ state: 'rule', coverage: { units: [{ equipment: 'heat_pump' }] } });
+    expect(services.get('MC-3')?.state).toBe('rule');
   });
 });
 
