@@ -3,7 +3,7 @@
 // la primera no se sobrescribe nunca.
 import type { RawMessage, SourceStateChange } from '@sri/connectors';
 import type { Reading } from '@sri/shared';
-import type { Database } from './db.ts';
+import type { Queryable } from './db.ts';
 
 /** Si la base de datos no responde, se guardan hasta tantas filas para reintentar; después, se descartan las más antiguas. */
 const MAX_PENDING_ROWS = 500_000;
@@ -30,7 +30,7 @@ export function pointKey(reading: Reading): string {
 
 export class MeasurementWriter {
   readonly counts: WriterCounts = { measurements: 0, rawMessages: 0, sourceStates: 0, dropped: 0 };
-  private readonly database: Database;
+  private readonly database: Queryable;
   private readonly options: WriterOptions;
   private readonly pointIds = new Map<string, number>();
   private pendingReadings: Reading[] = [];
@@ -40,7 +40,7 @@ export class MeasurementWriter {
   private timer: ReturnType<typeof setInterval> | undefined;
   private lastError: string | null = null;
 
-  constructor(database: Database, options: WriterOptions) {
+  constructor(database: Queryable, options: WriterOptions) {
     this.database = database;
     this.options = options;
   }
