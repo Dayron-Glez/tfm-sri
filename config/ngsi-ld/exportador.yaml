@@ -1,0 +1,21 @@
+# Exportador NGSI-LD (fase 5b, D-48, D-49). Opcional y desactivado por defecto:
+# nada del núcleo depende de él. Para activarlo, arrancar el broker con
+# `pnpm fiware:up`, poner `enabled: true` y lanzar `pnpm ngsi-ld`.
+enabled: false
+
+building: seville-house
+# Base de la que la API del motor saca la estimación (sri_real | sri_sim).
+database: sri_real
+
+brokerUrl: http://127.0.0.1:1026
+# Los topics canónicos que publica `pnpm ingest` (sri/{building}/…).
+mqttUrl: mqtt://127.0.0.1:1883
+apiUrl: http://127.0.0.1:3001
+
+# Cada cuánto se envía el último estado de las instalaciones y se pide la estimación.
+flushSeconds: 10
+estimateEverySeconds: 900
+
+# Privacidad (D-25): solo el último estado, nunca series, y la ocupación no sale
+# del sistema: ni por estancia ni por dormitorio.
+excludedMetrics: [occupancy]

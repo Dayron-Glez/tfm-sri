@@ -1589,6 +1589,33 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 05/12/2026 — Exportación NGSI-LD
+
+### D-100 · El exportador NGSI-LD envía el último estado y la estimación, y nada del núcleo lo usa
+
+**Contexto.** La fase 5b (D-48, D-49) pide un exportador opcional que publique en Orion-LD el último estado de cada instalación y la última estimación del SRI. La correspondencia con NGSI-LD ya estaba hecha en `docs/interoperabilidad-ngsi-ld.md`.
+
+**Decisión.** La tomó Claude el 05/12/2026, con la autorización del autor para adelantar la fase 5b.
+- **Paquete `ngsi-ld-export`** (`pnpm ngsi-ld`). Ningún paquete del núcleo lo importa, y un test lo comprueba.
+- **Configuración** en `config/ngsi-ld/exportador.yaml`, validada con zod y desactivada por defecto. Con `enabled: false`, el exportador no hace nada.
+- **Entidades puras:**
+  - Building, con la ubicación aproximada del perfil, nunca la dirección.
+  - Zone y Device, con `origin`.
+  - El último valor de cada métrica, con su `unitCode` UN/CEFACT.
+  - La estimación como `KeyPerformanceIndicator`, sin `kpiValue` si nada puntúa (D-47).
+- **Privacidad (D-25):** la ocupación no sale nunca (`excludedMetrics`), y solo se envía el último estado, nunca series.
+- **Envío:**
+  - Upsert por lotes con `options=update`, que conserva los atributos que no llegan.
+  - Un `207` con errores parciales cuenta como fallo.
+  - Los topics canónicos se leen por MQTT y la estimación sale de la API del motor. El motor y el almacenamiento no leen nunca del broker.
+- **El `@context` propio cambia.** Las relaciones (`refBuilding`, `refZone`, `servedZones`) ya no llevan `"@type": "@id"`: Orion-LD las rechazaba.
+
+**Consecuencias.**
+- Con `pnpm fiware:up`, `pnpm ingest` y `pnpm api` en marcha, el broker tiene los 14 `Device` de la vivienda, sus zonas, el edificio y la estimación. La consulta real está en el apartado 5 del documento.
+- La prueba de integración se salta sin el perfil `fiware`: `pnpm test` y la CI no dependen de él.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

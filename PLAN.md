@@ -626,6 +626,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - Paquete `ngsi-ld-export`: publica en Orion-LD el último estado de cada instalación (de los topics canónicos) y la última estimación del SRI (de la API del motor), creando o actualizando entidades (`entityOperations/upsert`) según `docs/interoperabilidad-ngsi-ld.md`.
 - Se activa por configuración (**desactivado por defecto**); Orion-LD y su MongoDB solo en el perfil `fiware` (`pnpm fiware:up`).
 - **Aceptación:** con el simulador en marcha, las entidades aparecen y se actualizan en Orion-LD (prueba de integración que se salta sin el perfil); sin el perfil, `pnpm test` y el resto del sistema funcionan igual; ningún paquete del núcleo depende de `ngsi-ld-export`; el documento incluye una consulta curl con la respuesta real del exportador.
+- **Estado (05/12/2026): cumplida.** `pnpm ngsi-ld` publica en Orion-LD el edificio, sus zonas, sus instalaciones con el último valor y la estimación; la prueba de integración se salta sin el perfil, un test comprueba que nada del núcleo depende del exportador y el apartado 5 de `docs/interoperabilidad-ngsi-ld.md` trae la consulta real (D-100).
 
 ### Fase 6 — Hardware real
 - Zigbee2MQTT nativo en Windows (servicio, `COM`); elegir canal; emparejar con los nombres del perfil; ajustar mapas a los campos reales; OTA del SNZB-02D.

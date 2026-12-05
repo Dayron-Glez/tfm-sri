@@ -3,14 +3,14 @@
 > Decisiones D-48 y D-49 (`docs/decisiones.md`). Fase 5b del `PLAN.md`, **recortable**.
 > **FIWARE es opcional: nada del núcleo depende de él.** El motor y el almacenamiento no leen nunca del broker.
 
-| Pieza | Estado (08/11/2026) |
+| Pieza | Estado (05/12/2026) |
 |---|---|
 | Correspondencia del modelo canónico con NGSI-LD (este documento) | Hecha |
 | `@context` propio: [`config/ngsi-ld/context.jsonld`](../config/ngsi-ld/context.jsonld) | Hecho |
 | Perfil `fiware` en `docker-compose.dev.yml` (Orion-LD 1.12.0 + MongoDB 6.0) | Hecho y probado (apartado 4) |
-| Adaptador de exportación `packages/ngsi-ld-export` | **PENDIENTE (fase 5b).** Necesita los topics canónicos (fase 2) y la estimación del SRI de la API del motor (fases 4 y 5) |
-| Prueba de integración con el simulador | **PENDIENTE (fase 5b)** |
-| Consulta de ejemplo con la respuesta real **del exportador** | **PENDIENTE (fase 5b).** El apartado 4 trae la respuesta real del broker a entidades de ejemplo con esta misma correspondencia |
+| Exportador `packages/ngsi-ld-export` (`pnpm ngsi-ld`) | Hecho (D-100). Desactivado por defecto en [`config/ngsi-ld/exportador.yaml`](../config/ngsi-ld/exportador.yaml) |
+| Prueba de integración con Orion-LD | Hecha (`broker.test.ts`; se salta sin el perfil `fiware`) |
+| Consulta de ejemplo con la respuesta real **del exportador** | Hecha (apartado 5, con los datos de la vivienda) |
 
 ---
 
@@ -26,11 +26,11 @@ Se usan los **Smart Data Models** cuando existe uno adecuado, y un **`@context` 
 
 | Modelo canónico (`packages/shared`) | Entidad NGSI-LD | Modelo | Atributos |
 |---|---|---|---|
-| Edificio (`Profile.building`, `location`, `timezone`) | `Building` · `urn:ngsi-ld:Building:{building}` | **Smart Data Model** | `category: ["house"]`, `address` (municipio y país, nunca la dirección exacta), `location` (GeoProperty, la aproximada del perfil) |
+| Edificio (`Profile.building`, `location`, `timezone`) | `Building` · `urn:ngsi-ld:Building:{building}` | **Smart Data Model** | `category: ["house"]`, `location` (GeoProperty, la del perfil redondeada a dos decimales). Sin `address`: el perfil no guarda el municipio, y la dirección exacta nunca sale (D-25); el `Building` no cumple ese obligatorio del Smart Data Model |
 | Zona (`Profile.zones[]`) | `Zone` · `urn:ngsi-ld:Zone:{building}:{zone}` | **Contexto propio** (`sri:Zone`) | `kind`, `floor`, `use`, `refBuilding` (Relationship) |
 | Instalación (`Profile.installations[]`), con o sin datos | `Device` · `urn:ngsi-ld:Device:{building}:{installation}` | **Smart Data Model** + atributos propios | `controlledProperty` (métricas canónicas que aporta), `controlledAsset` → `Building`; propios: `installationType`, `origin`, `declarative`, `refZone`, `servedZones` (equipos de clima, `serves`) |
 | Medida (`Reading`): último valor de cada métrica | Propiedad del `Device` con el nombre de la métrica (p. ej. `pv_power`) | **Contexto propio** para el nombre; `observedAt` y `unitCode` son del núcleo NGSI-LD | `value`, `observedAt` (= `Reading.ts`), `unitCode` (tabla de unidades), subpropiedad `quality` si es `suspect` |
-| Estimación del SRI (salida de `scoring`, fase 4) | `KeyPerformanceIndicator` · `urn:ngsi-ld:KeyPerformanceIndicator:{building}:sri` | **Smart Data Model** + atributos propios | `process: "Smart Readiness Indicator"`, `calculationMethod: "automatic"`, `calculationPeriod`, `category: ["quantitative"]`, `kpiValue` **solo si hay ponderaciones oficiales**; propios: `estimateStatus` (`provisional` mientras falte la hoja, D-34), `coverage`, `services` (nivel, confianza y `usesSimulatedData` por servicio), `refBuilding` |
+| Estimación del SRI (salida de `scoring`, fase 4) | `KeyPerformanceIndicator` · `urn:ngsi-ld:KeyPerformanceIndicator:{building}:sri` (`…:sri:sim` la de `sri_sim`) | **Smart Data Model** + atributos propios | `process: "Smart Readiness Indicator"`, `calculationMethod: "automatic"`, `calculationPeriod`, `category: ["quantitative"]`, `kpiValue` **solo si hay ponderaciones oficiales**; propios: `estimateStatus` (`estimate`, o `not_scored` si nada puntúa), `simulation` y `database` (la base de la que sale), `coverage`, `services` (estado, niveles y `usesSimulatedData` por servicio), `refBuilding` |
 
 **Reglas de la correspondencia:**
 - **`origin` viaja también aquí** (CLAUDE.md): cada `Device` lleva `origin`, y la estimación, `usesSimulatedData` por servicio. Un consumidor externo distingue siempre lo simulado.
@@ -65,8 +65,8 @@ Los convenios de signo y de las métricas 0/1 son los canónicos (`packages/shar
 
 **Cómo se activa (fase 5b):**
 1. Arrancar el broker: `pnpm fiware:up` (equivale a `docker compose -f docker-compose.dev.yml --profile fiware up -d orion-ld orion-mongo`). Orion-LD queda en `http://localhost:1026` (solo `127.0.0.1`).
-2. En la configuración del exportador, `enabled: true` (**desactivado por defecto**) y la URL del broker. *(El fichero de configuración se crea en la fase 5b.)*
-3. Arrancar el exportador: se suscribe a los topics canónicos `sri/#` para el último estado de cada instalación y lee la última estimación de la API del motor; crea o actualiza las entidades con `POST /ngsi-ld/v1/entityOperations/upsert`.
+2. En `config/ngsi-ld/exportador.yaml`, `enabled: true` (**desactivado por defecto**), la URL del broker, la del MQTT de los topics canónicos y la de la API del motor. Para probarlo sin tocar ese fichero, `NGSI_LD_CONFIG` apunta a otra copia.
+3. Arrancar el exportador con `pnpm ngsi-ld` (con `pnpm ingest` y `pnpm api` en marcha). Da de alta el edificio, sus zonas y sus instalaciones; se suscribe a `sri/{building}/#` y cada `flushSeconds` envía el último valor de cada métrica; cada `estimateEverySeconds` pide la estimación a la API del motor. Todo con `POST /ngsi-ld/v1/entityOperations/upsert?options=update`, que conserva los atributos que no llegan en cada envío. La ocupación no se exporta nunca (`excludedMetrics`).
 4. Pararlo todo: `pnpm fiware:stop`. El perfil no tiene `restart`, así que no arranca solo.
 
 ## 3. Cómo extenderlo
@@ -133,15 +133,43 @@ curl -s -G http://localhost:1026/ngsi-ld/v1/entities \
 
 Lo que muestra: los atributos del Smart Data Model salen con su nombre corto porque el cliente envía su contexto; los propios, con el IRI completo (apartado 3, «Publicar el contexto propio»). Sin ningún contexto, el `type` sale expandido (`https://smartdatamodels.org/dataModel.Building/Building`).
 
-## 5. Prueba de integración del exportador — PENDIENTE (fase 5b)
+## 5. El exportador con los datos de la vivienda (real, 05/12/2026)
 
-Qué comprobará (Vitest, `describe.skipIf` si `http://localhost:1026/version` no responde, para no romper `pnpm test` sin el perfil):
-1. Con el simulador en marcha (`pnpm sim`) y los adaptadores (fase 2), en unos segundos existen un `Device` por instalación con datos de la vivienda.
-2. Tras otra publicación del simulador, `observedAt` de alguna métrica avanza (las entidades se **actualizan**, no se duplican).
-3. Tras una evaluación, existe el `KeyPerformanceIndicator` del edificio con `estimateStatus` y `coverage`.
-4. Con el exportador desactivado (por defecto), no se crea ninguna entidad.
+`pnpm fiware:up`, y `pnpm ngsi-ld` durante unos 45 s con `pnpm ingest` y `pnpm api` en marcha y una copia de la configuración con `enabled: true`. Las pruebas automáticas (`packages/ngsi-ld-export`) comprueban:
+- las entidades, sin broker: el edificio, sus zonas y sus instalaciones con `origin`; el último valor de cada métrica con su `unitCode`; la ocupación fuera; la estimación sin `kpiValue` si nada puntúa;
+- con Orion-LD (se saltan si no responde): que el broker acepta todas las entidades (un `207` con errores parciales es un fallo) y que un segundo envío **actualiza** el último valor sin duplicar la entidad ni perder sus atributos;
+- que ningún paquete del núcleo depende del exportador.
 
-Al terminar la fase 5b, este apartado incluirá la consulta curl y la respuesta real **del exportador**.
+**Instalaciones del edificio** (el mismo `Link` que en el apartado 4): 14 `Device`, uno por instalación del perfil.
+
+```bash
+curl -s -G http://localhost:1026/ngsi-ld/v1/entities \
+  -d type=Device -d 'q=controlledAsset=="urn:ngsi-ld:Building:seville-house"' \
+  -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.Device/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
+  -H 'Accept: application/json'
+```
+
+Una de ellas, el sensor del despacho, tras un par de minutos (`GET /ngsi-ld/v1/entities/urn:ngsi-ld:Device:seville-house:office_environment`, mismo `Link`): sus atributos del alta y el último valor de cada métrica, que se actualiza en el mismo atributo:
+
+```json
+{"id":"urn:ngsi-ld:Device:seville-house:office_environment","type":"Device","controlledProperty":{"type":"Property","value":["temperature","humidity"]},"controlledAsset":{"type":"Relationship","object":"urn:ngsi-ld:Building:seville-house"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#installationType":{"type":"Property","value":"environment_sensor"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#origin":{"type":"Property","value":"measured"},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#declarative":{"type":"Property","value":false},"https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#refZone":{"type":"Relationship","object":"urn:ngsi-ld:Zone:seville-house:office"},"temperature":{"type":"Property","value":20.2,"observedAt":"2026-12-05T16:29:40.382Z","unitCode":"CEL"},"humidity":{"type":"Property","value":52.3,"observedAt":"2026-12-05T16:29:40.382Z","unitCode":"P1"}}
+```
+
+**La estimación del SRI** (con el contexto de `dataModel.KeyPerformanceIndicator` en `Link`):
+
+```bash
+curl -s 'http://localhost:1026/ngsi-ld/v1/entities/urn:ngsi-ld:KeyPerformanceIndicator:seville-house:sri?attrs=kpiValue,calculationPeriod' \
+  -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.KeyPerformanceIndicator/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
+  -H 'Accept: application/json'
+```
+
+```json
+{"id":"urn:ngsi-ld:KeyPerformanceIndicator:seville-house:sri","type":"KeyPerformanceIndicator","calculationPeriod":{"type":"Property","value":{"from":"2026-11-28","to":"2026-12-05"}},"kpiValue":{"type":"Property","value":9.69290482}}
+```
+
+Es la **estimación del SRI** de esos 7 días (D-47), no un certificado; `estimateStatus`, `coverage` y `services` (con `usesSimulatedData` por servicio) van en la misma entidad con el contexto propio.
+
+**Lo que enseñó la prueba.** El `@context` propio declaraba `refBuilding`, `refZone` y `servedZones` con `"@type": "@id"`, y Orion-LD rechazaba esas entidades (`BadRequestData`) dentro de un `207` que parecía un éxito. Se quitó el `@type` (en NGSI-LD el tipo lo da la propia `Relationship`) y el exportador trata un `207` con errores como un fallo.
 
 ## Fuentes
 
