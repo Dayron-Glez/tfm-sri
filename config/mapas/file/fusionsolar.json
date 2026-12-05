@@ -1,0 +1,36 @@
+{
+  "id": "fusionsolar",
+  "description": "Exportación de 5 minutos de FusionSolar (Device Management → Export Performance Data): un .xlsx por equipo, con el inversor SUN2000 y su medidor de red (Power Sensor). Valores instantáneos en la hora local del edificio. Da las mismas series que el mapa Modbus huawei-sun2000-l1, con los mismos convenios: rellena sus huecos (D-97)",
+  "source": {
+    "reference": "Exportación real del 09/11/2026 (inversor y medidor), comprobada contra el Overview de FusionSolar y contra Modbus (D-60): «Total yield» es la energía acumulada del registro 32106; el medidor da la potencia negativa al importar (de ahí sign = -1, como en 37113); «Positive active energy» es la exportada (37119) y «Negative active energy», la importada (37121)",
+    "verified": true
+  },
+  "format": "xlsx",
+  "sheet": "5 minutes",
+  "headerRow": 4,
+  "timeColumn": "Start Time",
+  "deviceColumn": "ManageObject",
+  "intervalSeconds": 300,
+  "missingValues": ["N/A", "-"],
+  "skipItalic": true,
+  "devices": [
+    {
+      "id": "inverter",
+      "match": "^[^/]+$",
+      "columns": [
+        { "header": "Active power(kW)", "metric": "pv_power", "factor": 1000 },
+        { "header": "Total yield(kWh)", "metric": "energy" }
+      ]
+    },
+    {
+      "id": "power_sensor",
+      "match": "/Power Sensor$",
+      "columns": [
+        { "header": "Active power(W)", "metric": "grid_power", "sign": -1 },
+        { "header": "Positive active energy(kWh)", "metric": "grid_export_energy" },
+        { "header": "Negative active energy(kWh)", "metric": "grid_import_energy" }
+      ]
+    }
+  ],
+  "derived": [{ "metric": "load_power", "sumOf": ["pv_power", "grid_power"] }]
+}

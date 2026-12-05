@@ -63,6 +63,7 @@ describe('config/mapas', () => {
     expect(maps.z2mByModel.size).toBeGreaterThan(0);
     expect(maps.modbusById.has('huawei-sun2000-l1')).toBe(true);
     expect(maps.httpById.has('open-meteo')).toBe(true);
+    expect(maps.fileById.has('fusionsolar')).toBe(true);
   });
 });
 
