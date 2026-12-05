@@ -154,9 +154,8 @@ rules:
     maxDispersionMinutes: 10
     minDays: 5
 
-  # E-3: solo distingue el 1 y el 3 (D-72). No hay escenario con batería hasta
-  # la fase 4b: los valores son de partida y se comprueban con series
-  # sintéticas (D-88).
+  # E-3: solo distingue el 1 y el 3 (D-72). Valores de partida comprobados con
+  # series sintéticas (D-88) y con la batería simulada del edificio 2 (D-99).
   E-3:
     minSurplusChargeShare: 0.8
     minSunlessDischargeShare: 0.7

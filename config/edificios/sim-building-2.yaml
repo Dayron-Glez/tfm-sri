@@ -1,18 +1,76 @@
-# Segundo edificio, solo simulado (PLAN.md §10.3): prueba de generalidad.
-# Se crea antes de la fase 4b porque es el único perfil con batería: la regla
-# de E-3 se valida solo con datos simulados (D-46). La fase 4b le añade la
-# bomba de calor (HTTP), el termo de ACS y el cargador de vehículo eléctrico.
-# El simulador aún no simula la batería: hasta la fase 4 rechaza este perfil
-# en lugar de publicar datos inventados (D-38).
+# Segundo edificio, solo simulado (PLAN.md §10.3): prueba de generalidad. Tiene
+# lo que la vivienda no tiene: bomba de calor leída por HTTP, termo de ACS,
+# cargador de vehículo eléctrico y batería. Se incorpora solo con este perfil,
+# sus mapas y el simulador, sin tocar el motor (fase 4b, D-99). Es el único
+# perfil con batería: la regla de E-3 se valida con él (D-46).
 building: sim-building-2
 timezone: Europe/Madrid
 location: { lat: 37.39, lon: -5.98 }
 
 zones:
   - { id: living_room, kind: interior, floor: 0, use: living }
+  - { id: kitchen, kind: interior, floor: 0, use: kitchen }
+  - { id: bedroom, kind: interior, floor: 1, use: bedroom }
   - { id: exterior, kind: exterior }
 
 installations:
+  # ── Climatización: una bomba de calor para toda la casa, por su API local ──
+  - id: heat_pump
+    type: heat_pump
+    zone: living_room
+    serves: [living_room, kitchen, bedroom]
+    origin: simulated
+    connector: http-poll
+    source: { provider: heat-pump-local, every: 1m, vars: [running, electrical_power, electrical_energy] }
+
+  - id: living_room_environment
+    type: environment_sensor
+    zone: living_room
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices:
+        - { id: living_room_climate, model: SNZB-02D }
+        - { id: living_room_window, model: SNZB-04P }
+        - { id: living_room_presence, model: SNZB-03P }
+
+  - id: kitchen_environment
+    type: environment_sensor
+    zone: kitchen
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: kitchen_climate, model: SNZB-02D }]
+
+  - id: bedroom_environment
+    type: environment_sensor
+    zone: bedroom
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices:
+        - { id: bedroom_climate, model: SNZB-02D }
+        - { id: bedroom_window, model: SNZB-04P }
+
+  # ── Agua caliente: termo eléctrico con un enchufe medido ──────────────────
+  - id: dhw_heater
+    type: dhw_heater
+    zone: kitchen
+    origin: simulated
+    ratedPower: 1500
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: dhw_heater_plug, model: S60ZBTPF }]
+
+  # ── Todo el edificio ──────────────────────────────────────────────────────
+  - id: ev_charger
+    type: ev_charger
+    zone: '*'
+    origin: simulated
+    ratedPower: 7400
+    connector: modbus-tcp
+    source: { host: 127.0.0.1, port: 6609, unitId: 1, map: ev-charger-generic, every: 30s }
+
   - id: inverter
     type: pv_inverter
     zone: '*'
@@ -27,3 +85,10 @@ installations:
     origin: simulated
     connector: modbus-tcp
     source: { host: 127.0.0.1, port: 6608, unitId: 0, map: huawei-luna2000, every: 30s }
+
+  - id: weather
+    type: weather_service
+    zone: exterior
+    origin: simulated
+    connector: http-poll
+    source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
