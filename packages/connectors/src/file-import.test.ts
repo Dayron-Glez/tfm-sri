@@ -95,6 +95,21 @@ describe('exportaciones de FusionSolar', () => {
     expect(() => parse(sheet)).toThrow('falta la columna «Total yield(kWh)»');
   });
 
+  it('al atrasar el reloj, la hora repetida es primero la de verano y luego la de invierno', () => {
+    const parsed = parse(
+      worksheet(INVERTER_HEADER, [
+        ['SN0001', '2026-10-25 02:00:00', 0, 'x', 1],
+        ['SN0001', '2026-10-25 02:55:00', 0, 'x', 2],
+        ['SN0001', '2026-10-25 02:00:00', 0, 'x', 3],
+      ]),
+    );
+    expect(parsed.values.filter((value) => value.metric === 'energy').map((value) => value.ts)).toEqual([
+      '2026-10-25T00:00:00.000Z',
+      '2026-10-25T00:55:00.000Z',
+      '2026-10-25T01:00:00.000Z',
+    ]);
+  });
+
   it('la hora como fecha de Excel también vale', () => {
     const parsed = parse(worksheet(INVERTER_HEADER, [['SN0001', '2026-11-09 12:05:00', 1, 'x', 2]]));
     const sheet = worksheet(INVERTER_HEADER, []);

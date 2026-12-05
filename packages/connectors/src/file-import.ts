@@ -73,6 +73,8 @@ export function parseExportSheet(input: ParseExportInput): ParsedExport {
   const timeColumn = columnOf(map.timeColumn);
   const deviceColumn = columnOf(map.deviceColumn);
   const devices = map.devices.map((device) => ({ ...device, pattern: new RegExp(device.match) }));
+  // Al atrasar el reloj, la hora repetida llega dos veces: la segunda vez es la segunda.
+  const seenInstants = new Set<string>();
   const missing = new Set(map.missingValues);
 
   const values: ExportValue[] = [];
@@ -83,7 +85,7 @@ export function parseExportSheet(input: ParseExportInput): ParsedExport {
     if (!row.hasValues) continue;
     const deviceName = cellText(row.getCell(deviceColumn).value);
     const device = devices.find((candidate) => deviceName !== null && candidate.pattern.test(deviceName));
-    const ts = instantOf(row.getCell(timeColumn).value, input.timeZone);
+    const ts = device ? instantOf(row.getCell(timeColumn).value, input.timeZone, `${device.id}|`, seenInstants) : null;
     if (!device || ts === null) {
       skips.rows++;
       continue;
@@ -155,8 +157,10 @@ function cellText(value: ExcelJS.CellValue): string | null {
 /**
  * La hora local del fichero → ISO UTC. Viene como texto («2026-11-09 13:05:00»)
  * o como fecha de Excel, que ExcelJS da con la hora del reloj escrita en UTC.
+ * Si el mismo equipo (`scope`) ya tuvo esa hora, es la segunda de la hora que
+ * se repite al atrasar el reloj.
  */
-function instantOf(value: ExcelJS.CellValue, timeZone: string): string | null {
+function instantOf(value: ExcelJS.CellValue, timeZone: string, scope: string, seen: Set<string>): string | null {
   const local =
     typeof value === 'string'
       ? value.trim()
@@ -165,7 +169,12 @@ function instantOf(value: ExcelJS.CellValue, timeZone: string): string | null {
         : null;
   if (local === null) return null;
   try {
-    return new Date(localDateTime(local, timeZone)).toISOString();
+    const first = new Date(localDateTime(local, timeZone)).toISOString();
+    if (!seen.has(scope + first)) {
+      seen.add(scope + first);
+      return first;
+    }
+    return new Date(localDateTime(local, timeZone, 'second')).toISOString();
   } catch {
     return null;
   }
