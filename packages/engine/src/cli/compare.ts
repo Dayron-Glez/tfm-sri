@@ -5,7 +5,14 @@
 // datos simulados van aparte y no entran en la validación (D-28).
 import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
 import { compareCampaign, type CampaignComparison } from '../campaign.ts';
-import { campaignWeeks, periodLabel, type Comparison, type ComparisonSummary } from '../compare.ts';
+import {
+  LOW_DATA_COVERAGE,
+  campaignWeeks,
+  coverageSummary,
+  periodLabel,
+  type Comparison,
+  type ComparisonSummary,
+} from '../compare.ts';
 import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
 import { loadInferenceSetup } from '../window.ts';
@@ -63,6 +70,7 @@ export async function runCompare(options: CompareCliOptions): Promise<void> {
       `${compared.length} semanas comparadas${pending.length > 0 ? `, ${pending.length} sin acabar` : ''}\n`,
   );
   printWeeks(comparison);
+  printCoverage(comparison);
   if (!simulation) {
     console.log('\nValidación real');
     printSummary(comparison.real);
@@ -79,10 +87,26 @@ function printWeeks(comparison: Comparison): void {
     String(row.expected),
     String(row.inferred),
     row.confidence,
+    formatPercent(row.dataCoverage),
     row.hit ? 'sí' : 'no',
   ]);
-  printTable(['Semana', 'Servicio', 'Unidad', 'Esperado', 'Inferido', 'Confianza', 'Acierto'], rows);
-  console.log('\n* Datos simulados.');
+  printTable(['Semana', 'Servicio', 'Unidad', 'Esperado', 'Inferido', 'Confianza', 'Datos', 'Acierto'], rows);
+  console.log('\n* Datos simulados. «Datos»: parte de la ventana con datos en las series de la regla.');
+}
+
+function printCoverage(comparison: Comparison): void {
+  console.log(`\nCobertura de datos (semanas con menos del ${formatPercent(LOW_DATA_COVERAGE)})`);
+  printTable(
+    ['Servicio', 'Datos', 'Semanas', 'Media', 'Mínima', 'Por debajo'],
+    coverageSummary(comparison.rows).map((item) => [
+      item.serviceId,
+      item.simulated ? 'simulados' : 'reales',
+      String(item.compared),
+      formatPercent(item.mean),
+      formatPercent(item.min),
+      String(item.lowWeeks),
+    ]),
+  );
 }
 
 function printSummary(summary: ComparisonSummary): void {
@@ -116,8 +140,8 @@ function printSummary(summary: ComparisonSummary): void {
 }
 
 /**
- * Tres tablas: cada semana y unidad, el resumen por servicio y los cambios de
- * nivel. La columna `datos` dice si la fila es de la validación real o de
+ * Cuatro tablas: cada semana y unidad (con su cobertura de datos), el resumen
+ * por servicio, la cobertura por servicio y los cambios de nivel. La columna `datos` dice si la fila es de la validación real o de
  * simulación (D-28).
  */
 function exportCsv(directory: string, comparison: Comparison): void {
@@ -136,6 +160,7 @@ function exportCsv(directory: string, comparison: Comparison): void {
       'esperado',
       'inferido',
       'confianza',
+      'cobertura',
       'acierto',
     ],
     comparison.rows.map((row) => [
@@ -149,6 +174,7 @@ function exportCsv(directory: string, comparison: Comparison): void {
       row.expected,
       row.inferred,
       row.confidence,
+      row.dataCoverage,
       row.hit ? 1 : 0,
     ]),
   );
@@ -170,6 +196,19 @@ function exportCsv(directory: string, comparison: Comparison): void {
         service.confusion.map((cell) => `${cell.expected}>${cell.inferred}:${cell.count}`).join(' '),
       ]),
     ),
+  );
+  writeCsv(
+    directory,
+    'cobertura.csv',
+    ['datos', 'servicio', 'semanas', 'media', 'minima', 'por_debajo'],
+    coverageSummary(comparison.rows).map((item) => [
+      data(item.simulated),
+      item.serviceId,
+      item.compared,
+      item.mean,
+      item.min,
+      item.lowWeeks,
+    ]),
   );
   writeCsv(
     directory,
