@@ -2,9 +2,9 @@
   "@context": {
     "sri": "https://github.com/Dayron-Glez/tfm-sri/ngsi-ld#",
     "Zone": "sri:Zone",
-    "refBuilding": { "@id": "sri:refBuilding", "@type": "@id" },
-    "refZone": { "@id": "sri:refZone", "@type": "@id" },
-    "servedZones": { "@id": "sri:servedZones", "@type": "@id" },
+    "refBuilding": "sri:refBuilding",
+    "refZone": "sri:refZone",
+    "servedZones": "sri:servedZones",
     "kind": "sri:kind",
     "floor": "sri:floor",
     "use": "sri:use",
