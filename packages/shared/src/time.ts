@@ -57,13 +57,53 @@ export function addDays(date: string, days: number): string {
  */
 export function localMidnight(date: string, timeZone: string): Timestamp {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`Fecha como «AAAA-MM-DD»: ${date}`);
-  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
-  const utcMidnight = Date.UTC(year, month - 1, day);
+  return localDateTime(`${date} 00:00:00`, timeZone);
+}
+
+/** Cuál de las dos, en la hora que se repite al atrasar el reloj. */
+export type RepeatedHour = 'first' | 'second';
+
+/**
+ * Una fecha y hora locales («2026-11-09 13:05:00», con espacio o «T») → el
+ * instante. En la hora que se repite al atrasar el reloj da la primera (o la
+ * segunda, si se pide); en la que no existe al adelantarlo, la hora de después.
+ */
+export function localDateTime(dateTime: string, timeZone: string, repeated: RepeatedHour = 'first'): Timestamp {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(dateTime);
+  if (!match) throw new Error(`Fecha y hora como «AAAA-MM-DD hh:mm:ss»: ${dateTime}`);
+  const [year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0] = match
+    .slice(1)
+    .map((part) => Number(part ?? 0));
+  const wallClock = Date.UTC(year, month - 1, day, hour, minute, second);
+  const check = new Date(wallClock);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day ||
+    check.getUTCHours() !== hour ||
+    check.getUTCMinutes() !== minute
+  ) {
+    throw new Error(`Fecha u hora imposible: ${dateTime}`);
+  }
   const offsetAt = (timestamp: Timestamp) => {
     const local = localTime(timestamp, timeZone);
     const [localYear = 0, localMonth = 1, localDay = 1] = local.date.split('-').map(Number);
     return Date.UTC(localYear, localMonth - 1, localDay) + Math.round(local.minuteOfDay * 60_000) - timestamp;
   };
-  const guess = utcMidnight - offsetAt(utcMidnight);
-  return utcMidnight - offsetAt(guess);
+  // Los cambios de hora nunca están a menos de 3 h uno de otro: con el desfase
+  // de antes y el de después salen las dos lecturas posibles de esa hora.
+  const before = wallClock - offsetAt(wallClock - 3 * 3_600_000);
+  const after = wallClock - offsetAt(wallClock + 3 * 3_600_000);
+  const exists = [before, after]
+    .filter((candidate) => wallClockAt(candidate, timeZone) === wallClock)
+    .sort((first, last) => first - last);
+  if (exists.length === 0) return before;
+  return repeated === 'first' ? (exists[0] ?? before) : (exists.at(-1) ?? before);
+}
+
+/** La hora del reloj local de un instante, escrita como si fuera UTC. */
+function wallClockAt(timestamp: Timestamp, timeZone: string): number {
+  const local = localTime(timestamp, timeZone);
+  const [year = 0, month = 1, day = 1] = local.date.split('-').map(Number);
+  return Date.UTC(year, month - 1, day) + Math.round(local.minuteOfDay * 60_000);
 }

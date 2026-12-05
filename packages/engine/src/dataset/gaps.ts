@@ -41,18 +41,29 @@ export interface GapSettings {
   maxRecoverySeconds: number;
 }
 
-/** Tramos en que `load_power` se queda por debajo del umbral al menos `minSeconds` (D-13). */
+/**
+ * Tramos en que `load_power` se queda por debajo del umbral al menos
+ * `minSeconds`, con dos datos bajos seguidos como mínimo (D-13). Un solo dato
+ * bajo no basta: a 5 min entre datos (una serie rellenada desde FusionSolar,
+ * D-97), una lectura suelta ya duraría más que el mínimo.
+ */
 export function findPowerCuts(samples: readonly Sample[], belowWatts: number, minSeconds: number): Interval[] {
   const sorted = [...samples].sort((first, second) => first.ts - second.ts);
   const cuts: Interval[] = [];
   let cutFrom: number | null = null;
+  let lowSamples = 0;
   const close = (to: number) => {
-    if (cutFrom !== null && to - cutFrom >= minSeconds * 1000) cuts.push({ from: cutFrom, to });
+    if (cutFrom !== null && lowSamples >= 2 && to - cutFrom >= minSeconds * 1000) cuts.push({ from: cutFrom, to });
     cutFrom = null;
+    lowSamples = 0;
   };
   for (const sample of sorted) {
-    if (sample.value < belowWatts) cutFrom ??= sample.ts;
-    else close(sample.ts);
+    if (sample.value < belowWatts) {
+      cutFrom ??= sample.ts;
+      lowSamples++;
+    } else {
+      close(sample.ts);
+    }
   }
   const last = sorted.at(-1);
   if (last) close(last.ts);

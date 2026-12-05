@@ -29,6 +29,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Simulador en tiempo real (`basic_house`): Zigbee2MQTT en `zigbee2mqtt/#` del broker de pruebas + inversor Modbus TCP en `127.0.0.1:6607` | `pnpm sim -- --simulate-measured` | Fase 1 ✅ |
 | Ingesta: adaptadores → `sri_real` / `sri_sim` + topics canónicos `sri/#` | `pnpm ingest` | Fase 2 ✅ |
 | Backfill acelerado en `sri_sim` e informe de huecos | `pnpm backfill`, `pnpm gaps` | Fase 2 ✅ |
+| Importar exportaciones de FusionSolar en los huecos del inversor (`sri_real`) | `pnpm import-exports` | Fase 6 |
 | Campaña simulada: niveles del diario por fecha y zona (escenario `journal`) | `pnpm backfill -- --scenario journal` | Fase 4 |
 | Motor: aplicabilidad de los 54 servicios para un perfil | `pnpm sri applicability` | Fase 3 |
 | Motor: niveles de los servicios con regla y su confianza | `pnpm sri infer` | Fase 4 |
@@ -93,6 +94,7 @@ La arranca con Windows la tarea programada `Ingesta` (D-64), que espera a Mosqui
 | `pnpm ingest` | Ingesta del perfil (`--building`): lee los adaptadores, escribe en la base de `PGDATABASE` y publica `sri/#`. `--modbus-host 127.0.0.1` lee el inversor del simulador. En la vivienda la arranca con Windows la tarea `Ingesta` (D-64) |
 | `pnpm backfill` | Semanas simuladas en segundos, solo en `sri_sim` (`--building`, `--scenario`, `--from AAAA-MM-DD`, `--days`, `--seed`, `--raw`). Con `--scenario journal`, los niveles cambian por fecha y zona según `docs/escenarios.csv` (D-92) |
 | `pnpm gaps` | Informe de huecos de un perfil (`--building`, `--from`, `--to`); sale con código 1 si hay huecos inesperados |
+| `pnpm import-exports` | Importa exportaciones de una plataforma en una instalación con respaldo por ficheros: `-- --installation inverter <ficheros o carpetas>` (`--building`). Solo escribe en los huecos de la fuente en directo y reimportar no duplica nada; va a `sri_real` si no se indica `PGDATABASE` (D-97) |
 | `pnpm sri applicability` | Clasifica los 54 servicios para un perfil (`--building`, `--json`) y dice qué falta instalar para evaluar cada regla con datos medidos (D-74). No lee la base de datos: las series salen de los mapas |
 | `pnpm sri infer` | Estimación de los niveles de los servicios con regla de un edificio, con su confianza y sus evidencias (`--building`, `--from AAAA-MM-DD`, `--to AAAA-MM-DD` sin incluirlo, en días locales; `--database sri_real\|sri_sim`, `--json`). Marca los niveles que usan datos simulados (D-28, D-89) |
 | `pnpm sri estimate` | Estimación del SRI con el método oficial (Sur de Europa, residencial) a partir de los niveles de `sri infer` y de los declarados en el perfil, con las mismas opciones. Da el total, la clase, las funcionalidades clave, los criterios y la cobertura. Los no evaluables quedan fuera del cálculo (D-91). No es un certificado oficial (D-47) |

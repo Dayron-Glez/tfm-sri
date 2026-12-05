@@ -19,6 +19,7 @@
     "ingest": "pnpm --filter @sri/collector ingest",
     "backfill": "pnpm --filter @sri/collector backfill",
     "gaps": "pnpm --filter @sri/collector gaps",
+    "import-exports": "pnpm --filter @sri/collector import-exports",
     "sri": "pnpm --filter @sri/engine sri",
     "api": "pnpm --filter @sri/engine api",
     "automations": "pnpm --filter @sri/automations start",

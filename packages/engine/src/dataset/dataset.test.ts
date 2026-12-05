@@ -72,15 +72,15 @@ describe('dataset (D-75)', () => {
   });
 
   it('marca los cortes de luz con el load_power del inversor (D-13)', () => {
-    const load = [0, 10, 20, 30].map((at, index) => ({
+    const load = [0, 10, 15, 30].map((at, index) => ({
       ts: at * minute,
-      value: index === 1 ? 0 : 400,
+      value: index === 1 || index === 2 ? 0 : 400,
       quality: 'ok' as const,
     }));
     const dataset = buildDataset(
       input([{ point: point('inverter', 'load_power', 'measured'), samples: load, maxIntervalSeconds: 600 }]),
     );
-    expect(dataset.powerCuts).toEqual([{ from: 10 * minute, to: 20 * minute }]);
+    expect(dataset.powerCuts).toEqual([{ from: 10 * minute, to: 30 * minute }]);
   });
 });
 

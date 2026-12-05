@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FileMapSchema,
   ModbusMapSchema,
   decodeRegister,
   encodeRegister,
+  fileMapMetrics,
   httpUrl,
   loadMaps,
   readHttpFields,
@@ -61,6 +63,7 @@ describe('config/mapas', () => {
     expect(maps.z2mByModel.size).toBeGreaterThan(0);
     expect(maps.modbusById.has('huawei-sun2000-l1')).toBe(true);
     expect(maps.httpById.has('open-meteo')).toBe(true);
+    expect(maps.fileById.has('fusionsolar')).toBe(true);
   });
 });
 
@@ -97,5 +100,43 @@ describe('mapa HTTP de Open-Meteo', () => {
     expect(readHttpFields(openMeteo, partial, vars).values).toEqual([{ metric: 'solar_radiation', value: 12 }]);
     expect(readHttpFields(openMeteo, response, ['temperature_2m']).values).toHaveLength(1);
     expect(readHttpFields(openMeteo, 'no es JSON', vars)).toEqual({ observedAt: null, values: [] });
+  });
+});
+
+describe('mapas de ficheros exportados', () => {
+  const base = {
+    id: 'export',
+    description: 'Exportación de prueba',
+    source: { reference: 'prueba', verified: false },
+    format: 'xlsx',
+    sheet: '5 minutes',
+    headerRow: 4,
+    timeColumn: 'Start Time',
+    deviceColumn: 'ManageObject',
+    intervalSeconds: 300,
+    devices: [
+      { id: 'inverter', match: '^[^/]+$', columns: [{ header: 'Active power(kW)', metric: 'pv_power', factor: 1000 }] },
+      {
+        id: 'meter',
+        match: '/Power Sensor$',
+        columns: [{ header: 'Active power(W)', metric: 'grid_power', sign: -1 }],
+      },
+    ],
+    derived: [{ metric: 'load_power', sumOf: ['pv_power', 'grid_power'] }],
+  };
+
+  it('valida y da las métricas de todas las columnas y las derivadas', () => {
+    const map = FileMapSchema.parse(base);
+    expect(map.devices[1]?.columns[0]).toMatchObject({ factor: 1, sign: -1 });
+    expect(fileMapMetrics(map).sort()).toEqual(['grid_power', 'load_power', 'pv_power']);
+  });
+
+  it('rechaza una derivada sin columna y un match que no es una expresión regular', () => {
+    expect(() =>
+      FileMapSchema.parse({ ...base, derived: [{ metric: 'load_power', sumOf: ['pv_power', 'energy'] }] }),
+    ).toThrow('ninguna columna da');
+    expect(() =>
+      FileMapSchema.parse({ ...base, devices: [{ id: 'x', match: '(', columns: base.devices[0]!.columns }] }),
+    ).toThrow('expresión regular');
   });
 });

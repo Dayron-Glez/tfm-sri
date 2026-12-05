@@ -73,4 +73,12 @@ describe('huecos y su causa (D-75)', () => {
     const samples = [load(0, 300), load(10, 0), load(11, 2), load(20, 250), load(30, 0), load(30.5, 400), load(40, 0)];
     expect(findPowerCuts(samples, 10, 60)).toEqual([{ from: 10 * minute, to: 20 * minute }]);
   });
+
+  it('un solo dato bajo no es un corte, aunque el siguiente llegue 5 min después (D-97)', () => {
+    const load = (at: number, watts: number): Sample => ({ ts: at * minute, value: watts, quality: 'ok' });
+    expect(findPowerCuts([load(0, 300), load(5, 0), load(10, 300)], 10, 60)).toEqual([]);
+    expect(findPowerCuts([load(0, 300), load(5, 0), load(10, 0), load(15, 300)], 10, 60)).toEqual([
+      { from: 5 * minute, to: 15 * minute },
+    ]);
+  });
 });

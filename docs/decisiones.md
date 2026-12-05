@@ -1515,6 +1515,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 05/12/2026 — Importación de FusionSolar
+
+### D-97 · Las exportaciones de FusionSolar rellenan los huecos de Modbus, en las mismas series
+
+**Contexto.** Desde el 02/12 el punto de acceso del inversor no emite y el recolector no recibe sus datos, aunque FusionSolar sigue en línea y sin alarmas. D-39 y D-60 dejaron las exportaciones de 5 minutos como el camino que siempre funciona: el inversor es una instalación con dos fuentes que escriben en las mismas series. Pero el motor da por hueco cualquier silencio de más de 45 s en una serie que se sondea cada 30 s, así que unos datos cada 5 min saldrían como huecos. Y si las dos fuentes escriben en los mismos minutos, los contadores de energía de una y otra no tienen por qué coincidir al decimal.
+
+**Decisión.** La aprobó el autor el 05/12/2026, al pedir que se adelantara la importación (#6).
+- **Mapa de ficheros** (`config/mapas/file/fusionsolar.json`). Como los de Modbus y HTTP: hoja, fila de cabecera, columnas de hora y de equipo, columnas por equipo con su factor (kW → W) y signo, textos sin dato («N/A», «-») y métricas derivadas (`load_power`). Las celdas en cursiva son complementarias, solo de referencia, y se descartan. La hora es la local del edificio.
+- **Respaldo por ficheros en el perfil:** `fileBackup: { map: fusionsolar }` en la instalación. No es otra instalación: escribe en las mismas series, con el `origin` de la instalación.
+- **Solo rellena huecos.** `pnpm import-exports` escribe una lectura importada solo si no hay ningún dato guardado a menos de su intervalo × la tolerancia (45 s en el inversor). Donde Modbus leía no se toca nada, y reimportar el mismo fichero no escribe nada. Guarda el mensaje crudo de cada fila que aporta algo (D-12).
+- **El motor acepta el paso de la exportación** en las series con respaldo: 5 min sin datos no son un hueco. Es el paso al que ya remuestrea (`stepMinutes: 5`). El informe de huecos (`pnpm gaps`) sigue midiendo la fuente en directo, porque lo que vigila es el sistema de ingesta.
+- **Lo medido va a `sri_real`.** El comando escribe ahí si no se indica otra base, y nunca escribe datos medidos en `sri_sim` (D-11).
+
+**Consecuencias.**
+- Para recuperar un corte basta con exportar esos días de FusionSolar (*Device Management → Export Performance Data*) e importarlos. E-4 se calcula igual, a 5 min.
+- Con el respaldo, un corte de Modbus de menos de 7,5 min ya no es un hueco para el motor: se mantiene el último valor. Es menos que un paso de 5 min de diferencia.
+- Un corte de luz (D-13) necesita ahora dos datos bajos seguidos de `load_power`: a 5 min, una sola lectura baja ya duraba más que el mínimo de 60 s.
+- La hora que se repite al atrasar el reloj llega dos veces en la exportación; la segunda vez de un mismo equipo se lee con el desfase de invierno.
+- El nombre del script no puede ser `pnpm import`: es un comando propio de pnpm y borra el lockfile.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

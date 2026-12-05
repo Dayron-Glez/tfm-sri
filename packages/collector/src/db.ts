@@ -4,6 +4,8 @@
 import pg from 'pg';
 
 export type Database = pg.Pool;
+/** La base o una conexión suya: dentro de una transacción, la conexión. */
+export type Queryable = pg.Pool | pg.PoolClient;
 
 export function openDatabase(database?: string): Database {
   return new pg.Pool({

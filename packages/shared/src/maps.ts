@@ -1,6 +1,6 @@
 // Mapas de campos (Zigbee2MQTT) y registros (Modbus) en `config/mapas/`. El
 // adaptador los lee en un sentido y el simulador en el otro (D-37).
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CONFIG_DIR, readConfigFile } from './load.ts';
@@ -305,12 +305,97 @@ function toUtcIso(time: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+// ─── Ficheros exportados ────────────────────────────────────────────────────
+
+const FileColumnSchema = z
+  .object({
+    /** La cabecera tal como viene, con su unidad: «Active power(kW)». */
+    header: z.string().min(1),
+    metric: MetricSchema,
+    /** Multiplica el valor del fichero hasta la unidad canónica (kW → W: 1000). */
+    factor: z.number().positive().default(1),
+    /** -1 invierte el signo para cumplir el convenio canónico */
+    sign: z.union([z.literal(1), z.literal(-1)]).default(1),
+  })
+  .strict();
+
+const FileDeviceSchema = z
+  .object({
+    id: z.string().min(1),
+    /** Expresión regular sobre `deviceColumn`: qué filas son de este equipo. */
+    match: z.string().min(1),
+    columns: z.array(FileColumnSchema).min(1),
+  })
+  .strict();
+
+/**
+ * Exportaciones de una plataforma (FusionSolar): una hoja con unas filas de
+ * metadatos, la cabecera y una fila por intervalo. La hora viene en la hora
+ * local del edificio (D-97).
+ */
+export const FileMapSchema = z
+  .object({
+    /** Lo que el perfil llama `fileBackup.map`. */
+    id: z.string().min(1),
+    description: z.string().min(1),
+    source: MapSourceSchema,
+    format: z.literal('xlsx'),
+    sheet: z.string().min(1),
+    /** Fila de la cabecera, contando desde 1; los datos empiezan en la siguiente. */
+    headerRow: z.number().int().min(1),
+    timeColumn: z.string().min(1),
+    deviceColumn: z.string().min(1),
+    /** Cada cuánto trae una fila: lo que vale cada dato importado. */
+    intervalSeconds: z.number().int().positive(),
+    /** Textos de celda sin dato («N/A», «-»): no se inventa nada. */
+    missingValues: z.array(z.string()).default([]),
+    /** Las celdas en cursiva son complementarias, solo de referencia, y se descartan. */
+    skipItalic: z.boolean().default(false),
+    devices: z.array(FileDeviceSchema).min(1),
+    derived: z.array(DerivedMetricSchema).default([]),
+  })
+  .strict()
+  .superRefine((map, ctx) => {
+    map.devices.forEach((device, index) => {
+      try {
+        new RegExp(device.match);
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          message: `match no es una expresión regular: ${device.match}`,
+          path: ['devices', index],
+        });
+      }
+    });
+    const available = new Set(map.devices.flatMap((device) => device.columns.map((column) => column.metric)));
+    map.derived.forEach((derived, index) => {
+      for (const metric of derived.sumOf) {
+        if (!available.has(metric)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `derived usa ${metric}, que ninguna columna da`,
+            path: ['derived', index],
+          });
+        }
+      }
+    });
+  });
+export type FileMap = z.infer<typeof FileMapSchema>;
+
+/** Las métricas que da un mapa de ficheros, con las derivadas. */
+export function fileMapMetrics(map: FileMap): Metric[] {
+  const metrics = new Set<Metric>(map.devices.flatMap((device) => device.columns.map((column) => column.metric)));
+  for (const derived of map.derived) metrics.add(derived.metric);
+  return [...metrics];
+}
+
 // ─── Carga ──────────────────────────────────────────────────────────────────
 
 export interface Maps {
   z2mByModel: Map<string, Z2mModelMap>;
   modbusById: Map<string, ModbusMap>;
   httpById: Map<string, HttpMap>;
+  fileById: Map<string, FileMap>;
 }
 
 export function loadMaps(directory: string = MAPS_DIR): Maps {
@@ -329,10 +414,16 @@ export function loadMaps(directory: string = MAPS_DIR): Maps {
     const map = readConfigFile(file, HttpMapSchema);
     httpById.set(map.id, map);
   }
-  return { z2mByModel, modbusById, httpById };
+  const fileById = new Map<string, FileMap>();
+  for (const file of jsonFilesIn(join(directory, 'file'))) {
+    const map = readConfigFile(file, FileMapSchema);
+    fileById.set(map.id, map);
+  }
+  return { z2mByModel, modbusById, httpById, fileById };
 }
 
 function jsonFilesIn(directory: string): string[] {
+  if (!existsSync(directory)) return [];
   return readdirSync(directory)
     .filter((file) => file.endsWith('.json'))
     .map((file) => join(directory, file));
