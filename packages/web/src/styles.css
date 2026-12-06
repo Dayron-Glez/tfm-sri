@@ -1,13 +1,21 @@
+/* Tema de la web (D-103): la estructura es la que deja `shadcn init` y los
+   valores son los de Fundamentos del lienzo de diseño. Los tokens llevan los
+   nombres de shadcn; los propios del SRI van al final de cada bloque. Contraste
+   AA en cada par de texto. chart-1 y chart-2 son la paleta validada para
+   daltonismo de D-98: nivel esperado e inferido. */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
+/* Fuentes en local: la defensa puede ir sin red. */
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'Inter Variable', sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,75 +54,130 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Propios del SRI: bg-canvas, text-simulated, fill-ordinal-1, bg-heat-2… */
+  --color-canvas: var(--canvas);
+  --color-simulated: var(--simulated);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-success-mark: var(--success-mark);
+  --color-warning-mark: var(--warning-mark);
+  --color-destructive-mark: var(--destructive-mark);
+  --color-ordinal-1: var(--ordinal-1);
+  --color-ordinal-2: var(--ordinal-2);
+  --color-ordinal-3: var(--ordinal-3);
+  --color-ordinal-4: var(--ordinal-4);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f6e6a;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f6;
+  --secondary-foreground: #0f172a;
+  --muted: #eef2f6;
+  --muted-foreground: #5b6b80;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #b42324;
+  --border: #e4e9f0;
+  --input: #cfd7e2;
+  --ring: #0f6e6a;
+  --chart-1: #257de0; /* nivel esperado */
+  --chart-2: #f47230; /* nivel inferido */
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #8b98a9; /* otros */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #0f6e6a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f5f9;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e4e9f0;
+  --sidebar-ring: #0f6e6a;
+
+  /* Propios del SRI. El violeta es solo para lo simulado; success, warning e
+     info, solo para estados y siempre con icono. Los *-mark son los rellenos de
+     los iconos de estado. */
+  --canvas: #f4f6f9;
+  --simulated: #5b3cc4;
+  --success: #0a7d24;
+  --warning: #8a5a00;
+  --info: #1d5fb8;
+  --success-mark: #0aac23;
+  --warning-mark: #fbb315;
+  --destructive-mark: #dc3c3d;
+  --ordinal-1: #0f4a96;
+  --ordinal-2: #2370cd;
+  --ordinal-3: #519ced;
+  --ordinal-4: #84b9f3;
+  --heat-1: #cce3fd;
+  --heat-2: #84b9f3;
+  --heat-3: #2370cd;
+  --heat-4: #0f4a96;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #161b22;
+  --foreground: #e6edf3;
+  --card: #161b22;
+  --card-foreground: #e6edf3;
+  --popover: #1b212a;
+  --popover-foreground: #e6edf3;
+  --primary: #5fd3c6;
+  --primary-foreground: #0b2b29;
+  --secondary: #232b36;
+  --secondary-foreground: #e6edf3;
+  --muted: #232b36;
+  --muted-foreground: #9aa7b6;
+  --accent: #1f2630;
+  --accent-foreground: #e6edf3;
+  --destructive: #ff8f84;
+  --border: #2a323e;
+  --input: #3a4452;
+  --ring: #5fd3c6;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #6b7686;
+  --sidebar: #161b22;
+  --sidebar-foreground: #e6edf3;
+  --sidebar-primary: #5fd3c6;
+  --sidebar-primary-foreground: #0b2b29;
+  --sidebar-accent: #1f2630;
+  --sidebar-accent-foreground: #e6edf3;
+  --sidebar-border: #2a323e;
+  --sidebar-ring: #5fd3c6;
+
+  --canvas: #0e1116;
+  --simulated: #b9a6ff;
+  --success: #57d47a;
+  --warning: #f4bd50;
+  --info: #7fb4ff;
+  --success-mark: #0aac23;
+  --warning-mark: #fbb315;
+  --destructive-mark: #dc3c3d;
+  --ordinal-1: #84b9f3;
+  --ordinal-2: #519ced;
+  --ordinal-3: #2370cd;
+  --ordinal-4: #1757ac;
+  --heat-1: #1b2f4a;
+  --heat-2: #1757ac;
+  --heat-3: #519ced;
+  --heat-4: #9dc8f7;
 }
 
 @layer base {
