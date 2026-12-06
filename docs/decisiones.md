@@ -924,7 +924,7 @@ Para comprobarlo: `netsh wlan show interfaces` debe mostrar el TP-Link en `SUN20
 - Habrá unos 6 eventos en cada periodo de dos semanas y unos 12 en las cuatro semanas en que L-1a sigue en el nivel de referencia. El mínimo de eventos de la regla de la fase 4 tiene que poder alcanzarse con eso.
 - La memoria del TFM tiene que decir que los eventos de L-1a son, sobre todo, provocados.
 - *04/12/2026:* la lámpara no se usó del 22/11 al 04/12 porque su enchufe se quedó en OFF tras las pruebas de las automatizaciones, no porque se apagara al salir. Las salidas empiezan el 04/12 (D-95).
-- DE-2 tiene el mismo problema: el escenario 2 necesita aperturas de la ventana con el calefactor en marcha (D-76). Se decide aparte.
+- DE-2 tiene el mismo problema: el escenario 2 necesita aperturas de la ventana con el calefactor en marcha (D-76). Se decide aparte. *06/12/2026:* decidido en D-102.
 
 ## 30/11/2026 — KPIs de electricidad
 
@@ -1632,6 +1632,27 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - Los niveles y los aciertos son los mismos que en D-93, sin una sola diferencia. Lo nuevo es la columna `cobertura` (1 en todas las semanas, porque la simulación no tiene huecos), `cobertura.csv` y una gráfica de estabilidad por servicio.
 - La comparación tarda menos de un minuto: no hace falta generar datos.
 - E-4 cambia de nivel en la simulación (D-95) y se queda en 0 en la campaña real, que se compara con `docs/escenarios.csv`.
+
+---
+
+## 06/12/2026 — Aperturas de la ventana del baño
+
+### D-102 · Aperturas de la ventana del baño con el calefactor en marcha para DE-2
+
+**Contexto.** DE-2 solo se puede juzgar cuando la ventana del baño P2 se abre con el calefactor en marcha: la regla pide al menos 5 aperturas así por periodo (D-84). D-78 dejó este caso «para decidir aparte». Al comprobar la primera semana de la referencia real (28/11–04/12), DE-2 sale «desconocido»: del 28/11 al 05/12 la ventana se abrió con el calefactor en marcha **una sola vez**. Con el uso normal de la casa no se llegaría al mínimo en ningún periodo, y la subida 0 → 1 del escenario 2 no se podría detectar.
+
+**Decisión.**
+- **Desde el 06/12 y hasta el final de la campaña (08/01)**, la ventana del baño P2 se abre **con el calefactor encendido y calentando** al menos **3 veces por semana**, en días distintos.
+- **Cada apertura dura al menos 2 min** y luego se cierra. La regla solo cuenta las de 60 s o más (`minOpenSeconds`), y la automatización del escenario 2 corta el calefactor a los 30 s de abrir.
+- **En la referencia, al menos 4 aperturas más antes del 11/12**, para llegar a 5 en sus dos semanas. Si no se llega, DE-2 dará «desconocido» en la referencia y el punto de partida será el escenario 1, en que DE-2 sigue en 0.
+- **Igual en todos los periodos.** Lo único que cambia entre la referencia y el escenario 2 es la respuesta del sistema. Es una prueba funcional, como las ausencias de D-78, no un sesgo a favor del escenario.
+- **Todo lo demás sigue como siempre**, y no se anota cuándo se abre: los KPIs son agregados (D-78).
+- Los umbrales no cambian (`reglas-v1`).
+
+**Consecuencias.**
+- Habrá unas 6 aperturas válidas en cada periodo de dos semanas.
+- La memoria del TFM tiene que decir que los eventos de DE-2, como los de L-1a, son sobre todo provocados.
+- **Recordatorio de L-1a con la misma comprobación:** de las salidas con la lámpara encendida, la del 04/12 duró 11 min y no cuenta, porque se volvió con la luz encendida antes de los 30 min. D-78 pide al menos 30 min fuera. Para que la referencia llegue a 5 eventos hacen falta unas 5 salidas así antes del 11/12.
 
 ---
 
