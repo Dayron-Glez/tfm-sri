@@ -3,6 +3,10 @@
 //
 //   pnpm automations                                       → reglas con enabled: true
 //   pnpm automations -- --force bathroom-window-cuts-heater → prueba una regla desactivada
+//   pnpm automations -- --dry-run                          → todas las reglas, sin actuar: solo anota
+//
+// El simulacro sirve para probar las reglas de un escenario antes de que empiece
+// sin alterar la referencia: no publica nada, ni órdenes ni eventos.
 import { parseArgs } from 'node:util';
 import { loadAutomationSettings, loadProfile, type AutomationRule } from '@sri/shared';
 import mqtt from 'mqtt';
@@ -19,6 +23,7 @@ const { values: options } = parseArgs({
   options: {
     mqtt: { type: 'string', default: process.env.MQTT_URL ?? 'mqtt://localhost:1883' },
     force: { type: 'string', multiple: true, default: [] },
+    'dry-run': { type: 'boolean', default: false },
   },
 });
 
@@ -26,7 +31,8 @@ const settings = loadAutomationSettings();
 const unknownForced = options.force.filter((id) => !settings.rules.some((rule) => rule.id === id));
 if (unknownForced.length > 0) throw new Error(`No hay ninguna regla con id ${unknownForced.join(', ')}`);
 
-const rules = settings.rules.filter((rule) => rule.enabled || options.force.includes(rule.id));
+const dryRun = options['dry-run'];
+const rules = settings.rules.filter((rule) => dryRun || rule.enabled || options.force.includes(rule.id));
 if (rules.length === 0) {
   console.log('Ninguna regla activa (todas tienen enabled: false en config/automatizaciones.yaml).');
   console.log('Para probar una sin activarla: pnpm automations -- --force <id>');
@@ -46,6 +52,10 @@ const log = (message: string) => console.log(`${new Date().toISOString()} ${mess
 
 function act(actions: RuleAction[]): void {
   for (const action of actions) {
+    if (dryRun) {
+      log(`[simulacro] [${action.rule}] ${action.device} → ${action.state} (${action.reason})`);
+      continue;
+    }
     client.publish(`${Z2M_BASE_TOPIC}/${action.device}/set`, JSON.stringify({ state: action.state }));
     client.publish(
       `${EVENTS_BASE_TOPIC}/${action.rule}`,
@@ -68,8 +78,8 @@ function step(rule: AutomationRule, run: (state: RuleState) => { state: RuleStat
 
 client.on('connect', () => {
   client.subscribe([...devices].map((device) => `${Z2M_BASE_TOPIC}/${device}`));
-  const labels = rules.map((rule) => `${rule.id}${rule.enabled ? '' : ' (forzada)'}`);
-  log(`conectado a ${options.mqtt}; reglas: ${labels.join(', ')}`);
+  const labels = rules.map((rule) => `${rule.id}${rule.enabled || dryRun ? '' : ' (forzada)'}`);
+  log(`conectado a ${options.mqtt}${dryRun ? ' en simulacro, sin actuar' : ''}; reglas: ${labels.join(', ')}`);
 });
 
 client.on('message', (topic, buffer) => {
