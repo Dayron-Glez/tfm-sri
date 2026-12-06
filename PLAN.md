@@ -205,7 +205,7 @@ Opcional (perfil `fiware`, fase 5b): `topics canónicos sri/#` + `API del motor`
 - **Configuración:** YAML validado con zod.
 - **Validación de datos:** zod.
 - **Tests:** Vitest.
-- **Web:** **React + Vite**. Gráficas con ECharts (`echarts-for-react`).
+- **Web:** **React + Vite**, con **shadcn/ui** (base Base UI) sobre **Tailwind CSS v4**, **TanStack Query** para los datos de la API y gráficas con el Chart de shadcn sobre **Recharts** (D-103). Hasta la fase 5c, gráficas con ECharts (`echarts-for-react`).
 - **API del motor:** Fastify, pocas rutas.
 - **Logs:** pino.
 - **Interoperabilidad (opcional, fase 5b):** Orion-LD 1.12.0 y MongoDB 6.0 en el perfil `fiware` de Docker Compose; Smart Data Models y un `@context` propio (`config/ngsi-ld/context.jsonld`). Detalle en `docs/interoperabilidad-ngsi-ld.md` (D-49).
@@ -627,6 +627,11 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - Se activa por configuración (**desactivado por defecto**); Orion-LD y su MongoDB solo en el perfil `fiware` (`pnpm fiware:up`).
 - **Aceptación:** con el simulador en marcha, las entidades aparecen y se actualizan en Orion-LD (prueba de integración que se salta sin el perfil); sin el perfil, `pnpm test` y el resto del sistema funcionan igual; ningún paquete del núcleo depende de `ngsi-ld-export`; el documento incluye una consulta curl con la respuesta real del exportador.
 - **Estado (05/12/2026): cumplida.** `pnpm ngsi-ld` publica en Orion-LD el edificio, sus zonas, sus instalaciones con el último valor y la estimación; la prueba de integración se salta sin el perfil, un test comprueba que nada del núcleo depende del exportador y el apartado 5 de `docs/interoperabilidad-ngsi-ld.md` trae la consulta real (D-100).
+
+### Fase 5c — Rediseño de la web
+- La web de la fase 5 pasa a shadcn/ui, Tailwind CSS v4, TanStack Query y Recharts, según el lienzo de diseño «Rediseño web SRI» (D-103): barra lateral, navegación por hash con enlaces que se pueden compartir, panel de evidencia, estados de carga, error, vacío, cálculo largo y API apagada, y modo claro y oscuro.
+- Se conservan las funciones puras de `sections/*-view.ts` y `format.ts` con sus tests; la API no cambia.
+- **Aceptación:** la de la fase 5, y además: cada gráfica con su tabla; contraste AA en los dos modos; todo usable con teclado y a 390 px de ancho; la API apagada se explica sola.
 
 ### Fase 6 — Hardware real
 - Zigbee2MQTT nativo en Windows (servicio, `COM`); elegir canal; emparejar con los nombres del perfil; ajustar mapas a los campos reales; OTA del SNZB-02D.
