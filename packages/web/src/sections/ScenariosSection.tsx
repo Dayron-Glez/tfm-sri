@@ -3,38 +3,37 @@
 // y se estabiliza cada cambio (D-93). La validación real va aparte de lo
 // simulado y nunca se mezclan (D-28). La comparación tarda: la primera vez la
 // web lo dice.
-import { ComparisonResponseSchema, type ComparisonResponse } from '@sri/shared/api';
-import { apiGet, type Selection } from '../api/client.ts';
-import { useResource } from '../api/use-resource.ts';
-import { ResourceView } from '../components/ResourceView.tsx';
+import type { ComparisonResponse } from '@sri/shared/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Selection } from '../api/client.ts';
+import { comparisonQuery } from '../api/queries.ts';
+import { LegacyCard } from '../components/legacy-card.tsx';
+import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import { CONFIDENCE_LABELS, formatDate, formatLevel, formatShare, placeLabel } from '../format.ts';
 import { weekLabel } from './scenarios-view.ts';
 
 interface ScenariosSectionProps {
   selection: Selection;
-  version: number;
 }
 
-export function ScenariosSection({ selection, version }: ScenariosSectionProps) {
-  const [comparison, reload] = useResource(
-    (signal) =>
-      apiGet(
-        `/buildings/${selection.building}/comparison`,
-        { database: selection.database },
-        ComparisonResponseSchema,
-        signal,
-      ),
-    [selection.building, selection.database, version],
-  );
+export function ScenariosSection({ selection }: ScenariosSectionProps) {
+  const client = useQueryClient();
+  const options = comparisonQuery(selection);
+  const comparison = useQuery(options);
   return (
-    <ResourceView
-      resource={comparison}
-      what="la comparación con el diario (puede tardar un par de minutos)"
-      onRetry={reload}
+    <QueryView
+      query={comparison}
+      what="la comparación de la campaña"
+      // La primera vez tarda un par de minutos: cronómetro y «Cancelar» en lugar del esqueleto.
+      onCancel={() => void client.cancelQueries({ queryKey: options.queryKey })}
     >
-      {(value) => <Comparison comparison={value} />}
-    </ResourceView>
+      {(value) => (
+        <LegacyCard>
+          <Comparison comparison={value} />
+        </LegacyCard>
+      )}
+    </QueryView>
   );
 }
 

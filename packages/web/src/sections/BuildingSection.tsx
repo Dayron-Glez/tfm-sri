@@ -4,24 +4,25 @@
 // simulados. Sale del perfil, no de la base: con la de simulación, los datos
 // de todo lo que se ve aquí son simulados.
 import type { BuildingDetail, InstallationView } from '@sri/shared/api';
-import type { Resource } from '../api/use-resource.ts';
-import { ResourceView } from '../components/ResourceView.tsx';
+import { useQuery } from '@tanstack/react-query';
+import { buildingDetailQuery } from '../api/queries.ts';
+import { LegacyCard } from '../components/legacy-card.tsx';
+import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import { APPLICABILITY_LABELS, ORIGIN_LABELS, placeLabel } from '../format.ts';
 import { floorGroups, missingDescription } from './building-view.ts';
 
 interface BuildingSectionProps {
-  /** Lo pide App una vez: también lo usan el selector de servicios y la zona horaria. */
-  detail: Resource<BuildingDetail>;
-  onRetry: () => void;
+  building: string;
   simulation: boolean;
 }
 
-export function BuildingSection({ detail, onRetry, simulation }: BuildingSectionProps) {
+export function BuildingSection({ building, simulation }: BuildingSectionProps) {
+  const detail = useQuery(buildingDetailQuery(building));
   return (
-    <ResourceView resource={detail} what="el edificio" onRetry={onRetry}>
+    <QueryView query={detail} what="el edificio">
       {(value) => (
-        <>
+        <LegacyCard>
           {simulation && (
             <p className="muted">
               La base elegida es de simulación: todos sus datos son simulados, también los de las instalaciones que aquí
@@ -29,9 +30,9 @@ export function BuildingSection({ detail, onRetry, simulation }: BuildingSection
             </p>
           )}
           <Building detail={value} />
-        </>
+        </LegacyCard>
       )}
-    </ResourceView>
+    </QueryView>
   );
 }
 
