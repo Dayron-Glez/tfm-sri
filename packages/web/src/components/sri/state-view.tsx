@@ -103,9 +103,16 @@ export function ApiDownState({ onRetry }: { onRetry: () => void }) {
 /** Lo que ayuda a localizar el fallo: el código de la API o dónde no cumple el contrato. */
 function technicalDetail(error: Error): string {
   if (error instanceof ApiResponseError) return `${error.name} ${error.status}\n${error.message}`;
-  if (error instanceof ContractError) return `${error.name}: ${error.message}\n${error.issues.join('\n')}`;
+  if (error instanceof ContractError) {
+    const shown = error.issues.slice(0, MAX_CONTRACT_ISSUES);
+    const more = error.issues.length - shown.length;
+    return [`${error.name}: ${error.message}`, ...shown, ...(more > 0 ? [`… y ${more} más`] : [])].join('\n');
+  }
   return `${error.name}: ${error.message}`;
 }
+
+/** Cuántos fallos del contrato se enseñan: el mismo campo que falta en 54 servicios no dice más que en 8. */
+const MAX_CONTRACT_ISSUES = 8;
 
 export function ErrorState({ error, retrying, onRetry }: { error: Error; retrying: boolean; onRetry: () => void }) {
   return (
