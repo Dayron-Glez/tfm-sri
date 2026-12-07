@@ -85,10 +85,6 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
     [estimate, detail],
   );
   const steps = sriClassScale(estimate.sriClasses, estimate.total);
-  const boundaries = estimate.sriClasses
-    .map((sriClass) => sriClass.max)
-    .sort((a, b) => a - b)
-    .slice(0, -1);
   const parts = coverageParts(estimate.coverage);
   const insights = summaryInsights(rows, estimate.simulation);
   const openRow = rows.find((row) => row.key === openKey);
@@ -170,7 +166,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <SriGauge total={estimate.total} steps={steps} boundaries={boundaries} />
+            <SriGauge total={estimate.total} steps={steps} />
           </CardContent>
         </Card>
         <KeyFunctionalityBars values={estimate.keyFunctionalities} simulated={estimate.simulation} />

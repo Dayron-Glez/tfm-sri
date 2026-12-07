@@ -21,9 +21,9 @@ const CLASSES: EstimateResponse['sriClasses'] = [
 describe('escala de clases', () => {
   it('de menor a mayor, con la clase de la estimación marcada', () => {
     expect(sriClassScale(CLASSES, 10.9)).toEqual([
-      { label: '< 20', name: 'menos del 20 %', current: true },
-      { label: '20–35', name: 'del 20 al 35 %', current: false },
-      { label: '> 90', name: 'más del 90 %', current: false },
+      { position: 1, min: 0, max: 20, name: 'menos del 20 %', current: true },
+      { position: 2, min: 20, max: 35, name: 'del 20 al 35 %', current: false },
+      { position: 3, min: 90, max: 100, name: 'más del 90 %', current: false },
     ]);
   });
 

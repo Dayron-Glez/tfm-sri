@@ -8,8 +8,10 @@ import { placeName, type Place } from './places.ts';
 // ── Clases del SRI ──────────────────────────────────────────────────────────
 
 export interface SriClassStep {
-  /** Corto, para la escala: «< 20», «20–35», «> 90». */
-  label: string;
+  /** Su puesto en la escala, desde 1. */
+  position: number;
+  min: number;
+  max: number;
   /** Para leer: «menos del 20 %», «del 20 al 35 %», «más del 90 %». */
   name: string;
   current: boolean;
@@ -23,11 +25,13 @@ export function sriClassScale(classes: EstimateResponse['sriClasses'], total: nu
   const sorted = [...classes].sort((a, b) => a.min - b.min);
   const lowest = sorted[0]?.min;
   const top = sorted.at(-1)?.max;
-  return sorted.map((sriClass) => {
+  return sorted.map((sriClass, index) => {
     const first = sriClass.min === lowest;
     const last = sriClass.max === top;
     return {
-      label: first ? `< ${sriClass.max}` : last ? `> ${sriClass.min}` : `${sriClass.min}–${sriClass.max}`,
+      position: index + 1,
+      min: sriClass.min,
+      max: sriClass.max,
       name: first
         ? `menos del ${sriClass.max} %`
         : last
