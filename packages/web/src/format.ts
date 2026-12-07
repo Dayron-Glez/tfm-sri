@@ -117,6 +117,24 @@ export function windowLabel(window: { from: string; to: string; days: number }):
   return `Del ${formatDate(window.from)} al ${formatDate(window.to)} (sin incluirlo), ${window.days} días.`;
 }
 
+/** Suma días a una fecha «AAAA-MM-DD» (sin horas: no le afectan los cambios de hora). */
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year!, month! - 1, day! + days)).toISOString().slice(0, 10);
+}
+
+/**
+ * El periodo elegido, con el último día incluido: «29/11/2026 – 5/12/2026».
+ * `to` es el día siguiente al último, como lo pide la API.
+ */
+export function periodLabel({ from, to }: { from?: string | undefined; to?: string | undefined }): string {
+  const last = to === undefined ? undefined : formatDate(addDays(to, -1));
+  if (from !== undefined && last !== undefined) return `${formatDate(from)} – ${last}`;
+  if (from !== undefined) return `Desde el ${formatDate(from)}`;
+  if (last !== undefined) return `Hasta el ${last}`;
+  return 'Últimos 7 días';
+}
+
 /**
  * Si algo se ve con la etiqueta «simulado»: en la base de simulación todo lo
  * es; en la real, solo lo que viene de instalaciones virtuales (D-28).

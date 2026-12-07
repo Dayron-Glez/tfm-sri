@@ -1,0 +1,107 @@
+// Cabecera de la página: plegar la barra, dónde se está (Breadcrumb), el
+// periodo, copiar el enlace a la vista y «Recalcular».
+import { CopyIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { placeLabel } from '@/format';
+import { formatHash, type HashRoute } from '@/routing/hash-route';
+import { PeriodPicker } from './period-picker';
+import { RecalcButton } from './recalc-button';
+import { sectionInfo } from './sections';
+
+interface SiteHeaderProps {
+  route: HashRoute;
+  /** El edificio que se ve; sin él (cargando o sin API) no se puede recalcular. */
+  buildingId: string | undefined;
+  refreshing: boolean;
+  onNavigate: (route: HashRoute) => void;
+  onRecalculate: () => void;
+}
+
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success('Enlace copiado', { description: 'Lleva a esta misma vista, con su edificio, base y periodo.' });
+  } catch {
+    toast.error('No se ha podido copiar el enlace', { description: window.location.href });
+  }
+}
+
+export function SiteHeader({ route, buildingId, refreshing, onNavigate, onRecalculate }: SiteHeaderProps) {
+  const section = sectionInfo(route.section);
+  const serviceCrumb =
+    route.serviceId === undefined
+      ? undefined
+      : route.unitId === undefined
+        ? route.serviceId
+        : `${route.serviceId} · ${placeLabel(route.unitId)}`;
+
+  return (
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80">
+      <SidebarTrigger className="-ml-1" aria-label="Plegar o desplegar la barra lateral (Ctrl+B)" />
+      <Separator orientation="vertical" className="mr-1 data-vertical:h-4" />
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap">
+          {buildingId && (
+            <>
+              <BreadcrumbItem className="hidden truncate md:inline-flex">{buildingId}</BreadcrumbItem>
+              <BreadcrumbSeparator className="hidden md:block" />
+            </>
+          )}
+          <BreadcrumbItem>
+            {serviceCrumb === undefined ? (
+              <BreadcrumbPage>{section.title}</BreadcrumbPage>
+            ) : (
+              <BreadcrumbLink href={formatHash({ ...route, serviceId: undefined, unitId: undefined })}>
+                {section.title}
+              </BreadcrumbLink>
+            )}
+          </BreadcrumbItem>
+          {serviceCrumb !== undefined && (
+            <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem className="min-w-0">
+                <BreadcrumbPage className="truncate">{serviceCrumb}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </>
+          )}
+        </BreadcrumbList>
+      </Breadcrumb>
+      <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-2 md:flex">
+          {section.scope === undefined ? (
+            <PeriodPicker
+              period={{ from: route.from, to: route.to }}
+              onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
+            />
+          ) : (
+            <Badge variant="outline">{section.scope}</Badge>
+          )}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button variant="ghost" size="icon" aria-label="Copiar el enlace a esta vista" onClick={copyLink} />
+              }
+            >
+              <CopyIcon />
+            </TooltipTrigger>
+            <TooltipContent>Copiar el enlace a esta vista</TooltipContent>
+          </Tooltip>
+        </div>
+        <RecalcButton refreshing={refreshing} disabled={buildingId === undefined} onRecalculate={onRecalculate} />
+      </div>
+    </header>
+  );
+}
