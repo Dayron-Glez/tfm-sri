@@ -1,14 +1,6 @@
 import type { DailySeries } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
-import {
-  dailyChartGroups,
-  dailyChartOption,
-  dailyChartRows,
-  isPartialDay,
-  missingRanges,
-  partialDayCount,
-  seriesTitle,
-} from './service-view.ts';
+import { dailyChartGroups, dailyChartRows, isPartialDay, missingRanges, valueAxis } from './service-view.ts';
 
 const heater: DailySeries = {
   installation: 'bathroom_f2_heater',
@@ -103,30 +95,44 @@ describe('días sin datos', () => {
   });
 });
 
-describe('gráfica por días', () => {
-  it('un punto por día, con la fecha y sin hora', () => {
-    const option = dailyChartOption(heater);
-    expect(option.xAxis).toMatchObject({ data: ['7/12/2026', '8/12/2026', '9/12/2026'] });
+describe('eje de valores', () => {
+  const rows = (values: (number | null)[]) =>
+    values.map((value, index) => ({ date: `d${index}`, values: [value], coverages: [1] }));
+
+  it('las columnas parten de cero, con marcas redondas', () => {
+    expect(valueAxis(rows([1.5, 25.75, 2.5]), 'columns')).toEqual({
+      domain: [0, 30],
+      ticks: [0, 10, 20, 30],
+      tickDecimals: 0,
+    });
   });
 
-  it('las sumas van en barras y las medias en línea', () => {
-    expect(dailyChartOption(heater).series).toMatchObject([{ type: 'bar' }]);
-    expect(dailyChartOption({ ...heater, aggregate: 'mean', unit: '°C' }).series).toMatchObject([{ type: 'line' }]);
+  it('una línea se ajusta a su rango, con aire abajo', () => {
+    expect(valueAxis(rows([16.55, 17.4, 18.76]), 'line')).toEqual({
+      domain: [15, 19],
+      ticks: [15, 16, 17, 18, 19],
+      tickDecimals: 0,
+    });
   });
 
-  it('marca los días con pocos datos y deja vacíos los días sin datos', () => {
-    const [bars] = dailyChartOption(heater).series as { data: { value: number | null; itemStyle: object }[] }[];
-    expect(bars!.data[0]!.itemStyle).toEqual({});
-    expect(bars!.data[1]!.itemStyle).toEqual({ opacity: 0.35 });
-    expect(bars!.data[2]!.value).toBeNull();
+  it('el aire de abajo no baja de cero si nada es negativo', () => {
+    expect(valueAxis(rows([1.3, 25.9, 28.2]), 'line').domain).toEqual([0, 30]);
+    expect(valueAxis(rows([-3, 4]), 'line').domain[0]).toBeLessThan(-3);
   });
 
-  it('cuenta los días parciales (con datos) y activa la descripción accesible', () => {
-    expect(partialDayCount(heater)).toBe(1);
-    expect(dailyChartOption(heater).aria).toEqual({ enabled: true });
+  it('pasos con decimales cuando el rango es pequeño', () => {
+    expect(valueAxis(rows([0.1, 0.42]), 'columns')).toMatchObject({ ticks: [0, 0.2, 0.4, 0.6], tickDecimals: 1 });
   });
 
-  it('el título dice la instalación y la métrica', () => {
-    expect(seriesTitle(heater)).toBe('bathroom_f2_heater · state');
+  it('los decimales de las marcas salen del paso', () => {
+    expect(valueAxis(rows([3.8, 9.7]), 'columns')).toEqual({
+      domain: [0, 10],
+      ticks: [0, 2.5, 5, 7.5, 10],
+      tickDecimals: 1,
+    });
+  });
+
+  it('sin datos, un eje vacío', () => {
+    expect(valueAxis(rows([null, null]), 'line')).toEqual({ domain: [0, 1], ticks: [0, 1], tickDecimals: 0 });
   });
 });
