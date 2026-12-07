@@ -165,7 +165,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
               {periodLabel({ from: estimate.from, to: estimate.to })} · {estimate.days} días
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-1 items-center justify-center">
             <SriGauge total={estimate.total} steps={steps} />
           </CardContent>
         </Card>
