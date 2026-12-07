@@ -10,6 +10,7 @@ import {
   formatDayLong,
   formatDayShort,
   formatDateTime,
+  floorLabel,
   formatElapsed,
   formatLevel,
   formatPercent,
@@ -96,5 +97,13 @@ describe('días y series por días', () => {
     expect(dailyAggregateLabel('hours_active', 'h', 'contact')).toBe('horas al día con la ventana cerrada (h)');
     expect(dailyAggregateLabel('hours_active', 'h', 'humidity')).toBe('horas al día con valor 1 (h)');
     expect(dailyAggregateLabel('daily_increase', 'kWh', 'energy')).toBe('aumento diario (kWh)');
+  });
+});
+
+describe('plantas', () => {
+  it('planta baja, plantas y sótanos', () => {
+    expect(floorLabel(0)).toBe('planta baja');
+    expect(floorLabel(2)).toBe('planta 2');
+    expect(floorLabel(-1)).toBe('sótano 1');
   });
 });

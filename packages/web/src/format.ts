@@ -9,7 +9,7 @@ import type {
   ServiceStatus,
   SourceState,
 } from '@sri/shared/api';
-import type { Metric } from '@sri/shared';
+import type { InstallationType, Metric, ZoneUse } from '@sri/shared';
 
 const numberFormat = (decimals: number) =>
   new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
@@ -100,6 +100,40 @@ export const KEY_FUNCTIONALITY_LABELS: Record<string, string> = {
   response_to_user_needs: 'Respuesta a las necesidades de los usuarios',
   energy_flexibility: 'Flexibilidad energética',
 };
+
+/** El uso de una zona (modelo del perfil), para nombrar lugares: «Salón · planta baja». */
+export const ZONE_USE_LABELS: Record<ZoneUse, string> = {
+  living: 'Salón',
+  kitchen: 'Cocina',
+  bedroom: 'Dormitorio',
+  bathroom: 'Baño',
+  office: 'Despacho',
+  other: 'Estancia',
+};
+
+/** El tipo de una instalación (modelo canónico): «Emisor de calor · Baño, planta 2». */
+export const INSTALLATION_TYPE_LABELS: Record<InstallationType, string> = {
+  environment_sensor: 'Sensor ambiental',
+  heating_emitter: 'Emisor de calor',
+  split_ac: 'Split',
+  ducted_ac: 'Aire por conductos',
+  heat_pump: 'Bomba de calor',
+  dhw_heater: 'Agua caliente',
+  ventilation_unit: 'Ventilación',
+  lighting_circuit: 'Iluminación',
+  pv_inverter: 'Inversor fotovoltaico',
+  battery: 'Batería',
+  ev_charger: 'Cargador del coche',
+  circuit_meter: 'Medidor de circuito',
+  weather_service: 'Meteorología',
+  grid_tariff: 'Tarifa eléctrica',
+};
+
+/** 0 → «planta baja», 2 → «planta 2», −1 → «sótano 1». */
+export function floorLabel(floor: number): string {
+  if (floor === 0) return 'planta baja';
+  return floor > 0 ? `planta ${floor}` : `sótano ${-floor}`;
+}
 
 /** El nombre de cada métrica del modelo canónico, para títulos de gráficas. */
 export const METRIC_LABELS: Record<Metric, string> = {

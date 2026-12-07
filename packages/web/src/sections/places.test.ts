@@ -1,0 +1,62 @@
+import type { BuildingDetail } from '@sri/shared/api';
+import { describe, expect, it } from 'vitest';
+import { placeName, placeNames } from './places.ts';
+
+const installation = (id: string, type: BuildingDetail['installations'][number]['type'], zone: string) => ({
+  id,
+  type,
+  zone,
+  serves: [],
+  origin: 'measured' as const,
+  connected: true,
+  declarative: false,
+});
+
+const detail: Pick<BuildingDetail, 'zones' | 'installations'> = {
+  zones: [
+    { id: 'living_room', kind: 'interior', floor: 0, use: 'living' },
+    { id: 'bedroom_f2', kind: 'interior', floor: 2, use: 'bedroom' },
+    { id: 'bedroom_f3', kind: 'interior', floor: 3, use: 'bedroom' },
+    { id: 'attic', kind: 'interior', floor: null, use: null },
+    { id: 'exterior', kind: 'exterior', floor: null, use: null },
+  ],
+  installations: [
+    installation('heater', 'heating_emitter', 'bedroom_f2'),
+    installation('inverter', 'pv_inverter', '*'),
+    installation('lamp_a', 'lighting_circuit', 'living_room'),
+    installation('lamp_b', 'lighting_circuit', 'living_room'),
+  ],
+};
+
+describe('nombres de los lugares', () => {
+  const places = placeNames(detail);
+  const label = (id: string) => placeName(places, id).label;
+
+  it('las zonas, por su uso y su planta', () => {
+    expect(label('living_room')).toBe('Salón · planta baja');
+    expect(label('bedroom_f3')).toBe('Dormitorio · planta 3');
+  });
+
+  it('sin uso ni planta, el id; el exterior, por su nombre', () => {
+    expect(label('attic')).toBe('attic');
+    expect(label('exterior')).toBe('Exterior');
+  });
+
+  it('las instalaciones, por su tipo y dónde están', () => {
+    expect(label('heater')).toBe('Emisor de calor · Dormitorio, planta 2');
+    expect(label('inverter')).toBe('Inversor fotovoltaico · edificio');
+  });
+
+  it('el edificio entero', () => {
+    expect(placeName(places, '*')).toEqual({ label: 'Todo el edificio', kind: 'building' });
+  });
+
+  it('dos lugares que se llamarían igual llevan su id', () => {
+    expect(label('lamp_a')).toBe('Iluminación · Salón, planta baja (lamp_a)');
+    expect(label('lamp_b')).toBe('Iluminación · Salón, planta baja (lamp_b)');
+  });
+
+  it('un lugar que el perfil no tiene sale con su id', () => {
+    expect(placeName(places, 'garaje')).toEqual({ label: 'garaje', kind: 'unknown' });
+  });
+});
