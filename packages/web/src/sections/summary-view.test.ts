@@ -1,0 +1,200 @@
+import type { EstimateResponse } from '@sri/shared/api';
+import { describe, expect, it } from 'vitest';
+import type { Place } from './places.ts';
+import {
+  coverageParts,
+  filterUnits,
+  sortUnits,
+  sriClassScale,
+  summaryInsights,
+  unitFilterCounts,
+  unitRows,
+  type UnitRow,
+} from './summary-view.ts';
+
+const CLASSES: EstimateResponse['sriClasses'] = [
+  { class: 'Above 90%', min: 90, max: 100 },
+  { class: 'Lower than 20%', min: 0, max: 20 },
+  { class: 'Between 20% and 35%', min: 20, max: 35 },
+];
+
+describe('escala de clases', () => {
+  it('de menor a mayor, con la clase de la estimación marcada', () => {
+    expect(sriClassScale(CLASSES, 10.9)).toEqual([
+      { label: '< 20', name: 'menos del 20 %', current: true },
+      { label: '20–35', name: 'del 20 al 35 %', current: false },
+      { label: '> 90', name: 'más del 90 %', current: false },
+    ]);
+  });
+
+  it('un corte va a la clase de arriba, y el 100 a la última', () => {
+    expect(sriClassScale(CLASSES, 20).map((step) => step.current)).toEqual([false, true, false]);
+    expect(sriClassScale(CLASSES, 100).map((step) => step.current)).toEqual([false, false, true]);
+  });
+
+  it('sin estimación, ninguna marcada', () => {
+    expect(sriClassScale(CLASSES, null).some((step) => step.current)).toBe(false);
+  });
+});
+
+describe('cobertura', () => {
+  it('cinco partes en orden fijo, también las vacías', () => {
+    const parts = coverageParts({
+      inferred: ['L-2', 'MC-3'],
+      declared: ['H-2'],
+      absentScoredZero: [],
+      notEvaluable: ['E-4'],
+      excluded: ['C-1', 'C-2'],
+      simulated: ['L-2'],
+    });
+    expect(parts.map((part) => [part.key, part.count, part.scores])).toEqual([
+      ['inferred', 2, true],
+      ['declared', 1, true],
+      ['absentScoredZero', 0, true],
+      ['notEvaluable', 1, false],
+      ['excluded', 2, false],
+    ]);
+  });
+});
+
+const place = (label: string): Place => ({ label, kind: 'zone' });
+
+const estimate: Pick<EstimateResponse, 'results' | 'services' | 'simulation'> = {
+  simulation: false,
+  services: [
+    {
+      serviceId: 'L-2',
+      name: 'Luz según la luz natural',
+      domain: 'lighting',
+      status: 'inferred',
+      levels: [3],
+      maxLevel: 4,
+      usesSimulatedData: true,
+    },
+    {
+      serviceId: 'MC-3',
+      name: 'Horario',
+      domain: 'monitoring',
+      status: 'not_evaluable',
+      levels: [],
+      maxLevel: 3,
+      usesSimulatedData: false,
+    },
+  ],
+  results: [
+    {
+      serviceId: 'L-2',
+      unit: { id: 'living_room', zones: ['living_room'], origin: 'mixed' },
+      level: 3,
+      confidence: 'media',
+      agreement: 0.7,
+      usesSimulatedData: true,
+    },
+    {
+      serviceId: 'MC-3',
+      unit: { id: 'heater', zones: ['bathroom'], origin: 'measured' },
+      level: 'desconocido',
+      confidence: 'alta',
+      agreement: 1,
+      usesSimulatedData: false,
+    },
+  ],
+};
+
+const rows = unitRows(
+  estimate,
+  new Map([
+    ['living_room', place('Salón · planta baja')],
+    ['heater', place('Emisor de calor · Baño, planta 2')],
+  ]),
+  new Map([['lighting', 'Iluminación']]),
+);
+
+describe('filas de unidades', () => {
+  it('juntan el resultado, el servicio, el lugar y el dominio', () => {
+    expect(rows[0]).toMatchObject({
+      key: 'L-2|living_room',
+      serviceName: 'Luz según la luz natural',
+      domainName: 'Iluminación',
+      place: { label: 'Salón · planta baja' },
+      origin: 'mixed',
+      simulated: true,
+      level: 3,
+      maxLevel: 4,
+    });
+  });
+
+  it('«desconocido» es un nivel null; un dominio sin nombre, su id', () => {
+    expect(rows[1]).toMatchObject({ level: null, simulated: false, domainName: 'monitoring' });
+  });
+
+  it('en la base de simulación todo es simulado', () => {
+    const simulated = unitRows({ ...estimate, simulation: true }, new Map(), new Map());
+    expect(simulated.every((row) => row.simulated)).toBe(true);
+  });
+});
+
+describe('filtro y búsqueda', () => {
+  it('por chip', () => {
+    expect(filterUnits(rows, 'unknown', '').map((row) => row.serviceId)).toEqual(['MC-3']);
+    expect(filterUnits(rows, 'simulated', '').map((row) => row.serviceId)).toEqual(['L-2']);
+    expect(unitFilterCounts(rows)).toEqual({ all: 2, known: 1, unknown: 1, simulated: 1 });
+  });
+
+  it('busca sin mayúsculas ni tildes, en el servicio, el lugar y el dominio', () => {
+    expect(filterUnits(rows, 'all', 'salon').map((row) => row.serviceId)).toEqual(['L-2']);
+    expect(filterUnits(rows, 'all', 'baño mc').map((row) => row.serviceId)).toEqual(['MC-3']);
+    expect(filterUnits(rows, 'all', 'iluminacion')).toHaveLength(1);
+    expect(filterUnits(rows, 'all', 'cocina')).toEqual([]);
+  });
+});
+
+describe('orden', () => {
+  const row = (serviceId: string, level: number | null, agreement = 1): UnitRow => ({
+    ...rows[0]!,
+    key: `${serviceId}|${level}`,
+    serviceId,
+    level,
+    agreement,
+  });
+  const levels = (sorted: UnitRow[]) => sorted.map((item) => item.level);
+
+  it('«desconocido» al final en los dos sentidos', () => {
+    const items = [row('A', null), row('B', 2), row('C', 0), row('D', null), row('E', 3)];
+    expect(levels(sortUnits(items, 'level', 'desc'))).toEqual([3, 2, 0, null, null]);
+    expect(levels(sortUnits(items, 'level', 'asc'))).toEqual([0, 2, 3, null, null]);
+  });
+
+  it('estable: los empates conservan su orden', () => {
+    const items = [row('B', 1, 0.5), row('A', 1, 0.5), row('C', 1, 0.9)];
+    expect(sortUnits(items, 'agreement', 'asc').map((item) => item.serviceId)).toEqual(['B', 'A', 'C']);
+  });
+
+  it('por servicio, alfabético', () => {
+    expect(sortUnits([row('MC-3', 1), row('E-4', 1)], 'service', 'asc').map((item) => item.serviceId)).toEqual([
+      'E-4',
+      'MC-3',
+    ]);
+  });
+});
+
+describe('lo que hay que saber', () => {
+  it('el mejor nivel, lo que queda sin juzgar y lo simulado', () => {
+    const insights = summaryInsights(rows, false);
+    expect(insights.map((insight) => [insight.kind, insight.title])).toEqual([
+      ['best', 'L-2 alcanza el nivel 3 de 4'],
+      ['unknown', '1 unidad queda sin juzgar'],
+      ['simulated', '1 de 2 unidades usan datos simulados'],
+    ]);
+    expect(insights[0]!.action).toEqual({ type: 'open', key: 'L-2|living_room' });
+    expect(insights[1]!.action).toEqual({ type: 'filter', filter: 'unknown' });
+  });
+
+  it('en la base de simulación, lo dice una vez para todo', () => {
+    expect(summaryInsights(rows, true).at(-1)!.title).toBe('Todo en esta base es simulado');
+  });
+
+  it('sin unidades, nada que decir', () => {
+    expect(summaryInsights([], false)).toEqual([]);
+  });
+});
