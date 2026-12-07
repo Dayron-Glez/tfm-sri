@@ -26,10 +26,7 @@ createRoot(root).render(
       scriptProps={{ type: 'application/json' }}
     >
       <TooltipProvider>
-        {/* La web anterior, aislada del tema nuevo hasta que se reescriba (#148). */}
-        <div className="legacy">
-          <App />
-        </div>
+        <App />
         <Toaster position="bottom-right" />
       </TooltipProvider>
     </ThemeProvider>

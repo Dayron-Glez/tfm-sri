@@ -2,7 +2,6 @@
    y con variables `--legacy-*`, para no mezclarse con el tema de shadcn de
    styles.css. Cada sección reescrita deja de usarlos; #148 borra el fichero. */
 :root {
-  --legacy-background: #f7f7f5;
   --legacy-surface: #ffffff;
   --legacy-text: #1f2328;
   --legacy-muted: #5d6670;
@@ -18,7 +17,6 @@
 
 /* Oscuro con la clase .dark que pone next-themes, igual que el tema nuevo: el elegido, no el del sistema. */
 .dark {
-  --legacy-background: #0f1216;
   --legacy-surface: #171b21;
   --legacy-text: #e6e8eb;
   --legacy-muted: #9aa3ad;
@@ -32,9 +30,8 @@
   color-scheme: dark;
 }
 
+/* Solo envuelve la sección: el fondo y el alto de la página son del esqueleto nuevo. */
 .legacy {
-  min-height: 100vh;
-  background: var(--legacy-background);
   color: var(--legacy-text);
   font-family:
     system-ui,

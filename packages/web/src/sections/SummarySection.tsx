@@ -4,7 +4,6 @@
 import { EstimateResponseSchema, type EstimateResponse } from '@sri/shared/api';
 import { apiGet, windowParams, type Selection } from '../api/client.ts';
 import { useResource } from '../api/use-resource.ts';
-import type { SectionId } from '../components/Header.tsx';
 import { ResourceView } from '../components/ResourceView.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import {
@@ -19,16 +18,14 @@ import {
   windowLabel,
 } from '../format.ts';
 
-/** La sección a la que lleva «Ver evidencia». */
-const SECTION_ID: SectionId = 'servicio';
-
 interface SummarySectionProps {
   selection: Selection;
   version: number;
-  onOpenService: (serviceId: string) => void;
+  /** El enlace a la evidencia de un servicio en una de sus unidades. */
+  serviceHref: (serviceId: string, unitId: string) => string;
 }
 
-export function SummarySection({ selection, version, onOpenService }: SummarySectionProps) {
+export function SummarySection({ selection, version, serviceHref }: SummarySectionProps) {
   const [estimate, reload] = useResource(
     (signal) =>
       apiGet(`/buildings/${selection.building}/estimate`, windowParams(selection), EstimateResponseSchema, signal),
@@ -36,12 +33,18 @@ export function SummarySection({ selection, version, onOpenService }: SummarySec
   );
   return (
     <ResourceView resource={estimate} what="la estimación" onRetry={reload}>
-      {(value) => <Summary estimate={value} onOpenService={onOpenService} />}
+      {(value) => <Summary estimate={value} serviceHref={serviceHref} />}
     </ResourceView>
   );
 }
 
-function Summary({ estimate, onOpenService }: { estimate: EstimateResponse; onOpenService: (id: string) => void }) {
+function Summary({
+  estimate,
+  serviceHref,
+}: {
+  estimate: EstimateResponse;
+  serviceHref: (serviceId: string, unitId: string) => string;
+}) {
   const scored = estimate.services.filter((service) => service.status === 'inferred' || service.status === 'declared');
   return (
     <>
@@ -116,9 +119,8 @@ function Summary({ estimate, onOpenService }: { estimate: EstimateResponse; onOp
               </td>
               <td>
                 <a
-                  href={`#${SECTION_ID}`}
-                  onClick={() => onOpenService(result.serviceId)}
-                  aria-label={`Ver la evidencia de ${result.serviceId}`}
+                  href={serviceHref(result.serviceId, result.unit.id)}
+                  aria-label={`Ver la evidencia de ${result.serviceId} en ${placeLabel(result.unit.id)}`}
                 >
                   Ver evidencia
                 </a>
