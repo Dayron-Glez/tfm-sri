@@ -1656,6 +1656,31 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 06/12/2026 — Rediseño de la web
+
+### D-103 · La web usa shadcn/ui sobre Tailwind CSS v4
+
+**Contexto.** La web de la fase 5 funciona, pero es muy precaria: CSS mínimo y sin componentes, cargas que son un texto suelto, errores sin explicar y un 502 crudo con la API parada. Se encargó un rediseño a una sesión de diseño, con el repositorio delante. El resultado es el lienzo «Rediseño web SRI»: sistema de diseño, las cinco secciones con todos sus estados, móvil y una página de implementación con los cambios fichero a fichero. Para montarlo se comparó shadcn/ui con Tailwind, Radix con CSS propio y Mantine.
+
+**Decisión.**
+- **Componentes:** shadcn/ui con base Base UI y estilo Vega, en `components/ui`, sobre Tailwind CSS v4. El código queda en el repositorio y se tematiza con los tokens del lienzo: los nombres de shadcn y los propios del SRI (`canvas`, `simulated`, `success`, `warning`, `info`, ordinales y mapa de calor). Encima, `components/sri` compone las piezas del dominio, y las secciones solo maquetan. Lo elige el autor el 06/12/2026.
+  - Frente a Radix con CSS propio: con shadcn, la barra lateral plegable, el panel lateral, las tablas, los estados vacíos, los esqueletos y los avisos vienen hechos y accesibles; con Radix habría que dibujar a mano el aspecto de cada pieza.
+  - Frente a Mantine: trae otro sistema de temas y más paquetes.
+  - El precio son más dependencias (Tailwind, Base UI, `cn`, `class-variance-authority`, `tw-animate-css`, lucide, sonner). Se acepta porque sustituye a una hoja de estilos escrita a mano que tendría que cubrir lo mismo.
+- **Datos de la API:** TanStack Query sustituye a `use-resource.ts`. Da la caché por edificio, base y ventana, enseña el resultado anterior mientras recalcula y cancela.
+- **Gráficas:** el Chart de shadcn sobre Recharts sustituye a ECharts. chart-1 (#257de0) es el nivel esperado y chart-2 (#f47230) el inferido (D-98), y cada gráfica tiene su tabla.
+- **Navegación:** por el hash, sin router.
+- **Ajustes de accesibilidad en `components/ui`:** foco con anillo sólido y separación, que llega a 3:1, y pista del Switch apagado visible. Todo par de texto del tema pasa AA en claro y en oscuro. Fuera de eso, los componentes quedan como los deja la CLI, para poder compararlos con `shadcn add --diff`.
+- **Transición sin romper la web:** cada issue de la fase 5c deja la web funcionando. Los estilos anteriores pasan a `legacy.css`, dentro de `.legacy` y con variables `--legacy-*`, y devuelven lo que el preflight de Tailwind pone a cero. La última issue los borra.
+
+**Consecuencias.**
+- PLAN §6 cambia y se añade la fase 5c, con diez issues (#139–#148).
+- Las funciones puras de `sections/*-view.ts` y `format.ts`, con sus tests, se conservan. La API no cambia.
+- `next-themes` llega con el Toaster de sonner, y se usará para el selector de tema (#140).
+- **Pendiente para #148:** el borde de los campos (`--input`) tiene 1,45:1 sobre blanco, por debajo del 3:1 que pide WCAG 1.4.11 para el contorno de un control.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
