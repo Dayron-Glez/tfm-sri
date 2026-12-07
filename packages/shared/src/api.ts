@@ -189,6 +189,8 @@ export const EstimateResponseSchema = z
           domain: z.string(),
           status: z.enum(SERVICE_STATUSES),
           levels: z.array(z.number().int()),
+          /** El nivel más alto del catálogo: la web dice «3 de 4». */
+          maxLevel: z.number().int(),
           usesSimulatedData: z.boolean(),
         })
         .strict(),

@@ -132,6 +132,8 @@ describe('API: estimación', () => {
     const estimate = EstimateResponseSchema.parse(response.json());
     expect(estimate).toMatchObject({ database: 'sri_sim', simulation: true, from: FROM, to: TO, days: 7 });
     expect(estimate.services).toHaveLength(54);
+    // El nivel máximo del catálogo, para «3 de 4».
+    expect(estimate.services.find((service) => service.serviceId === 'L-2')?.maxLevel).toBe(4);
     // Las clases del catálogo, de menor a mayor, para la escala de la web.
     expect(estimate.sriClasses.map((sriClass) => [sriClass.min, sriClass.max])).toEqual([
       [0, 20],
