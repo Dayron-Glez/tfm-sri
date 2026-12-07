@@ -237,19 +237,12 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
       action: { type: 'filter', filter: 'unknown' },
     });
   }
-  const simulated = rows.filter((row) => row.simulated);
+  // En la base real, lo simulado ya lo dice el aviso de la cobertura: aquí solo con la de simulación.
   if (databaseIsSimulation) {
     insights.push({
       kind: 'simulated',
       title: 'Todo en esta base es simulado',
       text: 'Sirve para enseñar el método completo; no entra en la validación con datos reales.',
-      action: { type: 'filter', filter: 'simulated' },
-    });
-  } else if (simulated.length > 0) {
-    insights.push({
-      kind: 'simulated',
-      title: `${simulated.length} de ${rows.length} unidades usan datos simulados`,
-      text: `Vienen de instalaciones virtuales y no entran en la validación con datos reales: ${list([...new Set(simulated.map((row) => row.serviceId))])}.`,
       action: { type: 'filter', filter: 'simulated' },
     });
   }

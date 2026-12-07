@@ -179,12 +179,11 @@ describe('orden', () => {
 });
 
 describe('lo que hay que saber', () => {
-  it('el mejor nivel, lo que queda sin juzgar y lo simulado', () => {
+  it('el mejor nivel y lo que queda sin juzgar; lo simulado de la base real lo dice la cobertura', () => {
     const insights = summaryInsights(rows, false);
     expect(insights.map((insight) => [insight.kind, insight.title])).toEqual([
       ['best', 'L-2 alcanza el nivel 3 de 4'],
       ['unknown', '1 unidad queda sin juzgar'],
-      ['simulated', '1 de 2 unidades usan datos simulados'],
     ]);
     expect(insights[0]!.action).toEqual({ type: 'open', key: 'L-2|living_room' });
     expect(insights[1]!.action).toEqual({ type: 'filter', filter: 'unknown' });

@@ -1,162 +1,291 @@
-// Resumen (PLAN §11): la estimación del SRI de la ventana, su cobertura y los
-// niveles de los servicios evaluados con su confianza. Cada fila lleva a la
-// evidencia de su servicio. Nunca se llama puntuación ni certificado (D-47).
-import type { EstimateResponse } from '@sri/shared/api';
+// Resumen (PLAN §11): la estimación del SRI de la ventana con su clase, las
+// funcionalidades clave, la cobertura, lo que hay que saber y las unidades
+// evaluadas con regla. Cada fila abre su evidencia en un panel, sin salir del
+// resumen (criterio de la fase 5). Nunca se llama puntuación ni certificado
+// (D-47); lo simulado lleva su etiqueta en cada vista (D-28).
+import type { BuildingDetail, EstimateResponse } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
+import { CircleHelpIcon, FlaskConicalIcon, InfoIcon, LightbulbIcon, TriangleAlertIcon } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import type { Selection } from '../api/client.ts';
-import { estimateQuery } from '../api/queries.ts';
-import { LegacyCard } from '../components/legacy-card.tsx';
+import { buildingDetailQuery, estimateQuery } from '../api/queries.ts';
+import { CoverageBar } from '../components/sri/charts/coverage-bar.tsx';
+import { KeyFunctionalityBars } from '../components/sri/charts/key-functionality-bars.tsx';
+import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
+import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
-import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
+import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
+import { StateView } from '../components/sri/state-view.tsx';
+import { UnitsTable } from '../components/sri/units-table.tsx';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '../components/ui/alert.tsx';
+import { Button } from '../components/ui/button.tsx';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card.tsx';
+import { Skeleton } from '../components/ui/skeleton.tsx';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
+import { periodLabel } from '../format.ts';
+import { placeNames } from './places.ts';
 import {
-  CONFIDENCE_LABELS,
-  KEY_FUNCTIONALITY_LABELS,
-  ORIGIN_LABELS,
-  SERVICE_STATUS_LABELS,
-  formatLevel,
-  formatPercent,
-  formatShare,
-  placeLabel,
-  windowLabel,
-} from '../format.ts';
+  coverageParts,
+  sriClassScale,
+  summaryInsights,
+  unitRows,
+  type Insight,
+  type UnitFilter,
+  type UnitRow,
+} from './summary-view.ts';
 
 interface SummarySectionProps {
   selection: Selection;
-  /** El enlace a la evidencia de un servicio en una de sus unidades. */
+  /** El enlace a la evidencia de un servicio en una de sus unidades, en la página de Servicios. */
   serviceHref: (serviceId: string, unitId: string) => string;
+  /** Vuelve a los últimos 7 días (quita la ventana elegida). */
+  onResetPeriod: () => void;
 }
 
-export function SummarySection({ selection, serviceHref }: SummarySectionProps) {
+export function SummarySection({ selection, serviceHref, onResetPeriod }: SummarySectionProps) {
   const estimate = useQuery(estimateQuery(selection));
+  // Los nombres de lugares y dominios salen del perfil; si aún no ha llegado, se ven los ids.
+  const detail = useQuery(buildingDetailQuery(selection.building));
   return (
-    <QueryView query={estimate} what="la estimación del SRI">
+    <QueryView query={estimate} what="la estimación del SRI" skeleton={<SummarySkeleton />}>
       {(value) => (
-        <LegacyCard>
-          <Summary estimate={value} serviceHref={serviceHref} />
-        </LegacyCard>
+        <Summary
+          estimate={value}
+          detail={detail.data}
+          selection={selection}
+          serviceHref={serviceHref}
+          onResetPeriod={onResetPeriod}
+        />
       )}
     </QueryView>
   );
 }
 
-function Summary({
-  estimate,
-  serviceHref,
-}: {
+interface SummaryProps extends SummarySectionProps {
   estimate: EstimateResponse;
-  serviceHref: (serviceId: string, unitId: string) => string;
-}) {
-  const scored = estimate.services.filter((service) => service.status === 'inferred' || service.status === 'declared');
+  detail: BuildingDetail | undefined;
+}
+
+function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: SummaryProps) {
+  const [filter, setFilter] = useState<UnitFilter>('all');
+  const [openKey, setOpenKey] = useState<string | undefined>(undefined);
+  /** Lo que abrió el panel, para devolverle el foco al cerrarlo. */
+  const opener = useRef<HTMLElement | null>(null);
+  const open = (key: string) => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOpenKey(key);
+  };
+  const rows = useMemo(
+    () =>
+      unitRows(
+        estimate,
+        detail ? placeNames(detail) : new Map(),
+        new Map(detail?.domains.map((domain) => [domain.id, domain.name]) ?? []),
+      ),
+    [estimate, detail],
+  );
+  const steps = sriClassScale(estimate.sriClasses, estimate.total);
+  const boundaries = estimate.sriClasses
+    .map((sriClass) => sriClass.max)
+    .sort((a, b) => a - b)
+    .slice(0, -1);
+  const parts = coverageParts(estimate.coverage);
+  const insights = summaryInsights(rows, estimate.simulation);
+  const openRow = rows.find((row) => row.key === openKey);
+  const customPeriod = selection.from !== undefined || selection.to !== undefined;
+  // Ninguna unidad con regla tiene nivel: lo que haya sale solo de lo declarado.
+  const noMeasurements = estimate.total !== null && rows.length > 0 && rows.every((row) => row.level === null);
+
+  const runInsight = (insight: Insight) => {
+    if (insight.action.type === 'open') open(insight.action.key);
+    else setFilter(insight.action.filter);
+  };
+
+  if (estimate.total === null) {
+    return (
+      <div className="flex flex-col gap-5">
+        <StateView
+          illustration={<CircleHelpIcon className="size-16 text-muted-foreground" aria-hidden="true" />}
+          title="Este periodo no tiene estimación del SRI"
+          description="Ningún servicio puntúa: las unidades con regla salen «desconocido» y no hay servicios declarados. Por eso no se muestra ningún porcentaje."
+          actions={
+            customPeriod ? (
+              <Button variant="secondary" onClick={onResetPeriod}>
+                Ver los últimos 7 días
+              </Button>
+            ) : undefined
+          }
+        />
+        <CoverageBar parts={parts} simulated={estimate.simulation} />
+      </div>
+    );
+  }
+
   return (
-    <>
-      <p className="muted">
-        {windowLabel(estimate)}
-        {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
-      </p>
-      <div className="headline">
-        <span className="headline-value">{formatPercent(estimate.total)}</span>
-        <span>
-          Estimación del SRI{estimate.sriClass ? `, clase «${estimate.sriClass}»` : ''}
-          <br />
-          <span className="muted">Método oficial (Sur de Europa, residencial). No es un certificado oficial.</span>
-        </span>
+    <div className="flex flex-col gap-5">
+      {noMeasurements && (
+        <Alert variant="warning">
+          <TriangleAlertIcon />
+          <AlertTitle>Sin mediciones que juzguen en este periodo</AlertTitle>
+          <AlertDescription>
+            Ninguna unidad con regla tiene nivel: la estimación sale solo de los servicios declarados y no dice nada de
+            cómo funciona el edificio.
+          </AlertDescription>
+          {customPeriod && (
+            <AlertAction>
+              <Button variant="outline" size="sm" onClick={onResetPeriod}>
+                Ver los últimos 7 días
+              </Button>
+            </AlertAction>
+          )}
+        </Alert>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              Estimación del SRI
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label="Qué es la estimación del SRI"
+                      className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  }
+                >
+                  <InfoIcon className="size-4" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-72">
+                  Calculada con el método oficial del SRI a partir de los datos del edificio. Es una estimación: no es
+                  un certificado oficial.
+                </TooltipContent>
+              </Tooltip>
+              {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
+            </CardTitle>
+            <CardDescription>
+              {periodLabel({ from: estimate.from, to: estimate.to })} · {estimate.days} días
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SriGauge total={estimate.total} steps={steps} boundaries={boundaries} />
+          </CardContent>
+        </Card>
+        <KeyFunctionalityBars values={estimate.keyFunctionalities} simulated={estimate.simulation} />
       </div>
 
-      <h3>Funcionalidades clave</h3>
-      <table>
-        <tbody>
-          {Object.entries(estimate.keyFunctionalities).map(([key, value]) => (
-            <tr key={key}>
-              <td>{KEY_FUNCTIONALITY_LABELS[key] ?? key}</td>
-              <td className="number">{formatPercent(value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex flex-col gap-3 lg:col-span-7">
+          <CoverageBar parts={parts} simulated={estimate.simulation} />
+          {estimate.coverage.simulated.length > 0 && (
+            <Alert variant="simulated">
+              <FlaskConicalIcon />
+              <AlertDescription className="text-simulated">
+                {estimate.simulation
+                  ? `Base de simulación: los ${estimate.coverage.inferred.length} servicios inferidos son simulados.`
+                  : `${estimate.coverage.simulated.length} de los ${estimate.coverage.inferred.length} servicios inferidos usan datos simulados (${estimate.coverage.simulated.join(', ')}).`}
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
+        <Card className="lg:col-span-5">
+          <CardHeader>
+            <CardTitle>Lo que hay que saber</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {insights.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nada que destacar en este periodo.</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {insights.map((insight) => (
+                  <li key={insight.kind}>
+                    <button
+                      type="button"
+                      onClick={() => runInsight(insight)}
+                      className="flex w-full items-start gap-3 rounded-md p-2.5 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <InsightIcon kind={insight.kind} />
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-sm font-medium">{insight.title}</span>
+                        <span className="text-sm text-muted-foreground">{insight.text}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
-      <h3>Cobertura</h3>
-      <ul className="coverage">
-        <li>
-          {estimate.coverage.inferred.length} inferidos con datos, {estimate.coverage.declared.length} declarados y{' '}
-          {estimate.coverage.absentScoredZero.length} ausentes que cuentan con nivel 0.
-        </li>
-        <li>
-          {estimate.coverage.notEvaluable.length} no evaluables (sin regla, sin datos o «desconocido»): quedan fuera del
-          cálculo.
-        </li>
-        {estimate.coverage.simulated.length > 0 && (
-          <li>
-            Usan datos simulados: {estimate.coverage.simulated.join(', ')} <SimulatedBadge />
-          </li>
-        )}
-      </ul>
+      {rows.length > 0 && (
+        <UnitsTable
+          rows={rows}
+          databaseIsSimulation={estimate.simulation}
+          filter={filter}
+          onFilterChange={setFilter}
+          selectedKey={openKey}
+          onOpen={(row) => open(row.key)}
+        />
+      )}
 
-      <h3>Niveles inferidos</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Servicio</th>
-            <th>Unidad</th>
-            <th>Datos</th>
-            <th className="number">Nivel</th>
-            <th>Confianza</th>
-            <th>
-              <span className="visually-hidden">Evidencia</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {estimate.results.map((result) => (
-            <tr key={`${result.serviceId}|${result.unit.id}`}>
-              <td>{result.serviceId}</td>
-              <td>{placeLabel(result.unit.id)}</td>
-              <td>
-                {estimate.simulation ? 'simulados' : ORIGIN_LABELS[result.unit.origin]}
-                {(estimate.simulation || result.usesSimulatedData) && <SimulatedBadge />}
-              </td>
-              <td className="number">{formatLevel(result.level)}</td>
-              <td>
-                {CONFIDENCE_LABELS[result.confidence]} ({formatShare(result.agreement)})
-              </td>
-              <td>
-                <a
-                  href={serviceHref(result.serviceId, result.unit.id)}
-                  aria-label={`Ver la evidencia de ${result.serviceId} en ${placeLabel(result.unit.id)}`}
-                >
-                  Ver evidencia
-                </a>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <EvidenceSheet
+        selection={selection}
+        row={openRow}
+        onClose={() => setOpenKey(undefined)}
+        fullHref={(row: UnitRow) => serviceHref(row.serviceId, row.unitId)}
+        returnFocus={opener}
+      />
+    </div>
+  );
+}
 
-      <h3>Servicios que puntúan</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Servicio</th>
-            <th>Nombre</th>
-            <th>Cómo</th>
-            <th>Niveles</th>
-          </tr>
-        </thead>
-        <tbody>
-          {scored.map((service) => (
-            <tr key={service.serviceId}>
-              <td>{service.serviceId}</td>
-              <td>{service.name}</td>
-              <td>
-                {SERVICE_STATUS_LABELS[service.status]}
-                {(service.usesSimulatedData || (estimate.simulation && service.status === 'inferred')) && (
-                  <SimulatedBadge />
-                )}
-              </td>
-              <td>{service.levels.join(', ')}</td>
-            </tr>
+function InsightIcon({ kind }: { kind: Insight['kind'] }) {
+  const { Icon, className } =
+    kind === 'best'
+      ? { Icon: LightbulbIcon, className: 'bg-primary/10 text-primary' }
+      : kind === 'unknown'
+        ? { Icon: CircleHelpIcon, className: 'bg-muted text-muted-foreground' }
+        : { Icon: FlaskConicalIcon, className: 'bg-simulated/10 text-simulated' };
+  return (
+    <span className={`grid size-8 shrink-0 place-items-center rounded-md ${className}`} aria-hidden="true">
+      <Icon className="size-4" />
+    </span>
+  );
+}
+
+/** La forma del resumen mientras carga. */
+function SummarySkeleton() {
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="flex items-center gap-5 rounded-xl border bg-card p-5">
+          <Skeleton className="h-28 w-52 rounded-t-full" />
+          <div className="flex flex-1 flex-col gap-2.5">
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-7 w-full" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
           ))}
-        </tbody>
-      </table>
-    </>
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+        <Skeleton className="h-4 w-1/4" />
+        <Skeleton className="h-8 w-full" />
+      </div>
+      <div className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+        {[0, 1, 2, 3, 4].map((index) => (
+          <Skeleton key={index} className="h-9 w-full" />
+        ))}
+      </div>
+    </div>
   );
 }
