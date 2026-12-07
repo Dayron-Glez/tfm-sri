@@ -8,6 +8,7 @@ import {
   dailyAggregateLabel,
   formatDate,
   formatDateTime,
+  formatElapsed,
   formatLevel,
   formatPercent,
   formatShare,
@@ -65,5 +66,18 @@ describe('periodo', () => {
     expect(periodLabel({ from: '2026-11-29' })).toBe('Desde el 29/11/2026');
     expect(periodLabel({ to: '2026-12-06' })).toBe('Hasta el 5/12/2026');
     expect(periodLabel({})).toBe('Últimos 7 días');
+  });
+});
+
+describe('cronómetro', () => {
+  it('minutos y segundos con dos cifras', () => {
+    expect(formatElapsed(0)).toBe('0:00');
+    expect(formatElapsed(37)).toBe('0:37');
+    expect(formatElapsed(125.9)).toBe('2:05');
+    expect(formatElapsed(3600)).toBe('60:00');
+  });
+
+  it('nunca negativo', () => {
+    expect(formatElapsed(-3)).toBe('0:00');
   });
 });
