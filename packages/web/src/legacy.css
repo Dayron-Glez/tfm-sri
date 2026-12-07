@@ -16,21 +16,20 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --legacy-background: #0f1216;
-    --legacy-surface: #171b21;
-    --legacy-text: #e6e8eb;
-    --legacy-muted: #9aa3ad;
-    --legacy-border: #2d333b;
-    --legacy-accent: #58a6ff;
-    --legacy-ok: #3fb950;
-    --legacy-warning: #d29922;
-    --legacy-error: #f85149;
-    --legacy-simulated: #bc8cff;
-    --legacy-simulated-soft: #2a2140;
-    color-scheme: dark;
-  }
+/* Oscuro con la clase .dark que pone next-themes, igual que el tema nuevo: el elegido, no el del sistema. */
+.dark {
+  --legacy-background: #0f1216;
+  --legacy-surface: #171b21;
+  --legacy-text: #e6e8eb;
+  --legacy-muted: #9aa3ad;
+  --legacy-border: #2d333b;
+  --legacy-accent: #58a6ff;
+  --legacy-ok: #3fb950;
+  --legacy-warning: #d29922;
+  --legacy-error: #f85149;
+  --legacy-simulated: #bc8cff;
+  --legacy-simulated-soft: #2a2140;
+  color-scheme: dark;
 }
 
 .legacy {
