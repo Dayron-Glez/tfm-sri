@@ -42,6 +42,28 @@ export function sriClassScale(classes: EstimateResponse['sriClasses'], total: nu
   });
 }
 
+export interface GaugeSegment extends SriClassStep {
+  /** Dónde empieza y acaba el tramo en la escala de 0 a 100, ya con el hueco. */
+  start: number;
+  end: number;
+  /** Hasta dónde va relleno: la cifra si cae en el tramo, el final si la supera. */
+  filledEnd: number;
+}
+
+/**
+ * Los tramos del medidor: uno por clase, separados por `gap` puntos de la
+ * escala y rellenos hasta la estimación. Las clases superadas van enteras y
+ * la de la estimación, hasta la cifra.
+ */
+export function gaugeSegments(steps: readonly SriClassStep[], total: number | null, gap: number): GaugeSegment[] {
+  return steps.map((step) => {
+    const start = step.min + gap / 2;
+    const end = step.max - gap / 2;
+    const filledEnd = total === null ? start : Math.min(end, Math.max(start, total));
+    return { ...step, start, end, filledEnd };
+  });
+}
+
 // ── Cobertura ───────────────────────────────────────────────────────────────
 
 export type CoverageKey = keyof Omit<EstimateResponse['coverage'], 'simulated'>;

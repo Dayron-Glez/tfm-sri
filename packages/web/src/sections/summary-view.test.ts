@@ -4,6 +4,7 @@ import type { Place } from './places.ts';
 import {
   coverageParts,
   filterUnits,
+  gaugeSegments,
   sortUnits,
   sriClassScale,
   summaryInsights,
@@ -34,6 +35,35 @@ describe('escala de clases', () => {
 
   it('sin estimación, ninguna marcada', () => {
     expect(sriClassScale(CLASSES, null).some((step) => step.current)).toBe(false);
+  });
+});
+
+describe('tramos del medidor', () => {
+  const fills = (total: number | null) =>
+    gaugeSegments(sriClassScale(CLASSES, total), total, 2).map((segment) => [
+      segment.start,
+      segment.filledEnd,
+      segment.end,
+    ]);
+
+  it('cada clase con su hueco, rellena hasta la cifra', () => {
+    expect(fills(10)).toEqual([
+      [1, 10, 19],
+      [21, 21, 34],
+      [91, 91, 99],
+    ]);
+  });
+
+  it('las clases superadas van enteras y la cifra no rellena el hueco', () => {
+    expect(fills(20)).toEqual([
+      [1, 19, 19],
+      [21, 21, 34],
+      [91, 91, 99],
+    ]);
+  });
+
+  it('sin estimación, nada relleno', () => {
+    expect(fills(null).every(([start, filledEnd]) => start === filledEnd)).toBe(true);
   });
 });
 

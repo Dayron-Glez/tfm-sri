@@ -1,26 +1,24 @@
 // La cifra que abre el resumen: la estimación del SRI sobre un arco de 0 a 100
 // partido en las clases del catálogo, cada tramo tan largo como su intervalo.
-// El tramo de la clase va relleno y un punto marca la cifra: una sola escala,
-// sin leyendas aparte. Siempre «estimación del SRI», nunca puntuación ni
-// certificado (D-47). SVG propio: es una sola cifra, sin series que necesiten
-// Recharts.
+// El arco se rellena hasta la cifra y el resto de su clase va tintado: una
+// sola escala, sin leyendas aparte. Siempre «estimación del SRI», nunca
+// puntuación ni certificado (D-47). SVG propio: es una sola cifra, sin series
+// que necesiten Recharts.
 import { formatPercent } from '@/format';
-import type { SriClassStep } from '@/sections/summary-view';
+import { gaugeSegments, type SriClassStep } from '@/sections/summary-view';
 import { cn } from 'cn';
 
 const RADIUS = 100;
-const CENTER = { x: 130, y: 130 };
 const STROKE = 18;
 /** El semicírculo de izquierda a derecha; `pathLength` 100 hace que el trazo vaya en %. */
-const ARC = `M${CENTER.x - RADIUS} ${CENTER.y} A${RADIUS} ${RADIUS} 0 0 1 ${CENTER.x + RADIUS} ${CENTER.y}`;
+const ARC = `M0 ${RADIUS} A${RADIUS} ${RADIUS} 0 0 1 ${2 * RADIUS} ${RADIUS}`;
+/** El SVG recortado al arco, con su grosor: nada de margen alrededor que lo descentre. */
+const VIEW_BOX = `${-STROKE / 2} ${-STROKE / 2} ${2 * RADIUS + STROKE} ${RADIUS + STROKE / 2}`;
 /** El hueco entre dos tramos, en puntos de la escala. */
 const GAP = 1.2;
 
-/** El punto del arco que corresponde a un porcentaje. */
-function arcPoint(percent: number) {
-  const angle = Math.PI * (1 - percent / 100);
-  return { x: CENTER.x + RADIUS * Math.cos(angle), y: CENTER.y - RADIUS * Math.sin(angle) };
-}
+/** Un trozo del arco entre dos puntos de la escala. */
+const dash = (from: number, to: number) => `0 ${from} ${Math.max(0, to - from)} 200`;
 
 interface SriGaugeProps {
   total: number | null;
@@ -29,12 +27,12 @@ interface SriGaugeProps {
 
 export function SriGauge({ total, steps }: SriGaugeProps) {
   const current = steps.find((step) => step.current);
-  const marker = total === null ? undefined : arcPoint(Math.min(100, Math.max(0, total)));
+  const segments = gaugeSegments(steps, total, GAP);
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center gap-3">
       <div className="relative w-64 max-w-full">
         <svg
-          viewBox="0 0 260 150"
+          viewBox={VIEW_BOX}
           role="img"
           aria-label={
             total === null
@@ -43,27 +41,33 @@ export function SriGauge({ total, steps }: SriGaugeProps) {
           }
           className="block w-full"
         >
-          {steps.map((step) => (
-            <path
-              key={step.position}
-              d={ARC}
-              fill="none"
-              strokeWidth={STROKE}
-              pathLength={100}
-              // Un trazo vacío hasta el inicio del tramo, el tramo y nada más.
-              strokeDasharray={`0 ${step.min + GAP / 2} ${step.max - step.min - GAP} 200`}
-              className={step.current ? 'stroke-primary' : 'stroke-muted-foreground/20'}
-            >
-              <title>{`Clase ${step.position}: ${step.name}`}</title>
-            </path>
+          {segments.map((segment) => (
+            <g key={segment.position}>
+              <title>{`Clase ${segment.position}: ${segment.name}`}</title>
+              <path
+                d={ARC}
+                fill="none"
+                strokeWidth={STROKE}
+                pathLength={100}
+                strokeDasharray={dash(segment.start, segment.end)}
+                className={segment.current ? 'stroke-primary/25' : 'stroke-muted-foreground/20'}
+              />
+              {segment.filledEnd > segment.start && (
+                <path
+                  d={ARC}
+                  fill="none"
+                  strokeWidth={STROKE}
+                  pathLength={100}
+                  strokeDasharray={dash(segment.start, segment.filledEnd)}
+                  className="stroke-primary"
+                />
+              )}
+            </g>
           ))}
-          {marker && (
-            <circle cx={marker.x} cy={marker.y} r={7} className="fill-card stroke-foreground" strokeWidth={3} />
-          )}
         </svg>
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-1 text-center text-4xl font-bold tracking-tight tabular-nums"
+          className="absolute inset-x-0 bottom-0 text-center text-4xl leading-none font-bold tracking-tight tabular-nums"
         >
           {formatPercent(total)}
         </span>
