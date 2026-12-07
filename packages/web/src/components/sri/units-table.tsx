@@ -1,0 +1,264 @@
+// Las unidades evaluadas con regla: buscador, chips de filtro con su cuenta,
+// columnas que se ordenan («desconocido» siempre al final) y una fila que abre
+// su evidencia. La fila entera responde al ratón; con el teclado, el botón de
+// la última columna.
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { formatShare } from '@/format';
+import {
+  filterUnits,
+  sortUnits,
+  unitFilterCounts,
+  type SortDirection,
+  type UnitFilter,
+  type UnitRow,
+  type UnitSortKey,
+} from '@/sections/summary-view';
+import { cn } from 'cn';
+import { ConfidenceBadge, LevelDots, OriginBadge } from './unit-badges';
+
+const FILTER_LABELS: Record<UnitFilter, string> = {
+  all: 'Todas',
+  known: 'Con nivel',
+  unknown: 'Desconocidas',
+  simulated: 'Con datos simulados',
+};
+
+interface Column {
+  key: UnitSortKey | null;
+  label: string;
+  className?: string;
+}
+
+const COLUMNS: readonly Column[] = [
+  { key: 'service', label: 'Servicio' },
+  { key: 'place', label: 'Dónde' },
+  { key: null, label: 'Datos' },
+  { key: 'level', label: 'Nivel' },
+  { key: 'confidence', label: 'Confianza' },
+  { key: 'agreement', label: 'Acuerdo', className: 'text-right' },
+];
+
+interface UnitsTableProps {
+  rows: readonly UnitRow[];
+  databaseIsSimulation: boolean;
+  /** El chip elegido; lo controla el resumen para que «Lo que hay que saber» pueda cambiarlo. */
+  filter: UnitFilter;
+  onFilterChange: (filter: UnitFilter) => void;
+  /** La fila cuya evidencia está abierta. */
+  selectedKey: string | undefined;
+  onOpen: (row: UnitRow) => void;
+}
+
+export function UnitsTable({
+  rows,
+  databaseIsSimulation,
+  filter,
+  onFilterChange,
+  selectedKey,
+  onOpen,
+}: UnitsTableProps) {
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<{ key: UnitSortKey; direction: SortDirection }>({ key: 'level', direction: 'desc' });
+  const counts = useMemo(() => unitFilterCounts(rows), [rows]);
+  const visible = useMemo(
+    () => sortUnits(filterUnits(rows, filter, query), sort.key, sort.direction),
+    [rows, filter, query, sort],
+  );
+  const services = new Set(rows.map((row) => row.serviceId)).size;
+
+  const toggleSort = (key: UnitSortKey) =>
+    setSort((current) => ({
+      key,
+      direction: current.key === key && current.direction === 'desc' ? 'asc' : 'desc',
+    }));
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Servicios evaluados con regla</CardTitle>
+        <CardDescription>
+          {rows.length} unidades en {services} servicios · pulsa una fila para ver su evidencia
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar las unidades">
+            {(Object.keys(FILTER_LABELS) as UnitFilter[]).map((key) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={filter === key ? 'secondary' : 'outline'}
+                aria-pressed={filter === key}
+                className={cn(filter === key && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                onClick={() => onFilterChange(key)}
+              >
+                {FILTER_LABELS[key]}
+                <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                  {counts[key]}
+                </span>
+              </Button>
+            ))}
+          </div>
+          <InputGroup className="w-full sm:w-72">
+            <InputGroupAddon>
+              <SearchIcon aria-hidden="true" />
+            </InputGroupAddon>
+            <InputGroupInput
+              // Texto y no «search»: el navegador pondría su propia equis junto a la nuestra.
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              aria-label="Buscar servicio, zona o dominio"
+              placeholder="Buscar servicio, zona o dominio…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {query && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" aria-label="Borrar la búsqueda" onClick={() => setQuery('')}>
+                  <XIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center">
+            <p className="font-medium">Ninguna unidad coincide</p>
+            <p className="text-sm text-muted-foreground">Prueba con otro filtro o borra la búsqueda.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                onFilterChange('all');
+                setQuery('');
+              }}
+            >
+              <XIcon />
+              Borrar filtros
+            </Button>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {COLUMNS.map((column) => (
+                  <TableHead
+                    key={column.label}
+                    className={column.className}
+                    aria-sort={
+                      column.key === null || sort.key !== column.key
+                        ? undefined
+                        : sort.direction === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                    }
+                  >
+                    {column.key === null ? (
+                      column.label
+                    ) : (
+                      <SortButton
+                        label={column.label}
+                        active={sort.key === column.key}
+                        direction={sort.direction}
+                        onClick={() => toggleSort(column.key!)}
+                      />
+                    )}
+                  </TableHead>
+                ))}
+                <TableHead>
+                  <span className="sr-only">Evidencia</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visible.map((row) => (
+                <TableRow
+                  key={row.key}
+                  data-state={row.key === selectedKey ? 'selected' : undefined}
+                  className="cursor-pointer"
+                  onClick={() => onOpen(row)}
+                >
+                  {/* Los nombres oficiales son largos: aquí sí se parten en líneas, para que se vean el nivel y la confianza. */}
+                  <TableCell className="min-w-56 whitespace-normal">
+                    <div className="flex min-w-0 flex-col">
+                      <span className="font-medium">{row.serviceName}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {row.serviceId} · {row.domainName}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="min-w-36 whitespace-normal" title={row.unitId}>
+                    {row.place.label}
+                  </TableCell>
+                  <TableCell>
+                    <OriginBadge origin={row.origin} databaseIsSimulation={databaseIsSimulation} />
+                  </TableCell>
+                  <TableCell>
+                    <LevelDots level={row.level} maxLevel={row.maxLevel} />
+                  </TableCell>
+                  <TableCell>
+                    <ConfidenceBadge confidence={row.confidence} />
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{formatShare(row.agreement)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Ver la evidencia de ${row.serviceId} en ${row.place.label}`}
+                      onClick={(event) => {
+                        // La fila también abre: que no se abra dos veces.
+                        event.stopPropagation();
+                        onOpen(row);
+                      }}
+                    >
+                      <ChevronRightIcon />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {visible.length === rows.length
+            ? `Mostrando las ${rows.length} unidades`
+            : `Mostrando ${visible.length} de ${rows.length} unidades`}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SortButton({
+  label,
+  active,
+  direction,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  direction: SortDirection;
+  onClick: () => void;
+}) {
+  const Icon = !active ? ArrowUpDownIcon : direction === 'asc' ? ArrowUpIcon : ArrowDownIcon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+        active ? 'text-foreground' : 'text-muted-foreground',
+      )}
+    >
+      {label}
+      <Icon aria-hidden="true" className="size-3.5" />
+    </button>
+  );
+}
