@@ -7,6 +7,8 @@ import {
   addDays,
   dailyAggregateLabel,
   formatDate,
+  formatDayLong,
+  formatDayShort,
   formatDateTime,
   formatElapsed,
   formatLevel,
@@ -79,5 +81,20 @@ describe('cronómetro', () => {
 
   it('nunca negativo', () => {
     expect(formatElapsed(-3)).toBe('0:00');
+  });
+});
+
+describe('días y series por días', () => {
+  it('días cortos y largos, sin moverse con la zona horaria', () => {
+    expect(formatDayShort('2026-11-30')).toBe('30 nov');
+    expect(formatDayLong('2026-11-30')).toBe('lunes 30 nov');
+    expect(formatDayLong('2027-01-01')).toBe('viernes 1 ene');
+  });
+
+  it('las horas con valor 1 dicen qué cuentan según la métrica', () => {
+    expect(dailyAggregateLabel('hours_active', 'h', 'occupancy')).toBe('horas al día con la zona ocupada (h)');
+    expect(dailyAggregateLabel('hours_active', 'h', 'contact')).toBe('horas al día con la ventana cerrada (h)');
+    expect(dailyAggregateLabel('hours_active', 'h', 'humidity')).toBe('horas al día con valor 1 (h)');
+    expect(dailyAggregateLabel('daily_increase', 'kWh', 'energy')).toBe('aumento diario (kWh)');
   });
 });

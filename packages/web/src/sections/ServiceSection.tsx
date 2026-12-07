@@ -1,24 +1,16 @@
 // Servicio (PLAN §11): la explicación en castellano de por qué cada unidad tiene
 // su nivel, con sus evidencias y una gráfica por días de cada serie que usa la
 // regla. Lo que sale de datos simulados lleva su etiqueta (D-28).
-import type { DailySeries, ServiceEvidence } from '@sri/shared/api';
+import type { ServiceEvidence } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
-import ReactECharts from 'echarts-for-react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, serviceEvidenceQuery } from '../api/queries.ts';
 import { LegacyCard } from '../components/legacy-card.tsx';
+import { DailyChart } from '../components/sri/charts/daily-chart.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
-import {
-  CONFIDENCE_LABELS,
-  ORIGIN_LABELS,
-  formatLevel,
-  formatShare,
-  isSimulated,
-  placeLabel,
-  windowLabel,
-} from '../format.ts';
-import { dailyChartOption, partialDayCount, seriesTitle } from './service-view.ts';
+import { CONFIDENCE_LABELS, ORIGIN_LABELS, formatLevel, formatShare, placeLabel, windowLabel } from '../format.ts';
+import { dailyChartGroups } from './service-view.ts';
 
 interface ServiceSectionProps {
   selection: Selection;
@@ -77,75 +69,78 @@ function ServiceEvidenceView({ selection, serviceIds, serviceId, onSelectService
         </label>
       </LegacyCard>
       <QueryView query={evidence} what={`la evidencia de ${serviceId}`}>
-        {(value) => (
-          <LegacyCard>
-            <Evidence evidence={value} />
-          </LegacyCard>
-        )}
+        {(value) => <Evidence evidence={value} />}
       </QueryView>
     </div>
   );
 }
 
+// El texto de cada unidad sigue en la tarjeta anterior al rediseño (#145 la
+// rehace); sus gráficas van debajo, fuera de .legacy.
 function Evidence({ evidence }: { evidence: ServiceEvidence }) {
   return (
-    <>
-      <h3>
-        {evidence.serviceId} · {evidence.name}
-        {evidence.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
-      </h3>
-      <p className="muted">{windowLabel(evidence)}</p>
-      <details>
-        <summary>Niveles del catálogo</summary>
-        <ol start={0} className="levels">
-          {evidence.levels.map((level) => (
-            <li key={level.level} value={level.level}>
-              {level.description}
-            </li>
-          ))}
-        </ol>
-      </details>
-      {evidence.units.length === 0 && <p className="muted">Ninguna unidad del edificio tiene datos para esta regla.</p>}
+    <div className="flex flex-col gap-4">
+      <LegacyCard>
+        <h3>
+          {evidence.serviceId} · {evidence.name}
+          {evidence.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
+        </h3>
+        <p className="muted">{windowLabel(evidence)}</p>
+        <details>
+          <summary>Niveles del catálogo</summary>
+          <ol start={0} className="levels">
+            {evidence.levels.map((level) => (
+              <li key={level.level} value={level.level}>
+                {level.description}
+              </li>
+            ))}
+          </ol>
+        </details>
+        {evidence.units.length === 0 && (
+          <p className="muted">Ninguna unidad del edificio tiene datos para esta regla.</p>
+        )}
+      </LegacyCard>
       {evidence.units.map((unit) => (
-        <article key={unit.unit.id} className="unit">
-          <h4>
-            {placeLabel(unit.unit.id)}: nivel {formatLevel(unit.level)}
-            {(evidence.simulation || unit.usesSimulatedData) && <SimulatedBadge />}
-          </h4>
-          <p className="muted">
-            Confianza {CONFIDENCE_LABELS[unit.confidence]} ({formatShare(unit.agreement)} de las submuestras de días dan
-            el mismo nivel). Datos {evidence.simulation ? 'simulados' : ORIGIN_LABELS[unit.unit.origin]}.
-          </p>
-          <ul>
-            {unit.evidence.map((item) => (
-              <li key={item.kpi}>{item.explanation}</li>
-            ))}
-          </ul>
-          <div className="charts">
-            {unit.daily.map((series) => (
-              <DailyChart
-                key={`${series.installation}|${series.metric}`}
-                series={series}
-                simulated={isSimulated(evidence.simulation, series.origin)}
-              />
-            ))}
-          </div>
-        </article>
+        <section key={unit.unit.id} aria-label={`Unidad ${placeLabel(unit.unit.id)}`} className="flex flex-col gap-4">
+          <LegacyCard>
+            <article className="unit">
+              <h4>
+                {placeLabel(unit.unit.id)}: nivel {formatLevel(unit.level)}
+                {(evidence.simulation || unit.usesSimulatedData) && <SimulatedBadge />}
+              </h4>
+              <p className="muted">
+                Confianza {CONFIDENCE_LABELS[unit.confidence]} ({formatShare(unit.agreement)} de las submuestras de días
+                dan el mismo nivel). Datos {evidence.simulation ? 'simulados' : ORIGIN_LABELS[unit.unit.origin]}.
+              </p>
+              <ul>
+                {unit.evidence.map((item) => (
+                  <li key={item.kpi}>{item.explanation}</li>
+                ))}
+              </ul>
+            </article>
+          </LegacyCard>
+          <UnitCharts unit={unit} databaseIsSimulation={evidence.simulation} />
+        </section>
       ))}
-    </>
+    </div>
   );
 }
 
-function DailyChart({ series, simulated }: { series: DailySeries; simulated: boolean }) {
-  const partialDays = partialDayCount(series);
+/** Las gráficas por días de una unidad: de dos en dos en pantallas anchas; una sola, a todo lo ancho. */
+function UnitCharts({
+  unit,
+  databaseIsSimulation,
+}: {
+  unit: ServiceEvidence['units'][number];
+  databaseIsSimulation: boolean;
+}) {
+  const groups = dailyChartGroups(unit.daily);
+  if (groups.length === 0) return null;
   return (
-    <figure className="chart">
-      <figcaption>
-        {seriesTitle(series)}
-        {simulated && <SimulatedBadge />}
-        {partialDays > 0 && <span className="muted"> · {partialDays} días con datos parciales (más claros)</span>}
-      </figcaption>
-      <ReactECharts option={dailyChartOption(series)} style={{ height: 220 }} notMerge />
-    </figure>
+    <div className={groups.length > 1 ? 'grid gap-4 lg:grid-cols-2' : 'grid gap-4'}>
+      {groups.map((group) => (
+        <DailyChart key={group.key} group={group} databaseIsSimulation={databaseIsSimulation} />
+      ))}
+    </div>
   );
 }

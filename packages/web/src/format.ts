@@ -9,6 +9,7 @@ import type {
   ServiceStatus,
   SourceState,
 } from '@sri/shared/api';
+import type { Metric } from '@sri/shared';
 
 const numberFormat = (decimals: number) =>
   new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
@@ -100,16 +101,71 @@ export const KEY_FUNCTIONALITY_LABELS: Record<string, string> = {
   energy_flexibility: 'Flexibilidad energética',
 };
 
+/** El nombre de cada métrica del modelo canónico, para títulos de gráficas. */
+export const METRIC_LABELS: Record<Metric, string> = {
+  temperature: 'Temperatura',
+  humidity: 'Humedad',
+  co2: 'CO₂',
+  illuminance: 'Iluminancia',
+  occupancy: 'Ocupación',
+  contact: 'Ventana',
+  power: 'Potencia',
+  energy: 'Energía',
+  state: 'Encendido',
+  brightness: 'Brillo',
+  setpoint: 'Consigna',
+  supply_temp: 'Temperatura de impulsión',
+  return_temp: 'Temperatura de retorno',
+  mode: 'Modo',
+  pv_power: 'Producción fotovoltaica',
+  grid_power: 'Potencia de red',
+  load_power: 'Consumo',
+  grid_import_energy: 'Energía importada',
+  grid_export_energy: 'Energía exportada',
+  battery_soc: 'Carga de la batería',
+  battery_power: 'Potencia de la batería',
+  solar_radiation: 'Radiación solar',
+  price: 'Precio de la electricidad',
+};
+
+/**
+ * Qué cuenta una serie de horas con valor 1 según su métrica (convenios de
+ * model.ts: `contact` 1 = cerrada). Siempre horas al día, nunca a qué horas.
+ */
+const HOURS_ACTIVE_LABELS: Partial<Record<Metric, string>> = {
+  occupancy: 'horas al día con la zona ocupada (h)',
+  contact: 'horas al día con la ventana cerrada (h)',
+  state: 'horas al día encendido (h)',
+};
+
 /** Qué es cada valor de una serie por días, con su unidad: «media diaria (°C)». */
-export function dailyAggregateLabel(aggregate: DailyAggregate, unit: string): string {
+export function dailyAggregateLabel(aggregate: DailyAggregate, unit: string, metric?: Metric): string {
   switch (aggregate) {
     case 'mean':
       return `media diaria (${unit})`;
     case 'hours_active':
-      return 'horas al día con valor 1 (h)';
+      return (metric && HOURS_ACTIVE_LABELS[metric]) ?? 'horas al día con valor 1 (h)';
     case 'daily_increase':
       return `aumento diario (${unit})`;
   }
+}
+
+const dayFormat = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('es-ES', { ...options, timeZone: 'UTC' });
+const SHORT_DAY = dayFormat({ day: 'numeric', month: 'short' });
+const LONG_DAY = dayFormat({ weekday: 'long', day: 'numeric', month: 'short' });
+
+/** Un día «AAAA-MM-DD» como fecha sin hora: en UTC, para que no se mueva con la zona del navegador. */
+const asDay = (date: string) => new Date(`${date}T00:00:00Z`);
+
+/** «2026-11-30» → «30 nov», para los ejes. */
+export function formatDayShort(date: string): string {
+  return SHORT_DAY.format(asDay(date)).replace('.', '');
+}
+
+/** «2026-11-30» → «lunes 30 nov», para los tooltips y las tablas. */
+export function formatDayLong(date: string): string {
+  return LONG_DAY.format(asDay(date)).replace(',', '').replace('.', '');
 }
 
 /** «Del 7/12/2026 al 14/12/2026 (sin incluirlo), 7 días.» */
