@@ -4,6 +4,7 @@ import {
   APPLICABILITY_LABELS,
   SERVICE_STATUS_LABELS,
   SOURCE_STATE_LABELS,
+  addDays,
   dailyAggregateLabel,
   formatDate,
   formatDateTime,
@@ -11,6 +12,7 @@ import {
   formatPercent,
   formatShare,
   isSimulated,
+  periodLabel,
   placeLabel,
   windowLabel,
 } from './format.ts';
@@ -48,5 +50,20 @@ describe('formato de la web', () => {
     expect(Object.keys(APPLICABILITY_LABELS).sort()).toEqual([...API_APPLICABILITY_STATES].sort());
     expect(Object.keys(SERVICE_STATUS_LABELS).sort()).toEqual([...SERVICE_STATUSES].sort());
     expect(Object.keys(SOURCE_STATE_LABELS).sort()).toEqual([...SOURCE_STATES].sort());
+  });
+});
+
+describe('periodo', () => {
+  it('suma días cruzando meses, años y el cambio de hora', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
+    expect(addDays('2026-10-25', 1)).toBe('2026-10-26');
+  });
+
+  it('el último día incluido, aunque la API pida el siguiente', () => {
+    expect(periodLabel({ from: '2026-11-29', to: '2026-12-06' })).toBe('29/11/2026 – 5/12/2026');
+    expect(periodLabel({ from: '2026-11-29' })).toBe('Desde el 29/11/2026');
+    expect(periodLabel({ to: '2026-12-06' })).toBe('Hasta el 5/12/2026');
+    expect(periodLabel({})).toBe('Últimos 7 días');
   });
 });
