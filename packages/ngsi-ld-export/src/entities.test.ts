@@ -114,6 +114,7 @@ describe('entidades NGSI-LD', () => {
       days: 7,
       total: 7.1,
       sriClass: 'Lower than 20%',
+      sriClasses: [{ class: 'Lower than 20%', min: 0, max: 20 }],
       keyFunctionalities: {},
       services: [
         { serviceId: 'MC-3', name: 'x', domain: 'heating', status: 'inferred', levels: [0], usesSimulatedData: false },
