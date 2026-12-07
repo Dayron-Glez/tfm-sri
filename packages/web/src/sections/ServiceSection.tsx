@@ -1,11 +1,13 @@
 // Servicio (PLAN §11): la explicación en castellano de por qué cada unidad tiene
 // su nivel, con sus evidencias y una gráfica por días de cada serie que usa la
 // regla. Lo que sale de datos simulados lleva su etiqueta (D-28).
-import { ServiceEvidenceSchema, type DailySeries, type ServiceEvidence } from '@sri/shared/api';
+import type { DailySeries, ServiceEvidence } from '@sri/shared/api';
+import { useQuery } from '@tanstack/react-query';
 import ReactECharts from 'echarts-for-react';
-import { apiGet, windowParams, type Selection } from '../api/client.ts';
-import { useResource } from '../api/use-resource.ts';
-import { ResourceView } from '../components/ResourceView.tsx';
+import type { Selection } from '../api/client.ts';
+import { buildingDetailQuery, serviceEvidenceQuery } from '../api/queries.ts';
+import { LegacyCard } from '../components/legacy-card.tsx';
+import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import {
   CONFIDENCE_LABELS,
@@ -20,40 +22,68 @@ import { dailyChartOption, partialDayCount, seriesTitle } from './service-view.t
 
 interface ServiceSectionProps {
   selection: Selection;
-  version: number;
-  /** Los servicios con regla del edificio, para el selector. */
+  /** El servicio de la ruta; sin él, o si no tiene regla en este edificio, el primero que la tenga. */
+  serviceId: string | undefined;
+  onSelectService: (serviceId: string) => void;
+}
+
+export function ServiceSection({ selection, serviceId, onSelectService }: ServiceSectionProps) {
+  const detail = useQuery(buildingDetailQuery(selection.building));
+  return (
+    <QueryView query={detail} what="los servicios del edificio">
+      {(value) => {
+        const ruleServiceIds = value.services
+          .filter((service) => service.state === 'rule')
+          .map((service) => service.serviceId);
+        const selected = serviceId !== undefined && ruleServiceIds.includes(serviceId) ? serviceId : ruleServiceIds[0];
+        return selected === undefined ? (
+          <LegacyCard>
+            <p className="muted">Este edificio no tiene servicios que se infieran con regla.</p>
+          </LegacyCard>
+        ) : (
+          <ServiceEvidenceView
+            selection={selection}
+            serviceIds={ruleServiceIds}
+            serviceId={selected}
+            onSelectService={onSelectService}
+          />
+        );
+      }}
+    </QueryView>
+  );
+}
+
+interface ServiceEvidenceViewProps {
+  selection: Selection;
   serviceIds: readonly string[];
   serviceId: string;
   onSelectService: (serviceId: string) => void;
 }
 
-export function ServiceSection({ selection, version, serviceIds, serviceId, onSelectService }: ServiceSectionProps) {
-  const [evidence, reload] = useResource(
-    (signal) =>
-      apiGet(
-        `/buildings/${selection.building}/services/${serviceId}`,
-        windowParams(selection),
-        ServiceEvidenceSchema,
-        signal,
-      ),
-    [selection.building, selection.database, selection.from, selection.to, serviceId, version],
-  );
+function ServiceEvidenceView({ selection, serviceIds, serviceId, onSelectService }: ServiceEvidenceViewProps) {
+  const evidence = useQuery(serviceEvidenceQuery(selection, serviceId));
   return (
-    <>
-      <label className="inline-label">
-        Servicio
-        <select value={serviceId} onChange={(event) => onSelectService(event.target.value)}>
-          {serviceIds.map((id) => (
-            <option key={id} value={id}>
-              {id}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ResourceView resource={evidence} what={`la evidencia de ${serviceId}`} onRetry={reload}>
-        {(value) => <Evidence evidence={value} />}
-      </ResourceView>
-    </>
+    <div className="flex flex-col gap-4">
+      <LegacyCard>
+        <label className="inline-label">
+          Servicio
+          <select value={serviceId} onChange={(event) => onSelectService(event.target.value)}>
+            {serviceIds.map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+      </LegacyCard>
+      <QueryView query={evidence} what={`la evidencia de ${serviceId}`}>
+        {(value) => (
+          <LegacyCard>
+            <Evidence evidence={value} />
+          </LegacyCard>
+        )}
+      </QueryView>
+    </div>
   );
 }
 

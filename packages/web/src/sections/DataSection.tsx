@@ -1,17 +1,18 @@
 // Datos (PLAN §11): el estado de la ingesta de las últimas 24 h, serie a serie:
 // cuántos datos, el último, los huecos (y los ajenos por cortes de red, D-70),
 // las muestras dudosas por `linkquality` bajo y el estado de la fuente.
-import { DataStatusResponseSchema, type DataStatusResponse } from '@sri/shared/api';
-import { apiGet, type Selection } from '../api/client.ts';
-import { useResource } from '../api/use-resource.ts';
-import { ResourceView } from '../components/ResourceView.tsx';
+import type { DataStatusResponse } from '@sri/shared/api';
+import { useQuery } from '@tanstack/react-query';
+import type { Selection } from '../api/client.ts';
+import { dataStatusQuery } from '../api/queries.ts';
+import { LegacyCard } from '../components/legacy-card.tsx';
+import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import { SOURCE_STATE_LABELS, formatDateTime, formatNumber, isSimulated } from '../format.ts';
 import { seriesHealth, type SeriesHealth } from './data-view.ts';
 
 interface DataSectionProps {
   selection: Selection;
-  version: number;
   timeZone: string;
 }
 
@@ -22,21 +23,16 @@ const HEALTH_LABELS: Record<SeriesHealth, string> = {
   empty: 'sin datos',
 };
 
-export function DataSection({ selection, version, timeZone }: DataSectionProps) {
-  const [status, reload] = useResource(
-    (signal) =>
-      apiGet(
-        `/buildings/${selection.building}/data-status`,
-        { database: selection.database },
-        DataStatusResponseSchema,
-        signal,
-      ),
-    [selection.building, selection.database, version],
-  );
+export function DataSection({ selection, timeZone }: DataSectionProps) {
+  const status = useQuery(dataStatusQuery(selection));
   return (
-    <ResourceView resource={status} what="el estado de los datos" onRetry={reload}>
-      {(value) => <DataStatus status={value} timeZone={timeZone} />}
-    </ResourceView>
+    <QueryView query={status} what="el estado de los datos">
+      {(value) => (
+        <LegacyCard>
+          <DataStatus status={value} timeZone={timeZone} />
+        </LegacyCard>
+      )}
+    </QueryView>
   );
 }
 

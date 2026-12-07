@@ -1,10 +1,12 @@
 // Resumen (PLAN §11): la estimación del SRI de la ventana, su cobertura y los
 // niveles de los servicios evaluados con su confianza. Cada fila lleva a la
 // evidencia de su servicio. Nunca se llama puntuación ni certificado (D-47).
-import { EstimateResponseSchema, type EstimateResponse } from '@sri/shared/api';
-import { apiGet, windowParams, type Selection } from '../api/client.ts';
-import { useResource } from '../api/use-resource.ts';
-import { ResourceView } from '../components/ResourceView.tsx';
+import type { EstimateResponse } from '@sri/shared/api';
+import { useQuery } from '@tanstack/react-query';
+import type { Selection } from '../api/client.ts';
+import { estimateQuery } from '../api/queries.ts';
+import { LegacyCard } from '../components/legacy-card.tsx';
+import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import {
   CONFIDENCE_LABELS,
@@ -20,21 +22,20 @@ import {
 
 interface SummarySectionProps {
   selection: Selection;
-  version: number;
   /** El enlace a la evidencia de un servicio en una de sus unidades. */
   serviceHref: (serviceId: string, unitId: string) => string;
 }
 
-export function SummarySection({ selection, version, serviceHref }: SummarySectionProps) {
-  const [estimate, reload] = useResource(
-    (signal) =>
-      apiGet(`/buildings/${selection.building}/estimate`, windowParams(selection), EstimateResponseSchema, signal),
-    [selection.building, selection.database, selection.from, selection.to, version],
-  );
+export function SummarySection({ selection, serviceHref }: SummarySectionProps) {
+  const estimate = useQuery(estimateQuery(selection));
   return (
-    <ResourceView resource={estimate} what="la estimación" onRetry={reload}>
-      {(value) => <Summary estimate={value} serviceHref={serviceHref} />}
-    </ResourceView>
+    <QueryView query={estimate} what="la estimación del SRI">
+      {(value) => (
+        <LegacyCard>
+          <Summary estimate={value} serviceHref={serviceHref} />
+        </LegacyCard>
+      )}
+    </QueryView>
   );
 }
 

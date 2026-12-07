@@ -1,6 +1,6 @@
 import { BuildingListSchema } from '@sri/shared/api';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiRequestError, apiGet, apiUrl } from './client.ts';
+import { ApiResponseError, ApiUnavailableError, ContractError, apiGet, apiUrl } from './client.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -24,25 +24,68 @@ describe('cliente de la API', () => {
     expect(list.buildings[0]?.id).toBe('casa');
   });
 
-  it('una respuesta con otra forma es un error, no datos', async () => {
+  it('una respuesta con otra forma es un ContractError con dónde falla', async () => {
     respond(200, { buildings: 'no es una lista' });
-    await expect(apiGet('/buildings', {}, BuildingListSchema)).rejects.toThrow(/forma inesperada/);
+    const error = await apiGet('/buildings', {}, BuildingListSchema).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ContractError);
+    expect((error as ContractError).message).toMatch(/GET \/buildings.*forma inesperada/);
+    expect((error as ContractError).issues[0]).toMatch(/^buildings: /);
   });
 
-  it('un error de la API llega con su texto', async () => {
+  it('una respuesta que no es JSON también es un ContractError', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>', { status: 200 })),
+    );
+    await expect(apiGet('/buildings', {}, BuildingListSchema)).rejects.toBeInstanceOf(ContractError);
+  });
+
+  it('un error de la API es un ApiResponseError con su texto', async () => {
     respond(400, { error: 'La ventana no puede pasar de 62 días' });
     const error = await apiGet('/buildings', {}, BuildingListSchema).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(ApiRequestError);
+    expect(error).toBeInstanceOf(ApiResponseError);
     expect(error).toMatchObject({ status: 400, message: 'La ventana no puede pasar de 62 días' });
   });
 
-  it('sin API, dice cómo arrancarla', async () => {
+  it('un error sin el formato de la API conserva el código', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('fallo', { status: 500 })),
+    );
+    await expect(apiGet('/buildings', {}, BuildingListSchema)).rejects.toMatchObject({
+      name: 'ApiResponseError',
+      status: 500,
+      message: 'Error 500',
+    });
+  });
+
+  it('sin red, ApiUnavailableError dice cómo arrancar la API', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
         throw new TypeError('fetch failed');
       }),
     );
-    await expect(apiGet('/buildings', {}, BuildingListSchema)).rejects.toThrow(/pnpm api/);
+    const error = await apiGet('/buildings', {}, BuildingListSchema).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApiUnavailableError);
+    expect((error as Error).message).toMatch(/pnpm api/);
+  });
+
+  it('el 502 del proxy de Vite es la API apagada', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 502 })),
+    );
+    await expect(apiGet('/buildings', {}, BuildingListSchema)).rejects.toBeInstanceOf(ApiUnavailableError);
+  });
+
+  it('una petición cancelada no es un error de la API', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('cancelada', 'AbortError');
+      }),
+    );
+    await expect(apiGet('/buildings', {}, BuildingListSchema)).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

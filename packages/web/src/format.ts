@@ -135,6 +135,12 @@ export function periodLabel({ from, to }: { from?: string | undefined; to?: stri
   return 'Últimos 7 días';
 }
 
+/** Segundos transcurridos como en un cronómetro: 37 → «0:37», 125 → «2:05». */
+export function formatElapsed(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 /**
  * Si algo se ve con la etiqueta «simulado»: en la base de simulación todo lo
  * es; en la real, solo lo que viene de instalaciones virtuales (D-28).
