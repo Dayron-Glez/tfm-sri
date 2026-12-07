@@ -1,0 +1,98 @@
+// Las insignias de una unidad (tablero «Componentes» del lienzo): de dónde
+// salen sus datos, su nivel y su confianza. Siempre con palabra, nunca solo
+// con color o forma.
+import type { Confidence, DataOriginView } from '@sri/shared/api';
+import { ActivityIcon, CircleHelpIcon, FlaskConicalIcon, LayersIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { cn } from 'cn';
+
+/** Medido, simulado o mixto; con la base de simulación, todo es simulado. */
+export function OriginBadge({
+  origin,
+  databaseIsSimulation,
+}: {
+  origin: DataOriginView;
+  databaseIsSimulation: boolean;
+}) {
+  if (databaseIsSimulation || origin === 'simulated') {
+    return (
+      <Badge variant="simulated">
+        <FlaskConicalIcon aria-hidden="true" />
+        simulado
+      </Badge>
+    );
+  }
+  if (origin === 'mixed') {
+    return (
+      <Badge variant="simulated" title="Parte de las series son simuladas">
+        <LayersIcon aria-hidden="true" />
+        simulado · mixto
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline">
+      <ActivityIcon aria-hidden="true" />
+      medido
+    </Badge>
+  );
+}
+
+/** «3 de 4» con un punto por nivel; «desconocido», que no es un nivel 0, aparte. */
+export function LevelDots({
+  level,
+  maxLevel,
+  size = 'sm',
+}: {
+  level: number | null;
+  maxLevel: number;
+  size?: 'sm' | 'lg';
+}) {
+  if (level === null) {
+    return (
+      <Badge variant="unknown">
+        <CircleHelpIcon aria-hidden="true" />
+        desconocido
+      </Badge>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-2" aria-label={`Nivel ${level} de ${maxLevel}`}>
+      <span aria-hidden="true" className={cn('font-semibold tabular-nums', size === 'lg' && 'text-3xl tracking-tight')}>
+        {level}
+        <span className={cn('ml-1 font-normal text-muted-foreground', size === 'lg' ? 'text-sm' : 'text-xs')}>
+          de {maxLevel}
+        </span>
+      </span>
+      <span aria-hidden="true" className="inline-flex gap-0.5">
+        {Array.from({ length: maxLevel }, (_, index) => (
+          <i
+            key={index}
+            className={cn('block size-1.5 rounded-full', index < level ? 'bg-primary' : 'bg-muted-foreground/25')}
+          />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+const CONFIDENCE_BARS: Record<Confidence, number> = { baja: 1, media: 2, alta: 3 };
+
+/** La confianza con tres barras de cobertura, como la señal de un móvil, y su palabra. */
+export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
+  const filled = CONFIDENCE_BARS[confidence];
+  return (
+    <Badge variant="outline">
+      <span aria-hidden="true" className="inline-flex items-end gap-0.5">
+        {[5, 8, 11].map((height, index) => (
+          <i
+            key={height}
+            style={{ height }}
+            className={cn('block w-[3px] rounded-[1px]', index < filled ? 'bg-foreground' : 'bg-border')}
+          />
+        ))}
+      </span>
+      {confidence}
+    </Badge>
+  );
+}
