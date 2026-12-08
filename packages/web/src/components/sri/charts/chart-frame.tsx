@@ -65,7 +65,7 @@ export function ChartFrame({
   return (
     <Card size="sm" className="min-w-0">
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
+        <CardTitle className="flex flex-wrap items-center gap-2 font-[590] tracking-[-0.011em] group-data-[size=sm]/card:text-[15px]">
           {title}
           {simulated && <SimulatedBadge />}
         </CardTitle>
