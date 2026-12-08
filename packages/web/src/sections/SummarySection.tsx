@@ -36,6 +36,7 @@ import { placeNames } from './places.ts';
 import {
   coverageParts,
   estimateLead,
+  simulatedNote,
   sriClassScale,
   summaryInsights,
   unitRows,
@@ -100,6 +101,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
   const steps = sriClassScale(estimate.sriClasses, estimate.total);
   const parts = coverageParts(estimate.coverage);
   const insights = summaryInsights(rows, estimate.simulation);
+  const simulated = simulatedNote(estimate.coverage, estimate.simulation);
   const openRow = rows.find((row) => row.key === openKey);
   const customPeriod = selection.from !== undefined || selection.to !== undefined;
   // Ninguna unidad con regla tiene nivel: lo que haya sale solo de lo declarado.
@@ -203,15 +205,22 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="flex flex-col gap-3 lg:col-span-7">
           <CoverageBar parts={parts} simulated={estimate.simulation} />
-          {estimate.coverage.simulated.length > 0 && (
-            <Alert variant="simulated">
-              <FlaskConicalIcon />
-              <AlertDescription className="text-simulated">
-                {estimate.simulation
-                  ? `Base de simulación: los ${estimate.coverage.inferred.length} servicios inferidos son simulados.`
-                  : `${estimate.coverage.simulated.length} de los ${estimate.coverage.inferred.length} servicios inferidos usan datos simulados (${estimate.coverage.simulated.join(', ')}).`}
-              </AlertDescription>
-            </Alert>
+          {simulated && (
+            <Card size="sm" role="region" aria-label="Servicios con datos simulados">
+              <CardContent className="flex flex-row flex-wrap items-center justify-between gap-3">
+                <span className="text-[13px] text-muted-foreground">{simulated.text}</span>
+                <ul className="flex flex-wrap gap-1.5">
+                  {simulated.serviceIds.map((id) => (
+                    <li
+                      key={id}
+                      className="inline-flex h-5.5 items-center rounded-[4px] border border-simulated/30 bg-simulated/10 px-2 font-mono text-xs font-[510] tracking-[-0.01em] text-simulated"
+                    >
+                      {id}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
           )}
         </div>
         <Card className="lg:col-span-5">

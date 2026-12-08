@@ -7,6 +7,7 @@ import {
   estimateLead,
   filterUnits,
   gaugeSegments,
+  simulatedNote,
   sortUnits,
   sriClassScale,
   summaryInsights,
@@ -126,6 +127,28 @@ describe('cobertura', () => {
   it('si nada puntúa, solo el grupo de lo que no', () => {
     const nothing = { ...coverage, inferred: [], declared: [] };
     expect(coverageGroups(coverageParts(nothing)).map((group) => group.label)).toEqual(['No puntúan']);
+  });
+});
+
+describe('nota de simulados', () => {
+  it('cuántos inferidos usan datos simulados, con sus ids', () => {
+    expect(simulatedNote({ inferred: ['H-1a', 'L-2', 'E-4'], simulated: ['H-1a', 'L-2'] }, false)).toEqual({
+      text: '2 de los 3 servicios inferidos usan datos simulados',
+      serviceIds: ['H-1a', 'L-2'],
+    });
+    expect(simulatedNote({ inferred: ['L-2', 'E-4'], simulated: ['L-2'] }, false)?.text).toBe(
+      '1 de los 2 servicios inferidos usa datos simulados',
+    );
+  });
+
+  it('en la base de simulación, lo dice para todos', () => {
+    expect(simulatedNote({ inferred: ['L-2'], simulated: ['L-2'] }, true)?.text).toBe(
+      'Base de simulación: todos los servicios inferidos son simulados',
+    );
+  });
+
+  it('sin simulados, sin nota', () => {
+    expect(simulatedNote({ inferred: ['E-4'], simulated: [] }, false)).toBeNull();
   });
 });
 

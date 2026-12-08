@@ -193,6 +193,27 @@ export function coverageGroups(parts: readonly CoveragePart[]): CoverageGroup[] 
     .filter((group) => group.count > 0);
 }
 
+export interface SimulatedNote {
+  text: string;
+  serviceIds: readonly string[];
+}
+
+/**
+ * La nota de los servicios inferidos que usan datos simulados (D-28), con sus
+ * ids; null si ninguno los usa.
+ */
+export function simulatedNote(
+  coverage: Pick<EstimateResponse['coverage'], 'inferred' | 'simulated'>,
+  databaseIsSimulation: boolean,
+): SimulatedNote | null {
+  const count = coverage.simulated.length;
+  if (count === 0) return null;
+  const text = databaseIsSimulation
+    ? 'Base de simulación: todos los servicios inferidos son simulados'
+    : `${count} de los ${coverage.inferred.length} servicios inferidos ${count === 1 ? 'usa' : 'usan'} datos simulados`;
+  return { text, serviceIds: coverage.simulated };
+}
+
 // ── Unidades evaluadas con regla ────────────────────────────────────────────
 
 export interface UnitRow {
