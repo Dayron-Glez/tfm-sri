@@ -64,7 +64,8 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
                 />
               }
             >
-              {row.value !== null && (
+              {/* Con 0 %, solo el carril: un relleno mínimo haría creer que hay algo. */}
+              {row.value !== null && row.value > 0 && (
                 <span
                   aria-hidden="true"
                   className="block h-full min-w-2.5 origin-left animate-grow-x rounded-full bg-chart-1 motion-reduce:animate-none"
