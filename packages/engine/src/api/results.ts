@@ -93,6 +93,7 @@ export class ResultStore {
       ...windowFields(profile, window),
       total: estimate.total,
       sriClass: estimate.sriClass,
+      sriClasses: [...this.options.setupConfig.catalog.sri_classes].sort((a, b) => a.min - b.min),
       keyFunctionalities: estimate.keyFunctionalities,
       services: estimate.services.map((score) => ({
         serviceId: score.serviceId,
@@ -100,6 +101,7 @@ export class ResultStore {
         domain: score.domain,
         status: score.status,
         levels: score.levels,
+        maxLevel: servicesById.get(score.serviceId)?.max_level ?? Math.max(0, ...score.levels),
         usesSimulatedData: score.usesSimulatedData,
       })),
       coverage: estimate.coverage,

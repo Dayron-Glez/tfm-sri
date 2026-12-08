@@ -115,6 +115,7 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
         <SummarySection
           selection={selection}
           serviceHref={(serviceId, unitId) => formatHash({ ...serviceRoute(serviceId), unitId })}
+          onResetPeriod={() => onNavigate({ ...route, from: undefined, to: undefined })}
         />
       );
     case 'edificio':

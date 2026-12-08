@@ -73,7 +73,7 @@ export function DailyChart({ group, databaseIsSimulation }: DailyChartProps) {
       role="figure"
       aria-label={`${group.title}, ${group.subtitle}${first && last ? `, del ${formatDayShort(first)} al ${formatDayShort(last)}` : ''}. Con el teclado, las flechas recorren los días; la tabla tiene los mismos datos.`}
     >
-      <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} accessibilityLayer>
+      <ComposedChart data={rows} margin={{ top: 8, right: 20, bottom: 0, left: 0 }} barGap={2} accessibilityLayer>
         <CartesianGrid vertical={false} />
         {gaps.map((gap) => (
           <ReferenceArea

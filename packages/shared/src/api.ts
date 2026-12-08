@@ -175,6 +175,11 @@ export const EstimateResponseSchema = z
     /** Estimación del SRI en %, nunca un certificado (D-47); null si nada puntúa. */
     total: z.number().nullable(),
     sriClass: z.string().nullable(),
+    /**
+     * Las clases del método oficial (catálogo), de menor a mayor: la web dibuja
+     * la escala sin fijar los cortes en su código.
+     */
+    sriClasses: z.array(z.object({ class: z.string(), min: z.number(), max: z.number() }).strict()),
     keyFunctionalities: z.record(z.string(), z.number().nullable()),
     services: z.array(
       z
@@ -184,6 +189,8 @@ export const EstimateResponseSchema = z
           domain: z.string(),
           status: z.enum(SERVICE_STATUSES),
           levels: z.array(z.number().int()),
+          /** El nivel más alto del catálogo: la web dice «3 de 4». */
+          maxLevel: z.number().int(),
           usesSimulatedData: z.boolean(),
         })
         .strict(),

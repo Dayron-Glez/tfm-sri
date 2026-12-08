@@ -2,7 +2,7 @@
 // si lo es, leyenda, y un conmutador entre la gráfica y una tabla con los
 // mismos datos. La tabla nunca es opcional: el tooltip no puede ser la única
 // vía para leer un valor.
-import { ChartColumnIcon, ChartLineIcon, TableIcon } from 'lucide-react';
+import { ChartBarIcon, ChartColumnIcon, ChartLineIcon, TableIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   Card,
@@ -32,7 +32,7 @@ interface ChartFrameProps {
   subtitle?: string;
   simulated?: boolean;
   /** El icono del botón «Gráfica». */
-  kind: 'line' | 'columns';
+  kind: 'line' | 'columns' | 'bars';
   legend?: readonly LegendItem[];
   chart: ReactNode;
   table: ReactNode;
@@ -61,11 +61,11 @@ export function ChartFrame({
   footnote,
 }: ChartFrameProps) {
   const [view, setView] = useState<View>('chart');
-  const ChartIcon = kind === 'line' ? ChartLineIcon : ChartColumnIcon;
+  const ChartIcon = kind === 'line' ? ChartLineIcon : kind === 'bars' ? ChartBarIcon : ChartColumnIcon;
   return (
     <Card size="sm" className="min-w-0">
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
+        <CardTitle className="flex flex-wrap items-center gap-2 font-[590] tracking-[-0.011em] group-data-[size=sm]/card:text-[15px]">
           {title}
           {simulated && <SimulatedBadge />}
         </CardTitle>
@@ -91,7 +91,7 @@ export function ChartFrame({
           </ToggleGroup>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-1">
         {legend.length > 0 && view === 'chart' && (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Leyenda">
             {legend.map((item) => (

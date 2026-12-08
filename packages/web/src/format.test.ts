@@ -7,9 +7,11 @@ import {
   addDays,
   dailyAggregateLabel,
   formatDate,
+  formatDays,
   formatDayLong,
   formatDayShort,
   formatDateTime,
+  floorLabel,
   formatElapsed,
   formatLevel,
   formatPercent,
@@ -17,6 +19,7 @@ import {
   isSimulated,
   periodLabel,
   placeLabel,
+  shortPeriodLabel,
   windowLabel,
 } from './format.ts';
 
@@ -57,6 +60,16 @@ describe('formato de la web', () => {
 });
 
 describe('periodo', () => {
+  it('los días de la ventana concuerdan en número', () => {
+    expect(formatDays(1)).toBe('1 día');
+    expect(formatDays(7)).toBe('7 días');
+    expect(formatDays(1, true)).toBe('1 día simulado');
+    expect(formatDays(7, true)).toBe('7 días simulados');
+    expect(windowLabel({ from: '2026-12-07', to: '2026-12-08', days: 1 })).toBe(
+      'Del 7/12/2026 al 8/12/2026 (sin incluirlo), 1 día.',
+    );
+  });
+
   it('suma días cruzando meses, años y el cambio de hora', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
     expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
@@ -68,6 +81,13 @@ describe('periodo', () => {
     expect(periodLabel({ from: '2026-11-29' })).toBe('Desde el 29/11/2026');
     expect(periodLabel({ to: '2026-12-06' })).toBe('Hasta el 5/12/2026');
     expect(periodLabel({})).toBe('Últimos 7 días');
+  });
+
+  it('la ventana en corto, con el último día incluido', () => {
+    expect(shortPeriodLabel({ from: '2026-11-29', to: '2026-12-06' })).toBe('29 nov – 5 dic');
+    expect(shortPeriodLabel({ from: '2026-11-01', to: '2026-11-08' })).toBe('1 – 7 nov');
+    expect(shortPeriodLabel({ from: '2026-12-31', to: '2027-01-02' })).toBe('31 dic – 1 ene');
+    expect(shortPeriodLabel({ from: '2026-12-07', to: '2026-12-08' })).toBe('7 dic');
   });
 });
 
@@ -96,5 +116,13 @@ describe('días y series por días', () => {
     expect(dailyAggregateLabel('hours_active', 'h', 'contact')).toBe('horas al día con la ventana abierta (h)');
     expect(dailyAggregateLabel('hours_active', 'h', 'humidity')).toBe('horas al día con valor 1 (h)');
     expect(dailyAggregateLabel('daily_increase', 'kWh', 'energy')).toBe('aumento diario (kWh)');
+  });
+});
+
+describe('plantas', () => {
+  it('planta baja, plantas y sótanos', () => {
+    expect(floorLabel(0)).toBe('planta baja');
+    expect(floorLabel(2)).toBe('planta 2');
+    expect(floorLabel(-1)).toBe('sótano 1');
   });
 });

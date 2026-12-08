@@ -9,7 +9,7 @@ import type {
   ServiceStatus,
   SourceState,
 } from '@sri/shared/api';
-import type { Metric } from '@sri/shared';
+import type { InstallationType, Metric, ZoneUse } from '@sri/shared';
 
 const numberFormat = (decimals: number) =>
   new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
@@ -101,6 +101,40 @@ export const KEY_FUNCTIONALITY_LABELS: Record<string, string> = {
   energy_flexibility: 'Flexibilidad energética',
 };
 
+/** El uso de una zona (modelo del perfil), para nombrar lugares: «Salón · planta baja». */
+export const ZONE_USE_LABELS: Record<ZoneUse, string> = {
+  living: 'Salón',
+  kitchen: 'Cocina',
+  bedroom: 'Dormitorio',
+  bathroom: 'Baño',
+  office: 'Despacho',
+  other: 'Estancia',
+};
+
+/** El tipo de una instalación (modelo canónico): «Emisor de calor · Baño, planta 2». */
+export const INSTALLATION_TYPE_LABELS: Record<InstallationType, string> = {
+  environment_sensor: 'Sensor ambiental',
+  heating_emitter: 'Emisor de calor',
+  split_ac: 'Split',
+  ducted_ac: 'Aire por conductos',
+  heat_pump: 'Bomba de calor',
+  dhw_heater: 'Agua caliente',
+  ventilation_unit: 'Ventilación',
+  lighting_circuit: 'Iluminación',
+  pv_inverter: 'Inversor fotovoltaico',
+  battery: 'Batería',
+  ev_charger: 'Cargador del coche',
+  circuit_meter: 'Medidor de circuito',
+  weather_service: 'Meteorología',
+  grid_tariff: 'Tarifa eléctrica',
+};
+
+/** 0 → «planta baja», 2 → «planta 2», −1 → «sótano 1». */
+export function floorLabel(floor: number): string {
+  if (floor === 0) return 'planta baja';
+  return floor > 0 ? `planta ${floor}` : `sótano ${-floor}`;
+}
+
 /** El nombre de cada métrica del modelo canónico, para títulos de gráficas. */
 export const METRIC_LABELS: Record<Metric, string> = {
   temperature: 'Temperatura',
@@ -171,7 +205,13 @@ export function formatDayLong(date: string): string {
 
 /** «Del 7/12/2026 al 14/12/2026 (sin incluirlo), 7 días.» */
 export function windowLabel(window: { from: string; to: string; days: number }): string {
-  return `Del ${formatDate(window.from)} al ${formatDate(window.to)} (sin incluirlo), ${window.days} días.`;
+  return `Del ${formatDate(window.from)} al ${formatDate(window.to)} (sin incluirlo), ${formatDays(window.days)}.`;
+}
+
+/** «1 día», «7 días»; con `simulated`, «1 día simulado», «7 días simulados». */
+export function formatDays(days: number, simulated = false): string {
+  const one = days === 1;
+  return `${days} ${one ? 'día' : 'días'}${simulated ? (one ? ' simulado' : ' simulados') : ''}`;
 }
 
 /** Suma días a una fecha «AAAA-MM-DD» (sin horas: no le afectan los cambios de hora). */
@@ -190,6 +230,17 @@ export function periodLabel({ from, to }: { from?: string | undefined; to?: stri
   if (from !== undefined) return `Desde el ${formatDate(from)}`;
   if (last !== undefined) return `Hasta el ${last}`;
   return 'Últimos 7 días';
+}
+
+/**
+ * La ventana en corto, con el último día incluido: «29 nov – 5 dic»; dentro
+ * del mismo mes, «1 – 7 nov». `to` es el día siguiente al último.
+ */
+export function shortPeriodLabel({ from, to }: { from: string; to: string }): string {
+  const last = addDays(to, -1);
+  if (last === from) return formatDayShort(from);
+  const sameMonth = from.slice(0, 7) === last.slice(0, 7);
+  return `${sameMonth ? Number(from.slice(8)) : formatDayShort(from)} – ${formatDayShort(last)}`;
 }
 
 /** Segundos transcurridos como en un cronómetro: 37 → «0:37», 125 → «2:05». */
