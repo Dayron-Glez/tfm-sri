@@ -18,6 +18,7 @@ import {
   isSimulated,
   periodLabel,
   placeLabel,
+  shortPeriodLabel,
   windowLabel,
 } from './format.ts';
 
@@ -69,6 +70,13 @@ describe('periodo', () => {
     expect(periodLabel({ from: '2026-11-29' })).toBe('Desde el 29/11/2026');
     expect(periodLabel({ to: '2026-12-06' })).toBe('Hasta el 5/12/2026');
     expect(periodLabel({})).toBe('Últimos 7 días');
+  });
+
+  it('la ventana en corto, con el último día incluido', () => {
+    expect(shortPeriodLabel({ from: '2026-11-29', to: '2026-12-06' })).toBe('29 nov – 5 dic');
+    expect(shortPeriodLabel({ from: '2026-11-01', to: '2026-11-08' })).toBe('1 – 7 nov');
+    expect(shortPeriodLabel({ from: '2026-12-31', to: '2027-01-02' })).toBe('31 dic – 1 ene');
+    expect(shortPeriodLabel({ from: '2026-12-07', to: '2026-12-08' })).toBe('7 dic');
   });
 });
 

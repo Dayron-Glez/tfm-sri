@@ -5,7 +5,15 @@
 // (D-47); lo simulado lleva su etiqueta en cada vista (D-28).
 import type { BuildingDetail, EstimateResponse } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
-import { CircleHelpIcon, FlaskConicalIcon, InfoIcon, LightbulbIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  CircleHelpIcon,
+  ClipboardListIcon,
+  FlaskConicalIcon,
+  InfoIcon,
+  LightbulbIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
+import { cn } from 'cn';
 import { useMemo, useRef, useState } from 'react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, estimateQuery } from '../api/queries.ts';
@@ -18,14 +26,16 @@ import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
 import { UnitsTable } from '../components/sri/units-table.tsx';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '../components/ui/alert.tsx';
+import { Badge } from '../components/ui/badge.tsx';
 import { Button } from '../components/ui/button.tsx';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card.tsx';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
-import { periodLabel } from '../format.ts';
+import { shortPeriodLabel } from '../format.ts';
 import { placeNames } from './places.ts';
 import {
   coverageParts,
+  estimateLead,
   sriClassScale,
   summaryInsights,
   unitRows,
@@ -33,6 +43,9 @@ import {
   type UnitFilter,
   type UnitRow,
 } from './summary-view.ts';
+
+/** Los títulos de las cards del resumen, como los de las gráficas. */
+const CARD_TITLE = 'font-[590] tracking-[-0.011em] group-data-[size=sm]/card:text-[15px]';
 
 interface SummarySectionProps {
   selection: Selection;
@@ -138,35 +151,50 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
+        <Card size="sm">
           <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
-              Estimación del SRI
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      aria-label="Qué es la estimación del SRI"
-                      className="rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                  }
-                >
-                  <InfoIcon className="size-4" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-72">
-                  Calculada con el método oficial del SRI a partir de los datos del edificio. Es una estimación: no es
-                  un certificado oficial.
-                </TooltipContent>
-              </Tooltip>
-              {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
-            </CardTitle>
-            <CardDescription>
-              {periodLabel({ from: estimate.from, to: estimate.to })} · {estimate.days} días
-            </CardDescription>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <CardTitle className={cn('flex items-center gap-1.5', CARD_TITLE)}>
+                Estimación del SRI
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="Qué es la estimación del SRI"
+                        className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    }
+                  >
+                    <InfoIcon className="size-4" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-72">
+                    Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es una
+                    estimación: no es un certificado oficial.
+                  </TooltipContent>
+                </Tooltip>
+              </CardTitle>
+              <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+                {shortPeriodLabel(estimate)} · {estimate.days} días{estimate.simulation ? ' simulados' : ''}
+              </span>
+            </div>
+            {(estimate.simulation || noMeasurements) && (
+              <CardAction className="flex gap-1.5">
+                {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
+                {noMeasurements && (
+                  <Badge variant="warning">
+                    <ClipboardListIcon aria-hidden="true" />
+                    solo declarados
+                  </Badge>
+                )}
+              </CardAction>
+            )}
           </CardHeader>
-          <CardContent className="flex flex-1 items-center justify-center">
+          <CardContent className="flex flex-1 flex-col items-center justify-center gap-4.5 pt-3 pb-1.5">
             <SriGauge total={estimate.total} steps={steps} />
+            <p className="max-w-95 text-center text-[13px] leading-normal text-muted-foreground">
+              {estimateLead(steps, { databaseIsSimulation: estimate.simulation, onlyDeclared: noMeasurements })}
+            </p>
           </CardContent>
         </Card>
         <KeyFunctionalityBars values={estimate.keyFunctionalities} simulated={estimate.simulation} />

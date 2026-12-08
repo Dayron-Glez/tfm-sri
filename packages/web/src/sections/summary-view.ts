@@ -42,6 +42,37 @@ export function sriClassScale(classes: EstimateResponse['sriClasses'], total: nu
   });
 }
 
+const ORDINALS = [
+  'primera',
+  'segunda',
+  'tercera',
+  'cuarta',
+  'quinta',
+  'sexta',
+  'séptima',
+  'octava',
+  'novena',
+  'décima',
+];
+
+/**
+ * La línea que lee la cifra bajo el medidor: en qué clase cae y de qué sale.
+ * Sin unidades que juzguen, la cifra sale solo de lo declarado y lo dice.
+ */
+export function estimateLead(
+  steps: readonly SriClassStep[],
+  { databaseIsSimulation, onlyDeclared }: { databaseIsSimulation: boolean; onlyDeclared: boolean },
+): string {
+  const current = steps.find((step) => step.current);
+  if (!current) return 'Nada puntúa: este periodo no tiene clase del SRI.';
+  if (onlyDeclared) {
+    return 'Sin mediciones que juzguen, la cifra sale solo de lo declarado: no dice nada de cómo funciona el edificio.';
+  }
+  const ordinal = ORDINALS[current.position - 1] ?? `${current.position}.ª`;
+  const source = databaseIsSimulation ? 'los datos simulados' : 'los datos de la ventana';
+  return `Con ${source} y lo declarado, el edificio está en la ${ordinal} de las ${steps.length} clases del SRI.`;
+}
+
 export interface GaugeSegment extends SriClassStep {
   /**
    * Dónde empieza y acaba el trazo del tramo en la escala de 0 a 100, ya sin

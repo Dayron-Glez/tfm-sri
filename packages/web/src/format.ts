@@ -226,6 +226,17 @@ export function periodLabel({ from, to }: { from?: string | undefined; to?: stri
   return 'Últimos 7 días';
 }
 
+/**
+ * La ventana en corto, con el último día incluido: «29 nov – 5 dic»; dentro
+ * del mismo mes, «1 – 7 nov». `to` es el día siguiente al último.
+ */
+export function shortPeriodLabel({ from, to }: { from: string; to: string }): string {
+  const last = addDays(to, -1);
+  if (last === from) return formatDayShort(from);
+  const sameMonth = from.slice(0, 7) === last.slice(0, 7);
+  return `${sameMonth ? Number(from.slice(8)) : formatDayShort(from)} – ${formatDayShort(last)}`;
+}
+
 /** Segundos transcurridos como en un cronómetro: 37 → «0:37», 125 → «2:05». */
 export function formatElapsed(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));

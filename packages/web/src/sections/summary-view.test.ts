@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Place } from './places.ts';
 import {
   coverageParts,
+  estimateLead,
   filterUnits,
   gaugeSegments,
   sortUnits,
@@ -35,6 +36,27 @@ describe('escala de clases', () => {
 
   it('sin estimación, ninguna marcada', () => {
     expect(sriClassScale(CLASSES, null).some((step) => step.current)).toBe(false);
+  });
+});
+
+describe('lectura de la cifra', () => {
+  const real = { databaseIsSimulation: false, onlyDeclared: false };
+
+  it('dice en qué clase cae y de qué sale', () => {
+    expect(estimateLead(sriClassScale(CLASSES, 10.9), real)).toBe(
+      'Con los datos de la ventana y lo declarado, el edificio está en la primera de las 3 clases del SRI.',
+    );
+    expect(estimateLead(sriClassScale(CLASSES, 95), { ...real, databaseIsSimulation: true })).toBe(
+      'Con los datos simulados y lo declarado, el edificio está en la tercera de las 3 clases del SRI.',
+    );
+  });
+
+  it('solo con lo declarado, avisa de que no dice cómo funciona', () => {
+    expect(estimateLead(sriClassScale(CLASSES, 10.9), { ...real, onlyDeclared: true })).toMatch(/solo de lo declarado/);
+  });
+
+  it('sin clase, lo dice', () => {
+    expect(estimateLead(sriClassScale(CLASSES, null), real)).toMatch(/no tiene clase/);
   });
 });
 
