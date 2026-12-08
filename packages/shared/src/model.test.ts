@@ -5,6 +5,7 @@ import {
   METRIC_UNITS,
   ReadingSchema,
   canonicalTopic,
+  isStepActive,
   type MetricKind,
   type Reading,
 } from './model.ts';
@@ -50,5 +51,18 @@ describe('METRIC_KIND (D-75)', () => {
     expect(byKind('counter')).toEqual(['energy', 'grid_import_energy', 'grid_export_energy']);
     for (const metric of byKind('counter')) expect(METRIC_UNITS[metric]).toBe('kWh');
     expect(byKind('step')).toEqual(expect.arrayContaining(['occupancy', 'contact', 'state', 'mode']));
+  });
+});
+
+describe('isStepActive (D-104)', () => {
+  it('un estado está activo con el valor 1', () => {
+    expect(isStepActive('occupancy', 1)).toBe(true);
+    expect(isStepActive('occupancy', 0)).toBe(false);
+    expect(isStepActive('state', 1)).toBe(true);
+  });
+
+  it('la ventana está activa cuando está abierta: contact 0, porque 1 es cerrada', () => {
+    expect(isStepActive('contact', 0)).toBe(true);
+    expect(isStepActive('contact', 1)).toBe(false);
   });
 });
