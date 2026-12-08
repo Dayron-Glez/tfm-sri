@@ -1,7 +1,8 @@
 // Las unidades evaluadas con regla: buscador, chips de filtro con su cuenta,
 // columnas que se ordenan («desconocido» siempre al final) y una fila que abre
-// su evidencia. La fila entera responde al ratón; con el teclado, el botón de
-// la última columna.
+// su evidencia. Al filtrar, buscar u ordenar, el chip pulsado rebota y las
+// filas vuelven a entrar en cascada. La fila entera responde al ratón; con el
+// teclado, el botón de la última columna.
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -94,7 +95,10 @@ export function UnitsTable({
                 size="sm"
                 variant={filter === key ? 'secondary' : 'outline'}
                 aria-pressed={filter === key}
-                className={cn(filter === key && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                className={cn(
+                  'motion-safe:aria-pressed:animate-chip-pop',
+                  filter === key && 'bg-primary/10 text-primary hover:bg-primary/15',
+                )}
                 onClick={() => onFilterChange(key)}
               >
                 {FILTER_LABELS[key]}
@@ -177,12 +181,14 @@ export function UnitsTable({
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
-              {visible.map((row) => (
+            {/* Otra clave al cambiar el filtro, la búsqueda o el orden: las filas vuelven a entrar en cascada. */}
+            <TableBody key={`${filter}|${query}|${sort.key}|${sort.direction}`}>
+              {visible.map((row, index) => (
                 <TableRow
                   key={row.key}
                   data-state={row.key === selectedKey ? 'selected' : undefined}
-                  className="cursor-pointer"
+                  className="animate-row-in cursor-pointer motion-reduce:animate-none"
+                  style={{ animationDelay: `${Math.min(index, 6) * 25}ms` }}
                   onClick={() => onOpen(row)}
                 >
                   {/* Los nombres oficiales son largos: aquí sí se parten en líneas, para que se vean el nivel y la confianza. */}
