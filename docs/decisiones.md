@@ -1699,6 +1699,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 08/12/2026 — Tema de la web
+
+### D-105 · Tema oscuro estilo Linear; el lima, solo para la acción principal
+
+**Contexto.** El tema oscuro de D-103 era el claro con los colores invertidos: grises azulados y el teal aclarado como color de marca, que teñía filtros, pestañas, enlaces e iconos. El lienzo del rediseño se revisó con la escala de Linear, que en oscuro separa las superficies con grises casi negros y deja un solo acento muy saturado. En el SRI compiten además los colores de los datos (series esperada e inferida, estados, lo simulado), y un acento repartido por toda la interfaz les quita protagonismo.
+
+**Decisión.**
+- **El claro conserva el teal** #0f6e6a. El lienzo de la página pasa a #f7f8fa, y las tarjetas llevan borde fino y sombra mínima.
+- **El oscuro toma la escala de Linear:** lienzo #08090a; tarjetas y barra lateral #0f1011; popovers #161718; rellenos y bordes neutros #23252a; campos #383b3f; texto #f7f8f8, #d0d6e0 y #8a8f98, y foco #d0d6e0, como un borde iluminado. heat-1 sube a #264872 para separarse del fondo. chart-*, ordinal-*, el resto del mapa de calor, simulated y los estados no cambian.
+- **El lima #e4f222 (primary) solo marca la acción principal de cada vista y la navegación activa.** La sección activa de la barra lleva fondo neutro y una raya lima de 2 px. Los seleccionados de filtros, pestañas y segmentados, los enlaces, los iconos, las insignias primary, el interruptor encendido y las cajas de icono van en neutros: relleno #23252a, borde que llega a 3:1 y texto #f7f8f8.
+- **«Recalcular» es la acción principal** (variant default) salvo cuando la sección enseña la suya: la API caída, un error de la sección, el cálculo de escenarios cancelado, Escenarios con la base real a la espera de la campaña o el Resumen de un periodo sin mediciones. La regla es una función pura con tests (`recalcVariant`).
+- **En los dos temas:** Inter con los rasgos cv01 y ss03 (solo en la sans, no en la mono); pesos 400, 510 y 590, nada en 700; tracking -0,022em en cifras grandes y títulos de página, y -0,011em en títulos de tarjeta; radios 4 (insignias), 6 (botones e inputs) y 12 (tarjetas).
+
+**Motivo.** Un acento tan saturado sobre negro solo funciona si escasea: el ojo va a la única acción, y los datos conservan sus colores sin competir con la interfaz.
+
+**Consecuencias.**
+- Los tokens cambian solo en `styles.css`; los componentes llevan los seleccionados a neutros con variantes `dark:`, y el claro queda como estaba.
+- Un test (`theme-contrast.test.ts`) lee `styles.css` y comprueba en los dos temas que cada par de texto pasa AA y el foco llega a 3:1.
+- Los estados de una sección que llevan su propia acción principal lo dicen con `situation` en `StateView`. Las secciones que se rediseñen con los estados de la campaña pendiente o del periodo sin mediciones tienen que pasarlo para que Recalcular ceda.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
