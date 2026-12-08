@@ -210,6 +210,11 @@ export const EstimateResponseSchema = z
   .strict();
 export type EstimateResponse = z.infer<typeof EstimateResponseSchema>;
 
+/**
+ * Cómo resume un día cada serie: `mean`, la media; `hours_active`, las horas en que la métrica está
+ * activa según `isStepActive` (valor 1, salvo `contact`: la ventana abierta, D-104); `daily_increase`,
+ * lo que sube el contador.
+ */
 export const DAILY_AGGREGATES = ['mean', 'hours_active', 'daily_increase'] as const;
 export const DailyAggregateSchema = z.enum(DAILY_AGGREGATES);
 export type DailyAggregate = z.infer<typeof DailyAggregateSchema>;

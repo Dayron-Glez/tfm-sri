@@ -22,6 +22,13 @@ describe('dailySeries: un valor al día, nunca por horas (D-96)', () => {
         metric: 'occupancy',
         samples: every(5, 0, 2 * DAY, (m) => (m >= 8 * 60 && m < 11 * 60 ? 1 : 0)),
       },
+      // Ventana (contact 1 = cerrada): abierta 2 h el primer día (de 9 a 11) y cerrada todo el segundo.
+      {
+        installation: 'window',
+        zone: 'z',
+        metric: 'contact',
+        samples: every(5, 0, 2 * DAY, (m) => (m >= 9 * 60 && m < 11 * 60 ? 0 : 1)),
+      },
       // Energía: el contador sube 0,5 kWh cada día.
       {
         installation: 'meter',
@@ -47,6 +54,13 @@ describe('dailySeries: un valor al día, nunca por horas (D-96)', () => {
     const daily = dailySeries(data, seriesOf(data, 'sensor', 'occupancy'));
     expect(daily).toMatchObject({ aggregate: 'hours_active', unit: 'h' });
     expect(daily.points[0]!.value).toBeCloseTo(3);
+    expect(daily.points[1]!.value).toBe(0);
+  });
+
+  it('la ventana da las horas del día abierta, no las cerrada (D-104)', () => {
+    const daily = dailySeries(data, seriesOf(data, 'window', 'contact'));
+    expect(daily).toMatchObject({ aggregate: 'hours_active', unit: 'h' });
+    expect(daily.points[0]!.value).toBeCloseTo(2);
     expect(daily.points[1]!.value).toBe(0);
   });
 

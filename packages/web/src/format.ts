@@ -163,12 +163,13 @@ export const METRIC_LABELS: Record<Metric, string> = {
 };
 
 /**
- * Qué cuenta una serie de horas con valor 1 según su métrica (convenios de
- * model.ts: `contact` 1 = cerrada). Siempre horas al día, nunca a qué horas.
+ * Qué cuenta una serie de horas activas según su métrica: el motor cuenta las
+ * de valor 1, salvo en `contact`, donde cuenta las de ventana abierta (D-104).
+ * Siempre horas al día, nunca a qué horas.
  */
 const HOURS_ACTIVE_LABELS: Partial<Record<Metric, string>> = {
   occupancy: 'horas al día con la zona ocupada (h)',
-  contact: 'horas al día con la ventana cerrada (h)',
+  contact: 'horas al día con la ventana abierta (h)',
   state: 'horas al día encendido (h)',
 };
 

@@ -1681,6 +1681,24 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 08/12/2026 — Evidencia por días
+
+### D-104 · La evidencia por días de la ventana cuenta las horas abierta
+
+**Contexto.** D-96 resume cada métrica de estado en horas al día (en marcha, ocupada), y el código contaba las horas con valor 1. En `contact`, el 1 es la ventana **cerrada** (el convenio de Zigbee2MQTT que sigue el modelo canónico), así que la gráfica de la ventana enseñaba las horas cerrada: casi 24 cada día, una cifra que no dice nada. DE-2 va de aperturas, y lo que interesa ver es cuánto tiempo estuvo abierta. La confusión salió al revisar el lienzo del rediseño, que rotulaba «abierta» la serie de horas cerrada. Se comprobó de punta a punta, y el simulador, el conector, el motor y la web eran coherentes entre sí.
+
+**Decisión.**
+- En la evidencia por días, cada métrica de estado cuenta las horas en que está **activa**. Activa es el valor 1, salvo en `contact`, donde es el 0: la ventana abierta.
+- El dato vive en `shared` (`isStepActive`), junto a los convenios del modelo, y el motor no tiene casos por métrica.
+- **No cambia el convenio canónico**: `contact` 1 = cerrada sigue igual en el modelo, los mapas, el simulador, los KPIs y las reglas. Solo cambia qué cuenta la gráfica.
+- La web rotula la serie «horas al día con la ventana abierta (h)».
+
+**Consecuencias.**
+- La API sigue con la misma forma (`hours_active`, en horas); cambia el significado del valor para `contact`.
+- Ninguna regla ni umbral cambia (`reglas-v1`).
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

@@ -130,6 +130,19 @@ export const METRIC_KIND = {
   price: 'step',
 } as const satisfies Record<Metric, MetricKind>;
 
+/**
+ * En la evidencia por días, una métrica de estado se resume en las horas en que
+ * está activa (D-96). Pensado para estados binarios: activa es el valor 1 (desde
+ * 0,5), salvo en `contact`, cuyo 1 es la ventana cerrada; ahí cuenta el tiempo
+ * abierta (D-104).
+ */
+const ACTIVE_WHEN_ZERO: ReadonlySet<Metric> = new Set<Metric>(['contact']);
+
+export function isStepActive(metric: Metric, value: number): boolean {
+  const isOne = value >= 0.5;
+  return ACTIVE_WHEN_ZERO.has(metric) ? !isOne : isOne;
+}
+
 export const ORIGINS = ['measured', 'simulated'] as const;
 export const OriginSchema = z.enum(ORIGINS);
 export type Origin = z.infer<typeof OriginSchema>;
