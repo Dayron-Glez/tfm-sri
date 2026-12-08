@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, dataStatusQuery } from '../api/queries.ts';
 import { BuildingZones } from '../components/sri/building-zones.tsx';
+import { MeasureMore } from '../components/sri/measure-more.tsx';
 import { ServiceClassification } from '../components/sri/service-classification.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
@@ -26,6 +27,8 @@ import { cn } from 'cn';
 import {
   buildingKpis,
   installationOrigins,
+  isAllSimulated,
+  measureMore,
   staleInstallations,
   zoneCards,
   type InstallationOrigin,
@@ -68,6 +71,7 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
   );
   const kpis = buildingKpis(detail, origins, { simulation, recentKnown: stale !== undefined });
   const cards = useMemo(() => zoneCards(detail, origins), [detail, origins]);
+  const toMeasure = useMemo(() => (isAllSimulated(detail) ? [] : measureMore(detail)), [detail]);
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -77,6 +81,8 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
       </div>
       <BuildingZones detail={detail} origins={origins} cards={cards} serviceHref={serviceHref} />
       <ServiceClassification detail={detail} simulation={simulation} serviceHref={serviceHref} />
+      {/* Un edificio de prueba no tiene nada que comprar: todo se simula. */}
+      {toMeasure.length > 0 && <MeasureMore items={toMeasure} serviceHref={serviceHref} />}
     </div>
   );
 }

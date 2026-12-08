@@ -528,7 +528,7 @@ export function measureMore(detail: BuildingDetail): MeasureItem[] {
     const what = [...byPlace].map(([where, metrics]) => `${upperFirst(listPhrase(metrics))} · ${where}`).join(' + ');
     const text =
       service.state === 'rule'
-        ? `${service.name}. Hoy se evalúa con datos simulados: con esto pasaría a datos medidos.`
+        ? `${service.name}. Hoy se evalúa con datos simulados: con esto se podría evaluar con datos medidos.`
         : `${service.name}. Hoy faltan datos para evaluarlo: con esto se evaluaría con datos medidos.`;
     return [{ serviceId: service.serviceId, metric: first, what, text, link: service.state === 'rule' }];
   });

@@ -375,7 +375,7 @@ describe('para medir más', () => {
         serviceId: 'H-1',
         metric: 'temperature',
         what: 'Temperatura · Salón y Cocina',
-        text: 'Servicio H-1. Hoy se evalúa con datos simulados: con esto pasaría a datos medidos.',
+        text: 'Servicio H-1. Hoy se evalúa con datos simulados: con esto se podría evaluar con datos medidos.',
         link: true,
       },
       {
