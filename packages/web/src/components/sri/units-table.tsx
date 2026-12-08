@@ -38,6 +38,9 @@ const FILTER_LABELS: Record<UnitFilter, string> = {
   simulated: 'Con datos simulados',
 };
 
+/** El título de la card, como los de las demás cards del resumen y las gráficas. */
+const TITLE = 'text-[15px] font-[590] tracking-[-0.011em]';
+
 interface Column {
   key: UnitSortKey | null;
   label: string;
@@ -86,7 +89,7 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Servicios evaluados con regla</CardTitle>
+          <CardTitle className={TITLE}>Servicios evaluados con regla</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center">
@@ -111,7 +114,7 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Servicios evaluados con regla</CardTitle>
+        <CardTitle className={TITLE}>Servicios evaluados con regla</CardTitle>
         <CardDescription>
           {rows.length} unidades en {services} servicios · pulsa una fila para ver su evidencia
         </CardDescription>
