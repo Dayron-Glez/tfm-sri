@@ -376,7 +376,12 @@ describe('clasificación de los servicios', () => {
     expect(tileDescription(heating!.tiles[0]!)).toBe(
       'H-1, Servicio H-1: con regla, se evalúa con datos simulados. Abrir en Servicios',
     );
-    expect(tileDescription(lighting!.tiles[1]!)).toBe('L-2, Servicio L-2: faltan datos, faltan datos para evaluarla');
+    // El punto rojo de «faltan datos» no repite el estado; en una regla, sí lo dice.
+    expect(tileDescription(lighting!.tiles[1]!)).toBe('L-2, Servicio L-2: faltan datos');
+    const [, , electricity] = classificationRows(house, realOrigins(['inversor']), false);
+    expect(tileDescription(electricity!.tiles[0]!)).toBe(
+      'E-4, Servicio E-4: con regla, faltan datos de alguna de sus instalaciones. Abrir en Servicios',
+    );
   });
 
   it('el nivel declarado de los declarativos, o que falta la respuesta', () => {

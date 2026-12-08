@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { APPLICABILITY_LABELS } from '@/format';
 import {
+  TILE_MARK_LEGEND,
   classificationList,
   classificationRows,
   declaredLevelNote,
@@ -151,7 +152,7 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
                 {marks.map((mark) => (
                   <li key={mark} className="flex items-center gap-1.5">
                     <span aria-hidden="true" className={cn('size-1.5 rounded-full', MARK_DOT[mark])} />
-                    {mark === 'simulated' ? 'regla con datos simulados' : 'sin datos'}
+                    {TILE_MARK_LEGEND[mark]}
                   </li>
                 ))}
               </ul>
@@ -281,7 +282,8 @@ function Tile({ tile, dimmed, delay, entrance, href }: TileProps) {
           tile.link ? (
             <a href={href} aria-label={tileDescription(tile)} className={className} style={style} />
           ) : (
-            <span tabIndex={0} aria-label={tileDescription(tile)} className={className} style={style} />
+            // No es interactiva: una imagen con nombre, fuera del orden de tabulación. La Tabla da lo mismo.
+            <span role="img" aria-label={tileDescription(tile)} className={className} style={style} />
           )
         }
       >

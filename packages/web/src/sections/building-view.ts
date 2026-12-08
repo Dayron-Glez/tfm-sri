@@ -479,10 +479,16 @@ export function domainDescription(row: Pick<DomainRow, 'name' | 'tiles'>): strin
   return `${row.name}, ${services}: ${listPhrase(parts)}`;
 }
 
-/** Lo que dice el punto de una casilla, para el tooltip y los lectores. */
+/** Cada punto en la leyenda del mosaico: «faltan datos», como el estado. */
+export const TILE_MARK_LEGEND: Record<NonNullable<ServiceTile['mark']>, string> = {
+  simulated: 'regla con datos simulados',
+  missing: 'faltan datos',
+};
+
+/** Lo que dice el punto de una casilla, para el tooltip y los lectores; empieza como su leyenda. */
 export const TILE_MARK_LABELS: Record<NonNullable<ServiceTile['mark']>, string> = {
   simulated: 'se evalúa con datos simulados',
-  missing: 'faltan datos para evaluarla',
+  missing: 'faltan datos de alguna de sus instalaciones',
 };
 
 /** Lo que se declaró en el cuestionario: «nivel 2 declarado» o que falta la respuesta; nada si no es declarativo. */
@@ -493,11 +499,10 @@ export function declaredLevelNote(service: ServiceApplicabilityView): string | u
     : `nivel ${service.declaredLevel} declarado`;
 }
 
-/** Lo que se dice de una casilla además de su estado: el nivel declarado y su punto. */
+/** Lo que se dice de una casilla además de su estado: el nivel declarado y su punto, si no lo repite. */
 export function tileNotes(tile: ServiceTile): string[] {
-  return [declaredLevelNote(tile.service), tile.mark && TILE_MARK_LABELS[tile.mark]].filter(
-    (note): note is string => note !== undefined,
-  );
+  const mark = tile.mark && tile.service.state !== 'missing_data' ? TILE_MARK_LABELS[tile.mark] : undefined;
+  return [declaredLevelNote(tile.service), mark].filter((note): note is string => note !== undefined);
 }
 
 /** «H-1a, Control de la emisión: con regla, se evalúa con datos simulados. Abrir en Servicios». */
