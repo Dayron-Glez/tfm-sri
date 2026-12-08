@@ -1,7 +1,7 @@
 // Edificio (PLAN §11, tablero «SecEdificio» del lienzo): los indicadores de las
 // instalaciones por origen, las zonas con sus instalaciones y sus reglas, la
 // clasificación de los 54 servicios y lo que falta medir; si todo es simulado,
-// un aviso de edificio de prueba. Sale del perfil (la API), no de la base; con
+// un aviso de edificio de prueba, y las incoherencias del perfil. Sale del perfil (la API), no de la base; con
 // la de simulación, todo lo que da datos es simulado (D-28). El estado de la
 // ingesta solo dice qué medidas llevan un día sin datos.
 import type { BuildingDetail } from '@sri/shared/api';
@@ -86,6 +86,7 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
           </CardContent>
         </Card>
       )}
+      {detail.warnings.length > 0 && <ProfileWarnings warnings={detail.warnings} />}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((kpi) => (
           <KpiCard key={kpi.key} kpi={kpi} serviceHref={serviceHref} />
@@ -137,6 +138,31 @@ function KpiCard({ kpi, serviceHref }: { kpi: Kpi; serviceHref: (serviceId: stri
             ))}
           </span>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * Las incoherencias entre el perfil y el catálogo que encuentra el motor (un
+ * servicio que no existe, un nivel declarado fuera de rango): el motor las
+ * ignora, pero quien escribe el perfil tiene que verlas.
+ */
+function ProfileWarnings({ warnings }: { warnings: readonly string[] }) {
+  return (
+    <Card size="sm" role="note" aria-labelledby="profile-warnings">
+      <CardContent className="gap-1.5">
+        <p id="profile-warnings" className="flex items-center gap-1.5 text-sm font-[510]">
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive-mark" />
+          {warnings.length === 1
+            ? 'El perfil tiene una incoherencia con el catálogo'
+            : `El perfil tiene ${warnings.length} incoherencias con el catálogo`}
+        </p>
+        <ul className="flex flex-col gap-0.5 text-[13px] text-muted-foreground">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   );
