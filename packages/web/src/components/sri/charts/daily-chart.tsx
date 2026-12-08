@@ -173,7 +173,10 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
               fill={colors[index]}
               maxBarSize={20}
               isAnimationActive={animate}
-              shape={(props: BarShapeProps) => <DailyBar {...props} row={rows[props.index]} seriesIndex={index} />}
+              // `index` cuenta solo las columnas dibujadas: tras un día sin datos, apuntaría al día anterior.
+              shape={(props: BarShapeProps) => (
+                <DailyBar {...props} row={rows[props.originalDataIndex]} seriesIndex={index} />
+              )}
             />
           ),
         )}
