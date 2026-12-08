@@ -1,11 +1,12 @@
 // Las gráficas por días de la evidencia (D-96): un valor por día, nunca por
 // horas. Las series de una unidad con la misma métrica y unidad van juntas
-// (la temperatura del salón y la de la cocina, por ejemplo). Los días con pocos
-// datos se marcan, porque una suma (horas, energía) sale más baja que la real,
-// y los días sin ningún dato se sombrean. Puro, con tests: los componentes
-// solo dibujan.
+// (la temperatura del salón y la de la cocina, por ejemplo). Un día con menos
+// de la mitad de los datos es un hueco, no un cero; uno con datos pero
+// incompleto se marca, porque una suma (horas, energía) sale más baja que la
+// real; y los días sin datos de ninguna serie se sombrean. Puro, con tests:
+// los componentes solo dibujan.
 import type { DailySeries } from '@sri/shared/api';
-import { METRIC_LABELS, PARTIAL_DAY_COVERAGE, dailyAggregateLabel } from '../../../format.ts';
+import { EMPTY_DAY_COVERAGE, PARTIAL_DAY_COVERAGE, dailyHeading, formatShare } from '../../../format.ts';
 
 /** Las medias van en línea; las sumas del día (horas, energía), en columnas. */
 export type DailyChartKind = 'line' | 'columns';
@@ -19,12 +20,15 @@ export interface DailyChartSeries {
 
 export interface DailyChartGroup {
   key: string;
+  /** «Temperatura», «Horas al día con la zona ocupada». */
   title: string;
-  /** Qué es cada valor: «media diaria (°C)», «horas al día con la zona ocupada (h)». */
-  subtitle: string;
+  /** Qué es cada valor: «media diaria · °C», «total del día · h». */
+  meta: string;
   kind: DailyChartKind;
   unit: string;
   decimals: number;
+  /** Horas de un día: el eje va siempre de 0 a 24. */
+  hoursOfDay: boolean;
   series: DailyChartSeries[];
   /** Algún día con datos pero incompleto. */
   hasPartialDays: boolean;
@@ -34,7 +38,7 @@ export interface DailyChartGroup {
 
 export interface DailyChartRow {
   date: string;
-  /** Un valor por serie del grupo, en su orden; null si ese día no tiene datos. */
+  /** Un valor por serie del grupo, en su orden; null si ese día es un hueco. */
   values: (number | null)[];
   /** Parte del día con datos (0-1), por serie. */
   coverages: number[];
@@ -55,7 +59,19 @@ export function isPartialDay(value: number | null, coverage: number): boolean {
   return value !== null && coverage < PARTIAL_DAY_COVERAGE;
 }
 
-export function dailyChartGroups(daily: readonly DailySeries[]): DailyChartGroup[] {
+/** El valor que se dibuja de un día: ninguno si le faltan más de la mitad de los datos. */
+function drawnValue(point: DailySeries['points'][number] | undefined): number | null {
+  return point === undefined || point.coverage < EMPTY_DAY_COVERAGE ? null : point.value;
+}
+
+/**
+ * Los grupos de gráficas de una unidad. `seriesName` pone nombre a cada serie
+ * a partir de su instalación (del perfil); sin él, el id.
+ */
+export function dailyChartGroups(
+  daily: readonly DailySeries[],
+  seriesName: (installation: string) => string = (installation) => installation,
+): DailyChartGroup[] {
   const groups = new Map<string, DailyChartGroup>();
   for (const source of daily) {
     const key = `${source.metric}|${source.aggregate}|${source.unit}`;
@@ -63,19 +79,19 @@ export function dailyChartGroups(daily: readonly DailySeries[]): DailyChartGroup
     if (!group) {
       group = {
         key,
-        title: METRIC_LABELS[source.metric],
-        subtitle: dailyAggregateLabel(source.aggregate, source.unit, source.metric),
+        ...dailyHeading(source.aggregate, source.unit, source.metric),
         kind: source.aggregate === 'mean' ? 'line' : 'columns',
         unit: source.unit,
         decimals: DECIMALS_BY_UNIT[source.unit] ?? 1,
+        hoursOfDay: source.aggregate === 'hours_active',
         series: [],
         hasPartialDays: false,
         isOccupancy: source.metric === 'occupancy',
       };
       groups.set(key, group);
     }
-    group.series.push({ key: `series${group.series.length}`, name: source.installation, source });
-    if (source.points.some((point) => isPartialDay(point.value, point.coverage))) group.hasPartialDays = true;
+    group.series.push({ key: `series${group.series.length}`, name: seriesName(source.installation), source });
+    if (source.points.some((point) => isPartialDay(drawnValue(point), point.coverage))) group.hasPartialDays = true;
   }
   return [...groups.values()];
 }
@@ -87,6 +103,9 @@ export interface ValueAxis {
   tickDecimals: number;
 }
 
+/** Las horas de un día, cada 6 h. */
+const HOURS_OF_DAY_AXIS: ValueAxis = { domain: [0, 24], ticks: [0, 6, 12, 18, 24], tickDecimals: 0 };
+
 /** Un paso «redondo» (1, 2, 2,5, 5 o 10 por una potencia de diez) que parte el tramo en unas cuatro marcas. */
 function niceStep(span: number): number {
   const raw = span / 4;
@@ -96,11 +115,13 @@ function niceStep(span: number): number {
 }
 
 /**
- * El eje de valores con marcas redondas. Las columnas (sumas) parten de cero;
- * una línea (una media, 17 °C) se ajusta a su rango, con un paso de aire abajo
- * que nunca baja de cero si ningún valor es negativo.
+ * El eje de valores con marcas redondas. Las horas de un día van siempre de 0
+ * a 24, para que dos gráficas de horas se lean igual. Las columnas (sumas)
+ * parten de cero; una línea (una media, 17 °C) se ajusta a su rango, con un
+ * paso de aire abajo que nunca baja de cero si ningún valor es negativo.
  */
-export function valueAxis(rows: readonly DailyChartRow[], kind: DailyChartKind): ValueAxis {
+export function valueAxis(rows: readonly DailyChartRow[], kind: DailyChartKind, hoursOfDay = false): ValueAxis {
+  if (hoursOfDay) return HOURS_OF_DAY_AXIS;
   const values = rows.flatMap((row) => row.values.filter((value): value is number => value !== null));
   if (values.length === 0) return { domain: [0, 1], ticks: [0, 1], tickDecimals: 0 };
   let low = 0;
@@ -123,13 +144,16 @@ export function valueAxis(rows: readonly DailyChartRow[], kind: DailyChartKind):
   return { domain: [ticks[0]!, ticks.at(-1)!], ticks, tickDecimals };
 }
 
-/** Una fila por día de cualquiera de las series, en orden; un día que falta en una serie no tiene datos. */
+/**
+ * Una fila por día de cualquiera de las series, en orden. Un día que falta en
+ * una serie, o al que le falta más de la mitad de los datos, es un hueco (null).
+ */
 export function dailyChartRows(series: readonly DailySeries[]): DailyChartRow[] {
   const dates = [...new Set(series.flatMap((one) => one.points.map((point) => point.date)))].sort();
   const byDate = series.map((one) => new Map(one.points.map((point) => [point.date, point])));
   return dates.map((date) => ({
     date,
-    values: byDate.map((points) => points.get(date)?.value ?? null),
+    values: byDate.map((points) => drawnValue(points.get(date))),
     coverages: byDate.map((points) => points.get(date)?.coverage ?? 0),
   }));
 }
@@ -152,4 +176,29 @@ export function missingRanges(rows: readonly DailyChartRow[]): MissingRange[] {
     }
   }
   return ranges;
+}
+
+/**
+ * Los días en que falta una serie pero otra sí tiene datos: en columnas se
+ * marca su sitio, para que no parezca un cero. Los días sin ninguna serie ya
+ * van sombreados.
+ */
+export function seriesGaps(rows: readonly DailyChartRow[]): { date: string; seriesIndex: number }[] {
+  return rows.flatMap((row) =>
+    row.values.every((value) => value === null)
+      ? []
+      : row.values.flatMap((value, seriesIndex) => (value === null ? [{ date: row.date, seriesIndex }] : [])),
+  );
+}
+
+/**
+ * La cobertura de un día en la tabla: «98 % · incompleto» con una serie;
+ * «Salón 100 % · Cocina 45 %» con varias.
+ */
+export function coverageText(row: DailyChartRow, names: readonly string[]): string {
+  if (names.length === 1) {
+    const coverage = row.coverages[0] ?? 0;
+    return `${formatShare(coverage)}${coverage < PARTIAL_DAY_COVERAGE ? ' · incompleto' : ''}`;
+  }
+  return names.map((name, index) => `${name} ${formatShare(row.coverages[index] ?? 0)}`).join(' · ');
 }

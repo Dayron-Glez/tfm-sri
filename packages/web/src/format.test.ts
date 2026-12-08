@@ -5,7 +5,7 @@ import {
   SERVICE_STATUS_LABELS,
   SOURCE_STATE_LABELS,
   addDays,
-  dailyAggregateLabel,
+  dailyHeading,
   formatDate,
   formatDays,
   formatDayLong,
@@ -40,7 +40,6 @@ describe('formato de la web', () => {
     expect(formatLevel('desconocido')).toBe('desconocido');
     expect(placeLabel('*')).toBe('edificio');
     expect(placeLabel('bedroom_f3')).toBe('bedroom_f3');
-    expect(dailyAggregateLabel('mean', '°C')).toBe('media diaria (°C)');
   });
 
   it('el texto de la ventana y qué se marca como simulado', () => {
@@ -111,11 +110,18 @@ describe('días y series por días', () => {
     expect(formatDayLong('2027-01-01')).toBe('viernes 1 ene');
   });
 
+  it('las medias llevan la métrica y su unidad', () => {
+    expect(dailyHeading('mean', '°C', 'temperature')).toEqual({ title: 'Temperatura', meta: 'media diaria · °C' });
+  });
+
   it('las horas activas dicen qué cuentan según la métrica', () => {
-    expect(dailyAggregateLabel('hours_active', 'h', 'occupancy')).toBe('horas al día con la zona ocupada (h)');
-    expect(dailyAggregateLabel('hours_active', 'h', 'contact')).toBe('horas al día con la ventana abierta (h)');
-    expect(dailyAggregateLabel('hours_active', 'h', 'humidity')).toBe('horas al día con valor 1 (h)');
-    expect(dailyAggregateLabel('daily_increase', 'kWh', 'energy')).toBe('aumento diario (kWh)');
+    expect(dailyHeading('hours_active', 'h', 'occupancy').title).toBe('Horas al día con la zona ocupada');
+    expect(dailyHeading('hours_active', 'h', 'contact').title).toBe('Horas al día con la ventana abierta');
+    expect(dailyHeading('hours_active', 'h', 'humidity')).toEqual({
+      title: 'Horas al día con valor 1',
+      meta: 'total del día · h',
+    });
+    expect(dailyHeading('daily_increase', 'kWh', 'energy')).toEqual({ title: 'Energía', meta: 'total del día · kWh' });
   });
 });
 

@@ -1,6 +1,14 @@
 import type { DailySeries } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
-import { dailyChartGroups, dailyChartRows, isPartialDay, missingRanges, valueAxis } from './daily-chart-view.ts';
+import {
+  coverageText,
+  dailyChartGroups,
+  dailyChartRows,
+  isPartialDay,
+  missingRanges,
+  seriesGaps,
+  valueAxis,
+} from './daily-chart-view.ts';
 
 const heater: DailySeries = {
   installation: 'bathroom_f2_heater',
@@ -10,8 +18,9 @@ const heater: DailySeries = {
   unit: 'h',
   points: [
     { date: '2026-12-07', value: 1.5, coverage: 1 },
-    { date: '2026-12-08', value: 0.5, coverage: 0.4 },
-    { date: '2026-12-09', value: null, coverage: 0 },
+    { date: '2026-12-08', value: 0.5, coverage: 0.7 },
+    { date: '2026-12-09', value: 0.25, coverage: 0.3 },
+    { date: '2026-12-10', value: null, coverage: 0 },
   ],
 };
 
@@ -31,20 +40,34 @@ describe('grupos de gráficas por días', () => {
       heater,
       temperature('kitchen_environment', [18]),
     ]);
-    expect(groups.map((group) => group.title)).toEqual(['Temperatura', 'Encendido']);
+    expect(groups.map((group) => group.title)).toEqual(['Temperatura', 'Horas al día encendido']);
     expect(groups[0]!.series.map((series) => [series.key, series.name])).toEqual([
       ['series0', 'living_room_environment'],
       ['series1', 'kitchen_environment'],
     ]);
   });
 
+  it('las series se nombran con el perfil si se le pasa', () => {
+    const [group] = dailyChartGroups([temperature('living_room_environment', [17.4])], (id) => `«${id}»`);
+    expect(group!.series[0]!.name).toBe('«living_room_environment»');
+  });
+
   it('las medias van en línea y las sumas del día en columnas', () => {
     const [line] = dailyChartGroups([temperature('salon', [17.4])]);
     const [columns] = dailyChartGroups([heater]);
-    expect(line).toMatchObject({ kind: 'line', subtitle: 'media diaria (°C)', decimals: 1, hasPartialDays: false });
+    expect(line).toMatchObject({
+      kind: 'line',
+      title: 'Temperatura',
+      meta: 'media diaria · °C',
+      decimals: 1,
+      hoursOfDay: false,
+      hasPartialDays: false,
+    });
     expect(columns).toMatchObject({
       kind: 'columns',
-      subtitle: 'horas al día encendido (h)',
+      title: 'Horas al día encendido',
+      meta: 'total del día · h',
+      hoursOfDay: true,
       hasPartialDays: true,
       isOccupancy: false,
     });
@@ -71,6 +94,16 @@ describe('filas por día', () => {
     ]);
   });
 
+  it('un día con menos de la mitad de los datos es un hueco, no un cero', () => {
+    expect(dailyChartRows([heater]).map((row) => row.values[0])).toEqual([1.5, 0.5, null, null]);
+    expect(dailyChartRows([heater])[2]!.coverages).toEqual([0.3]);
+  });
+
+  it('un hueco no cuenta como día incompleto', () => {
+    const [group] = dailyChartGroups([{ ...heater, points: heater.points.filter((point) => point.coverage !== 0.7) }]);
+    expect(group!.hasPartialDays).toBe(false);
+  });
+
   it('un día parcial tiene datos pero menos del 90 %', () => {
     expect(isPartialDay(0.5, 0.4)).toBe(true);
     expect(isPartialDay(1.5, 1)).toBe(false);
@@ -92,6 +125,23 @@ describe('días sin datos', () => {
 
   it('sin huecos, ningún tramo', () => {
     expect(missingRanges(dailyChartRows([temperature('a', [17, 18])]))).toEqual([]);
+  });
+});
+
+describe('huecos de una serie y cobertura en la tabla', () => {
+  const rows = dailyChartRows([temperature('a', [17, null, null]), temperature('b', [16, 15, null])]);
+
+  it('marca la serie que falta un día en que otra tiene datos', () => {
+    expect(seriesGaps(rows)).toEqual([{ date: '2026-12-02', seriesIndex: 0 }]);
+  });
+
+  it('con una serie, su cobertura y si el día está incompleto', () => {
+    expect(coverageText(dailyChartRows([heater])[0]!, ['Calefactor'])).toBe('100 %');
+    expect(coverageText(dailyChartRows([heater])[1]!, ['Calefactor'])).toBe('70 % · incompleto');
+  });
+
+  it('con varias, la de cada una', () => {
+    expect(coverageText(rows[1]!, ['Salón', 'Cocina'])).toBe('Salón 0 % · Cocina 100 %');
   });
 });
 
@@ -129,6 +179,14 @@ describe('eje de valores', () => {
       domain: [0, 10],
       ticks: [0, 2.5, 5, 7.5, 10],
       tickDecimals: 1,
+    });
+  });
+
+  it('las horas de un día van siempre de 0 a 24', () => {
+    expect(valueAxis(rows([0.25, 3]), 'columns', true)).toEqual({
+      domain: [0, 24],
+      ticks: [0, 6, 12, 18, 24],
+      tickDecimals: 0,
     });
   });
 
