@@ -4,6 +4,7 @@
 // unidad, la ventana, el origen de los datos y la confianza los añade quien
 // ejecuta la regla.
 import type { Thresholds } from '@sri/shared';
+import type { EvidenceKind } from '@sri/shared/api';
 import type { Capability, RuleServiceId } from '../capabilities.ts';
 import type { Dataset, DatasetSeries } from '../dataset/dataset.ts';
 
@@ -14,6 +15,10 @@ export type RuleLevel = number | typeof UNKNOWN_LEVEL;
 export interface Evidence {
   kpi: string;
   value: number | null;
+  /** Cómo se lee `value`: la web lo formatea con esto y con `unit`, no con el nombre del KPI. */
+  kind: EvidenceKind;
+  /** La unidad de una cantidad: h, min, ppm, °C, kWh... */
+  unit?: string;
   /** En castellano. */
   explanation: string;
   /**

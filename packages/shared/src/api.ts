@@ -245,6 +245,10 @@ export const DailySeriesSchema = z
   .strict();
 export type DailySeries = z.infer<typeof DailySeriesSchema>;
 
+/** Cómo se lee la cifra de una evidencia: una parte (de 0 a 1, en %), un recuento o una cantidad con su unidad. */
+export const EvidenceKindSchema = z.enum(['share', 'count', 'quantity']);
+export type EvidenceKind = z.infer<typeof EvidenceKindSchema>;
+
 export const ServiceEvidenceSchema = z
   .object({
     ...WindowSchema,
@@ -261,6 +265,9 @@ export const ServiceEvidenceSchema = z
             .object({
               kpi: z.string(),
               value: z.number().nullable(),
+              kind: EvidenceKindSchema,
+              /** La unidad de una cantidad (h, min, ppm, °C, kWh). */
+              unit: z.string().optional(),
               explanation: z.string(),
               /**
                * Lo que tiene que llegar a valer el KPI para que la regla juzgue. Solo en la

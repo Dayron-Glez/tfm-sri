@@ -24,9 +24,14 @@ describe('evidencia de un «desconocido»', () => {
   const reasons = { missing: 'Hacen falta 5.', otherReason: 'No se puede medir la hora.' };
 
   it('por no llegar al mínimo: lleva lo que hace falta', () => {
-    const evidence = unjudgedEvidence({ kpi: 'días con arranques', value: 3, explanation: '3 días.' }, 5, reasons);
+    const evidence = unjudgedEvidence(
+      { kpi: 'días con arranques', kind: 'count', value: 3, explanation: '3 días.' },
+      5,
+      reasons,
+    );
     expect(evidence).toEqual({
       kpi: 'días con arranques',
+      kind: 'count',
       value: 3,
       explanation: '3 días. Hacen falta 5.',
       required: 5,
@@ -34,12 +39,18 @@ describe('evidencia de un «desconocido»', () => {
   });
 
   it('si ya llega al mínimo, el motivo es otro: sin required', () => {
-    const evidence = unjudgedEvidence({ kpi: 'días con arranques', value: 6, explanation: '6 días.' }, 5, reasons);
+    const evidence = unjudgedEvidence(
+      { kpi: 'días con arranques', kind: 'count', value: 6, explanation: '6 días.' },
+      5,
+      reasons,
+    );
     expect(evidence.required).toBeUndefined();
     expect(evidence.explanation).toBe('6 días. No se puede medir la hora.');
   });
 
   it('sin valor, como si fuera cero', () => {
-    expect(unjudgedEvidence({ kpi: 'x', value: null, explanation: 'Nada.' }, 1, reasons).required).toBe(1);
+    expect(unjudgedEvidence({ kpi: 'x', kind: 'count', value: null, explanation: 'Nada.' }, 1, reasons).required).toBe(
+      1,
+    );
   });
 });

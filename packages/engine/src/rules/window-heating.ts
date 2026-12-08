@@ -24,6 +24,7 @@ export const windowHeatingRule: ServiceRule = {
     const kpis = windowHeatingKpis(dataset, { windows, equipment }, thresholds.kpi);
     const events: Evidence = {
       kpi: 'aperturas con el equipo en marcha',
+      kind: 'count',
       value: kpis.events,
       explanation: `Se abre una ventana con el equipo en marcha ${formatCount(kpis.events, 'vez', 'veces')}.`,
     };
@@ -44,6 +45,7 @@ export const windowHeatingRule: ServiceRule = {
     const response = kpis.medianResponseMinutes;
     const reaction: Evidence = {
       kpi: 'parte de las aperturas en que el equipo para',
+      kind: 'share',
       value: stopped,
       explanation: combined
         ? `El equipo para en el ${formatPercent(stopped)} de las aperturas${response === null ? '' : `, con una mediana de ${formatNumber(response)} min`}: la ventana y la climatización están combinadas.`

@@ -4,7 +4,7 @@
 // no se separa de la falta de control con estos KPIs.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { heatingEmissionKpis } from '../kpi/heating-emission.ts';
-import { UNKNOWN_LEVEL, unjudgedEvidence, formatNumber, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, unjudgedEvidence, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
 
 export const heatingEmissionRule: ServiceRule = {
   serviceId: 'H-1a',
@@ -16,8 +16,10 @@ export const heatingEmissionRule: ServiceRule = {
     const kpis = heatingEmissionKpis(dataset, { zones }, thresholds.kpi);
     const bestIntervals = Math.max(0, ...kpis.pairs.map((pair) => pair.intervals));
     const useHours = (bestIntervals * dataset.stepMinutes) / 60;
-    const usage = {
+    const usage: Evidence = {
       kpi: 'horas de uso con dos zonas medidas',
+      kind: 'quantity',
+      unit: 'h',
       value: useHours,
       explanation: `${formatNumber(useHours, 0)} h de uso con al menos dos zonas medidas a la vez.`,
     };
@@ -35,8 +37,10 @@ export const heatingEmissionRule: ServiceRule = {
       };
     }
     const roomControl = difference >= roomControlDegrees;
-    const comparison = {
+    const comparison: Evidence = {
       kpi: 'diferencia mediana entre zonas (°C)',
+      kind: 'quantity',
+      unit: '°C',
       value: difference,
       explanation: roomControl
         ? `Las zonas que sirve el equipo se mantienen a temperaturas distintas: la diferencia mediana es de ${formatNumber(difference)} °C (desde ${formatNumber(roomControlDegrees)} °C hay control por estancia).`

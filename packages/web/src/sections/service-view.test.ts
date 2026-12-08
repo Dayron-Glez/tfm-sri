@@ -124,7 +124,15 @@ describe('datos que faltan', () => {
 describe('por qué', () => {
   it('el nombre del KPI con mayúscula y sin la unidad, y su cifra con ella', () => {
     expect(
-      whyItems([{ kpi: 'dispersión de la hora de arranque (min)', value: 19.05, explanation: 'Se enciende a mano.' }]),
+      whyItems([
+        {
+          kpi: 'dispersión de la hora de arranque (min)',
+          kind: 'quantity',
+          unit: 'min',
+          value: 19.05,
+          explanation: 'Se enciende a mano.',
+        },
+      ]),
     ).toEqual([
       {
         key: 'dispersión de la hora de arranque (min)',
@@ -151,7 +159,7 @@ describe('por qué', () => {
 describe('aún no se puede juzgar', () => {
   it('lo que hace falta, con un tramo del medidor por cada uno', () => {
     const pending = pendingJudgement([
-      { kpi: 'días con arranques', value: 4, explanation: 'El equipo arranca en 4 días.', required: 5 },
+      { kpi: 'días con arranques', kind: 'count', value: 4, explanation: 'El equipo arranca en 4 días.', required: 5 },
     ]);
     expect(pending).toEqual({
       summary: '4 de 5 días con arranques',
@@ -169,6 +177,8 @@ describe('aún no se puede juzgar', () => {
     const pending = pendingJudgement([
       {
         kpi: 'horas con luz artificial',
+        kind: 'quantity',
+        unit: 'h',
         value: 20,
         explanation: '20 h con luz artificial. La luz natural no cambia en esas horas.',
         required: 12,
@@ -183,19 +193,25 @@ describe('aún no se puede juzgar', () => {
   });
 
   it('las horas, los kWh o muchos eventos van en un medidor continuo', () => {
-    const hours = pendingJudgement([{ kpi: 'horas con luz artificial', value: 3, explanation: '', required: 12 }]);
+    const hours = pendingJudgement([
+      { kpi: 'horas con luz artificial', kind: 'quantity', unit: 'h', value: 3, explanation: '', required: 12 },
+    ]);
     expect(hours).toMatchObject({ summary: '3 de 12 horas con luz artificial', segments: null });
-    const kwh = pendingJudgement([{ kpi: 'energía cargada (kWh)', value: 1.5, explanation: '', required: 5 }]);
+    const kwh = pendingJudgement([
+      { kpi: 'energía cargada (kWh)', kind: 'quantity', unit: 'kWh', value: 1.5, explanation: '', required: 5 },
+    ]);
     expect(kwh).toMatchObject({ summary: '1,5 de 5 kWh · energía cargada', segments: null });
     expect(missingCount(kwh)).toBe('Faltan 3,5');
-    const many = pendingJudgement([{ kpi: 'ocupaciones largas', value: 3, explanation: '', required: 20 }]);
+    const many = pendingJudgement([
+      { kpi: 'ocupaciones largas', kind: 'count', value: 3, explanation: '', required: 20 },
+    ]);
     expect(many.segments).toBeNull();
   });
 
   it('sin una cantidad que falte, el motivo de la regla', () => {
     expect(
       pendingJudgement([
-        { kpi: 'serie del equipo', value: null, explanation: 'No hay potencia ni estado del equipo.' },
+        { kpi: 'serie del equipo', kind: 'count', value: null, explanation: 'No hay potencia ni estado del equipo.' },
       ]),
     ).toMatchObject({ summary: 'sin serie del equipo', need: null, reason: 'No hay potencia ni estado del equipo.' });
     expect(pendingJudgement([])).toMatchObject({ summary: 'sin evidencias', need: null });

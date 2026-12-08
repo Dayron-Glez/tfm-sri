@@ -36,6 +36,8 @@ export const storageRule: ServiceRule = {
       : { chargedKwh: 0, surplusChargeShare: null, sunlessDischargeShare: null };
     const charged: Evidence = {
       kpi: 'energía cargada (kWh)',
+      kind: 'quantity',
+      unit: 'kWh',
       value: kpis.chargedKwh,
       explanation: `La batería carga ${formatNumber(kpis.chargedKwh)} kWh.`,
     };
@@ -57,6 +59,7 @@ export const storageRule: ServiceRule = {
     if (surplus !== null) {
       evidence.push({
         kpi: 'parte de la carga con excedente de la FV',
+        kind: 'share',
         value: surplus,
         explanation: `El ${formatPercent(surplus)} de la carga sale del excedente de la FV (hace falta el ${formatPercent(minSurplusChargeShare)}).`,
       });
@@ -64,6 +67,7 @@ export const storageRule: ServiceRule = {
     if (sunless !== null) {
       evidence.push({
         kpi: 'parte de la descarga sin sol',
+        kind: 'share',
         value: sunless,
         explanation: `El ${formatPercent(sunless)} de la descarga es fuera de las horas de sol (hace falta el ${formatPercent(minSunlessDischargeShare)}).`,
       });

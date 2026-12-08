@@ -29,6 +29,8 @@ export const daylightLightingRule: ServiceRule = {
     const litHours = (kpis.litIntervals * dataset.stepMinutes) / 60;
     const lit: Evidence = {
       kpi: 'horas con luz artificial',
+      kind: 'quantity',
+      unit: 'h',
       value: litHours,
       explanation: `${formatNumber(litHours, 0)} h con luz artificial${occupancy ? ' y la zona ocupada' : ''}.`,
     };
@@ -48,6 +50,7 @@ export const daylightLightingRule: ServiceRule = {
     const regulated = slope <= maxRegulationSlope;
     const response: Evidence = {
       kpi: 'lux artificiales por lux natural',
+      kind: 'quantity',
       value: slope,
       explanation: regulated
         ? `La luz artificial baja ${formatNumber(-slope, 2)} lux por cada lux natural: se regula según la luz natural.`
