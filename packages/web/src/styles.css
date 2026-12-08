@@ -90,6 +90,8 @@
   --color-heat-2: var(--heat-2);
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
+  --color-cls: var(--cls);
+  --color-cls-foreground: var(--cls-foreground);
 
   /* Barra de progreso sin valor (cálculo largo): Progress de shadcn solo admite un valor. */
   --animate-indeterminate: indeterminate 1.6s ease-in-out infinite;
@@ -134,6 +136,18 @@
       transform: scale(1.03);
     }
     100% {
+      transform: none;
+    }
+  }
+  /* Entrada de las casillas de la clasificación, en cascada por fila y columna. */
+  --animate-tile-in: tile-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes tile-in {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 1;
       transform: none;
     }
   }
@@ -210,6 +224,10 @@
   --heat-2: #84b9f3;
   --heat-3: #2370cd;
   --heat-4: #0f4a96;
+  /* La clasificación de los 54 servicios: un solo azul, igual en los dos temas;
+     el estado lo dice el tipo de relleno (sólido, tinte, rayado, contorno). */
+  --cls: #2370cd;
+  --cls-foreground: #ffffff;
 }
 
 .dark {
@@ -283,4 +301,13 @@
   strong {
     @apply font-semibold;
   }
+}
+
+/* Parcial en la clasificación: rayado diagonal en dos tintes del azul. */
+@utility bg-stripes-cls {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cls) 42%, var(--card)) 0 4px,
+    color-mix(in srgb, var(--cls) 14%, var(--card)) 4px 8px
+  );
 }

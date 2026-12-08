@@ -21,9 +21,11 @@ import { buildingDetailQuery, estimateQuery } from '../api/queries.ts';
 import { CoverageBar } from '../components/sri/charts/coverage-bar.tsx';
 import { KeyFunctionalityBars } from '../components/sri/charts/key-functionality-bars.tsx';
 import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
+import { CARD_TITLE, CardHeading } from '../components/sri/card-heading.tsx';
 import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { useReportSectionSituation } from '../components/sri/section-situation.tsx';
+import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
 import { UnitsTable } from '../components/sri/units-table.tsx';
@@ -47,9 +49,6 @@ import {
   type UnitFilter,
   type UnitRow,
 } from './summary-view.ts';
-
-/** Los títulos de las cards del resumen, como los de las gráficas. */
-const CARD_TITLE = 'font-[590] tracking-[-0.011em] group-data-[size=sm]/card:text-[15px]';
 
 interface SummarySectionProps {
   selection: Selection;
@@ -162,31 +161,31 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
       <div className="grid gap-5 lg:grid-cols-2">
         <Card size="sm">
           <CardHeader>
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <CardTitle className={cn('flex items-center gap-1.5', CARD_TITLE)}>
-                Estimación del SRI
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label="Qué es la estimación del SRI"
-                        className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      />
-                    }
-                  >
-                    <InfoIcon className="size-4" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-72">
-                    Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es una
-                    estimación: no es un certificado oficial.
-                  </TooltipContent>
-                </Tooltip>
-              </CardTitle>
-              <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-                {shortPeriodLabel(estimate)} · {formatDays(estimate.days, estimate.simulation)}
-              </span>
-            </div>
+            <CardHeading
+              title={
+                <CardTitle className={cn('flex items-center gap-1.5', CARD_TITLE)}>
+                  Estimación del SRI
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Qué es la estimación del SRI"
+                          className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                      }
+                    >
+                      <InfoIcon className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-72">
+                      Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es
+                      una estimación: no es un certificado oficial.
+                    </TooltipContent>
+                  </Tooltip>
+                </CardTitle>
+              }
+              meta={`${shortPeriodLabel(estimate)} · ${formatDays(estimate.days, estimate.simulation)}`}
+            />
             {(estimate.simulation || noMeasurements) && (
               <CardAction className="flex gap-1.5">
                 {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
@@ -218,12 +217,9 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
                 <span className="text-[13px] text-muted-foreground">{simulated.text}</span>
                 <ul className="flex flex-wrap gap-1.5">
                   {simulated.serviceIds.map((id) => (
-                    <li
-                      key={id}
-                      className="inline-flex h-5.5 items-center rounded-[4px] border border-simulated/30 bg-simulated/10 px-2 font-mono text-xs font-[510] tracking-[-0.01em] text-simulated"
-                    >
+                    <ServiceTag key={id} variant="simulated" render={<li />}>
                       {id}
-                    </li>
+                    </ServiceTag>
                   ))}
                 </ul>
               </CardContent>

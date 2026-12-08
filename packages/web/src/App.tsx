@@ -119,7 +119,7 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
         />
       );
     case 'edificio':
-      return <BuildingSection building={selection.building} simulation={selection.database === 'sri_sim'} />;
+      return <BuildingSection selection={selection} serviceHref={(serviceId) => formatHash(serviceRoute(serviceId))} />;
     case 'servicios':
       return (
         <ServiceSection

@@ -1,131 +1,197 @@
-// Edificio (PLAN §11): zonas por planta con sus instalaciones y su origen
-// (medidas, virtuales, declarativas) y la clasificación de los 54 servicios,
-// con lo que falta instalar para evaluar en real los que solo tienen datos
-// simulados. Sale del perfil, no de la base: con la de simulación, los datos
-// de todo lo que se ve aquí son simulados.
-import type { BuildingDetail, InstallationView } from '@sri/shared/api';
+// Edificio (PLAN §11, tablero «SecEdificio» del lienzo): los indicadores de las
+// instalaciones por origen, las zonas con sus instalaciones y sus reglas, la
+// clasificación de los 54 servicios y lo que falta medir; si todo es simulado,
+// un aviso de edificio de prueba, y las incoherencias del perfil. Sale del perfil (la API), no de la base; con
+// la de simulación, todo lo que da datos es simulado (D-28). El estado de la
+// ingesta solo dice qué medidas llevan un día sin datos.
+import type { BuildingDetail } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
-import { buildingDetailQuery } from '../api/queries.ts';
-import { LegacyCard } from '../components/legacy-card.tsx';
+import {
+  ActivityIcon,
+  ClipboardListIcon,
+  FlaskConicalIcon,
+  HouseIcon,
+  ListChecksIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import { useMemo } from 'react';
+import type { Selection } from '../api/client.ts';
+import { buildingDetailQuery, dataStatusQuery } from '../api/queries.ts';
+import { BuildingZones } from '../components/sri/building-zones.tsx';
+import { MeasureMore } from '../components/sri/measure-more.tsx';
+import { ServiceClassification } from '../components/sri/service-classification.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
-import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
-import { APPLICABILITY_LABELS, ORIGIN_LABELS, placeLabel } from '../format.ts';
-import { floorGroups, missingDescription } from './building-view.ts';
+import { ServiceTag } from '../components/sri/service-tag.tsx';
+import { Card, CardContent } from '../components/ui/card.tsx';
+import { Skeleton } from '../components/ui/skeleton.tsx';
+import { cn } from 'cn';
+import {
+  buildingKpis,
+  installationOrigins,
+  isAllSimulated,
+  measureMore,
+  simulatedBuildingNotice,
+  staleInstallations,
+  zoneCards,
+  type InstallationOrigin,
+  type Kpi,
+  type KpiKey,
+} from './building-view.ts';
 
 interface BuildingSectionProps {
-  building: string;
-  simulation: boolean;
+  selection: Selection;
+  /** El enlace a la evidencia de un servicio, en la página de Servicios. */
+  serviceHref: (serviceId: string) => string;
 }
 
-export function BuildingSection({ building, simulation }: BuildingSectionProps) {
-  const detail = useQuery(buildingDetailQuery(building));
+export function BuildingSection({ selection, serviceHref }: BuildingSectionProps) {
+  const detail = useQuery(buildingDetailQuery(selection.building));
+  const simulation = selection.database === 'sri_sim';
+  // Qué medidas llevan 24 h sin datos: solo tiene sentido en la base real.
+  const status = useQuery({ ...dataStatusQuery(selection), enabled: !simulation });
+  const stale = useMemo(() => (status.data ? staleInstallations(status.data.series) : undefined), [status.data]);
   return (
-    <QueryView query={detail} what="el edificio">
-      {(value) => (
-        <LegacyCard>
-          {simulation && (
-            <p className="muted">
-              La base elegida es de simulación: todos sus datos son simulados, también los de las instalaciones que aquí
-              salen como medidas <SimulatedBadge />
-            </p>
-          )}
-          <Building detail={value} />
-        </LegacyCard>
-      )}
+    <QueryView query={detail} what="el edificio" skeleton={<BuildingSkeleton />}>
+      {(value) => <Building detail={value} simulation={simulation} stale={stale} serviceHref={serviceHref} />}
     </QueryView>
   );
 }
 
-function InstallationKind({ installation }: { installation: InstallationView }) {
-  if (installation.connected && installation.origin === 'simulated') {
-    return (
-      <>
-        virtual <SimulatedBadge />
-      </>
-    );
-  }
-  if (installation.connected) return <>medida</>;
-  return <>{installation.declarative ? 'declarativa' : 'sin datos'}</>;
+interface BuildingProps {
+  detail: BuildingDetail;
+  simulation: boolean;
+  /** Las medidas sin datos recientes; undefined mientras no se sabe. */
+  stale: ReadonlySet<string> | undefined;
+  serviceHref: (serviceId: string) => string;
 }
 
-function Building({ detail }: { detail: BuildingDetail }) {
-  const domainName = new Map(detail.domains.map((domain) => [domain.id, domain.name]));
+function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
+  const origins = useMemo(
+    (): ReadonlyMap<string, InstallationOrigin> =>
+      installationOrigins(detail, { simulation, stale: stale ?? new Set() }),
+    [detail, simulation, stale],
+  );
+  const kpis = buildingKpis(detail, origins, { simulation, recentKnown: stale !== undefined });
+  const cards = useMemo(() => zoneCards(detail, origins), [detail, origins]);
+  const allSimulated = isAllSimulated(detail);
+  const toMeasure = useMemo(() => (allSimulated ? [] : measureMore(detail)), [allSimulated, detail]);
   return (
-    <>
-      <h3>Zonas e instalaciones</h3>
-      {floorGroups(detail).map((group) => (
-        <div key={group.label} className="floor">
-          <h4>{group.label}</h4>
-          <table>
-            <thead>
-              <tr>
-                <th>Zona</th>
-                <th>Instalación</th>
-                <th>Tipo</th>
-                <th>Datos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {group.rows.map(({ zone, installation }) => (
-                <tr key={`${zone.id}|${installation?.id ?? ''}`}>
-                  <td>{zone.id}</td>
-                  <td>{installation?.id ?? <span className="muted">—</span>}</td>
-                  <td>{installation?.type ?? ''}</td>
-                  <td>{installation ? <InstallationKind installation={installation} /> : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
+    <div className="flex flex-col gap-5">
+      {allSimulated && (
+        // Un edificio de prueba, como el simulado 2: card propia, sin icono ni fondo de aviso.
+        <Card size="sm" role="note" aria-label="Edificio simulado">
+          <CardContent className="flex-row flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 flex-1 text-sm text-muted-foreground">{simulatedBuildingNotice(detail)}</p>
+            <ServiceTag variant="simulated">simulado</ServiceTag>
+          </CardContent>
+        </Card>
+      )}
+      {detail.warnings.length > 0 && <ProfileWarnings warnings={detail.warnings} />}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {kpis.map((kpi) => (
+          <KpiCard key={kpi.key} kpi={kpi} serviceHref={serviceHref} />
+        ))}
+      </div>
+      <BuildingZones detail={detail} origins={origins} cards={cards} serviceHref={serviceHref} />
+      <ServiceClassification detail={detail} origins={origins} simulation={simulation} serviceHref={serviceHref} />
+      {/* Un edificio de prueba no tiene nada que comprar: todo se simula. */}
+      {toMeasure.length > 0 && <MeasureMore items={toMeasure} serviceHref={serviceHref} />}
+    </div>
+  );
+}
 
-      <h3>Los 54 servicios</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Servicio</th>
-            <th>Nombre</th>
-            <th>Dominio</th>
-            <th>Estado</th>
-            <th>Detalle</th>
-          </tr>
-        </thead>
-        <tbody>
-          {detail.services.map((service) => (
-            <tr key={service.serviceId}>
-              <td>{service.serviceId}</td>
-              <td>{service.name}</td>
-              <td>{domainName.get(service.domain) ?? service.domain}</td>
-              <td>{APPLICABILITY_LABELS[service.state]}</td>
-              <td>
-                {service.units.map((unit) => (
-                  <div key={unit.id}>
-                    {placeLabel(unit.id)}: datos {ORIGIN_LABELS[unit.origin]}
-                    {unit.origin !== 'measured' && <SimulatedBadge />}
-                  </div>
-                ))}
-                {service.state === 'declarative' && (
-                  <span>
-                    {service.declaredLevel === null ? 'falta la respuesta' : `nivel ${service.declaredLevel}`}
-                  </span>
-                )}
-                {service.toInstall.length > 0 && (
-                  <div className="muted">
-                    Para evaluarlo en real: {service.toInstall.map(missingDescription).join(' o ')}
-                  </div>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {detail.warnings.length > 0 && (
-        <ul className="status-error">
-          {detail.warnings.map((warning) => (
+const KPI_ICONS: Record<KpiKey, LucideIcon> = {
+  zones: HouseIcon,
+  measured: ActivityIcon,
+  simulated: FlaskConicalIcon,
+  declarative: ClipboardListIcon,
+  rules: ListChecksIcon,
+};
+
+/** Un indicador sin caja de icono: el icono suelto junto a la etiqueta, en violeta solo en «simuladas». */
+function KpiCard({ kpi, serviceHref }: { kpi: Kpi; serviceHref: (serviceId: string) => string }) {
+  const Icon = KPI_ICONS[kpi.key];
+  return (
+    <Card size="sm">
+      <CardContent className="gap-1.5">
+        <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Icon aria-hidden="true" className={cn('size-4', kpi.key === 'simulated' && 'text-simulated')} />
+          {kpi.label}
+        </span>
+        <span className="text-[30px] leading-[1.15] font-[590] tracking-[-0.022em] tabular-nums">
+          {kpi.value}
+          {kpi.of !== undefined && (
+            <span className="ml-1 text-sm font-normal tracking-normal text-muted-foreground">/ {kpi.of}</span>
+          )}
+        </span>
+        {(kpi.foot !== '' || (kpi.tags?.length ?? 0) > 0) && (
+          <span className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
+            {kpi.alert && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive-mark" />}
+            {kpi.foot}
+            {kpi.tags?.map((serviceId) => (
+              <ServiceTag
+                key={serviceId}
+                render={<a href={serviceHref(serviceId)} aria-label={`Ver ${serviceId} en Servicios`} />}
+              >
+                {serviceId}
+              </ServiceTag>
+            ))}
+          </span>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * Las incoherencias entre el perfil y el catálogo que encuentra el motor (un
+ * servicio que no existe, un nivel declarado fuera de rango): el motor las
+ * ignora, pero quien escribe el perfil tiene que verlas.
+ */
+function ProfileWarnings({ warnings }: { warnings: readonly string[] }) {
+  return (
+    <Card size="sm" role="note" aria-labelledby="profile-warnings">
+      <CardContent className="gap-1.5">
+        <p id="profile-warnings" className="flex items-center gap-1.5 text-sm font-[510]">
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive-mark" />
+          {warnings.length === 1
+            ? 'El perfil tiene una incoherencia con el catálogo'
+            : `El perfil tiene ${warnings.length} incoherencias con el catálogo`}
+        </p>
+        <ul className="flex flex-col gap-0.5 text-[13px] text-muted-foreground">
+          {warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
         </ul>
-      )}
-    </>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** La forma del edificio mientras carga: los indicadores y la rejilla de zonas. */
+function BuildingSkeleton() {
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className="flex flex-col gap-2.5 rounded-xl border bg-card px-4 py-4">
+            <Skeleton className="h-3 w-3/5" />
+            <Skeleton className="h-7 w-1/3" />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+        <Skeleton className="h-4 w-1/4" />
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <div key={index} className="flex flex-col gap-3 rounded-lg border p-3.5">
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-3 w-5/6" />
+              <Skeleton className="h-3 w-2/3" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

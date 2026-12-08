@@ -12,7 +12,16 @@ describe('contrato de la API', () => {
   });
 
   it('rechaza campos de más: el contrato es estricto', () => {
-    const detail = { id: 'x', timezone: 'UTC', zones: [], installations: [], domains: [], services: [], warnings: [] };
+    const detail = {
+      id: 'x',
+      timezone: 'UTC',
+      zones: [],
+      installations: [],
+      domains: [],
+      services: [],
+      ruleServices: [],
+      warnings: [],
+    };
     expect(BuildingDetailSchema.parse(detail)).toEqual(detail);
     expect(BuildingDetailSchema.safeParse({ ...detail, extra: 1 }).success).toBe(false);
   });
