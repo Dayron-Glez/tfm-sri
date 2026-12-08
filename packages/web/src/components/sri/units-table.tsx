@@ -3,7 +3,16 @@
 // su evidencia. Al filtrar, buscar u ordenar, el chip pulsado rebota y las
 // filas vuelven a entrar en cascada. La fila entera responde al ratón; con el
 // teclado, el botón de la última columna.
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
+  CalendarIcon,
+  CalendarX2Icon,
+  ChevronRightIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,9 +61,11 @@ interface UnitsTableProps {
   /** La fila cuya evidencia está abierta. */
   selectedKey: string | undefined;
   onOpen: (row: UnitRow) => void;
+  /** Sin unidades en una ventana elegida, vuelve a los últimos 7 días. */
+  onResetPeriod?: () => void;
 }
 
-export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen }: UnitsTableProps) {
+export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, onResetPeriod }: UnitsTableProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: UnitSortKey; direction: SortDirection }>({ key: 'level', direction: 'desc' });
   const counts = useMemo(() => unitFilterCounts(rows), [rows]);
@@ -69,6 +80,33 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen }
       key,
       direction: current.key === key && current.direction === 'desc' ? 'asc' : 'desc',
     }));
+
+  // Ninguna unidad con regla en la ventana: se dice, en vez de quitar la tabla.
+  if (rows.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Servicios evaluados con regla</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-10 text-center">
+            <CalendarX2Icon aria-hidden="true" className="size-8 text-muted-foreground" />
+            <p className="font-medium">Sin mediciones en este periodo</p>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Ningún servicio con regla tiene datos en esta ventana: la estimación sale solo de los servicios
+              declarados.
+            </p>
+            {onResetPeriod && (
+              <Button variant="outline" size="sm" onClick={onResetPeriod}>
+                <CalendarIcon />
+                Ver los últimos 7 días
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>

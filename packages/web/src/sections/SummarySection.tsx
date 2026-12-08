@@ -37,6 +37,7 @@ import { placeNames } from './places.ts';
 import {
   coverageParts,
   estimateLead,
+  onlyDeclared,
   simulatedNote,
   sriClassScale,
   summaryInsights,
@@ -105,8 +106,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
   const simulated = simulatedNote(estimate.coverage, estimate.simulation);
   const openRow = rows.find((row) => row.key === openKey);
   const customPeriod = selection.from !== undefined || selection.to !== undefined;
-  // Ninguna unidad con regla tiene nivel: lo que haya sale solo de lo declarado.
-  const noMeasurements = estimate.total !== null && rows.length > 0 && rows.every((row) => row.level === null);
+  const noMeasurements = onlyDeclared(estimate.total, rows);
 
   const runInsight = (insight: Insight) => {
     if (insight.action.type === 'open') open(insight.action.key);
@@ -255,15 +255,14 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
         </Card>
       </div>
 
-      {rows.length > 0 && (
-        <UnitsTable
-          rows={rows}
-          filter={filter}
-          onFilterChange={setFilter}
-          selectedKey={openKey}
-          onOpen={(row) => open(row.key)}
-        />
-      )}
+      <UnitsTable
+        rows={rows}
+        filter={filter}
+        onFilterChange={setFilter}
+        selectedKey={openKey}
+        onOpen={(row) => open(row.key)}
+        onResetPeriod={customPeriod ? onResetPeriod : undefined}
+      />
 
       <EvidenceSheet
         selection={selection}

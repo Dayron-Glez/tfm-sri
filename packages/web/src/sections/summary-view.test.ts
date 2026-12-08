@@ -7,6 +7,7 @@ import {
   estimateLead,
   filterUnits,
   gaugeSegments,
+  onlyDeclared,
   simulatedNote,
   sortUnits,
   sriClassScale,
@@ -239,6 +240,21 @@ describe('filas de unidades', () => {
       new Map(),
     );
     expect(measuredWithSimulated[0]).toMatchObject({ dataOrigin: 'mixed', simulated: true });
+  });
+});
+
+describe('solo lo declarado', () => {
+  it('con estimación y ninguna unidad con nivel', () => {
+    expect(onlyDeclared(12.5, [{ level: null }, { level: null }])).toBe(true);
+  });
+
+  it('también sin ninguna unidad con regla', () => {
+    expect(onlyDeclared(12.5, [])).toBe(true);
+  });
+
+  it('no si alguna unidad tiene nivel o no hay estimación', () => {
+    expect(onlyDeclared(12.5, [{ level: null }, { level: 0 }])).toBe(false);
+    expect(onlyDeclared(null, [])).toBe(false);
   });
 });
 

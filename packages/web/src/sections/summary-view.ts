@@ -275,6 +275,14 @@ export function unitRows(
   });
 }
 
+/**
+ * Hay estimación pero ninguna unidad con regla tiene nivel (o no hay ninguna):
+ * la cifra sale solo de lo declarado y no dice nada de cómo funciona el edificio.
+ */
+export function onlyDeclared(total: number | null, rows: readonly Pick<UnitRow, 'level'>[]): boolean {
+  return total !== null && rows.every((row) => row.level === null);
+}
+
 export const UNIT_FILTERS = ['all', 'known', 'unknown', 'simulated'] as const;
 export type UnitFilter = (typeof UNIT_FILTERS)[number];
 
