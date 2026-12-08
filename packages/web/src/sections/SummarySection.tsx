@@ -21,13 +21,13 @@ import { buildingDetailQuery, estimateQuery } from '../api/queries.ts';
 import { CoverageBar } from '../components/sri/charts/coverage-bar.tsx';
 import { KeyFunctionalityBars } from '../components/sri/charts/key-functionality-bars.tsx';
 import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
+import { CARD_TITLE, CardHeading } from '../components/sri/card-heading.tsx';
 import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { useReportSectionSituation } from '../components/sri/section-situation.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
-import type { Period } from '../components/sri/unit-evidence.tsx';
 import { UnitsTable } from '../components/sri/units-table.tsx';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '../components/ui/alert.tsx';
 import { Badge } from '../components/ui/badge.tsx';
@@ -36,7 +36,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../compone
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
 import { formatDays, shortPeriodLabel } from '../format.ts';
-import { placeNames, type Place } from './places.ts';
+import { placeNames } from './places.ts';
 import {
   coverageParts,
   estimateLead,
@@ -50,20 +50,15 @@ import {
   type UnitRow,
 } from './summary-view.ts';
 
-/** Los títulos de las cards del resumen, como los de las gráficas. */
-const CARD_TITLE = 'font-[590] tracking-[-0.011em] group-data-[size=sm]/card:text-[15px]';
-
 interface SummarySectionProps {
   selection: Selection;
   /** El enlace a la evidencia de un servicio en una de sus unidades, en la página de Servicios. */
   serviceHref: (serviceId: string, unitId: string) => string;
   /** Vuelve a los últimos 7 días (quita la ventana elegida). */
   onResetPeriod: () => void;
-  /** «Ampliar a 14 días» en el panel: la evidencia de la unidad en Servicios, con esa ventana. */
-  onWiden: (row: UnitRow, period: Period) => void;
 }
 
-export function SummarySection({ selection, serviceHref, onResetPeriod, onWiden }: SummarySectionProps) {
+export function SummarySection({ selection, serviceHref, onResetPeriod }: SummarySectionProps) {
   const estimate = useQuery(estimateQuery(selection));
   // Los nombres de lugares y dominios salen del perfil; si aún no ha llegado, se ven los ids.
   const detail = useQuery(buildingDetailQuery(selection.building));
@@ -76,7 +71,6 @@ export function SummarySection({ selection, serviceHref, onResetPeriod, onWiden 
           selection={selection}
           serviceHref={serviceHref}
           onResetPeriod={onResetPeriod}
-          onWiden={onWiden}
         />
       )}
     </QueryView>
@@ -88,7 +82,7 @@ interface SummaryProps extends SummarySectionProps {
   detail: BuildingDetail | undefined;
 }
 
-function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWiden }: SummaryProps) {
+function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: SummaryProps) {
   const [filter, setFilter] = useState<UnitFilter>('all');
   const [openKey, setOpenKey] = useState<string | undefined>(undefined);
   /** Lo que abrió el panel, para devolverle el foco al cerrarlo. */
@@ -97,10 +91,14 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setOpenKey(key);
   };
-  const places = useMemo(() => (detail ? placeNames(detail) : new Map<string, Place>()), [detail]);
   const rows = useMemo(
-    () => unitRows(estimate, places, new Map(detail?.domains.map((domain) => [domain.id, domain.name]) ?? [])),
-    [estimate, detail, places],
+    () =>
+      unitRows(
+        estimate,
+        detail ? placeNames(detail) : new Map(),
+        new Map(detail?.domains.map((domain) => [domain.id, domain.name]) ?? []),
+      ),
+    [estimate, detail],
   );
   const steps = sriClassScale(estimate.sriClasses, estimate.total);
   const parts = coverageParts(estimate.coverage);
@@ -163,31 +161,31 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
       <div className="grid gap-5 lg:grid-cols-2">
         <Card size="sm">
           <CardHeader>
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <CardTitle className={cn('flex items-center gap-1.5', CARD_TITLE)}>
-                Estimación del SRI
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label="Qué es la estimación del SRI"
-                        className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      />
-                    }
-                  >
-                    <InfoIcon className="size-4" />
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-72">
-                    Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es una
-                    estimación: no es un certificado oficial.
-                  </TooltipContent>
-                </Tooltip>
-              </CardTitle>
-              <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-                {shortPeriodLabel(estimate)} · {formatDays(estimate.days, estimate.simulation)}
-              </span>
-            </div>
+            <CardHeading
+              title={
+                <CardTitle className={cn('flex items-center gap-1.5', CARD_TITLE)}>
+                  Estimación del SRI
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Qué es la estimación del SRI"
+                          className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                      }
+                    >
+                      <InfoIcon className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-72">
+                      Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es
+                      una estimación: no es un certificado oficial.
+                    </TooltipContent>
+                  </Tooltip>
+                </CardTitle>
+              }
+              meta={`${shortPeriodLabel(estimate)} · ${formatDays(estimate.days, estimate.simulation)}`}
+            />
             {(estimate.simulation || noMeasurements) && (
               <CardAction className="flex gap-1.5">
                 {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
@@ -219,9 +217,9 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
                 <span className="text-[13px] text-muted-foreground">{simulated.text}</span>
                 <ul className="flex flex-wrap gap-1.5">
                   {simulated.serviceIds.map((id) => (
-                    <li key={id} className="flex">
-                      <ServiceTag serviceId={id} simulated />
-                    </li>
+                    <ServiceTag key={id} variant="simulated" render={<li />}>
+                      {id}
+                    </ServiceTag>
                   ))}
                 </ul>
               </CardContent>
@@ -271,10 +269,8 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
       <EvidenceSheet
         selection={selection}
         row={openRow}
-        places={places}
         onClose={() => setOpenKey(undefined)}
         fullHref={(row: UnitRow) => serviceHref(row.serviceId, row.unitId)}
-        onWiden={onWiden}
         returnFocus={opener}
       />
     </div>

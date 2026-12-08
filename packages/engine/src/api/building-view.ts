@@ -2,8 +2,8 @@
 // la aplicabilidad, con la forma del contrato de `@sri/shared/api`. Puras.
 import type { BuildingDetail, BuildingList, ServiceApplicabilityView } from '@sri/shared/api';
 import { isConnected, type Catalog, type Profile } from '@sri/shared';
-import type { Applicability, ServiceApplicability } from '../applicability.ts';
-import { asList } from '../capabilities.ts';
+import type { Applicability, ProducedSeries, ServiceApplicability } from '../applicability.ts';
+import { RULE_CAPABILITIES, asList } from '../capabilities.ts';
 
 export function buildingSummary(profile: Profile): BuildingList['buildings'][number] {
   return {
@@ -14,7 +14,13 @@ export function buildingSummary(profile: Profile): BuildingList['buildings'][num
   };
 }
 
-export function buildingDetail(profile: Profile, catalog: Catalog, applicability: Applicability): BuildingDetail {
+/** `series`: las que produce el perfil según sus mapas; de ellas sale lo que mide cada instalación. */
+export function buildingDetail(
+  profile: Profile,
+  catalog: Catalog,
+  applicability: Applicability,
+  series: readonly ProducedSeries[],
+): BuildingDetail {
   const servicesById = new Map(catalog.services.map((service) => [service.id, service]));
   return {
     id: profile.building,
@@ -33,6 +39,9 @@ export function buildingDetail(profile: Profile, catalog: Catalog, applicability
       origin: installation.origin,
       connected: isConnected(installation),
       declarative: !isConnected(installation) && installation.declarative,
+      metrics: [
+        ...new Set(series.filter((item) => item.installation.id === installation.id).map((item) => item.metric)),
+      ],
     })),
     domains: catalog.domains.map((domain) => ({ id: domain.id, name: domain.name_es })),
     services: applicability.services.map((item) => {
@@ -41,6 +50,7 @@ export function buildingDetail(profile: Profile, catalog: Catalog, applicability
       if (!service) throw new Error(`El catálogo no tiene ${item.serviceId}`);
       return serviceView(item, service.name_es, service.domain);
     }),
+    ruleServices: Object.keys(RULE_CAPABILITIES),
     warnings: applicability.warnings,
   };
 }

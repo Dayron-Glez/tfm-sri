@@ -113,10 +113,19 @@ describe('API: edificios', () => {
     const detail = BuildingDetailSchema.parse((await get(`/api/buildings/${BUILDING}`)).json());
     expect(detail.services).toHaveLength(54);
     expect(detail.domains).toHaveLength(9);
+    // Las reglas del motor, también las que no se aplican aquí (E-3 sin batería).
+    expect(detail.ruleServices).toHaveLength(8);
+    expect(detail.ruleServices).toContain('E-3');
     expect(detail.installations.find((item) => item.id === 'living_room_light')).toMatchObject({
       origin: 'simulated',
       connected: true,
     });
+    // Lo que mide cada instalación sale de sus mapas; un equipo virtual sin adaptador no mide nada.
+    expect(detail.installations.find((item) => item.id === 'office_environment')?.metrics).toEqual([
+      'temperature',
+      'humidity',
+    ]);
+    expect(detail.installations.find((item) => item.id === 'ducted_ac_f0')?.metrics).toEqual([]);
     const heating = detail.services.find((item) => item.serviceId === 'MC-3');
     expect(heating?.state).toBe('rule');
     expect(heating?.units).toContainEqual(expect.objectContaining({ id: 'bathroom_f2_heater', origin: 'measured' }));

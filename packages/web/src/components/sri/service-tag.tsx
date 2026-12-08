@@ -1,28 +1,37 @@
-// El tag de un servicio: su id del catálogo en mono, con borde fino de 4 px.
-// Neutro en las listas y las cabeceras; violeta en la nota de los servicios
-// con datos simulados (D-28).
+// El id de un servicio como tag: mono, con borde y radio 4. En violeta, con lo
+// simulado (D-28); con `render`, un enlace a su evidencia, que se marca al pasar.
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
-import type { ComponentProps } from 'react';
 
-interface ServiceTagProps extends ComponentProps<'span'> {
-  serviceId: string;
-  simulated?: boolean;
-  /** sm en las listas (20 px); md en las cabeceras (22 px). */
-  size?: 'sm' | 'md';
-}
+const serviceTagVariants = cva(
+  'inline-flex h-5.5 shrink-0 items-center rounded-sm border px-2 font-mono text-xs font-[510] tracking-[-0.01em] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring [a]:transition-colors',
+  {
+    variants: {
+      variant: {
+        default: 'border-border text-foreground [a]:hover:border-muted-foreground [a]:hover:bg-muted',
+        simulated: 'border-simulated/30 bg-simulated/10 text-simulated',
+      },
+      size: {
+        md: '',
+        sm: 'h-5 px-1.5 text-[11.5px]',
+      },
+    },
+    defaultVariants: { variant: 'default', size: 'md' },
+  },
+);
 
-export function ServiceTag({ serviceId, simulated = false, size = 'md', className, ...props }: ServiceTagProps) {
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center rounded-[4px] border font-mono font-[510] tracking-[-0.01em] whitespace-nowrap',
-        size === 'sm' ? 'h-5 px-1.5 text-[11.5px]' : 'h-5.5 px-2 text-xs',
-        simulated ? 'border-simulated/30 bg-simulated/10 text-simulated' : 'border-border text-foreground',
-        className,
-      )}
-      {...props}
-    >
-      {serviceId}
-    </span>
-  );
+export function ServiceTag({
+  className,
+  variant = 'default',
+  size = 'md',
+  render,
+  ...props
+}: useRender.ComponentProps<'span'> & VariantProps<typeof serviceTagVariants>) {
+  return useRender({
+    defaultTagName: 'span',
+    props: mergeProps<'span'>({ className: cn(serviceTagVariants({ variant, size }), className) }, props),
+    render,
+  });
 }

@@ -32,7 +32,7 @@ export function EvidenceHeader({ row, variant, actions, className }: EvidenceHea
           <h2 className={title}>{row.serviceName}</h2>
         )}
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-          <ServiceTag serviceId={row.serviceId} />
+          <ServiceTag>{row.serviceId}</ServiceTag>
           {row.domainName && <span className="text-[13px] text-muted-foreground">{row.domainName}</span>}
           <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
             <PlaceIcon icon={row.place.icon} className="size-3.5" />

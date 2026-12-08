@@ -1721,9 +1721,30 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 08/12/2026 — Sección Edificio
+
+### D-106 · El detalle del edificio dice qué mide cada instalación y qué reglas tiene el motor; «Para medir más» sale de `toInstall`
+
+**Contexto.** La sección Edificio del rediseño (#144) enseña qué mide cada instalación, cuántas de las reglas del motor aplican en el edificio y qué sensor falta, y dónde, para evaluar cada servicio con datos medidos. La web no tenía de dónde sacarlo: el detalle del edificio no decía las métricas de cada instalación, y las reglas que no aplican salen con otro estado (E-3 sin batería es «no presente»), así que no se pueden contar desde los servicios. Fijarlo en la web iría contra el principio de que el motor y la web no conocen nombres de dispositivo ni de zona.
+
+**Decisión.**
+- `InstallationView` lleva `metrics`: lo que mide cada instalación según las series que produce el perfil con sus mapas, igual que la aplicabilidad. Un equipo virtual sin adaptador no mide nada.
+- `BuildingDetail` lleva `ruleServices`: los servicios que el motor sabe inferir con una regla, se apliquen o no en este edificio. La web cuenta «N de 8 reglas aplican aquí» con ellos.
+- «Para medir más» sale del `toInstall` de cada servicio, que el motor calcula con las capacidades del perfil, sin datos de la web. De cada servicio se toma la primera alternativa, la de menos cosas que instalar.
+- El punto rojo de «faltan datos» del mosaico sale también en una regla si alguna de sus instalaciones lleva 24 h sin datos (como el inversor). La API no dice qué series usa cada regla, así que se toman las instalaciones de las zonas de sus unidades, las que las sirven, su equipo y, en una unidad sin zonas, las de todo el edificio.
+- En un edificio con todas sus instalaciones simuladas (el edificio 2) no hay card de «Para medir más»: es un edificio de prueba y no hay nada que comprar. En su lugar va un aviso, con el tag «simulado».
+
+**Motivo.** Así la sección vale para cualquier edificio sin código específico: todo sale del perfil y de la API, y añadir una instalación o una regla no toca la web.
+
+**Consecuencias.**
+- El contrato de la API cambia (`metrics` y `ruleServices`, obligatorios en el esquema zod de `shared`).
+- Las reglas, los umbrales y `reglas-v1` no cambian.
+
+---
+
 ## 08/12/2026 — Evidencia de un servicio en la web
 
-### D-106 · La evidencia dice cómo se lee y cuánto falta; un día con menos de la mitad de los datos es un hueco
+### D-107 · La evidencia dice cómo se lee y cuánto falta; un día con menos de la mitad de los datos es un hueco
 
 **Contexto.** La página de Servicios y el panel del Resumen (#145) dibujan la evidencia de cada unidad: la cifra de cada KPI, cuánto falta cuando la regla aún no juzga, el corte de la confianza alta en el acuerdo y las gráficas por días. La web sacaba el formato de cada cifra del nombre en castellano del KPI («(min)» al final, «parte de…»), y el mínimo que falta, del texto de la explicación. Una gráfica por días con un día de dos horas de datos enseñaba una media de esas dos horas o una suma que parecía un cero.
 

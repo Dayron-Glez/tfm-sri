@@ -78,6 +78,8 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // Cifras sobre las partes de la cobertura y número del nivel inferido en la escalera.
   ...[1, 2, 3, 4].map((step) => [`ordinal-ink-${step}`, `ordinal-${step}`] as const),
   ['chart-2-ink', 'chart-2'],
+  // La casilla «con regla» de la clasificación.
+  ['cls-foreground', 'cls'],
 ];
 
 /** [marca, fondo] de lo que no es texto pero tiene que verse (3:1). */
@@ -89,6 +91,8 @@ const FOCUS_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
   ['muted-foreground', 'muted'],
+  // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
+  ['cls', 'card'],
 ];
 
 /** Una marca con opacidad: `mark`/`alpha` pintada sobre `over`, frente a `against`. */
@@ -99,6 +103,20 @@ interface StatePair {
   readonly over: string;
   readonly against: string;
 }
+
+/**
+ * Texto sobre una mezcla: `text` sobre `mark`/`alpha` pintada encima de `over`
+ * (las casillas de la clasificación: el tinte del 55 % y las dos rayas del parcial).
+ */
+const MIXED_TEXT_PAIRS: ReadonlyArray<
+  { readonly name: string; readonly text: string } & Omit<StatePair, 'name' | 'against'>
+> = [0.55, 0.42, 0.14].map((alpha) => ({
+  name: `foreground sobre cls al ${Math.round(alpha * 100)} % en la card`,
+  text: 'foreground',
+  mark: 'cls',
+  alpha,
+  over: 'card',
+}));
 
 /** Estados que tienen que distinguirse de su alrededor (3:1), en los dos temas. */
 const STATE_PAIRS: readonly StatePair[] = ['card', 'popover'].map((surface) => ({
@@ -143,6 +161,10 @@ describe.each([
 
   const mixedRatio = ({ mark, alpha, over, against }: StatePair) =>
     contrastRatio(mix(color(mark), color(over), alpha), color(against));
+
+  it.each(MIXED_TEXT_PAIRS)('$name pasa AA (4,5:1)', ({ text, mark, alpha, over }) => {
+    expect(contrastRatio(color(text), mix(color(mark), color(over), alpha))).toBeGreaterThanOrEqual(4.5);
+  });
 
   it.each(STATE_PAIRS)('$name llega a 3:1', (pair) => {
     expect(mixedRatio(pair)).toBeGreaterThanOrEqual(3);

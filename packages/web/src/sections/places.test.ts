@@ -10,6 +10,7 @@ const installation = (id: string, type: BuildingDetail['installations'][number][
   origin: 'measured' as const,
   connected: true,
   declarative: false,
+  metrics: [],
 });
 
 const detail: Pick<BuildingDetail, 'zones' | 'installations'> = {

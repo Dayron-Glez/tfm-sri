@@ -150,7 +150,7 @@ function MissingService({ serviceId, firstHref }: { serviceId: string; firstHref
   return (
     <div role="status" className="flex flex-col items-start gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <ServiceTag serviceId={serviceId} />
+        <ServiceTag>{serviceId}</ServiceTag>
         <h2 className={TITLE}>No tiene unidades con regla en este periodo</h2>
       </div>
       <p className="m-0 max-w-prose text-sm text-muted-foreground">
@@ -196,7 +196,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
               style={{ animationDelay: `${Math.min(index, 5) * 30}ms` }}
             >
               <div className="flex min-w-0 items-center gap-2 px-3.5 pt-2.5 pb-0.5">
-                <ServiceTag serviceId={group.serviceId} size="sm" />
+                <ServiceTag size="sm">{group.serviceId}</ServiceTag>
                 <span className="truncate text-[13px] font-[590] tracking-[-0.011em]">{group.serviceName}</span>
               </div>
               {group.items.map((item) => {
