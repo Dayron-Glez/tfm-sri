@@ -1,8 +1,9 @@
 // Edificio (PLAN §11, tablero «SecEdificio» del lienzo): los indicadores de las
 // instalaciones por origen, las zonas con sus instalaciones y sus reglas, la
-// clasificación de los 54 servicios y lo que falta medir. Sale del perfil (la
-// API), no de la base; con la de simulación, todo lo que da datos es simulado
-// (D-28). El estado de la ingesta solo dice qué medidas llevan un día sin datos.
+// clasificación de los 54 servicios y lo que falta medir; si todo es simulado,
+// un aviso de edificio de prueba. Sale del perfil (la API), no de la base; con
+// la de simulación, todo lo que da datos es simulado (D-28). El estado de la
+// ingesta solo dice qué medidas llevan un día sin datos.
 import type { BuildingDetail } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -29,6 +30,7 @@ import {
   installationOrigins,
   isAllSimulated,
   measureMore,
+  simulatedBuildingNotice,
   staleInstallations,
   zoneCards,
   type InstallationOrigin,
@@ -71,9 +73,19 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
   );
   const kpis = buildingKpis(detail, origins, { simulation, recentKnown: stale !== undefined });
   const cards = useMemo(() => zoneCards(detail, origins), [detail, origins]);
-  const toMeasure = useMemo(() => (isAllSimulated(detail) ? [] : measureMore(detail)), [detail]);
+  const allSimulated = isAllSimulated(detail);
+  const toMeasure = useMemo(() => (allSimulated ? [] : measureMore(detail)), [allSimulated, detail]);
   return (
     <div className="flex flex-col gap-5">
+      {allSimulated && (
+        // Un edificio de prueba, como el simulado 2: card propia, sin icono ni fondo de aviso.
+        <Card size="sm" role="note" aria-label="Edificio simulado">
+          <CardContent className="flex-row flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 flex-1 text-sm text-muted-foreground">{simulatedBuildingNotice(detail)}</p>
+            <ServiceTag variant="simulated">simulado</ServiceTag>
+          </CardContent>
+        </Card>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((kpi) => (
           <KpiCard key={kpi.key} kpi={kpi} serviceHref={serviceHref} />

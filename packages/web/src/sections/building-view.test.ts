@@ -16,6 +16,7 @@ import {
   originCounts,
   rulesApplying,
   shortZoneNames,
+  simulatedBuildingNotice,
   staleInstallations,
   stateCounts,
   tileDescription,
@@ -420,5 +421,15 @@ describe('para medir más', () => {
     const simulated = house.installations.map((item) => ({ ...item, origin: 'simulated' as const }));
     expect(isAllSimulated({ ...house, installations: simulated })).toBe(true);
     expect(isAllSimulated({ ...house, installations: [] })).toBe(false);
+  });
+  it('el aviso del edificio de prueba nombra sus equipos, sin sensores ni repetidos', () => {
+    expect(simulatedBuildingNotice(house)).toBe(
+      'Todas sus instalaciones son simuladas: sirve para comprobar que el motor generaliza' +
+        ' (aire por conductos, iluminación e inversor fotovoltaico) sin tocar su código.',
+    );
+    const sensorsOnly = { ...house, installations: house.installations.filter((item) => item.id === 'sala_amb') };
+    expect(simulatedBuildingNotice(sensorsOnly)).toBe(
+      'Todas sus instalaciones son simuladas: sirve para comprobar que el motor generaliza sin tocar su código.',
+    );
   });
 });

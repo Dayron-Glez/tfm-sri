@@ -489,6 +489,26 @@ export function isAllSimulated(detail: BuildingDetail): boolean {
   );
 }
 
+/** Sensores y servicios externos: no son los equipos con los que se prueba que el motor generaliza. */
+const AUXILIARY_TYPES: ReadonlySet<InstallationView['type']> = new Set([
+  'environment_sensor',
+  'weather_service',
+  'grid_tariff',
+]);
+
+/** El aviso de un edificio de prueba, con sus equipos: «(bomba de calor, cargador de VE y batería)». */
+export function simulatedBuildingNotice(detail: BuildingDetail): string {
+  const equipment = [
+    ...new Set(
+      detail.installations
+        .filter((installation) => !AUXILIARY_TYPES.has(installation.type))
+        .map((installation) => lowerFirst(INSTALLATION_TYPE_LABELS[installation.type])),
+    ),
+  ];
+  const which = equipment.length > 0 ? ` (${listPhrase(equipment)})` : '';
+  return `Todas sus instalaciones son simuladas: sirve para comprobar que el motor generaliza${which} sin tocar su código.`;
+}
+
 export interface MeasureItem {
   serviceId: string;
   /** La primera métrica que falta, para el icono. */
