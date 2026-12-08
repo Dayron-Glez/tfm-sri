@@ -115,6 +115,8 @@ export const BuildingDetailSchema = z
     installations: z.array(InstallationViewSchema),
     domains: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
     services: z.array(ServiceApplicabilityViewSchema),
+    /** Los servicios que el motor sabe inferir con una regla, se apliquen o no en este edificio. */
+    ruleServices: z.array(z.string()),
     warnings: z.array(z.string()),
   })
   .strict();

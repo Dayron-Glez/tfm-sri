@@ -3,7 +3,7 @@
 import type { BuildingDetail, BuildingList, ServiceApplicabilityView } from '@sri/shared/api';
 import { isConnected, type Catalog, type Profile } from '@sri/shared';
 import type { Applicability, ProducedSeries, ServiceApplicability } from '../applicability.ts';
-import { asList } from '../capabilities.ts';
+import { RULE_CAPABILITIES, asList } from '../capabilities.ts';
 
 export function buildingSummary(profile: Profile): BuildingList['buildings'][number] {
   return {
@@ -50,6 +50,7 @@ export function buildingDetail(
       if (!service) throw new Error(`El catálogo no tiene ${item.serviceId}`);
       return serviceView(item, service.name_es, service.domain);
     }),
+    ruleServices: Object.keys(RULE_CAPABILITIES),
     warnings: applicability.warnings,
   };
 }

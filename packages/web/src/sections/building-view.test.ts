@@ -30,6 +30,7 @@ const detail: BuildingDetail = {
   ],
   domains: [],
   services: [],
+  ruleServices: [],
   warnings: [],
 };
 
