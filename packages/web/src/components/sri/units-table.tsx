@@ -30,6 +30,7 @@ import {
   type UnitSortKey,
 } from '@/sections/summary-view';
 import { cn } from 'cn';
+import { FilterChip } from './filter-chip';
 import { ConfidenceBadge, LevelDots, OriginBadge } from './unit-badges';
 
 const FILTER_LABELS: Record<UnitFilter, string> = {
@@ -124,29 +125,9 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar las unidades">
             {(Object.keys(FILTER_LABELS) as UnitFilter[]).map((key) => (
-              <Button
-                key={key}
-                size="sm"
-                variant={filter === key ? 'secondary' : 'outline'}
-                aria-pressed={filter === key}
-                className={cn(
-                  'motion-safe:aria-pressed:animate-chip-pop',
-                  // En oscuro, neutro: el primario queda para la acción principal.
-                  filter === key &&
-                    'bg-primary/10 text-primary hover:bg-primary/15 dark:border-input dark:bg-muted dark:text-foreground dark:hover:bg-muted',
-                )}
-                onClick={() => onFilterChange(key)}
-              >
+              <FilterChip key={key} pressed={filter === key} count={counts[key]} onClick={() => onFilterChange(key)}>
                 {FILTER_LABELS[key]}
-                <span
-                  className={cn(
-                    'rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums',
-                    filter === key && 'dark:bg-input dark:text-foreground',
-                  )}
-                >
-                  {counts[key]}
-                </span>
-              </Button>
+              </FilterChip>
             ))}
           </div>
           <InputGroup className="w-full sm:w-72">
