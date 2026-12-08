@@ -1,8 +1,11 @@
-/* Tema de la web (D-103): la estructura es la que deja `shadcn init` y los
-   valores son los de Fundamentos del lienzo de diseño. Los tokens llevan los
+/* Tema de la web (D-103, D-105): la estructura es la que deja `shadcn init` y
+   los valores son los de Fundamentos del lienzo de diseño. Los tokens llevan los
    nombres de shadcn; los propios del SRI van al final de cada bloque. Contraste
-   AA en cada par de texto. chart-1 y chart-2 son la paleta validada para
-   daltonismo de D-98: nivel esperado e inferido. */
+   AA en cada par de texto (theme-contrast.test.ts). chart-1 y chart-2 son la
+   paleta validada para daltonismo de D-98: nivel esperado e inferido.
+   El claro va en teal; el oscuro, en la escala de Linear, y su lima (primary)
+   solo marca la acción principal de cada vista y la navegación activa: los
+   componentes llevan sus seleccionados a neutros con `dark:`. */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -122,7 +125,7 @@
   /* Propios del SRI. El violeta es solo para lo simulado; success, warning e
      info, solo para estados y siempre con icono. Los *-mark son los rellenos de
      los iconos de estado. */
-  --canvas: #f4f6f9;
+  --canvas: #f7f8fa;
   --simulated: #5b3cc4;
   --success: #0a7d24;
   --warning: #8a5a00;
@@ -141,39 +144,40 @@
 }
 
 .dark {
-  --background: #161b22;
-  --foreground: #e6edf3;
-  --card: #161b22;
-  --card-foreground: #e6edf3;
-  --popover: #1b212a;
-  --popover-foreground: #e6edf3;
-  --primary: #5fd3c6;
-  --primary-foreground: #0b2b29;
-  --secondary: #232b36;
-  --secondary-foreground: #e6edf3;
-  --muted: #232b36;
-  --muted-foreground: #9aa7b6;
-  --accent: #1f2630;
-  --accent-foreground: #e6edf3;
+  --background: #0f1011;
+  --foreground: #f7f8f8;
+  --card: #0f1011;
+  --card-foreground: #f7f8f8;
+  --popover: #161718;
+  --popover-foreground: #f7f8f8;
+  --primary: #e4f222;
+  --primary-foreground: #08090a;
+  --secondary: #23252a;
+  --secondary-foreground: #f7f8f8;
+  --muted: #23252a;
+  --muted-foreground: #8a8f98;
+  --accent: #161718;
+  --accent-foreground: #f7f8f8;
   --destructive: #ff8f84;
-  --border: #2a323e;
-  --input: #3a4452;
-  --ring: #5fd3c6;
+  --border: #23252a;
+  --input: #383b3f;
+  /* Foco: borde iluminado, como Linear; nunca el lima. */
+  --ring: #d0d6e0;
   --chart-1: #338ced;
   --chart-2: #e76624;
   --chart-3: #00a888;
   --chart-4: #d28e05;
   --chart-5: #6b7686;
-  --sidebar: #161b22;
-  --sidebar-foreground: #e6edf3;
-  --sidebar-primary: #5fd3c6;
-  --sidebar-primary-foreground: #0b2b29;
-  --sidebar-accent: #1f2630;
-  --sidebar-accent-foreground: #e6edf3;
-  --sidebar-border: #2a323e;
-  --sidebar-ring: #5fd3c6;
+  --sidebar: #0f1011;
+  --sidebar-foreground: #f7f8f8;
+  --sidebar-primary: #e4f222;
+  --sidebar-primary-foreground: #08090a;
+  --sidebar-accent: #161718;
+  --sidebar-accent-foreground: #f7f8f8;
+  --sidebar-border: #23252a;
+  --sidebar-ring: #d0d6e0;
 
-  --canvas: #0e1116;
+  --canvas: #08090a;
   --simulated: #b9a6ff;
   --success: #57d47a;
   --warning: #f4bd50;
@@ -185,7 +189,7 @@
   --ordinal-2: #519ced;
   --ordinal-3: #2370cd;
   --ordinal-4: #1757ac;
-  --heat-1: #1b2f4a;
+  --heat-1: #264872;
   --heat-2: #1757ac;
   --heat-3: #519ced;
   --heat-4: #9dc8f7;
