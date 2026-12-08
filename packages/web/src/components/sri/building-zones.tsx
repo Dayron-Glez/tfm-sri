@@ -101,7 +101,8 @@ export function BuildingZones({ detail, origins, cards, serviceHref }: BuildingZ
           </div>
 
           <TabsContent value="cards">
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
+            {/* Contenedor: la tarjeta ancha ocupa dos columnas solo si la rejilla las tiene (2 × 300 + 12 px). */}
+            <div className="@container grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
               {cards.map((card, index) => (
                 <ZoneArticle
                   key={card.id}
@@ -140,7 +141,7 @@ function ZoneArticle({ card, index, filter, matches, serviceHref }: ZoneArticleP
       aria-label={`${card.name}${card.floor ? `, ${card.floor}` : ''}: ${zoneContents(card)}`}
       className={cn(
         'flex animate-row-in flex-col overflow-hidden rounded-lg border bg-card transition-colors duration-200 motion-reduce:animate-none',
-        card.wide && 'md:col-span-2',
+        card.wide && '@min-[612px]:col-span-2',
         noMatch && DIM,
       )}
       style={{ animationDelay: `${Math.min(index, 6) * 30}ms`, animationFillMode: 'backwards' }}
@@ -156,7 +157,7 @@ function ZoneArticle({ card, index, filter, matches, serviceHref }: ZoneArticleP
         className={cn(
           'flex flex-1 flex-col border-t [&>li+li]:border-t [&>li+li]:border-border/70',
           card.wide &&
-            'md:grid md:grid-cols-2 md:content-start md:[&>li+li]:border-t-0 md:[&>li:nth-child(even)]:border-l md:[&>li:nth-child(n+3)]:border-t',
+            '@min-[612px]:grid @min-[612px]:grid-cols-2 @min-[612px]:content-start @min-[612px]:[&>li+li]:border-t-0 @min-[612px]:[&>li:nth-child(even)]:border-l @min-[612px]:[&>li:nth-child(n+3)]:border-t',
         )}
       >
         {card.rows.length === 0 && (
