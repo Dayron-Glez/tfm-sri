@@ -13,10 +13,18 @@ export type ApplicabilityState = ServiceApplicabilityView['state'];
 
 // ── Textos ──────────────────────────────────────────────────────────────────
 
-/** «a», «a y b», «a, b y c». */
+/** «a», «a y b», «a, b y c»; «e» ante «i» o «hi» y «u» ante «o» u «ho». */
 export function listPhrase(items: readonly string[], conjunction: 'y' | 'o' = 'y'): string {
   if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} ${conjunction} ${items.at(-1)}`;
+  const last = items.at(-1) ?? '';
+  const sound = last.replace(/^h/i, '').charAt(0).toLowerCase();
+  const word =
+    conjunction === 'y' && (sound === 'i' || sound === 'í') && !/^hi[aeo]/i.test(last)
+      ? 'e'
+      : conjunction === 'o' && (sound === 'o' || sound === 'ó')
+        ? 'u'
+        : conjunction;
+  return `${items.slice(0, -1).join(', ')} ${word} ${last}`;
 }
 
 /** Minúscula inicial, salvo en siglas como «CO₂». */

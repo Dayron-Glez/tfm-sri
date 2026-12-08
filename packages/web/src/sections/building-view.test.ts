@@ -135,6 +135,9 @@ describe('textos', () => {
     expect(listPhrase(['a'])).toBe('a');
     expect(listPhrase(['a', 'b', 'c'])).toBe('a, b y c');
     expect(listPhrase(['a', 'b'], 'o')).toBe('a o b');
+    expect(listPhrase(['humedad', 'iluminancia'])).toBe('humedad e iluminancia');
+    expect(listPhrase(['agua', 'hielo'])).toBe('agua y hielo');
+    expect(listPhrase(['CO₂', 'ocupación'], 'o')).toBe('CO₂ u ocupación');
   });
 
   it('las métricas en minúscula, salvo las siglas', () => {
@@ -341,7 +344,7 @@ describe('para medir más', () => {
       {
         serviceId: 'L-2',
         metric: 'illuminance',
-        what: 'Iluminancia y CO₂ o ocupación · Dormitorio (planta 3)',
+        what: 'Iluminancia y CO₂ u ocupación · Dormitorio (planta 3)',
         text: 'Servicio L-2. Hoy faltan datos para evaluarlo: con esto se evaluaría con datos medidos.',
         link: false,
       },
