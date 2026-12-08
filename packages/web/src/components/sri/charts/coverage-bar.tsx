@@ -11,13 +11,13 @@ import { coverageGroups, type CoverageKey, type CoveragePart } from '@/sections/
 import { cn } from 'cn';
 import { ChartFrame } from './chart-frame';
 
-/** Relleno y texto de cada parte; el texto cambia con el tema para seguir legible. */
+/** Relleno y texto de cada parte; cada tono lleva su tinta, que cambia con el tema para llegar a 4,5:1. */
 const PART_STYLES: Record<CoverageKey, { fill: string; text: string }> = {
-  inferred: { fill: 'bg-ordinal-1', text: 'text-background' },
-  declared: { fill: 'bg-ordinal-2', text: 'text-background' },
+  inferred: { fill: 'bg-ordinal-1', text: 'text-ordinal-ink-1' },
+  declared: { fill: 'bg-ordinal-2', text: 'text-ordinal-ink-2' },
   absentScoredZero: { fill: 'bg-transparent ring-1 ring-muted-foreground/50 ring-inset', text: 'text-foreground' },
-  notEvaluable: { fill: 'bg-ordinal-3', text: 'text-foreground' },
-  excluded: { fill: 'bg-ordinal-4', text: 'text-foreground' },
+  notEvaluable: { fill: 'bg-ordinal-3', text: 'text-ordinal-ink-3' },
+  excluded: { fill: 'bg-ordinal-4', text: 'text-ordinal-ink-4' },
 };
 
 interface CoverageBarProps {
