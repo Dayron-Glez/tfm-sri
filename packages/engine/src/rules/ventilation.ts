@@ -4,7 +4,7 @@
 // caudal fijo, sigue subiendo.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { ventilationKpis } from '../kpi/ventilation.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, unjudgedEvidence, formatCount, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
 
 export const ventilationRule: ServiceRule = {
   serviceId: 'V-1a',
@@ -29,7 +29,10 @@ export const ventilationRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          { ...periods, explanation: `${periods.explanation} Hacen falta ${minPeriods}.`, required: minPeriods },
+          unjudgedEvidence(periods, minPeriods, {
+            missing: `Hacen falta ${minPeriods}.`,
+            otherReason: 'Falta el CO₂ en esas ocupaciones para ver si se estabiliza.',
+          }),
         ],
       };
     }

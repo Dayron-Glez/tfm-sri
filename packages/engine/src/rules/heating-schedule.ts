@@ -8,7 +8,15 @@ import { RULE_CAPABILITIES } from '../capabilities.ts';
 import type { DatasetSeries } from '../dataset/dataset.ts';
 import { heatingScheduleKpis } from '../kpi/heating-schedule.ts';
 import { equipmentSeries } from '../kpi/runs.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 /** Solo las series del propio equipo: la temperatura de las zonas no decide (D-86). */
 const equipmentOnly = (candidates: readonly DatasetSeries[]) =>
@@ -47,11 +55,10 @@ export const heatingScheduleRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          {
-            ...days,
-            explanation: `${days.explanation} Hacen falta ${minDays} para ver si sigue un horario.`,
-            required: minDays,
-          },
+          unjudgedEvidence(days, minDays, {
+            missing: `Hacen falta ${minDays} para ver si sigue un horario.`,
+            otherReason: 'No se puede medir la hora habitual de arranque.',
+          }),
         ],
       };
     }

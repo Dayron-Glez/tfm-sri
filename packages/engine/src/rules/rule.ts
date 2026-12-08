@@ -50,6 +50,22 @@ export function seriesUsedBy(rule: ServiceRule, inputs: RuleInputs): DatasetSeri
   return rule.chosenSeries ? rule.chosenSeries(inputs) : inputs.flat();
 }
 
+/**
+ * La evidencia que deja una unidad en «desconocido». Si el KPI no llega al
+ * mínimo, lleva `required` y lo que hace falta; si llega, la regla no juzga
+ * por otro motivo y la evidencia lo dice sin `required`: ampliar la ventana
+ * no lo arregla.
+ */
+export function unjudgedEvidence(
+  evidence: Evidence,
+  required: number,
+  { missing, otherReason }: { missing: string; otherReason: string },
+): Evidence {
+  return (evidence.value ?? 0) < required
+    ? { ...evidence, explanation: `${evidence.explanation} ${missing}`, required }
+    : { ...evidence, explanation: `${evidence.explanation} ${otherReason}` };
+}
+
 /** Un número para una explicación: con coma decimal y sin ceros de más. */
 export function formatNumber(value: number, decimals = 1): string {
   return String(Number(value.toFixed(decimals))).replace('.', ',');

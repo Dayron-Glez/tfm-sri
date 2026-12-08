@@ -6,7 +6,14 @@
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import type { DatasetSeries } from '../dataset/dataset.ts';
 import { storageKpis } from '../kpi/storage.ts';
-import { UNKNOWN_LEVEL, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 /** La producción FV y la red, la que haya de cada una (D-79). */
 function productionSeries(production: readonly DatasetSeries[]) {
@@ -38,11 +45,10 @@ export const storageRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          {
-            ...charged,
-            explanation: `${charged.explanation} Hacen falta ${formatNumber(minChargedKwh)} kWh, con la red o la FV medidas.`,
-            required: minChargedKwh,
-          },
+          unjudgedEvidence(charged, minChargedKwh, {
+            missing: `Hacen falta ${formatNumber(minChargedKwh)} kWh, con la red o la FV medidas.`,
+            otherReason: 'Hace falta la red o la FV medidas para ver de dónde sale la carga y cuándo se descarga.',
+          }),
         ],
       };
     }

@@ -5,7 +5,15 @@
 // (D-87).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { lightSeries, occupancyLightingKpis } from '../kpi/occupancy-lighting.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 export const occupancyLightingRule: ServiceRule = {
   serviceId: 'L-1a',
@@ -28,11 +36,10 @@ export const occupancyLightingRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          {
-            ...events,
-            explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.`,
-            required: minEvents,
-          },
+          unjudgedEvidence(events, minEvents, {
+            missing: `Hacen falta ${minEvents} para juzgarlo.`,
+            otherReason: 'No se puede medir cuánto tarda en apagarse.',
+          }),
         ],
       };
     }

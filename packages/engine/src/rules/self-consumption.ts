@@ -6,7 +6,15 @@
 // de sol describen el edificio, pero no deciden el nivel.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { selfConsumptionKpis } from '../kpi/self-consumption.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 export const selfConsumptionRule: ServiceRule = {
   serviceId: 'E-4',
@@ -42,11 +50,10 @@ export const selfConsumptionRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          {
-            ...days,
-            explanation: `${days.explanation} Hacen falta ${minDays} para ver si se programan.`,
-            required: minDays,
-          },
+          unjudgedEvidence(days, minDays, {
+            missing: `Hacen falta ${minDays} para ver si se programan.`,
+            otherReason: 'No se puede medir la hora habitual de inicio.',
+          }),
         ],
       };
     }

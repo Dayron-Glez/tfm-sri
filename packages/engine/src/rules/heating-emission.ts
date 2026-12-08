@@ -4,7 +4,7 @@
 // no se separa de la falta de control con estos KPIs.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { heatingEmissionKpis } from '../kpi/heating-emission.ts';
-import { UNKNOWN_LEVEL, formatNumber, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, unjudgedEvidence, formatNumber, type ServiceRule } from './rule.ts';
 
 export const heatingEmissionRule: ServiceRule = {
   serviceId: 'H-1a',
@@ -24,10 +24,14 @@ export const heatingEmissionRule: ServiceRule = {
 
     const difference = kpis.medianDifference;
     if (useHours < minUseHours || difference === null) {
-      const missing = ` Hacen falta ${formatNumber(minUseHours, 0)} h para comparar las zonas.`;
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...usage, explanation: usage.explanation + missing, required: minUseHours }],
+        evidence: [
+          unjudgedEvidence(usage, minUseHours, {
+            missing: `Hacen falta ${formatNumber(minUseHours, 0)} h para comparar las zonas.`,
+            otherReason: 'No se puede calcular la diferencia entre las zonas.',
+          }),
+        ],
       };
     }
     const roomControl = difference >= roomControlDegrees;

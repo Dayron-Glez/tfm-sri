@@ -4,7 +4,15 @@
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { equipmentSeries } from '../kpi/runs.ts';
 import { windowHeatingKpis } from '../kpi/window-heating.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 export const windowHeatingRule: ServiceRule = {
   serviceId: 'DE-2',
@@ -24,11 +32,10 @@ export const windowHeatingRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          {
-            ...events,
-            explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.`,
-            required: minEvents,
-          },
+          unjudgedEvidence(events, minEvents, {
+            missing: `Hacen falta ${minEvents} para juzgarlo.`,
+            otherReason: 'No se puede medir si el equipo para.',
+          }),
         ],
       };
     }

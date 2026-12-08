@@ -95,7 +95,11 @@ describe('regla de E-3', () => {
     expect(oneDay.level).toBe(UNKNOWN_LEVEL);
     expect(oneDay.evidence[0]?.explanation).toContain('Hacen falta 5 kWh');
     expect(oneDay.evidence[0]?.required).toBe(5);
-    expect(evaluate(managed, 2, []).level).toBe(UNKNOWN_LEVEL);
+    const withoutProduction = evaluate(managed, 2, []);
+    expect(withoutProduction.level).toBe(UNKNOWN_LEVEL);
+    // Ya carga lo bastante: lo que falta es la red o la FV, no más días.
+    expect(withoutProduction.evidence[0]?.required).toBeUndefined();
+    expect(withoutProduction.evidence[0]?.explanation).toContain('Hace falta la red o la FV');
     expect(storageRule.evaluate(dataset([], 1), [[], [], []], thresholds).level).toBe(UNKNOWN_LEVEL);
   });
 });
