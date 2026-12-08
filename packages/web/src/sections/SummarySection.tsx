@@ -28,6 +28,7 @@ import { useReportSectionSituation } from '../components/sri/section-situation.t
 import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
+import type { Period } from '../components/sri/unit-evidence.tsx';
 import { UnitsTable } from '../components/sri/units-table.tsx';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '../components/ui/alert.tsx';
 import { Badge } from '../components/ui/badge.tsx';
@@ -36,7 +37,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../compone
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
 import { formatDays, shortPeriodLabel } from '../format.ts';
-import { placeNames } from './places.ts';
+import { placeNames, type Place } from './places.ts';
 import {
   coverageParts,
   estimateLead,
@@ -56,9 +57,11 @@ interface SummarySectionProps {
   serviceHref: (serviceId: string, unitId: string) => string;
   /** Vuelve a los últimos 7 días (quita la ventana elegida). */
   onResetPeriod: () => void;
+  /** «Ampliar a 14 días» en el panel: la evidencia de la unidad en Servicios, con esa ventana. */
+  onWiden: (row: UnitRow, period: Period) => void;
 }
 
-export function SummarySection({ selection, serviceHref, onResetPeriod }: SummarySectionProps) {
+export function SummarySection({ selection, serviceHref, onResetPeriod, onWiden }: SummarySectionProps) {
   const estimate = useQuery(estimateQuery(selection));
   // Los nombres de lugares y dominios salen del perfil; si aún no ha llegado, se ven los ids.
   const detail = useQuery(buildingDetailQuery(selection.building));
@@ -71,6 +74,7 @@ export function SummarySection({ selection, serviceHref, onResetPeriod }: Summar
           selection={selection}
           serviceHref={serviceHref}
           onResetPeriod={onResetPeriod}
+          onWiden={onWiden}
         />
       )}
     </QueryView>
@@ -82,7 +86,7 @@ interface SummaryProps extends SummarySectionProps {
   detail: BuildingDetail | undefined;
 }
 
-function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: SummaryProps) {
+function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWiden }: SummaryProps) {
   const [filter, setFilter] = useState<UnitFilter>('all');
   const [openKey, setOpenKey] = useState<string | undefined>(undefined);
   /** Lo que abrió el panel, para devolverle el foco al cerrarlo. */
@@ -91,14 +95,10 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setOpenKey(key);
   };
+  const places = useMemo(() => (detail ? placeNames(detail) : new Map<string, Place>()), [detail]);
   const rows = useMemo(
-    () =>
-      unitRows(
-        estimate,
-        detail ? placeNames(detail) : new Map(),
-        new Map(detail?.domains.map((domain) => [domain.id, domain.name]) ?? []),
-      ),
-    [estimate, detail],
+    () => unitRows(estimate, places, new Map(detail?.domains.map((domain) => [domain.id, domain.name]) ?? [])),
+    [estimate, detail, places],
   );
   const steps = sriClassScale(estimate.sriClasses, estimate.total);
   const parts = coverageParts(estimate.coverage);
@@ -269,8 +269,10 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
       <EvidenceSheet
         selection={selection}
         row={openRow}
+        places={places}
         onClose={() => setOpenKey(undefined)}
         fullHref={(row: UnitRow) => serviceHref(row.serviceId, row.unitId)}
+        onWiden={onWiden}
         returnFocus={opener}
       />
     </div>
