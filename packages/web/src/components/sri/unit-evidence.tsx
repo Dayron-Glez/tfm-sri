@@ -58,7 +58,7 @@ export function UnitEvidence({ evidence, unitId }: UnitEvidenceProps) {
           <div className="flex flex-col gap-1.5">
             <dt className="text-xs font-semibold text-muted-foreground">Acuerdo</dt>
             <dd className="text-sm">
-              <b className="tabular-nums">{formatShare(unit.agreement)}</b>{' '}
+              <b className="font-[590] tabular-nums">{formatShare(unit.agreement)}</b>{' '}
               <span className="text-muted-foreground">de las submuestras de días dan este nivel</span>
             </dd>
           </div>

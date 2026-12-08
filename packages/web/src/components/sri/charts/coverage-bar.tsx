@@ -82,7 +82,7 @@ export function CoverageBar({ parts, simulated }: CoverageBarProps) {
                     {part.count}
                   </TooltipTrigger>
                   <TooltipContent>
-                    <b>
+                    <b className="font-[590]">
                       {part.count} {part.label}
                     </b>{' '}
                     · {share(part.count)}

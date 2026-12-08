@@ -76,7 +76,7 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
               )}
             </TooltipTrigger>
             <TooltipContent>
-              <b>{formatPercent(row.value)}</b> de 100 · {row.hint ?? row.label}
+              <b className="font-[590]">{formatPercent(row.value)}</b> de 100 · {row.hint ?? row.label}
             </TooltipContent>
           </Tooltip>
         </li>
