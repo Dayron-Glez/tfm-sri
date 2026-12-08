@@ -29,9 +29,10 @@ describe('variante de «Recalcular»', () => {
     }
   });
 
-  it('cede en Escenarios con el cálculo cancelado', () => {
-    expect(recalcVariant(context({ section: 'escenarios', situations: ['cancelled'] }))).toBe('secondary');
-    expect(recalcVariant(context({ section: 'datos', situations: ['cancelled'] }))).toBe('default');
+  it('cede ante el cálculo cancelado de cualquier sección', () => {
+    for (const section of SECTION_IDS) {
+      expect(recalcVariant(context({ section, situations: ['cancelled'] }))).toBe('secondary');
+    }
   });
 
   it('cede en Escenarios con la base real a la espera de la campaña, no con la simulación', () => {

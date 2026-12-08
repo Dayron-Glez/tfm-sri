@@ -35,9 +35,8 @@ function ownsPrimaryAction(situation: SectionSituation, section: SectionId, data
   switch (situation) {
     case 'api-down':
     case 'error':
-      return true;
     case 'cancelled':
-      return section === 'escenarios';
+      return true;
     case 'campaign-pending':
       return section === 'escenarios' && database === 'sri_real';
     case 'no-measurements':
