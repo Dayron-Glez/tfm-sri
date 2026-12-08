@@ -73,7 +73,7 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['sidebar-accent-foreground', 'sidebar-accent'],
   ['primary-foreground', 'primary'],
   ['sidebar-primary-foreground', 'sidebar-primary'],
-  // Tooltip: bg-foreground text-background.
+  // Tooltip claro: bg-foreground text-background (en oscuro va en popover).
   ['background', 'foreground'],
 ];
 
