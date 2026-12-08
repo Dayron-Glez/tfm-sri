@@ -296,9 +296,13 @@ export type SortDirection = 'asc' | 'desc';
 
 const CONFIDENCE_ORDER: Record<Confidence, number> = { baja: 0, media: 1, alta: 2 };
 
+/** Las columnas que una unidad «desconocida» no tiene: en la tabla salen con «—». */
+const NEEDS_LEVEL: ReadonlySet<UnitSortKey> = new Set(['level', 'confidence', 'agreement']);
+
 /**
- * Orden estable por una columna. «Desconocido» va siempre al final, en los dos
- * sentidos: no es un nivel más bajo que 0.
+ * Orden estable por una columna. Al ordenar por nivel, confianza o acuerdo,
+ * «desconocido» va siempre al final, en los dos sentidos: no es un nivel más
+ * bajo que 0 y no tiene confianza ni acuerdo que comparar.
  */
 export function sortUnits(rows: readonly UnitRow[], key: UnitSortKey, direction: SortDirection): UnitRow[] {
   const sign = direction === 'asc' ? 1 : -1;
@@ -319,7 +323,9 @@ export function sortUnits(rows: readonly UnitRow[], key: UnitSortKey, direction:
   return rows
     .map((row, index) => ({ row, index }))
     .sort((a, b) => {
-      if (key === 'level' && (a.row.level === null) !== (b.row.level === null)) return a.row.level === null ? 1 : -1;
+      if (NEEDS_LEVEL.has(key) && (a.row.level === null) !== (b.row.level === null)) {
+        return a.row.level === null ? 1 : -1;
+      }
       return sign * compare(a.row, b.row) || a.index - b.index;
     })
     .map(({ row }) => row);

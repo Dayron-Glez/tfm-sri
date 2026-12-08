@@ -260,6 +260,13 @@ describe('orden', () => {
     expect(levels(sortUnits(items, 'level', 'asc'))).toEqual([0, 2, 3, null, null]);
   });
 
+  it('por confianza o acuerdo, las desconocidas también al final', () => {
+    const items = [row('A', null, 1), row('B', 2, 0.5), row('C', 1, 0.9)];
+    expect(sortUnits(items, 'agreement', 'desc').map((item) => item.serviceId)).toEqual(['C', 'B', 'A']);
+    expect(sortUnits(items, 'agreement', 'asc').map((item) => item.serviceId)).toEqual(['B', 'C', 'A']);
+    expect(sortUnits(items, 'confidence', 'asc').at(-1)!.serviceId).toBe('A');
+  });
+
   it('estable: los empates conservan su orden', () => {
     const items = [row('B', 1, 0.5), row('A', 1, 0.5), row('C', 1, 0.9)];
     expect(sortUnits(items, 'agreement', 'asc').map((item) => item.serviceId)).toEqual(['B', 'A', 'C']);

@@ -203,10 +203,13 @@ export function UnitsTable({
                   <TableCell>
                     <LevelDots level={row.level} maxLevel={row.maxLevel} />
                   </TableCell>
+                  {/* Una unidad desconocida no tiene confianza ni acuerdo que leer. */}
                   <TableCell>
-                    <ConfidenceBadge confidence={row.confidence} />
+                    {row.level === null ? <NoValue /> : <ConfidenceBadge confidence={row.confidence} />}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatShare(row.agreement)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.level === null ? <NoValue /> : formatShare(row.agreement)}
+                  </TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="ghost"
@@ -233,6 +236,17 @@ export function UnitsTable({
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+function NoValue() {
+  return (
+    <>
+      <span aria-hidden="true" className="text-muted-foreground">
+        —
+      </span>
+      <span className="sr-only">sin valor</span>
+    </>
   );
 }
 
