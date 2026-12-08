@@ -10,6 +10,7 @@ import {
   CalendarIcon,
   CalendarX2Icon,
   ChevronRightIcon,
+  InfoIcon,
   SearchIcon,
   XIcon,
 } from 'lucide-react';
@@ -275,11 +276,17 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
             </TableBody>
           </Table>
         )}
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {visible.length === rows.length
-            ? `Mostrando las ${rows.length} unidades`
-            : `Mostrando ${visible.length} de ${rows.length} unidades`}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <p aria-live="polite">
+            {visible.length === rows.length
+              ? `Mostrando las ${rows.length} unidades`
+              : `Mostrando ${visible.length} de ${rows.length} unidades`}
+          </p>
+          <p className="flex items-center gap-1.5">
+            <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            «Desconocido» queda fuera del cálculo: no cuenta como 0.
+          </p>
+        </div>
       </CardContent>
     </Card>
   );
