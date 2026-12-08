@@ -25,7 +25,10 @@ export const heatingEmissionRule: ServiceRule = {
     const difference = kpis.medianDifference;
     if (useHours < minUseHours || difference === null) {
       const missing = ` Hacen falta ${formatNumber(minUseHours, 0)} h para comparar las zonas.`;
-      return { level: UNKNOWN_LEVEL, evidence: [{ ...usage, explanation: usage.explanation + missing }] };
+      return {
+        level: UNKNOWN_LEVEL,
+        evidence: [{ ...usage, explanation: usage.explanation + missing, required: minUseHours }],
+      };
     }
     const roomControl = difference >= roomControlDegrees;
     const comparison = {

@@ -52,5 +52,6 @@ describe('regla de DE-2', () => {
     const result = evaluate(3, () => true);
     expect(result.level).toBe(UNKNOWN_LEVEL);
     expect(result.evidence[0]?.explanation).toContain(`Hacen falta ${thresholds.rules['DE-2'].minEvents}`);
+    expect(result.evidence[0]?.required).toBe(thresholds.rules['DE-2'].minEvents);
   });
 });

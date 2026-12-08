@@ -41,6 +41,7 @@ export const storageRule: ServiceRule = {
           {
             ...charged,
             explanation: `${charged.explanation} Hacen falta ${formatNumber(minChargedKwh)} kWh, con la red o la FV medidas.`,
+            required: minChargedKwh,
           },
         ],
       };

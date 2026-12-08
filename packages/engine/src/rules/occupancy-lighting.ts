@@ -27,7 +27,13 @@ export const occupancyLightingRule: ServiceRule = {
     if (kpis.events < minEvents || leftOn === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...events, explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.` }],
+        evidence: [
+          {
+            ...events,
+            explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.`,
+            required: minEvents,
+          },
+        ],
       };
     }
 

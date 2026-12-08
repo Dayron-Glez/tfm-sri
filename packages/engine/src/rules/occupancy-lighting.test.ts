@@ -51,6 +51,7 @@ describe('regla de L-1a', () => {
     const result = evaluate(3, () => 3);
     expect(result.level).toBe(UNKNOWN_LEVEL);
     expect(result.evidence[0]?.explanation).toContain(`Hacen falta ${thresholds.rules['L-1a'].minEvents}`);
+    expect(result.evidence[0]?.required).toBe(thresholds.rules['L-1a'].minEvents);
   });
 
   it('sin serie de ocupación, desconocido', () => {

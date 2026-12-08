@@ -23,7 +23,13 @@ export const windowHeatingRule: ServiceRule = {
     if (kpis.events < minEvents || stopped === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...events, explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.` }],
+        evidence: [
+          {
+            ...events,
+            explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.`,
+            required: minEvents,
+          },
+        ],
       };
     }
 

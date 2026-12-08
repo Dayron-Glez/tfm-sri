@@ -41,7 +41,13 @@ export const selfConsumptionRule: ServiceRule = {
     if (kpis.days < minDays || share === null || dispersion === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...days, explanation: `${days.explanation} Hacen falta ${minDays} para ver si se programan.` }],
+        evidence: [
+          {
+            ...days,
+            explanation: `${days.explanation} Hacen falta ${minDays} para ver si se programan.`,
+            required: minDays,
+          },
+        ],
       };
     }
 

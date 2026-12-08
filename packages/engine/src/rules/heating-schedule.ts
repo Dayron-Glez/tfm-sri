@@ -47,7 +47,11 @@ export const heatingScheduleRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          { ...days, explanation: `${days.explanation} Hacen falta ${minDays} para ver si sigue un horario.` },
+          {
+            ...days,
+            explanation: `${days.explanation} Hacen falta ${minDays} para ver si sigue un horario.`,
+            required: minDays,
+          },
         ],
       };
     }

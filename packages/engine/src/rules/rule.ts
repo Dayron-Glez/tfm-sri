@@ -16,6 +16,11 @@ export interface Evidence {
   value: number | null;
   /** En castellano. */
   explanation: string;
+  /**
+   * Lo que tiene que llegar a valer `value` para que la regla juzgue: solo en
+   * la evidencia de un «desconocido» por no llegar (la web dibuja cuánto falta).
+   */
+  required?: number;
 }
 
 export interface RuleEvaluation {

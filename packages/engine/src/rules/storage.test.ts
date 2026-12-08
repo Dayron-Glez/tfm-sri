@@ -94,6 +94,7 @@ describe('regla de E-3', () => {
     const oneDay = evaluate(managed, 1, ['pv_power', 'grid_power']);
     expect(oneDay.level).toBe(UNKNOWN_LEVEL);
     expect(oneDay.evidence[0]?.explanation).toContain('Hacen falta 5 kWh');
+    expect(oneDay.evidence[0]?.required).toBe(5);
     expect(evaluate(managed, 2, []).level).toBe(UNKNOWN_LEVEL);
     expect(storageRule.evaluate(dataset([], 1), [[], [], []], thresholds).level).toBe(UNKNOWN_LEVEL);
   });

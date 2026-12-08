@@ -67,6 +67,7 @@ describe('regla de L-2', () => {
     const result = evaluate(manual, 1);
     expect(result.level).toBe(UNKNOWN_LEVEL);
     expect(result.evidence[0]?.explanation).toContain('Hacen falta 12 h');
+    expect(result.evidence[0]?.required).toBe(12);
   });
 
   it('sin luz natural exterior, desconocido', () => {

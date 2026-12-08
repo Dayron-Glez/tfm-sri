@@ -36,7 +36,13 @@ export const daylightLightingRule: ServiceRule = {
     if (litHours < minLitHours || slope === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...lit, explanation: `${lit.explanation} Hacen falta ${formatNumber(minLitHours, 0)} h.` }],
+        evidence: [
+          {
+            ...lit,
+            explanation: `${lit.explanation} Hacen falta ${formatNumber(minLitHours, 0)} h.`,
+            required: minLitHours,
+          },
+        ],
       };
     }
 

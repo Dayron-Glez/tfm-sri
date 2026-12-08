@@ -28,7 +28,9 @@ export const ventilationRule: ServiceRule = {
     if (kpis.periods < minPeriods || p95 === null || slope === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...periods, explanation: `${periods.explanation} Hacen falta ${minPeriods}.` }],
+        evidence: [
+          { ...periods, explanation: `${periods.explanation} Hacen falta ${minPeriods}.`, required: minPeriods },
+        ],
       };
     }
 

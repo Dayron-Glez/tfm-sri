@@ -257,7 +257,18 @@ export const ServiceEvidenceSchema = z
     units: z.array(
       UnitResultSchema.extend({
         evidence: z.array(
-          z.object({ kpi: z.string(), value: z.number().nullable(), explanation: z.string() }).strict(),
+          z
+            .object({
+              kpi: z.string(),
+              value: z.number().nullable(),
+              explanation: z.string(),
+              /**
+               * Lo que tiene que llegar a valer el KPI para que la regla juzgue. Solo en la
+               * evidencia que deja la unidad en «desconocido» por no llegar (5 días con arranques).
+               */
+              required: z.number().optional(),
+            })
+            .strict(),
         ),
         daily: z.array(DailySeriesSchema),
       }).strict(),

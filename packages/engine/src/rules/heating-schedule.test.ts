@@ -51,6 +51,7 @@ describe('regla de MC-3', () => {
     const result = evaluate([heater([420, 420, 420])], 3);
     expect(result.level).toBe(UNKNOWN_LEVEL);
     expect(result.evidence[0]?.explanation).toContain(`Hacen falta ${thresholds.rules['MC-3'].minDays}`);
+    expect(result.evidence[0]?.required).toBe(thresholds.rules['MC-3'].minDays);
   });
 
   it('solo con temperaturas, sin potencia ni estado del equipo, desconocido (D-86)', () => {
