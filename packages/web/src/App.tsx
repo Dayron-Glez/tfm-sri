@@ -10,7 +10,9 @@ import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
 import type { EngineState } from './components/sri/engine-status.tsx';
 import { QueryView } from './components/sri/query-view.tsx';
+import { recalcVariant } from './components/sri/recalc-view.ts';
 import { SectionBoundary } from './components/sri/section-boundary.tsx';
+import { SectionSituationContext, useSectionSituations } from './components/sri/section-situation.tsx';
 import { sectionInfo } from './components/sri/sections.ts';
 import { SimulationBanner } from './components/sri/simulation-banner.tsx';
 import { SiteHeader } from './components/sri/site-header.tsx';
@@ -33,6 +35,8 @@ export function App() {
   const fetching = useIsFetching() > 0;
   const engine: EngineState = apiDown ? 'down' : fetching || recalculate.isPending ? 'busy' : 'connected';
   const section = sectionInfo(route.section);
+  // Lo que enseñan los estados de la sección decide si «Recalcular» es la acción principal.
+  const [situations, reportSituation] = useSectionSituations();
 
   // Cada sección es una página: empieza arriba, no donde se quedó la anterior.
   useEffect(() => {
@@ -40,51 +44,54 @@ export function App() {
   }, [route.section]);
 
   return (
-    <SidebarProvider>
-      <AppSidebar route={route} buildings={list} current={current} engine={engine} onNavigate={navigate} />
-      <SidebarInset className="min-w-0 bg-canvas">
-        <SiteHeader
-          route={route}
-          buildingId={current?.id}
-          refreshing={recalculate.isPending}
-          onNavigate={navigate}
-          onRecalculate={() => recalculate.mutate()}
-        />
-        {route.database === 'sri_sim' && (
-          <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
-        )}
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
-          <div className="flex items-center gap-3">
-            <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-primary sm:flex">
-              <section.icon className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight">{section.title}</h1>
-              <p className="text-sm text-muted-foreground">{section.description}</p>
+    <SectionSituationContext value={reportSituation}>
+      <SidebarProvider>
+        <AppSidebar route={route} buildings={list} current={current} engine={engine} onNavigate={navigate} />
+        <SidebarInset className="min-w-0 bg-canvas">
+          <SiteHeader
+            route={route}
+            buildingId={current?.id}
+            refreshing={recalculate.isPending}
+            recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
+            onNavigate={navigate}
+            onRecalculate={() => recalculate.mutate()}
+          />
+          {route.database === 'sri_sim' && (
+            <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
+          )}
+          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="flex items-center gap-3">
+              <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-primary sm:flex dark:border-muted-foreground/70 dark:bg-muted dark:text-foreground">
+                <section.icon className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-2xl font-semibold tracking-tight">{section.title}</h1>
+                <p className="text-sm text-muted-foreground">{section.description}</p>
+              </div>
+            </div>
+            <div key={route.section} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
+              <QueryView query={buildings} what="la lista de edificios">
+                {() =>
+                  current === undefined ? (
+                    <p className="text-sm text-muted-foreground">No hay ningún edificio en config/edificios.</p>
+                  ) : (
+                    // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
+                    <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>
+                      <SectionContent
+                        route={route}
+                        selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
+                        timeZone={current.timezone}
+                        onNavigate={navigate}
+                      />
+                    </SectionBoundary>
+                  )
+                }
+              </QueryView>
             </div>
           </div>
-          <div key={route.section} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
-            <QueryView query={buildings} what="la lista de edificios">
-              {() =>
-                current === undefined ? (
-                  <p className="text-sm text-muted-foreground">No hay ningún edificio en config/edificios.</p>
-                ) : (
-                  // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
-                  <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>
-                    <SectionContent
-                      route={route}
-                      selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
-                      timeZone={current.timezone}
-                      onNavigate={navigate}
-                    />
-                  </SectionBoundary>
-                )
-              }
-            </QueryView>
-          </div>
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+        </SidebarInset>
+      </SidebarProvider>
+    </SectionSituationContext>
   );
 }
 
