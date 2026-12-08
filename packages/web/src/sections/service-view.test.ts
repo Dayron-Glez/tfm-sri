@@ -143,16 +143,18 @@ describe('por qué', () => {
     ]);
   });
 
-  it('las partes en %, las horas en h y lo que hace falta al lado', () => {
-    expect(evidenceValue({ kpi: 'parte de los días a la hora habitual', value: 0.6 })).toBe('60 %');
-    expect(evidenceValue({ kpi: 'tasa de autoconsumo', value: 0.76 })).toBe('76 %');
-    expect(evidenceValue({ kpi: 'horas con luz artificial', value: 19.2 })).toBe('19 h');
-    expect(evidenceValue({ kpi: 'días con arranques', value: 4, required: 5 })).toBe('4 de 5');
-    expect(evidenceValue({ kpi: 'horas de uso con dos zonas medidas', value: 12, required: 24 })).toBe('12 de 24 h');
-    expect(evidenceValue({ kpi: 'lux artificiales por lux natural', value: -0.514 })).toBe('-0,51');
-    expect(evidenceValue({ kpi: 'serie del equipo', value: null })).toBe('—');
+  it('el formato sale de kind y unit: las partes en %, las cantidades con su unidad y lo que hace falta al lado', () => {
+    expect(evidenceValue({ kind: 'share', value: 0.6 })).toBe('60 %');
+    expect(evidenceValue({ kind: 'share', value: 0.76 })).toBe('76 %');
+    expect(evidenceValue({ kind: 'quantity', unit: 'h', value: 19.2 })).toBe('19 h');
+    expect(evidenceValue({ kind: 'count', value: 4, required: 5 })).toBe('4 de 5');
+    expect(evidenceValue({ kind: 'quantity', unit: 'h', value: 12, required: 24 })).toBe('12 de 24 h');
+    expect(evidenceValue({ kind: 'quantity', value: -0.514 })).toBe('-0,51');
+    expect(evidenceValue({ kind: 'count', value: null })).toBe('—');
+    // El nombre del KPI ya no decide: una «parte» contada sigue siendo un recuento.
+    expect(whyItems([{ kpi: 'parte de algo', kind: 'count', value: 3, explanation: '' }])[0]?.value).toBe('3');
     // Ya llega al mínimo: la regla no juzga por otro motivo, y no se pinta «20 de 12 h».
-    expect(evidenceValue({ kpi: 'horas con luz artificial', value: 20, required: 12 })).toBe('20 h');
+    expect(evidenceValue({ kind: 'quantity', unit: 'h', value: 20, required: 12 })).toBe('20 h');
   });
 });
 
@@ -196,7 +198,7 @@ describe('aún no se puede juzgar', () => {
     const hours = pendingJudgement([
       { kpi: 'horas con luz artificial', kind: 'quantity', unit: 'h', value: 3, explanation: '', required: 12 },
     ]);
-    expect(hours).toMatchObject({ summary: '3 de 12 horas con luz artificial', segments: null });
+    expect(hours).toMatchObject({ summary: '3 de 12 h · horas con luz artificial', segments: null });
     const kwh = pendingJudgement([
       { kpi: 'energía cargada (kWh)', kind: 'quantity', unit: 'kWh', value: 1.5, explanation: '', required: 5 },
     ]);

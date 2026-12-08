@@ -116,22 +116,20 @@ export interface WhyItem {
 /** Las cifras con sentido para cada unidad de un KPI: 19 min, 1155 ppm, 0,2 °C. */
 const KPI_DECIMALS: Record<string, number> = { min: 0, ppm: 0, 'ppm/h': 0, h: 0, '°C': 1, kWh: 1 };
 
-/**
- * Lo que dice el nombre de un KPI (el motor lo da en castellano): la unidad,
- * entre paréntesis al final («dispersión de la hora de arranque (min)»); una
- * parte («parte de…», «tasa de…») se lee en %; unas horas, en h.
- */
-function kpiParts(kpi: string): { name: string; unit: string | null; share: boolean } {
-  const match = /^(.*?)\s*\(([^)]+)\)$/.exec(kpi);
-  const name = match ? match[1]! : kpi;
-  const unit = match ? match[2]! : /^horas\b/.test(kpi) ? 'h' : null;
-  return { name, unit, share: /^(parte|tasa) de\b/.test(name) };
+/** Cómo se lee la cifra de una evidencia: lo dicen `kind` y `unit`, no el nombre del KPI. */
+type EvidenceFormat = Pick<EvidenceItem, 'kind' | 'unit'>;
+
+/** El nombre del KPI sin la unidad que el motor le pone al final entre paréntesis («… (min)»). */
+function kpiName({ kpi, unit }: Pick<EvidenceItem, 'kpi' | 'unit'>): string {
+  const suffix = unit === undefined ? '' : ` (${unit})`;
+  return suffix !== '' && kpi.endsWith(suffix) ? kpi.slice(0, -suffix.length) : kpi;
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-function kpiNumber(value: number, unit: string | null): string {
-  return formatNumber(value, unit === null ? 2 : (KPI_DECIMALS[unit] ?? 2));
+function kpiNumber(value: number, { kind, unit }: EvidenceFormat): string {
+  const decimals = kind === 'count' ? 0 : unit === undefined ? 2 : (KPI_DECIMALS[unit] ?? 2);
+  return formatNumber(value, decimals);
 }
 
 /**
@@ -143,20 +141,19 @@ function shortfall(item: Pick<EvidenceItem, 'value' | 'required'>): number | nul
 }
 
 /** La cifra de una evidencia: con lo que hace falta si la regla aún no juzga («4 de 5»). */
-export function evidenceValue(item: Pick<EvidenceItem, 'kpi' | 'value' | 'required'>): string {
+export function evidenceValue(item: EvidenceFormat & Pick<EvidenceItem, 'value' | 'required'>): string {
   if (item.value === null) return '—';
-  const { unit, share } = kpiParts(item.kpi);
-  if (share) return formatShare(item.value);
-  const number = kpiNumber(item.value, unit);
-  const suffix = unit ? ` ${unit}` : '';
+  if (item.kind === 'share') return formatShare(item.value);
+  const number = kpiNumber(item.value, item);
+  const suffix = item.unit === undefined ? '' : ` ${item.unit}`;
   const required = shortfall(item);
-  return required === null ? `${number}${suffix}` : `${number} de ${kpiNumber(required, unit)}${suffix}`;
+  return required === null ? `${number}${suffix}` : `${number} de ${kpiNumber(required, item)}${suffix}`;
 }
 
 export function whyItems(evidence: readonly EvidenceItem[]): WhyItem[] {
   return evidence.map((item) => ({
     key: item.kpi,
-    label: capitalize(kpiParts(item.kpi).name),
+    label: capitalize(kpiName(item)),
     value: evidenceValue(item),
     text: item.explanation,
   }));
@@ -192,11 +189,16 @@ export function pendingJudgement(evidence: readonly EvidenceItem[]): PendingJudg
   if (!blocking) {
     return { summary: 'sin evidencias', need: null, have: 0, measure: '', segments: null, reason: null };
   }
-  const { name, unit } = kpiParts(blocking.kpi);
+  const name = kpiName(blocking);
   const need = shortfall(blocking);
   if (need === null) {
     return {
-      summary: blocking.value === null ? `sin ${name}` : `${kpiNumber(blocking.value, unit)} ${name}`,
+      summary:
+        blocking.value === null
+          ? `sin ${name}`
+          : blocking.kind === 'count'
+            ? `${kpiNumber(blocking.value, blocking)} ${name}`
+            : `${evidenceValue(blocking)} · ${name}`,
       need: null,
       have: blocking.value ?? 0,
       measure: name,
@@ -205,15 +207,19 @@ export function pendingJudgement(evidence: readonly EvidenceItem[]): PendingJudg
     };
   }
   const have = Math.max(0, blocking.value ?? 0);
-  const count = `${kpiNumber(have, unit)} de ${kpiNumber(need, unit)}`;
+  const count = `${kpiNumber(have, blocking)} de ${kpiNumber(need, blocking)}`;
   return {
-    // «12 de 24 horas de uso…» ya lleva la unidad en el nombre; «1 de 5 kWh · energía cargada», no.
-    summary: unit && unit !== 'h' ? `${count} ${unit} · ${name}` : `${count} ${name}`,
+    // «4 de 5 días con arranques»; una cantidad, con su unidad: «1,5 de 5 kWh · energía cargada».
+    summary:
+      blocking.kind === 'count' || blocking.unit === undefined
+        ? `${count} ${name}`
+        : `${count} ${blocking.unit} · ${name}`,
     need,
     have,
     measure: name,
     // Tramos solo para lo que se cuenta (días, eventos): unas horas o unos kWh van en barra continua.
-    segments: unit === null && Number.isInteger(need) && need > 0 && need <= MAX_METER_SEGMENTS ? need : null,
+    segments:
+      blocking.kind === 'count' && Number.isInteger(need) && need > 0 && need <= MAX_METER_SEGMENTS ? need : null,
     reason: null,
   };
 }
