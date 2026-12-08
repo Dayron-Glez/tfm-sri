@@ -1707,16 +1707,16 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 **Decisión.**
 - **El claro conserva el teal** #0f6e6a. El lienzo de la página pasa a #f7f8fa, y las tarjetas llevan borde fino y sombra mínima.
-- **El oscuro toma la escala de Linear:** lienzo #08090a; tarjetas y barra lateral #0f1011; popovers #161718; rellenos y bordes neutros #23252a; campos #383b3f; texto #f7f8f8, #d0d6e0 y #8a8f98, y foco #d0d6e0, como un borde iluminado. heat-1 sube a #264872 para separarse del fondo. chart-*, ordinal-*, el resto del mapa de calor, simulated y los estados no cambian.
-- **El lima #e4f222 (primary) solo marca la acción principal de cada vista y la navegación activa.** La sección activa de la barra lleva fondo neutro y una raya lima de 2 px. Los seleccionados de filtros, pestañas y segmentados, los enlaces, los iconos, las insignias primary, el interruptor encendido y las cajas de icono van en neutros: relleno #23252a, borde que llega a 3:1 y texto #f7f8f8.
-- **«Recalcular» es la acción principal** (variant default) salvo cuando la sección enseña la suya: la API caída, un error de la sección, el cálculo de escenarios cancelado, Escenarios con la base real a la espera de la campaña o el Resumen de un periodo sin mediciones. La regla es una función pura con tests (`recalcVariant`).
+- **El oscuro toma la escala de Linear:** lienzo #08090a; tarjetas y barra lateral #0f1011; popovers #161718; rellenos y bordes neutros #23252a; campos #383b3f; texto #f7f8f8 y #8a8f98, y foco #d0d6e0, como un borde iluminado. heat-1 sube a #264872 para separarse del fondo. chart-*, ordinal-*, el resto del mapa de calor, simulated y los estados no cambian.
+- **El lima #e4f222 (primary) solo marca la acción principal de cada vista y la navegación activa.** La sección activa de la barra lleva fondo neutro y una raya lima de 2 px. Los seleccionados de filtros, pestañas y segmentados, los enlaces, los iconos, las insignias primary, el interruptor encendido y las cajas de icono van en neutros: relleno #23252a, borde que llega a 3:1 y texto #f7f8f8. Los tooltips van en popover con anillo, no en el color del texto.
+- **«Recalcular» es la acción principal** (variant default) salvo cuando la sección enseña la suya: la API caída, un error de la sección, un cálculo cancelado, Escenarios con la base real a la espera de la campaña o el Resumen de un periodo sin mediciones. La regla es una función pura con tests (`recalcVariant`). En pantallas estrechas queda solo el icono, en un botón ghost.
 - **En los dos temas:** Inter con los rasgos cv01 y ss03 (solo en la sans, no en la mono); pesos 400, 510 y 590, nada en 700; tracking -0,022em en cifras grandes y títulos de página, y -0,011em en títulos de tarjeta; radios 4 (insignias), 6 (botones e inputs) y 12 (tarjetas).
 
 **Motivo.** Un acento tan saturado sobre negro solo funciona si escasea: el ojo va a la única acción, y los datos conservan sus colores sin competir con la interfaz.
 
 **Consecuencias.**
-- Los tokens cambian solo en `styles.css`; los componentes llevan los seleccionados a neutros con variantes `dark:`, y el claro queda como estaba.
-- Un test (`theme-contrast.test.ts`) lee `styles.css` y comprueba en los dos temas que cada par de texto pasa AA y el foco llega a 3:1.
+- Los tokens cambian solo en `styles.css`, y los componentes llevan los seleccionados a neutros con variantes `dark:`. En claro, el único cambio de componentes es que Recalcular pasa a ser la acción principal (teal); el lienzo de la página, los radios y los pesos cambian en los dos temas. Las secciones antiguas conservan sus pesos en 700 hasta que se borre `legacy.css` (#148).
+- Un test (`theme-contrast.test.ts`) lee `styles.css` y comprueba en los dos temas que cada par de texto pasa AA y que el foco, el carril apagado del interruptor y el borde de los seleccionados oscuros (mezclados con su opacidad) llegan a 3:1.
 - Los estados de una sección que llevan su propia acción principal lo dicen con `situation` en `StateView`. Las secciones que se rediseñen con los estados de la campaña pendiente o del periodo sin mediciones tienen que pasarlo para que Recalcular ceda.
 
 ---
