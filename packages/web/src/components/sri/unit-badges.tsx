@@ -38,7 +38,10 @@ export function OriginBadge({
   );
 }
 
-/** «3 de 4» con un punto por nivel; «desconocido», que no es un nivel 0, aparte. */
+/**
+ * «3 de 4» con un punto por nivel, en neutros: lleno el alcanzado, hueco el
+ * que no. «Desconocido», que no es un nivel 0, aparte.
+ */
 export function LevelDots({
   level,
   maxLevel,
@@ -68,7 +71,10 @@ export function LevelDots({
         {Array.from({ length: maxLevel }, (_, index) => (
           <i
             key={index}
-            className={cn('block size-1.5 rounded-full', index < level ? 'bg-primary' : 'bg-muted-foreground/25')}
+            className={cn(
+              'block size-1.5 rounded-full',
+              index < level ? 'bg-foreground' : 'ring-1 ring-muted-foreground/50 ring-inset',
+            )}
           />
         ))}
       </span>
