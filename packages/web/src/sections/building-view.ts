@@ -313,15 +313,24 @@ export function buildingKpis(
   const counts = originCounts(origins);
   const total = detail.installations.length;
   const measured = counts.measured + counts.no_data;
-  const staleNames = detail.installations
-    .filter((installation) => origins.get(installation.id) === 'no_data')
-    .map((installation) => lowerFirst(INSTALLATION_TYPE_LABELS[installation.type]));
+  const withoutData = detail.installations.filter((installation) => origins.get(installation.id) === 'no_data');
+  // Sin adaptador nunca ha tenido datos; el resto, sí, pero no en las últimas 24 h.
+  const unconnected = withoutData.filter((installation) => !installation.connected);
+  const stale = withoutData.filter((installation) => installation.connected);
+  const namesOf = (items: readonly InstallationView[]) =>
+    listPhrase([...new Set(items.map((installation) => lowerFirst(INSTALLATION_TYPE_LABELS[installation.type])))]);
+  const withoutDataFoot = [
+    stale.length > 0 ? `${stale.length} sin datos recientes: ${namesOf(stale)}` : '',
+    unconnected.length > 0 ? `${unconnected.length} sin adaptador: ${namesOf(unconnected)}` : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
   const measuredFoot = simulation
     ? 'en esta base todo se simula'
     : measured === 0
       ? 'ninguna con adaptador real'
-      : counts.no_data > 0
-        ? `${counts.no_data} sin datos recientes: ${listPhrase(staleNames)}`
+      : withoutData.length > 0
+        ? withoutDataFoot
         : recentKnown
           ? 'todas con datos en las últimas 24 h'
           : 'con adaptador real';

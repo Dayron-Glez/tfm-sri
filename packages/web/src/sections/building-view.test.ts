@@ -278,6 +278,25 @@ describe('indicadores', () => {
     expect(kpis[1]).toMatchObject({ foot: '1 sin datos recientes: inversor fotovoltaico', alert: true });
   });
 
+  it('las medidas sin datos, sin repetir tipos y separando las que no tienen adaptador', () => {
+    const twins: BuildingDetail = {
+      ...house,
+      installations: [
+        device('uno', 'sala'),
+        device('dos', 'cocina'),
+        device('luz', 'sala', { type: 'lighting_circuit', connected: false }),
+        device('tres', 'sala'),
+      ],
+    };
+    const origins = installationOrigins(twins, { simulation: false, stale: new Set(['uno', 'dos']) });
+    const [, measured] = buildingKpis(twins, origins, { simulation: false, recentKnown: true });
+    expect(measured).toMatchObject({
+      value: 4,
+      foot: '2 sin datos recientes: sensor ambiental · 1 sin adaptador: iluminación',
+      alert: true,
+    });
+  });
+
   it('mientras no se sabe qué tiene datos recientes, no lo afirma', () => {
     const [, measured] = buildingKpis(house, realOrigins(), { simulation: false, recentKnown: false });
     expect(measured).toMatchObject({ foot: 'con adaptador real', alert: false });
