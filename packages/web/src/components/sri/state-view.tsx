@@ -11,6 +11,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import { formatElapsed } from '@/format';
+import type { SectionSituation } from './recalc-view';
+import { useReportSectionSituation } from './section-situation';
 import {
   ApiDownIllustration,
   CancelledIllustration,
@@ -27,9 +29,23 @@ interface StateViewProps {
   actions?: ReactNode;
   /** Un fallo se anuncia en el acto; lo demás, cuando el lector de pantalla acabe. */
   urgent?: boolean;
+  /**
+   * Si el estado lleva la acción principal de la vista (un botón default), cuál
+   * es: «Recalcular» la cede mientras se vea (recalc-view.ts).
+   */
+  situation?: SectionSituation;
 }
 
-export function StateView({ illustration, title, description, children, actions, urgent = false }: StateViewProps) {
+export function StateView({
+  illustration,
+  title,
+  description,
+  children,
+  actions,
+  urgent = false,
+  situation,
+}: StateViewProps) {
+  useReportSectionSituation(situation);
   return (
     <Empty
       role={urgent ? 'alert' : 'status'}
@@ -81,6 +97,7 @@ export function ApiDownState({ onRetry }: { onRetry: () => void }) {
   return (
     <StateView
       urgent
+      situation="api-down"
       illustration={<ApiDownIllustration />}
       title="El motor no está en marcha"
       description={`La web no recibe respuesta de la API del motor. Arráncala en una terminal desde la raíz del repositorio: la web vuelve a probar sola cada ${API_DOWN_RETRY_MS / 1000} s.`}
@@ -118,6 +135,7 @@ export function ErrorState({ error, retrying, onRetry }: { error: Error; retryin
   return (
     <StateView
       urgent
+      situation="error"
       illustration={<ErrorIllustration />}
       title="No se pudo cargar esta sección"
       description="El resto de la web sigue funcionando. Vuelve a intentarlo; si se repite, el detalle técnico ayuda a localizar el fallo."
@@ -180,7 +198,7 @@ export function LongTaskState({ what, onCancel }: LongTaskStateProps) {
           aria-label={`Calculando ${what}`}
           className="relative h-2 w-full overflow-hidden rounded-full bg-muted"
         >
-          <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary motion-safe:animate-indeterminate motion-reduce:w-full motion-reduce:opacity-40" />
+          <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary dark:bg-muted-foreground motion-safe:animate-indeterminate motion-reduce:w-full motion-reduce:opacity-40" />
         </div>
         <span className="text-left text-xs text-muted-foreground">
           La primera vez tarda en torno a un minuto; después sale de la caché del motor al instante.
@@ -193,6 +211,7 @@ export function LongTaskState({ what, onCancel }: LongTaskStateProps) {
 export function CancelledState({ onRetry }: { onRetry: () => void }) {
   return (
     <StateView
+      situation="cancelled"
       illustration={<CancelledIllustration />}
       title="Cálculo cancelado"
       description="La web ha dejado de esperar. El motor termina el cálculo en segundo plano y lo guarda en su caché: si lo vuelves a pedir, saldrá antes."

@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { SECTION_IDS } from '../../routing/hash-route.ts';
+import { recalcVariant, type RecalcContext } from './recalc-view.ts';
+
+const context = (overrides: Partial<RecalcContext>): RecalcContext => ({
+  section: 'resumen',
+  database: 'sri_real',
+  apiDown: false,
+  situations: [],
+  ...overrides,
+});
+
+describe('variante de «Recalcular»', () => {
+  it('es la acción principal en cualquier sección con resultado', () => {
+    for (const section of SECTION_IDS) {
+      expect(recalcVariant(context({ section }))).toBe('default');
+      expect(recalcVariant(context({ section, database: 'sri_sim' }))).toBe('default');
+    }
+  });
+
+  it('cede con la API caída, aunque la sección siga viendo el último resultado', () => {
+    expect(recalcVariant(context({ apiDown: true }))).toBe('secondary');
+    expect(recalcVariant(context({ section: 'datos', situations: ['api-down'] }))).toBe('secondary');
+  });
+
+  it('cede ante el error de cualquier sección', () => {
+    for (const section of SECTION_IDS) {
+      expect(recalcVariant(context({ section, situations: ['error'] }))).toBe('secondary');
+    }
+  });
+
+  it('cede ante el cálculo cancelado de cualquier sección', () => {
+    for (const section of SECTION_IDS) {
+      expect(recalcVariant(context({ section, situations: ['cancelled'] }))).toBe('secondary');
+    }
+  });
+
+  it('cede en Escenarios con la base real a la espera de la campaña, no con la simulación', () => {
+    expect(recalcVariant(context({ section: 'escenarios', situations: ['campaign-pending'] }))).toBe('secondary');
+    expect(
+      recalcVariant(context({ section: 'escenarios', database: 'sri_sim', situations: ['campaign-pending'] })),
+    ).toBe('default');
+  });
+
+  it('cede en el Resumen de un periodo sin mediciones, no en otras secciones', () => {
+    expect(recalcVariant(context({ section: 'resumen', situations: ['no-measurements'] }))).toBe('secondary');
+    expect(recalcVariant(context({ section: 'servicios', situations: ['no-measurements'] }))).toBe('default');
+  });
+
+  it('basta una situación que ceda entre varias', () => {
+    expect(recalcVariant(context({ section: 'resumen', situations: ['cancelled', 'error'] }))).toBe('secondary');
+  });
+});

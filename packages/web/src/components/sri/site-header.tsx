@@ -19,6 +19,7 @@ import { placeLabel } from '@/format';
 import { formatHash, type HashRoute } from '@/routing/hash-route';
 import { PeriodPicker } from './period-picker';
 import { RecalcButton } from './recalc-button';
+import type { RecalcVariant } from './recalc-view';
 import { sectionInfo } from './sections';
 
 interface SiteHeaderProps {
@@ -26,6 +27,8 @@ interface SiteHeaderProps {
   /** El edificio que se ve; sin él (cargando o sin API) no se puede recalcular. */
   buildingId: string | undefined;
   refreshing: boolean;
+  /** default salvo que la sección enseñe su propia acción principal (recalc-view.ts). */
+  recalcVariant: RecalcVariant;
   onNavigate: (route: HashRoute) => void;
   onRecalculate: () => void;
 }
@@ -39,7 +42,14 @@ async function copyLink() {
   }
 }
 
-export function SiteHeader({ route, buildingId, refreshing, onNavigate, onRecalculate }: SiteHeaderProps) {
+export function SiteHeader({
+  route,
+  buildingId,
+  refreshing,
+  recalcVariant,
+  onNavigate,
+  onRecalculate,
+}: SiteHeaderProps) {
   const section = sectionInfo(route.section);
   const serviceCrumb =
     route.serviceId === undefined
@@ -100,7 +110,12 @@ export function SiteHeader({ route, buildingId, refreshing, onNavigate, onRecalc
             <TooltipContent>Copiar el enlace a esta vista</TooltipContent>
           </Tooltip>
         </div>
-        <RecalcButton refreshing={refreshing} disabled={buildingId === undefined} onRecalculate={onRecalculate} />
+        <RecalcButton
+          refreshing={refreshing}
+          variant={recalcVariant}
+          disabled={buildingId === undefined}
+          onRecalculate={onRecalculate}
+        />
       </div>
     </header>
   );

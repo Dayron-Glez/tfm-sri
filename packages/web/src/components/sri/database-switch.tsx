@@ -58,11 +58,18 @@ export function DatabaseSwitch({ database, onChange }: DatabaseSwitchProps) {
           if (next === 'sri_real' || next === 'sri_sim') onChange(next);
         }}
       >
-        <ToggleGroupItem value="sri_real" className="flex-1 aria-pressed:bg-primary/10 aria-pressed:text-primary">
+        <ToggleGroupItem
+          value="sri_real"
+          className="flex-1 aria-pressed:bg-primary/10 aria-pressed:text-primary dark:aria-pressed:bg-muted dark:aria-pressed:text-foreground"
+        >
           <HouseIcon />
           Vivienda
         </ToggleGroupItem>
-        <ToggleGroupItem value="sri_sim" className="flex-1 aria-pressed:bg-simulated/10 aria-pressed:text-simulated">
+        {/* Lo simulado conserva su violeta también en oscuro: es un dato, no decoración. */}
+        <ToggleGroupItem
+          value="sri_sim"
+          className="flex-1 aria-pressed:bg-simulated/10 aria-pressed:text-simulated dark:aria-pressed:border-simulated/60 dark:aria-pressed:text-simulated"
+        >
           <FlaskConicalIcon />
           Simulación
         </ToggleGroupItem>
