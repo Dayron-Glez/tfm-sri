@@ -61,7 +61,7 @@ export function LevelDots({
   if (level === null) return <UnknownBadge />;
   return (
     <span className="inline-flex items-center gap-2" aria-label={`Nivel ${level} de ${maxLevel}`}>
-      <span aria-hidden="true" className={cn('font-semibold tabular-nums', size === 'lg' && 'text-3xl tracking-tight')}>
+      <span aria-hidden="true" className={cn('font-semibold tabular-nums', size === 'lg' && 'text-2xl tracking-tight')}>
         {level}
         <span className={cn('ml-1 font-normal text-muted-foreground', size === 'lg' ? 'text-sm' : 'text-xs')}>
           de {maxLevel}

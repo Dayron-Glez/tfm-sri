@@ -116,6 +116,7 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
           selection={selection}
           serviceHref={(serviceId, unitId) => formatHash({ ...serviceRoute(serviceId), unitId })}
           onResetPeriod={() => onNavigate({ ...route, from: undefined, to: undefined })}
+          onWiden={(row, period) => onNavigate({ ...serviceRoute(row.serviceId), unitId: row.unitId, ...period })}
         />
       );
     case 'edificio':
@@ -125,7 +126,9 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
         <ServiceSection
           selection={selection}
           serviceId={route.serviceId}
-          onSelectService={(serviceId) => onNavigate(serviceRoute(serviceId))}
+          unitId={route.unitId}
+          unitHref={(serviceId, unitId) => formatHash({ ...serviceRoute(serviceId), unitId })}
+          onSelectPeriod={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
         />
       );
     case 'escenarios':
