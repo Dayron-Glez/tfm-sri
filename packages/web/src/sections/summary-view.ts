@@ -116,6 +116,8 @@ export interface CoveragePart {
   key: CoverageKey;
   count: number;
   label: string;
+  /** El nombre en la leyenda y en la tabla: «Ausentes (puntúan 0)». */
+  legend: string;
   description: string;
   /** Los que entran en la estimación. */
   scores: boolean;
@@ -125,30 +127,35 @@ const COVERAGE_PARTS: readonly Omit<CoveragePart, 'count'>[] = [
   {
     key: 'inferred',
     label: 'inferidos con datos',
+    legend: 'Inferidos con datos',
     description: 'Una regla los evalúa con las series de la ventana.',
     scores: true,
   },
   {
     key: 'declared',
     label: 'declarados',
+    legend: 'Declarados',
     description: 'Nivel del cuestionario: no hay datos para inferirlo.',
     scores: true,
   },
   {
     key: 'absentScoredZero',
     label: 'ausentes',
+    legend: 'Ausentes (puntúan 0)',
     description: 'No están en el edificio pero deberían: cuentan con nivel 0.',
     scores: true,
   },
   {
     key: 'notEvaluable',
     label: 'no evaluables',
+    legend: 'No evaluables',
     description: 'Sin regla, sin datos o «desconocido»: no puntúan.',
     scores: false,
   },
   {
     key: 'excluded',
     label: 'fuera por el triaje',
+    legend: 'Fuera por el triaje',
     description: 'No aplican al edificio según el método oficial.',
     scores: false,
   },
@@ -157,6 +164,33 @@ const COVERAGE_PARTS: readonly Omit<CoveragePart, 'count'>[] = [
 /** Las partes de los servicios del catálogo, en un orden fijo; las vacías también, para la leyenda. */
 export function coverageParts(coverage: EstimateResponse['coverage']): CoveragePart[] {
   return COVERAGE_PARTS.map((part) => ({ ...part, count: coverage[part.key].length }));
+}
+
+export interface CoverageGroup {
+  /** Si entra en la estimación. */
+  scores: boolean;
+  label: string;
+  count: number;
+  /** Sus partes con algún servicio, en el orden de la barra. */
+  parts: CoveragePart[];
+}
+
+/**
+ * La barra de la cobertura en dos grupos, cada uno con su llave: lo que puntúa
+ * y lo que no. Un grupo sin servicios no se dibuja.
+ */
+export function coverageGroups(parts: readonly CoveragePart[]): CoverageGroup[] {
+  return [true, false]
+    .map((scores) => {
+      const members = parts.filter((part) => part.scores === scores);
+      return {
+        scores,
+        label: scores ? 'Puntúan' : 'No puntúan',
+        count: members.reduce((sum, part) => sum + part.count, 0),
+        parts: members.filter((part) => part.count > 0),
+      };
+    })
+    .filter((group) => group.count > 0);
 }
 
 // ── Unidades evaluadas con regla ────────────────────────────────────────────

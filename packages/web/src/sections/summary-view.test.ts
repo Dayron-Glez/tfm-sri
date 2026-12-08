@@ -2,6 +2,7 @@ import type { EstimateResponse } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
 import type { Place } from './places.ts';
 import {
+  coverageGroups,
   coverageParts,
   estimateLead,
   filterUnits,
@@ -95,22 +96,36 @@ describe('tramos del medidor', () => {
 });
 
 describe('cobertura', () => {
+  const coverage: EstimateResponse['coverage'] = {
+    inferred: ['L-2', 'MC-3'],
+    declared: ['H-2'],
+    absentScoredZero: [],
+    notEvaluable: ['E-4'],
+    excluded: ['C-1', 'C-2'],
+    simulated: ['L-2'],
+  };
+
   it('cinco partes en orden fijo, también las vacías', () => {
-    const parts = coverageParts({
-      inferred: ['L-2', 'MC-3'],
-      declared: ['H-2'],
-      absentScoredZero: [],
-      notEvaluable: ['E-4'],
-      excluded: ['C-1', 'C-2'],
-      simulated: ['L-2'],
-    });
-    expect(parts.map((part) => [part.key, part.count, part.scores])).toEqual([
-      ['inferred', 2, true],
-      ['declared', 1, true],
-      ['absentScoredZero', 0, true],
-      ['notEvaluable', 1, false],
-      ['excluded', 2, false],
+    expect(coverageParts(coverage).map((part) => [part.key, part.count, part.scores, part.legend])).toEqual([
+      ['inferred', 2, true, 'Inferidos con datos'],
+      ['declared', 1, true, 'Declarados'],
+      ['absentScoredZero', 0, true, 'Ausentes (puntúan 0)'],
+      ['notEvaluable', 1, false, 'No evaluables'],
+      ['excluded', 2, false, 'Fuera por el triaje'],
     ]);
+  });
+
+  it('dos grupos con su recuento; en la barra, solo las partes con servicios', () => {
+    const groups = coverageGroups(coverageParts(coverage));
+    expect(groups.map((group) => [group.label, group.count, group.parts.map((part) => part.key)])).toEqual([
+      ['Puntúan', 3, ['inferred', 'declared']],
+      ['No puntúan', 3, ['notEvaluable', 'excluded']],
+    ]);
+  });
+
+  it('si nada puntúa, solo el grupo de lo que no', () => {
+    const nothing = { ...coverage, inferred: [], declared: [] };
+    expect(coverageGroups(coverageParts(nothing)).map((group) => group.label)).toEqual(['No puntúan']);
   });
 });
 
