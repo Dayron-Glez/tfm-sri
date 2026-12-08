@@ -47,6 +47,7 @@ describe('regla de H-1a', () => {
     const oneDay = evaluate({ living_room: 0, kitchen: -2 }, 1);
     expect(oneDay.level).toBe(UNKNOWN_LEVEL);
     expect(oneDay.evidence[0]?.explanation).toContain('Hacen falta 24 h');
+    expect(oneDay.evidence[0]?.required).toBe(24);
     expect(evaluate({ living_room: 0 }).level).toBe(UNKNOWN_LEVEL);
   });
 });

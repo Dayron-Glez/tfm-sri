@@ -48,8 +48,16 @@ describe('nombres de los lugares', () => {
     expect(label('inverter')).toBe('Inversor fotovoltaico · edificio');
   });
 
+  it('el icono, por el uso de la zona o el tipo de la instalación', () => {
+    const icon = (id: string) => placeName(places, id).icon;
+    expect(icon('living_room')).toBe('living');
+    expect(icon('attic')).toBe('room');
+    expect(icon('exterior')).toBe('exterior');
+    expect(icon('heater')).toBe('heating_emitter');
+  });
+
   it('el edificio entero', () => {
-    expect(placeName(places, '*')).toEqual({ label: 'Todo el edificio', kind: 'building' });
+    expect(placeName(places, '*')).toEqual({ label: 'Todo el edificio', kind: 'building', icon: 'building' });
   });
 
   it('dos lugares que se llamarían igual llevan su id', () => {
@@ -58,6 +66,6 @@ describe('nombres de los lugares', () => {
   });
 
   it('un lugar que el perfil no tiene sale con su id', () => {
-    expect(placeName(places, 'garaje')).toEqual({ label: 'garaje', kind: 'unknown' });
+    expect(placeName(places, 'garaje')).toEqual({ label: 'garaje', kind: 'unknown', icon: 'unknown' });
   });
 });

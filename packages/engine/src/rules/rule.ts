@@ -4,6 +4,7 @@
 // unidad, la ventana, el origen de los datos y la confianza los añade quien
 // ejecuta la regla.
 import type { Thresholds } from '@sri/shared';
+import type { EvidenceKind } from '@sri/shared/api';
 import type { Capability, RuleServiceId } from '../capabilities.ts';
 import type { Dataset, DatasetSeries } from '../dataset/dataset.ts';
 
@@ -14,8 +15,17 @@ export type RuleLevel = number | typeof UNKNOWN_LEVEL;
 export interface Evidence {
   kpi: string;
   value: number | null;
+  /** Cómo se lee `value`: la web lo formatea con esto y con `unit`, no con el nombre del KPI. */
+  kind: EvidenceKind;
+  /** La unidad de una cantidad: h, min, ppm, °C, kWh... */
+  unit?: string;
   /** En castellano. */
   explanation: string;
+  /**
+   * Lo que tiene que llegar a valer `value` para que la regla juzgue: solo en
+   * la evidencia de un «desconocido» por no llegar (la web dibuja cuánto falta).
+   */
+  required?: number;
 }
 
 export interface RuleEvaluation {
@@ -43,6 +53,22 @@ export type RuleInputs = readonly (readonly DatasetSeries[])[];
 /** Las series que pesan en el nivel de una regla: las que se dibujan como evidencia. */
 export function seriesUsedBy(rule: ServiceRule, inputs: RuleInputs): DatasetSeries[] {
   return rule.chosenSeries ? rule.chosenSeries(inputs) : inputs.flat();
+}
+
+/**
+ * La evidencia que deja una unidad en «desconocido». Si el KPI no llega al
+ * mínimo, lleva `required` y lo que hace falta; si llega, la regla no juzga
+ * por otro motivo y la evidencia lo dice sin `required`: ampliar la ventana
+ * no lo arregla.
+ */
+export function unjudgedEvidence(
+  evidence: Evidence,
+  required: number,
+  { missing, otherReason }: { missing: string; otherReason: string },
+): Evidence {
+  return (evidence.value ?? 0) < required
+    ? { ...evidence, explanation: `${evidence.explanation} ${missing}`, required }
+    : { ...evidence, explanation: `${evidence.explanation} ${otherReason}` };
 }
 
 /** Un número para una explicación: con coma decimal y sin ceros de más. */

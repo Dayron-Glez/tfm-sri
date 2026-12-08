@@ -190,6 +190,13 @@
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #8b98a9; /* otros */
+  /* Las series de las gráficas por días: los chart-* oscurecidos lo justo para
+     llegar a 3:1 sobre blanco, porque ahí van varias líneas o columnas juntas. */
+  --series-1: #257de0;
+  --series-2: #e56b2d;
+  --series-3: #00a282;
+  --series-4: #bf8300;
+  --series-5: #8490a1;
   --sidebar: #ffffff;
   --sidebar-foreground: #0f172a;
   --sidebar-primary: #0f6e6a;
@@ -255,6 +262,12 @@
   --chart-3: #00a888;
   --chart-4: #d28e05;
   --chart-5: #6b7686;
+  /* En oscuro, los chart-* ya pasan de 3:1. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #6b7686;
   --sidebar: #0f1011;
   --sidebar-foreground: #f7f8f8;
   --sidebar-primary: #e4f222;

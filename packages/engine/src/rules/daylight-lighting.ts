@@ -4,7 +4,7 @@
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import type { DatasetSeries } from '../dataset/dataset.ts';
 import { daylightLightingKpis } from '../kpi/daylight-lighting.ts';
-import { UNKNOWN_LEVEL, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
+import { UNKNOWN_LEVEL, unjudgedEvidence, formatNumber, type Evidence, type ServiceRule } from './rule.ts';
 
 /** La luz natural: la radiación y, solo si no la hay, la producción FV. */
 function outdoorSeries(candidates: readonly DatasetSeries[]): DatasetSeries | undefined {
@@ -29,6 +29,8 @@ export const daylightLightingRule: ServiceRule = {
     const litHours = (kpis.litIntervals * dataset.stepMinutes) / 60;
     const lit: Evidence = {
       kpi: 'horas con luz artificial',
+      kind: 'quantity',
+      unit: 'h',
       value: litHours,
       explanation: `${formatNumber(litHours, 0)} h con luz artificial${occupancy ? ' y la zona ocupada' : ''}.`,
     };
@@ -36,13 +38,19 @@ export const daylightLightingRule: ServiceRule = {
     if (litHours < minLitHours || slope === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...lit, explanation: `${lit.explanation} Hacen falta ${formatNumber(minLitHours, 0)} h.` }],
+        evidence: [
+          unjudgedEvidence(lit, minLitHours, {
+            missing: `Hacen falta ${formatNumber(minLitHours, 0)} h.`,
+            otherReason: 'La luz natural no cambia en esas horas: no hay respuesta de la artificial que medir.',
+          }),
+        ],
       };
     }
 
     const regulated = slope <= maxRegulationSlope;
     const response: Evidence = {
       kpi: 'lux artificiales por lux natural',
+      kind: 'quantity',
       value: slope,
       explanation: regulated
         ? `La luz artificial baja ${formatNumber(-slope, 2)} lux por cada lux natural: se regula según la luz natural.`

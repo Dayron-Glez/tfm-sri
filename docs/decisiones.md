@@ -1742,6 +1742,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 08/12/2026 — Evidencia de un servicio en la web
+
+### D-107 · La evidencia dice cómo se lee y cuánto falta; un día con menos de la mitad de los datos es un hueco
+
+**Contexto.** La página de Servicios y el panel del Resumen (#145) dibujan la evidencia de cada unidad: la cifra de cada KPI, cuánto falta cuando la regla aún no juzga, el corte de la confianza alta en el acuerdo y las gráficas por días. La web sacaba el formato de cada cifra del nombre en castellano del KPI («(min)» al final, «parte de…»), y el mínimo que falta, del texto de la explicación. Una gráfica por días con un día de dos horas de datos enseñaba una media de esas dos horas o una suma que parecía un cero.
+
+**Decisión.**
+- **Cada evidencia lleva `kind`** (`share`, `count` o `quantity`) y, si es una cantidad, su **`unit`** (h, min, ppm, °C, kWh). La web formatea con eso, no con el nombre del KPI.
+- **`required`**, en la evidencia que deja una unidad en «desconocido», es el mínimo del KPI (días, eventos, horas, kWh), y **solo va cuando el KPI no llega**. Si llega y la regla no juzga por otro motivo (sin pendiente, sin la red ni la FV), la evidencia lo explica sin `required`: ampliar la ventana no lo arreglaría. La web dibuja el medidor y «Ampliar a 14 días» solo si falta una cantidad.
+- **`confidenceThresholds.high`**, de `config/umbrales.yaml`, viaja con la evidencia para marcar el corte en la barra del acuerdo. El de la media no se expone: la web no lo usa.
+- **En las gráficas por días, un día con menos del 50 % de los datos es un hueco** (`EMPTY_DAY_COVERAGE`): no se dibuja, la tabla dice «sin datos» y la unidad lleva el punto rojo de «faltan datos». Entre el 50 % y el 90 % sigue siendo un día incompleto (`PARTIAL_DAY_COVERAGE`): se dibuja claro o hueco.
+- **El 50 % es solo un umbral de dibujo.** La regla usa todos los intervalos que hay, también los de los días que no se dibujan, y la nota de datos lo dice así: cuántos días tienen al menos la mitad de los datos, no «con cuántos se evalúa».
+
+**Motivo.** Con el formato en el nombre, reescribir un KPI cambiaba la cifra en la web sin que fallara ningún test del motor. Con el mínimo siempre puesto, una regla que no juzga por otro motivo pintaba «20 de 12 horas» y ofrecía ampliar la ventana. Una media de dos horas o una suma corta parecen un dato y no lo son.
+
+**Consecuencias.**
+- La API cambia de forma: `kind`, `unit` y `required` en las evidencias, y `confidenceThresholds` en la evidencia de un servicio. Lo valida `ServiceEvidenceSchema`.
+- **No cambian los niveles, los KPIs ni los umbrales de `reglas-v1`.** Solo cambia la explicación de un «desconocido» cuando el KPI ya llega al mínimo, que ahora da el motivo real.
+- Las reglas nuevas tienen que dar `kind` (y `unit` si es una cantidad) en cada evidencia, y usar `unjudgedEvidence` para su «desconocido».
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

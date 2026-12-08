@@ -64,6 +64,7 @@ describe('regla de V-1a', () => {
     const result = evaluate(3, true);
     expect(result.level).toBe(UNKNOWN_LEVEL);
     expect(result.evidence[0]?.explanation).toContain(`Hacen falta ${thresholds.rules['V-1a'].minPeriods}`);
+    expect(result.evidence[0]?.required).toBe(thresholds.rules['V-1a'].minPeriods);
   });
 
   it('sin CO₂ ni ocupación, desconocido', () => {

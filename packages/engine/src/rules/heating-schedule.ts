@@ -8,7 +8,15 @@ import { RULE_CAPABILITIES } from '../capabilities.ts';
 import type { DatasetSeries } from '../dataset/dataset.ts';
 import { heatingScheduleKpis } from '../kpi/heating-schedule.ts';
 import { equipmentSeries } from '../kpi/runs.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 /** Solo las series del propio equipo: la temperatura de las zonas no decide (D-86). */
 const equipmentOnly = (candidates: readonly DatasetSeries[]) =>
@@ -28,6 +36,7 @@ export const heatingScheduleRule: ServiceRule = {
         evidence: [
           {
             kpi: 'serie del equipo',
+            kind: 'count',
             value: null,
             explanation:
               'No hay potencia ni estado del equipo. Los arranques que se deducen de la temperatura no distinguen un horario del encendido a mano.',
@@ -39,6 +48,7 @@ export const heatingScheduleRule: ServiceRule = {
     const kpis = heatingScheduleKpis(dataset, { equipment }, thresholds.kpi);
     const days: Evidence = {
       kpi: 'días con arranques',
+      kind: 'count',
       value: kpis.days,
       explanation: `El equipo arranca tras un reposo en ${formatCount(kpis.days, 'día', 'días')}.`,
     };
@@ -47,7 +57,10 @@ export const heatingScheduleRule: ServiceRule = {
       return {
         level: UNKNOWN_LEVEL,
         evidence: [
-          { ...days, explanation: `${days.explanation} Hacen falta ${minDays} para ver si sigue un horario.` },
+          unjudgedEvidence(days, minDays, {
+            missing: `Hacen falta ${minDays} para ver si sigue un horario.`,
+            otherReason: 'No se puede medir la hora habitual de arranque.',
+          }),
         ],
       };
     }
@@ -55,6 +68,8 @@ export const heatingScheduleRule: ServiceRule = {
     const scheduled = dispersion <= maxDispersionMinutes;
     const regularity: Evidence = {
       kpi: 'dispersión de la hora de arranque (min)',
+      kind: 'quantity',
+      unit: 'min',
       value: dispersion,
       explanation: scheduled
         ? `Arranca cada día casi a la misma hora: se aparta una mediana de ${formatNumber(dispersion, 0)} min de la habitual (hasta ${formatNumber(maxDispersionMinutes, 0)} min es un horario).`
@@ -62,6 +77,7 @@ export const heatingScheduleRule: ServiceRule = {
     };
     const onSchedule: Evidence = {
       kpi: 'parte de los días a la hora habitual',
+      kind: 'share',
       value: kpis.onScheduleShare,
       explanation: `${formatPercent(kpis.onScheduleShare ?? 0)} de los días arranca a ± ${thresholds.kpi['MC-3'].toleranceMinutes} min de la hora habitual.`,
     };

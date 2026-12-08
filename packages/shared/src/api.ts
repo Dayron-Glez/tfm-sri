@@ -249,6 +249,10 @@ export const DailySeriesSchema = z
   .strict();
 export type DailySeries = z.infer<typeof DailySeriesSchema>;
 
+/** Cómo se lee la cifra de una evidencia: una parte (de 0 a 1, en %), un recuento o una cantidad con su unidad. */
+export const EvidenceKindSchema = z.enum(['share', 'count', 'quantity']);
+export type EvidenceKind = z.infer<typeof EvidenceKindSchema>;
+
 export const ServiceEvidenceSchema = z
   .object({
     ...WindowSchema,
@@ -256,10 +260,26 @@ export const ServiceEvidenceSchema = z
     name: z.string(),
     domain: z.string(),
     levels: z.array(z.object({ level: z.number().int(), description: z.string() }).strict()),
+    /** Desde qué acuerdo es alta la confianza (config/umbrales.yaml): la web marca el corte en el acuerdo. */
+    confidenceThresholds: z.object({ high: z.number() }).strict(),
     units: z.array(
       UnitResultSchema.extend({
         evidence: z.array(
-          z.object({ kpi: z.string(), value: z.number().nullable(), explanation: z.string() }).strict(),
+          z
+            .object({
+              kpi: z.string(),
+              value: z.number().nullable(),
+              kind: EvidenceKindSchema,
+              /** La unidad de una cantidad (h, min, ppm, °C, kWh). */
+              unit: z.string().optional(),
+              explanation: z.string(),
+              /**
+               * Lo que tiene que llegar a valer el KPI para que la regla juzgue. Solo en la
+               * evidencia que deja la unidad en «desconocido» por no llegar (5 días con arranques).
+               */
+              required: z.number().optional(),
+            })
+            .strict(),
         ),
         daily: z.array(DailySeriesSchema),
       }).strict(),

@@ -168,20 +168,23 @@ export const METRIC_LABELS: Record<Metric, string> = {
  * Siempre horas al día, nunca a qué horas.
  */
 const HOURS_ACTIVE_LABELS: Partial<Record<Metric, string>> = {
-  occupancy: 'horas al día con la zona ocupada (h)',
-  contact: 'horas al día con la ventana abierta (h)',
-  state: 'horas al día encendido (h)',
+  occupancy: 'Horas al día con la zona ocupada',
+  contact: 'Horas al día con la ventana abierta',
+  state: 'Horas al día encendido',
 };
 
-/** Qué es cada valor de una serie por días, con su unidad: «media diaria (°C)». */
-export function dailyAggregateLabel(aggregate: DailyAggregate, unit: string, metric?: Metric): string {
+/**
+ * El título y el metadato de una serie por días: «Temperatura» con «media
+ * diaria · °C»; «Horas al día con la zona ocupada» con «total del día · h».
+ */
+export function dailyHeading(aggregate: DailyAggregate, unit: string, metric: Metric): { title: string; meta: string } {
   switch (aggregate) {
     case 'mean':
-      return `media diaria (${unit})`;
+      return { title: METRIC_LABELS[metric], meta: `media diaria · ${unit}` };
     case 'hours_active':
-      return (metric && HOURS_ACTIVE_LABELS[metric]) ?? 'horas al día con valor 1 (h)';
+      return { title: HOURS_ACTIVE_LABELS[metric] ?? 'Horas al día con valor 1', meta: 'total del día · h' };
     case 'daily_increase':
-      return `aumento diario (${unit})`;
+      return { title: METRIC_LABELS[metric], meta: `total del día · ${unit}` };
   }
 }
 
@@ -259,3 +262,9 @@ export function isSimulated(databaseIsSimulation: boolean, origin: DataOriginVie
 
 /** Un día con menos de esto de datos se marca como parcial en las gráficas. */
 export const PARTIAL_DAY_COVERAGE = 0.9;
+
+/**
+ * Un día con menos de esto de datos es un hueco y no se dibuja: su media saldría
+ * de unas pocas horas, y una suma tan corta parecería un cero.
+ */
+export const EMPTY_DAY_COVERAGE = 0.5;

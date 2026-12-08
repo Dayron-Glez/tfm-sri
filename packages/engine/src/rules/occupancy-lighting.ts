@@ -5,7 +5,15 @@
 // (D-87).
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { lightSeries, occupancyLightingKpis } from '../kpi/occupancy-lighting.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 export const occupancyLightingRule: ServiceRule = {
   serviceId: 'L-1a',
@@ -20,6 +28,7 @@ export const occupancyLightingRule: ServiceRule = {
       : { events: 0, leftOnShare: null, medianOffMinutes: null };
     const events: Evidence = {
       kpi: 'ausencias con la luz encendida',
+      kind: 'count',
       value: kpis.events,
       explanation: `La zona se queda vacía con la luz encendida ${formatCount(kpis.events, 'vez', 'veces')}.`,
     };
@@ -27,13 +36,19 @@ export const occupancyLightingRule: ServiceRule = {
     if (kpis.events < minEvents || leftOn === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...events, explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.` }],
+        evidence: [
+          unjudgedEvidence(events, minEvents, {
+            missing: `Hacen falta ${minEvents} para juzgarlo.`,
+            otherReason: 'No se puede medir cuánto tarda en apagarse.',
+          }),
+        ],
       };
     }
 
     const automatic = leftOn <= maxLeftOnShare;
     const forgotten: Evidence = {
       kpi: 'parte de las ausencias con la luz olvidada',
+      kind: 'share',
       value: leftOn,
       explanation: automatic
         ? `La luz se queda encendida ${leftOnMinutes} min o más sin nadie en el ${formatPercent(leftOn)} de las ausencias: se apaga sola.`
@@ -42,6 +57,8 @@ export const occupancyLightingRule: ServiceRule = {
     const median = kpis.medianOffMinutes;
     const off: Evidence = {
       kpi: 'mediana del apagado tras quedarse vacía (min)',
+      kind: 'quantity',
+      unit: 'min',
       value: median,
       explanation: `Se apaga una mediana de ${formatNumber(median ?? 0)} min después de quedarse vacía la zona.`,
     };

@@ -6,7 +6,15 @@
 // de sol describen el edificio, pero no deciden el nivel.
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { selfConsumptionKpis } from '../kpi/self-consumption.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 export const selfConsumptionRule: ServiceRule = {
   serviceId: 'E-4',
@@ -22,6 +30,7 @@ export const selfConsumptionRule: ServiceRule = {
         evidence: [
           {
             kpi: 'cargas desplazables medidas',
+            kind: 'count',
             value: shiftable.length,
             explanation:
               'No hay ninguna carga desplazable medida (lavadora, lavavajillas...) con la que ver si se programa.',
@@ -33,6 +42,7 @@ export const selfConsumptionRule: ServiceRule = {
     const kpis = selfConsumptionKpis(dataset, { pv, grid, shiftable }, thresholds.kpi);
     const days: Evidence = {
       kpi: 'días con ciclos de las cargas desplazables',
+      kind: 'count',
       value: kpis.days,
       explanation: `Las cargas desplazables arrancan tras un reposo en ${formatCount(kpis.days, 'día', 'días')}.`,
     };
@@ -41,18 +51,26 @@ export const selfConsumptionRule: ServiceRule = {
     if (kpis.days < minDays || share === null || dispersion === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...days, explanation: `${days.explanation} Hacen falta ${minDays} para ver si se programan.` }],
+        evidence: [
+          unjudgedEvidence(days, minDays, {
+            missing: `Hacen falta ${minDays} para ver si se programan.`,
+            otherReason: 'No se puede medir la hora habitual de inicio.',
+          }),
+        ],
       };
     }
 
     const scheduled = share >= minOnScheduleShare && dispersion <= maxDispersionMinutes;
     const regularity: Evidence = {
       kpi: 'parte de los días a la hora habitual',
+      kind: 'share',
       value: share,
       explanation: `${formatPercent(share)} de los días arranca a ± ${toleranceMinutes} min de la hora habitual (hace falta el ${formatPercent(minOnScheduleShare)}).`,
     };
     const spread: Evidence = {
       kpi: 'dispersión de la hora de inicio (min)',
+      kind: 'quantity',
+      unit: 'min',
       value: dispersion,
       explanation: scheduled
         ? `El inicio se aparta una mediana de ${formatNumber(dispersion, 0)} min de la hora habitual: las cargas se programan.`
@@ -60,6 +78,7 @@ export const selfConsumptionRule: ServiceRule = {
     };
     const selfConsumption: Evidence = {
       kpi: 'tasa de autoconsumo',
+      kind: 'share',
       value: kpis.selfConsumptionRate,
       explanation: `Se consume en el edificio el ${formatPercent(kpis.selfConsumptionRate ?? 0)} de la producción fotovoltaica.`,
     };

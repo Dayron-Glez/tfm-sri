@@ -13,20 +13,25 @@ const serviceTagVariants = cva(
         default: 'border-border text-foreground [a]:hover:border-muted-foreground [a]:hover:bg-muted',
         simulated: 'border-simulated/30 bg-simulated/10 text-simulated',
       },
+      size: {
+        md: '',
+        sm: 'h-5 px-1.5 text-[11.5px]',
+      },
     },
-    defaultVariants: { variant: 'default' },
+    defaultVariants: { variant: 'default', size: 'md' },
   },
 );
 
 export function ServiceTag({
   className,
   variant = 'default',
+  size = 'md',
   render,
   ...props
 }: useRender.ComponentProps<'span'> & VariantProps<typeof serviceTagVariants>) {
   return useRender({
     defaultTagName: 'span',
-    props: mergeProps<'span'>({ className: cn(serviceTagVariants({ variant }), className) }, props),
+    props: mergeProps<'span'>({ className: cn(serviceTagVariants({ variant, size }), className) }, props),
     render,
   });
 }

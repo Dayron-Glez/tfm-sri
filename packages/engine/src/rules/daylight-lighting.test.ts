@@ -19,20 +19,24 @@ const manual = (minutes: number) => (occupied(minutes) && daylight(minutes) < 80
 /** Regulación: la artificial completa hasta 500 lux. */
 const regulated = (minutes: number) => (occupied(minutes) ? Math.max(0, 500 - daylight(minutes)) : 0);
 
-function evaluate(artificial: (minutes: number) => number, days: number) {
+function evaluate(
+  artificial: (minutes: number) => number,
+  days: number,
+  outdoor: (minutes: number) => number = radiation,
+) {
   const specs: SeriesSpec[] = [
     {
       installation: 'weather',
       installationType: 'weather_service',
       zone: 'exterior',
       metric: 'solar_radiation',
-      samples: every(5, 0, days * DAY, radiation),
+      samples: every(5, 0, days * DAY, outdoor),
     },
     {
       installation: 'living_room_environment',
       zone: 'living_room',
       metric: 'illuminance',
-      samples: every(5, 0, days * DAY, (minutes) => daylight(minutes) + artificial(minutes)),
+      samples: every(5, 0, days * DAY, (minutes) => LUX_PER_WATT_M2 * outdoor(minutes) + artificial(minutes)),
     },
     {
       installation: 'living_room_environment',
@@ -67,6 +71,15 @@ describe('regla de L-2', () => {
     const result = evaluate(manual, 1);
     expect(result.level).toBe(UNKNOWN_LEVEL);
     expect(result.evidence[0]?.explanation).toContain('Hacen falta 12 h');
+    expect(result.evidence[0]?.required).toBe(12);
+  });
+
+  it('con horas de sobra pero la luz natural siempre igual, desconocido sin pedir más horas', () => {
+    const result = evaluate(manual, 3, () => 300);
+    expect(result.level).toBe(UNKNOWN_LEVEL);
+    expect(result.evidence[0]?.value).toBeGreaterThanOrEqual(12);
+    expect(result.evidence[0]?.required).toBeUndefined();
+    expect(result.evidence[0]?.explanation).toContain('La luz natural no cambia');
   });
 
   it('sin luz natural exterior, desconocido', () => {

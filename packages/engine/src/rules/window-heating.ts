@@ -4,7 +4,15 @@
 import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { equipmentSeries } from '../kpi/runs.ts';
 import { windowHeatingKpis } from '../kpi/window-heating.ts';
-import { UNKNOWN_LEVEL, formatCount, formatNumber, formatPercent, type Evidence, type ServiceRule } from './rule.ts';
+import {
+  UNKNOWN_LEVEL,
+  unjudgedEvidence,
+  formatCount,
+  formatNumber,
+  formatPercent,
+  type Evidence,
+  type ServiceRule,
+} from './rule.ts';
 
 export const windowHeatingRule: ServiceRule = {
   serviceId: 'DE-2',
@@ -16,6 +24,7 @@ export const windowHeatingRule: ServiceRule = {
     const kpis = windowHeatingKpis(dataset, { windows, equipment }, thresholds.kpi);
     const events: Evidence = {
       kpi: 'aperturas con el equipo en marcha',
+      kind: 'count',
       value: kpis.events,
       explanation: `Se abre una ventana con el equipo en marcha ${formatCount(kpis.events, 'vez', 'veces')}.`,
     };
@@ -23,7 +32,12 @@ export const windowHeatingRule: ServiceRule = {
     if (kpis.events < minEvents || stopped === null) {
       return {
         level: UNKNOWN_LEVEL,
-        evidence: [{ ...events, explanation: `${events.explanation} Hacen falta ${minEvents} para juzgarlo.` }],
+        evidence: [
+          unjudgedEvidence(events, minEvents, {
+            missing: `Hacen falta ${minEvents} para juzgarlo.`,
+            otherReason: 'No se puede medir si el equipo para.',
+          }),
+        ],
       };
     }
 
@@ -31,6 +45,7 @@ export const windowHeatingRule: ServiceRule = {
     const response = kpis.medianResponseMinutes;
     const reaction: Evidence = {
       kpi: 'parte de las aperturas en que el equipo para',
+      kind: 'share',
       value: stopped,
       explanation: combined
         ? `El equipo para en el ${formatPercent(stopped)} de las aperturas${response === null ? '' : `, con una mediana de ${formatNumber(response)} min`}: la ventana y la climatización están combinadas.`

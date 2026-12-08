@@ -88,6 +88,9 @@ const FOCUS_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['ring', 'card'],
   ['ring', 'canvas'],
   ['sidebar-ring', 'sidebar'],
+  // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
+  ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
+  ['muted-foreground', 'muted'],
   // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
   ['cls', 'card'],
 ];

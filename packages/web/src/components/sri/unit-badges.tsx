@@ -35,6 +35,16 @@ export function OriginBadge({ origin }: { origin: DataOriginView }) {
   );
 }
 
+/** «Desconocido»: la regla no llega a juzgar. No es un nivel 0: discontinuo y con su palabra. */
+export function UnknownBadge() {
+  return (
+    <Badge variant="unknown">
+      <CircleHelpIcon aria-hidden="true" />
+      desconocido
+    </Badge>
+  );
+}
+
 /**
  * «3 de 4» con un punto por nivel, en neutros: lleno el alcanzado, hueco el
  * que no. «Desconocido», que no es un nivel 0, aparte.
@@ -48,17 +58,10 @@ export function LevelDots({
   maxLevel: number;
   size?: 'sm' | 'lg';
 }) {
-  if (level === null) {
-    return (
-      <Badge variant="unknown">
-        <CircleHelpIcon aria-hidden="true" />
-        desconocido
-      </Badge>
-    );
-  }
+  if (level === null) return <UnknownBadge />;
   return (
     <span className="inline-flex items-center gap-2" aria-label={`Nivel ${level} de ${maxLevel}`}>
-      <span aria-hidden="true" className={cn('font-semibold tabular-nums', size === 'lg' && 'text-3xl tracking-tight')}>
+      <span aria-hidden="true" className={cn('font-semibold tabular-nums', size === 'lg' && 'text-2xl tracking-tight')}>
         {level}
         <span className={cn('ml-1 font-normal text-muted-foreground', size === 'lg' ? 'text-sm' : 'text-xs')}>
           de {maxLevel}
@@ -82,20 +85,27 @@ export function LevelDots({
 
 const CONFIDENCE_BARS: Record<Confidence, number> = { baja: 1, media: 2, alta: 3 };
 
-/** La confianza con tres barras de cobertura, como la señal de un móvil, y su palabra. */
-export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
+/** Tres barras de cobertura, como la señal de un móvil: decorativas, la palabra va al lado. */
+export function ConfidenceBars({ confidence }: { confidence: Confidence }) {
   const filled = CONFIDENCE_BARS[confidence];
   return (
+    <span aria-hidden="true" className="inline-flex items-end gap-0.5">
+      {[5, 8, 11].map((height, index) => (
+        <i
+          key={height}
+          style={{ height }}
+          className={cn('block w-[3px] rounded-[1px]', index < filled ? 'bg-foreground' : 'bg-border')}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** La confianza con sus barras y su palabra. */
+export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
+  return (
     <Badge variant="outline">
-      <span aria-hidden="true" className="inline-flex items-end gap-0.5">
-        {[5, 8, 11].map((height, index) => (
-          <i
-            key={height}
-            style={{ height }}
-            className={cn('block w-[3px] rounded-[1px]', index < filled ? 'bg-foreground' : 'bg-border')}
-          />
-        ))}
-      </span>
+      <ConfidenceBars confidence={confidence} />
       {confidence}
     </Badge>
   );

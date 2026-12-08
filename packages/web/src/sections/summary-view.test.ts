@@ -154,7 +154,7 @@ describe('nota de simulados', () => {
   });
 });
 
-const place = (label: string): Place => ({ label, kind: 'zone' });
+const place = (label: string): Place => ({ label, kind: 'zone', icon: 'room' });
 
 const estimate: Pick<EstimateResponse, 'results' | 'services' | 'simulation'> = {
   simulation: false,

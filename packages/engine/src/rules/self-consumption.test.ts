@@ -86,6 +86,7 @@ describe('regla de E-4', () => {
     const fewDays = evaluate([720, 720, 720]);
     expect(fewDays.level).toBe(UNKNOWN_LEVEL);
     expect(fewDays.evidence[0]?.explanation).toContain(`Hacen falta ${thresholds.rules['E-4'].minDays}`);
+    expect(fewDays.evidence[0]?.required).toBe(thresholds.rules['E-4'].minDays);
     const withoutWasher = evaluate([720, 720, 720, 720, 720, 720], { withWasher: false });
     expect(withoutWasher.level).toBe(UNKNOWN_LEVEL);
     expect(withoutWasher.evidence[0]?.kpi).toBe('cargas desplazables medidas');
