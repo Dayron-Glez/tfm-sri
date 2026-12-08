@@ -485,11 +485,28 @@ export const TILE_MARK_LABELS: Record<NonNullable<ServiceTile['mark']>, string> 
   missing: 'faltan datos para evaluarla',
 };
 
+/** Lo que se declaró en el cuestionario: «nivel 2 declarado» o que falta la respuesta; nada si no es declarativo. */
+export function declaredLevelNote(service: ServiceApplicabilityView): string | undefined {
+  if (service.state !== 'declarative') return undefined;
+  return service.declaredLevel === null
+    ? 'falta la respuesta del cuestionario'
+    : `nivel ${service.declaredLevel} declarado`;
+}
+
+/** Lo que se dice de una casilla además de su estado: el nivel declarado y su punto. */
+export function tileNotes(tile: ServiceTile): string[] {
+  return [declaredLevelNote(tile.service), tile.mark && TILE_MARK_LABELS[tile.mark]].filter(
+    (note): note is string => note !== undefined,
+  );
+}
+
 /** «H-1a, Control de la emisión: con regla, se evalúa con datos simulados. Abrir en Servicios». */
 export function tileDescription(tile: ServiceTile): string {
   const { serviceId, name, state } = tile.service;
-  const mark = tile.mark ? `, ${TILE_MARK_LABELS[tile.mark]}` : '';
-  return `${serviceId}, ${name}: ${APPLICABILITY_LABELS[state]}${mark}${tile.link ? '. Abrir en Servicios' : ''}`;
+  const notes = tileNotes(tile)
+    .map((note) => `, ${note}`)
+    .join('');
+  return `${serviceId}, ${name}: ${APPLICABILITY_LABELS[state]}${notes}${tile.link ? '. Abrir en Servicios' : ''}`;
 }
 
 /** Qué puntos hay en el mosaico, para no poner en la leyenda los que no salen. */

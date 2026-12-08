@@ -11,15 +11,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { APPLICABILITY_LABELS } from '@/format';
 import {
-  TILE_MARK_LABELS,
   classificationList,
   classificationRows,
+  declaredLevelNote,
   domainCount,
   domainDescription,
   rulesApplying,
   stateCounts,
   tileDescription,
   tileMarks,
+  tileNotes,
   type ApplicabilityState,
   type InstallationOrigin,
   type ServiceTile,
@@ -224,6 +225,9 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
                         <span className="inline-flex items-center gap-2 text-[13px]">
                           <StateKey state={service.state} />
                           {APPLICABILITY_LABELS[service.state]}
+                          {declaredLevelNote(service) && (
+                            <span className="text-muted-foreground">· {declaredLevelNote(service)}</span>
+                          )}
                         </span>
                       </TableCell>
                     </TableRow>
@@ -290,7 +294,7 @@ function Tile({ tile, dimmed, delay, entrance, href }: TileProps) {
           </b>
           <br />
           {name}
-          {tile.mark && ` · ${TILE_MARK_LABELS[tile.mark]}`}
+          {tileNotes(tile).map((note) => ` · ${note}`)}
           {tile.link && '. Abrir en Servicios'}
         </span>
       </TooltipContent>

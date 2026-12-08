@@ -19,6 +19,7 @@ import {
   simulatedBuildingNotice,
   staleInstallations,
   stateCounts,
+  declaredLevelNote,
   tileDescription,
   tileMarks,
   zoneCards,
@@ -376,6 +377,13 @@ describe('clasificación de los servicios', () => {
       'H-1, Servicio H-1: con regla, se evalúa con datos simulados. Abrir en Servicios',
     );
     expect(tileDescription(lighting!.tiles[1]!)).toBe('L-2, Servicio L-2: faltan datos, faltan datos para evaluarla');
+  });
+
+  it('el nivel declarado de los declarativos, o que falta la respuesta', () => {
+    const [heating] = classificationRows(house, realOrigins(), false);
+    expect(tileDescription(heating!.tiles[1]!)).toBe('H-3, Servicio H-3: declarativo, nivel 0 declarado');
+    expect(declaredLevelNote(service('H-4', 'heating', 'declarative'))).toBe('falta la respuesta del cuestionario');
+    expect(declaredLevelNote(house.services[0]!)).toBeUndefined();
   });
 
   it('la leyenda solo lleva los puntos que salen', () => {
