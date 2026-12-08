@@ -17,7 +17,7 @@ import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { LevelDots } from '../components/sri/unit-badges.tsx';
 import { EvidenceSkeleton, UnitEvidence, type Period } from '../components/sri/unit-evidence.tsx';
-import { Button } from '../components/ui/button.tsx';
+import { Button, buttonVariants } from '../components/ui/button.tsx';
 import { Card } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
@@ -36,7 +36,7 @@ const TITLE = 'm-0 text-[15px] font-[590] tracking-[-0.011em]';
 
 interface ServiceSectionProps {
   selection: Selection;
-  /** La unidad de la ruta; sin ella, o si no existe en esta ventana, la primera de la lista. */
+  /** La unidad de la ruta; sin ella, la primera de la lista. Un servicio sin unidades en la ventana lo dice la card. */
   serviceId: string | undefined;
   unitId: string | undefined;
   /** El enlace de cada unidad: #servicios/<servicio>/<unidad>. */
@@ -121,6 +121,9 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
           onPick={revealEvidence}
         />
         <Card ref={evidenceCard} className="@container min-w-0 scroll-mt-20 gap-5 p-6">
+          {!selected && serviceId !== undefined && (
+            <MissingService serviceId={serviceId} firstHref={unitHref(rows[0]!.serviceId, rows[0]!.unitId)} />
+          )}
           {selected && (
             <>
               <EvidenceHeader
@@ -138,6 +141,25 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
           )}
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** La ruta pide un servicio sin unidades con regla en esta ventana: se dice, en vez de abrir otro. */
+function MissingService({ serviceId, firstHref }: { serviceId: string; firstHref: string }) {
+  return (
+    <div role="status" className="flex flex-col items-start gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <ServiceTag serviceId={serviceId} />
+        <h2 className={TITLE}>No tiene unidades con regla en este periodo</h2>
+      </div>
+      <p className="m-0 max-w-prose text-sm text-muted-foreground">
+        Sin datos de sus series en la ventana, la regla no se ha podido ejecutar. Elige otra unidad en la lista o cambia
+        el periodo.
+      </p>
+      <a href={firstHref} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+        Ver la primera de la lista
+      </a>
     </div>
   );
 }

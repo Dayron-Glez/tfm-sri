@@ -69,17 +69,20 @@ export function serviceListMeta(rows: readonly Pick<UnitRow, 'level'>[]): string
 
 /**
  * La unidad abierta: la de la ruta si existe; si la ruta solo trae el
- * servicio, su primera unidad; si no, la primera de la lista.
+ * servicio, o una unidad que no está, su primera unidad; sin servicio en la
+ * ruta, la primera de la lista. Si la ruta pide un servicio sin unidades en
+ * esta ventana, ninguna: abrir la de otro servicio confundiría (la ruta sigue
+ * diciendo el pedido).
  */
 export function selectedUnit(
   rows: readonly UnitRow[],
   serviceId: string | undefined,
   unitId: string | undefined,
 ): UnitRow | undefined {
+  if (serviceId === undefined) return rows[0];
   return (
     rows.find((row) => row.serviceId === serviceId && row.unitId === unitId) ??
-    rows.find((row) => row.serviceId === serviceId) ??
-    rows[0]
+    rows.find((row) => row.serviceId === serviceId)
   );
 }
 

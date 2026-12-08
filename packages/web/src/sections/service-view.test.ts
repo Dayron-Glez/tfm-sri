@@ -80,8 +80,13 @@ describe('lista de servicios con regla', () => {
     expect(selectedUnit(rows, 'L-1a', 'bedroom_f3')?.key).toBe('L-1a|bedroom_f3');
     expect(selectedUnit(rows, 'L-2', undefined)?.key).toBe('L-2|living_room');
     expect(selectedUnit(rows, 'L-2', 'garaje')?.key).toBe('L-2|living_room');
-    expect(selectedUnit(rows, 'E-4', undefined)?.key).toBe('L-1a|living_room');
+    expect(selectedUnit(rows, undefined, undefined)?.key).toBe('L-1a|living_room');
     expect(selectedUnit([], undefined, undefined)).toBeUndefined();
+  });
+
+  it('un servicio de la ruta sin unidades en la ventana no abre la evidencia de otro', () => {
+    expect(selectedUnit(rows, 'E-4', undefined)).toBeUndefined();
+    expect(selectedUnit(rows, 'E-4', '*')).toBeUndefined();
   });
 });
 
