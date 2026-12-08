@@ -28,6 +28,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
+  --color-chart-2-ink: var(--chart-2-ink);
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -158,6 +159,7 @@
   --ring: #0f6e6a;
   --chart-1: #257de0; /* nivel esperado */
   --chart-2: #f47230; /* nivel inferido */
+  --chart-2-ink: #1c0d04; /* texto sobre el inferido, en los dos temas */
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #8b98a9; /* otros */

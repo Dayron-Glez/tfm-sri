@@ -78,19 +78,22 @@ export function UnitEvidence({ evidence, unitId }: UnitEvidenceProps) {
                 aria-current={current ? 'step' : undefined}
                 className={cn(
                   'flex items-start gap-3 rounded-md px-3 py-2 text-sm',
-                  current ? 'bg-primary/10 text-foreground ring-1 ring-primary/40' : 'text-muted-foreground',
+                  // El color de lo inferido, como en las gráficas; el primario queda para la acción principal.
+                  current
+                    ? 'bg-chart-2/9 font-[510] text-foreground ring-1 ring-chart-2/45 ring-inset'
+                    : 'text-muted-foreground',
                 )}
               >
                 <span
                   className={cn(
-                    'grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums',
-                    current ? 'bg-primary text-primary-foreground' : 'bg-muted',
+                    'grid size-6 shrink-0 place-items-center rounded-full text-xs font-[590] tabular-nums',
+                    current ? 'bg-chart-2 text-chart-2-ink' : 'bg-muted',
                   )}
                 >
                   {item.level}
                 </span>
                 <span className="flex-1">{item.description}</span>
-                {current && <span className="text-xs font-semibold text-primary">inferido</span>}
+                {current && <span className="text-[11px] font-[590] whitespace-nowrap text-foreground">inferido</span>}
               </li>
             );
           })}
