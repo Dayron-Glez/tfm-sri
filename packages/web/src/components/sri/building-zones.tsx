@@ -29,8 +29,11 @@ import { ServiceTag } from './service-tag';
 
 type OriginFilter = InstallationOrigin | 'all';
 
-/** Lo que no coincide con el chip, atenuado (como en el lienzo). */
-const DIM = 'opacity-35';
+/**
+ * Lo que no coincide con el chip, atenuado sin bajar de AA (como las casillas
+ * de la clasificación): el texto en muted-foreground y la insignia en neutro.
+ */
+const DIM = 'text-muted-foreground';
 
 interface BuildingZonesProps {
   detail: BuildingDetail;
@@ -136,11 +139,10 @@ function ZoneArticle({ card, index, filter, matches, serviceHref }: ZoneArticleP
     <article
       aria-label={`${card.name}${card.floor ? `, ${card.floor}` : ''}: ${zoneContents(card)}`}
       className={cn(
-        'flex animate-row-in flex-col overflow-hidden rounded-lg border bg-card transition-opacity duration-200 motion-reduce:animate-none',
+        'flex animate-row-in flex-col overflow-hidden rounded-lg border bg-card transition-colors duration-200 motion-reduce:animate-none',
         card.wide && 'md:col-span-2',
         noMatch && DIM,
       )}
-      // Sin retener el final de la entrada: si no, su opacidad taparía la del chip.
       style={{ animationDelay: `${Math.min(index, 6) * 30}ms`, animationFillMode: 'backwards' }}
     >
       <div className="flex items-center gap-2.5 px-3.5 py-3">
@@ -162,14 +164,14 @@ function ZoneArticle({ card, index, filter, matches, serviceHref }: ZoneArticleP
         )}
         {card.rows.map((row, rowIndex) => {
           const TypeIcon = INSTALLATION_ICONS[row.installation.type];
-          const dim = !noMatch && !matches(row.origin);
+          const dim = noMatch || !matches(row.origin);
           return (
             <li
               // Otra clave al cambiar el chip: las filas que coinciden vuelven a entrar.
               key={`${filter}|${row.installation.id}`}
               title={row.installation.id}
               className={cn(
-                'grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-3 border-border/70 px-3.5 py-2.5 transition-opacity duration-200',
+                'grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-3 border-border/70 px-3.5 py-2.5 transition-colors duration-200',
                 dim ? DIM : 'animate-row-in motion-reduce:animate-none',
               )}
               style={dim ? undefined : { animationDelay: `${Math.min(rowIndex, 6) * 25}ms` }}
@@ -179,7 +181,7 @@ function ZoneArticle({ card, index, filter, matches, serviceHref }: ZoneArticleP
                 <p className="text-[13px] leading-tight font-[510]">{row.label}</p>
                 <p className="mt-px text-xs leading-snug text-muted-foreground">{row.detail}</p>
               </div>
-              <InstallationOriginBadge origin={row.origin} />
+              <InstallationOriginBadge origin={row.origin} dimmed={dim} />
             </li>
           );
         })}
@@ -238,7 +240,7 @@ function InstallationsTable({ detail, origins, filter, matches }: InstallationsT
             return (
               <TableRow
                 key={installation.id}
-                className={cn('transition-opacity', dim ? DIM : 'animate-row-in motion-reduce:animate-none')}
+                className={cn('transition-colors', dim ? DIM : 'animate-row-in motion-reduce:animate-none')}
                 style={dim ? undefined : { animationDelay: `${Math.min(index, 6) * 25}ms` }}
               >
                 <TableCell>
@@ -254,7 +256,7 @@ function InstallationsTable({ detail, origins, filter, matches }: InstallationsT
                   {installationMeasures(installation)}
                 </TableCell>
                 <TableCell>
-                  <InstallationOriginBadge origin={origin} />
+                  <InstallationOriginBadge origin={origin} dimmed={dim} />
                 </TableCell>
                 <TableCell>
                   {installation.zone === WHOLE_BUILDING_ID ? 'Todo el edificio' : nameOf(installation.zone)}
