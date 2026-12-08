@@ -24,6 +24,7 @@ import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
 import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { useReportSectionSituation } from '../components/sri/section-situation.tsx';
+import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
 import { UnitsTable } from '../components/sri/units-table.tsx';
@@ -218,11 +219,8 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
                 <span className="text-[13px] text-muted-foreground">{simulated.text}</span>
                 <ul className="flex flex-wrap gap-1.5">
                   {simulated.serviceIds.map((id) => (
-                    <li
-                      key={id}
-                      className="inline-flex h-5.5 items-center rounded-[4px] border border-simulated/30 bg-simulated/10 px-2 font-mono text-xs font-[510] tracking-[-0.01em] text-simulated"
-                    >
-                      {id}
+                    <li key={id} className="flex">
+                      <ServiceTag serviceId={id} simulated />
                     </li>
                   ))}
                 </ul>
