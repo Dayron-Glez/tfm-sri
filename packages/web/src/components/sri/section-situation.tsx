@@ -2,7 +2,7 @@
 // apagada, error, cálculo cancelado…) para que «Recalcular» ceda la acción
 // principal (recalc-view.ts). Cada estado se apunta al montarse y se borra al
 // desmontarse, así que cambiar de sección o de resultado lo limpia solo.
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useId, useLayoutEffect, useMemo, useState } from 'react';
 import type { SectionSituation } from './recalc-view';
 
 type ReportSituation = (reporter: string, situation: SectionSituation | null) => void;
@@ -25,11 +25,15 @@ export function useSectionSituations(): [readonly SectionSituation[], ReportSitu
   return [situations, report];
 }
 
-/** Apunta la situación mientras el componente esté montado; sin ella, nada. */
+/**
+ * Apunta la situación mientras el componente esté montado; sin ella, nada.
+ * Con useLayoutEffect la cabecera vuelve a pintarse antes del primer fotograma,
+ * así que nunca se ven a la vez dos acciones principales.
+ */
 export function useReportSectionSituation(situation: SectionSituation | undefined): void {
   const report = useContext(SectionSituationContext);
   const reporter = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (report === null || situation === undefined) return;
     report(reporter, situation);
     return () => report(reporter, null);
