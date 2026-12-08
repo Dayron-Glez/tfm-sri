@@ -312,9 +312,18 @@ function SummarySkeleton() {
           ))}
         </div>
       </div>
-      <div className="flex flex-col gap-3 rounded-xl border bg-card p-5">
-        <Skeleton className="h-4 w-1/4" />
-        <Skeleton className="h-8 w-full" />
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="flex flex-col gap-3.5 rounded-xl border bg-card p-5 lg:col-span-7">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+        <div className="flex flex-col gap-3 rounded-xl border bg-card p-5 lg:col-span-5">
+          <Skeleton className="h-4 w-2/5" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
       </div>
       <div className="flex flex-col gap-3 rounded-xl border bg-card p-5">
         {[0, 1, 2, 3, 4].map((index) => (
