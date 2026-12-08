@@ -15,7 +15,8 @@ import { ChartFrame } from './chart-frame';
 const PART_STYLES: Record<CoverageKey, { fill: string; text: string }> = {
   inferred: { fill: 'bg-ordinal-1', text: 'text-ordinal-ink-1' },
   declared: { fill: 'bg-ordinal-2', text: 'text-ordinal-ink-2' },
-  absentScoredZero: { fill: 'bg-transparent ring-1 ring-muted-foreground/50 ring-inset', text: 'text-foreground' },
+  // El contorno, opaco: un objeto gráfico necesita 3:1 con el fondo (WCAG 1.4.11).
+  absentScoredZero: { fill: 'bg-transparent ring-1 ring-muted-foreground ring-inset', text: 'text-foreground' },
   notEvaluable: { fill: 'bg-ordinal-3', text: 'text-ordinal-ink-3' },
   excluded: { fill: 'bg-ordinal-4', text: 'text-ordinal-ink-4' },
 };

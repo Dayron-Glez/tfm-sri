@@ -70,7 +70,8 @@ export function LevelDots({
             key={index}
             className={cn(
               'block size-1.5 rounded-full',
-              index < level ? 'bg-foreground' : 'ring-1 ring-muted-foreground/50 ring-inset',
+              // El contorno del hueco, opaco: un objeto gráfico necesita 3:1 con el fondo.
+              index < level ? 'bg-foreground' : 'ring-1 ring-muted-foreground ring-inset',
             )}
           />
         ))}
