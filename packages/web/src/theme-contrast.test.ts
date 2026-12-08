@@ -75,6 +75,9 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['sidebar-primary-foreground', 'sidebar-primary'],
   // Tooltip claro: bg-foreground text-background (en oscuro va en popover).
   ['background', 'foreground'],
+  // Cifras sobre las partes de la cobertura y número del nivel inferido en la escalera.
+  ...[1, 2, 3, 4].map((step) => [`ordinal-ink-${step}`, `ordinal-${step}`] as const),
+  ['chart-2-ink', 'chart-2'],
 ];
 
 /** [marca, fondo] de lo que no es texto pero tiene que verse (3:1). */
@@ -119,7 +122,8 @@ describe.each([
   ['claro', ':root'],
   ['oscuro', '.dark'],
 ])('tema %s', (_name, selector) => {
-  const tokens = readTokens(selector);
+  // Lo que .dark no redefine lo hereda de :root, como en la cascada.
+  const tokens = new Map([...readTokens(':root'), ...readTokens(selector)]);
   const color = (token: string) => {
     const value = tokens.get(token);
     if (value === undefined) throw new Error(`falta --${token} en ${selector}`);
