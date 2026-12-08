@@ -94,6 +94,15 @@ interface StatePair {
   readonly against: string;
 }
 
+/** Estados que tienen que distinguirse de su alrededor (3:1), en los dos temas. */
+const STATE_PAIRS: readonly StatePair[] = ['card', 'popover'].map((surface) => ({
+  name: `carril apagado del switch sobre ${surface}`,
+  mark: 'muted-foreground',
+  alpha: 0.8,
+  over: surface,
+  against: surface,
+}));
+
 /**
  * Solo en oscuro: el borde muted-foreground/70 de los seleccionados (tabs,
  * toggle, field, badge primary) sobre su fondo muted, frente a lo que lo rodea.
@@ -127,6 +136,10 @@ describe.each([
 
   const mixedRatio = ({ mark, alpha, over, against }: StatePair) =>
     contrastRatio(mix(color(mark), color(over), alpha), color(against));
+
+  it.each(STATE_PAIRS)('$name llega a 3:1', (pair) => {
+    expect(mixedRatio(pair)).toBeGreaterThanOrEqual(3);
+  });
 
   if (selector === '.dark') {
     it.each(DARK_STATE_PAIRS)('$name llega a 3:1', (pair) => {
