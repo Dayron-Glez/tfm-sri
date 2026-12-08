@@ -69,7 +69,8 @@ export function AppSidebar({ route, buildings, current, engine, onNavigate }: Ap
                       <SidebarMenuButton
                         isActive={active}
                         tooltip={section.title}
-                        className="data-active:bg-primary/10 data-active:text-primary"
+                        // En oscuro, fondo neutro y una raya lima de 2 px: el único lima fuera de la acción principal (D-105).
+                        className="relative data-active:bg-primary/10 data-active:text-primary dark:data-active:bg-muted dark:data-active:text-foreground dark:data-active:before:absolute dark:data-active:before:inset-y-2 dark:data-active:before:left-0 dark:data-active:before:w-0.5 dark:data-active:before:rounded-full dark:data-active:before:bg-sidebar-primary"
                         render={
                           <a
                             href={sectionHref(section.id)}
