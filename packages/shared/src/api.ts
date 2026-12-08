@@ -54,6 +54,7 @@ export const ZoneViewSchema = z
  * - `connected`: tiene adaptador y da datos; `origin` dice si son medidos o
  *   simulados (instalación virtual, D-28).
  * - `declarative`: sin datos, cuenta en el cuestionario (D-24).
+ * - `metrics`: lo que mide, según sus mapas; vacío si no tiene series propias.
  */
 export const InstallationViewSchema = z
   .object({
@@ -64,6 +65,7 @@ export const InstallationViewSchema = z
     origin: OriginSchema,
     connected: z.boolean(),
     declarative: z.boolean(),
+    metrics: z.array(MetricSchema),
   })
   .strict();
 export type InstallationView = z.infer<typeof InstallationViewSchema>;

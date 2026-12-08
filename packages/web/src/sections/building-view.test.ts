@@ -10,6 +10,7 @@ const installation = (id: string, zone: string): InstallationView => ({
   origin: 'measured',
   connected: true,
   declarative: false,
+  metrics: [],
 });
 
 const detail: BuildingDetail = {

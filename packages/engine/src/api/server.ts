@@ -91,8 +91,9 @@ export function createApiServer(context: ApiContext, options: FastifyServerOptio
   server.get('/api/buildings/:id', async (request) => {
     const profile = profileOf(parseInput(BuildingParamsSchema, request.params).id);
     const { catalog, maps } = context.config;
-    const applicability = classifyServices(profile, catalog, expectedSeries(profile, maps));
-    return BuildingDetailSchema.parse(buildingDetail(profile, catalog, applicability));
+    const series = expectedSeries(profile, maps);
+    const applicability = classifyServices(profile, catalog, series);
+    return BuildingDetailSchema.parse(buildingDetail(profile, catalog, applicability, series));
   });
 
   server.get('/api/buildings/:id/estimate', async (request) => {
