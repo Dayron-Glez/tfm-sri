@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, dataStatusQuery } from '../api/queries.ts';
 import { BuildingZones } from '../components/sri/building-zones.tsx';
+import { ServiceClassification } from '../components/sri/service-classification.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { Card, CardContent } from '../components/ui/card.tsx';
@@ -75,6 +76,7 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
         ))}
       </div>
       <BuildingZones detail={detail} origins={origins} cards={cards} serviceHref={serviceHref} />
+      <ServiceClassification detail={detail} simulation={simulation} serviceHref={serviceHref} />
     </div>
   );
 }

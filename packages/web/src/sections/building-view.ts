@@ -5,7 +5,13 @@
 // fijada aquí. Puro, con tests.
 import type { BuildingDetail, DataStatusResponse, InstallationView, ServiceApplicabilityView } from '@sri/shared/api';
 import type { Metric, ZoneUse } from '@sri/shared';
-import { INSTALLATION_TYPE_LABELS, METRIC_LABELS, ZONE_USE_LABELS, floorLabel } from '../format.ts';
+import {
+  APPLICABILITY_LABELS,
+  INSTALLATION_TYPE_LABELS,
+  METRIC_LABELS,
+  ZONE_USE_LABELS,
+  floorLabel,
+} from '../format.ts';
 import { WHOLE_BUILDING_ID } from './places.ts';
 
 type Zone = BuildingDetail['zones'][number];
@@ -409,6 +415,57 @@ export function stateCounts(services: readonly ServiceApplicabilityView[]): [App
     state,
     services.filter((service) => service.state === state).length,
   ]).filter(([, count]) => count > 0);
+}
+
+/** El chip elegido en la clasificación: un estado, o todos. */
+export type StateFilter = ApplicabilityState | 'all';
+
+/** El recuento de un dominio: «6» sin filtro; con él, «2 / 6». */
+export function domainCount(row: Pick<DomainRow, 'tiles'>, filter: StateFilter): string {
+  if (filter === 'all') return String(row.tiles.length);
+  const matching = row.tiles.filter((tile) => tile.service.state === filter).length;
+  return `${matching} / ${row.tiles.length}`;
+}
+
+/** Para lectores: «Calefacción, 3 servicios: 1 con regla, 1 declarativo y 1 no presente». */
+export function domainDescription(row: Pick<DomainRow, 'name' | 'tiles'>): string {
+  const parts = stateCounts(row.tiles.map((tile) => tile.service)).map(
+    ([state, count]) => `${count} ${APPLICABILITY_LABELS[state]}`,
+  );
+  const services = row.tiles.length === 1 ? '1 servicio' : `${row.tiles.length} servicios`;
+  return `${row.name}, ${services}: ${listPhrase(parts)}`;
+}
+
+/** Lo que dice el punto de una casilla, para el tooltip y los lectores. */
+export const TILE_MARK_LABELS: Record<NonNullable<ServiceTile['mark']>, string> = {
+  simulated: 'se evalúa con datos simulados',
+  missing: 'faltan datos para evaluarla',
+};
+
+/** «H-1a, Control de la emisión: con regla, se evalúa con datos simulados. Abrir en Servicios». */
+export function tileDescription(tile: ServiceTile): string {
+  const { serviceId, name, state } = tile.service;
+  const mark = tile.mark ? `, ${TILE_MARK_LABELS[tile.mark]}` : '';
+  return `${serviceId}, ${name}: ${APPLICABILITY_LABELS[state]}${mark}${tile.link ? '. Abrir en Servicios' : ''}`;
+}
+
+/** Qué puntos hay en el mosaico, para no poner en la leyenda los que no salen. */
+export function tileMarks(rows: readonly DomainRow[]): NonNullable<ServiceTile['mark']>[] {
+  const marks = new Set(rows.flatMap((row) => row.tiles.map((tile) => tile.mark)));
+  return (['simulated', 'missing'] as const).filter((mark) => marks.has(mark));
+}
+
+export interface ServiceListRow {
+  service: ServiceApplicabilityView;
+  domain: string;
+}
+
+/** La vista Tabla: en el orden del catálogo y solo el estado elegido. */
+export function classificationList(detail: BuildingDetail, filter: StateFilter): ServiceListRow[] {
+  const domainNames = new Map(detail.domains.map((domain) => [domain.id, domain.name]));
+  return detail.services
+    .filter((service) => filter === 'all' || service.state === filter)
+    .map((service) => ({ service, domain: domainNames.get(service.domain) ?? service.domain }));
 }
 
 /** «5 de 8 reglas aplican aquí»: con regla o con su regla a falta de datos. */

@@ -2,7 +2,10 @@ import type { BuildingDetail, DataStatusResponse, InstallationView, ServiceAppli
 import { describe, expect, it } from 'vitest';
 import {
   buildingKpis,
+  classificationList,
   classificationRows,
+  domainCount,
+  domainDescription,
   installationMeasures,
   installationOrigin,
   installationOrigins,
@@ -15,6 +18,8 @@ import {
   shortZoneNames,
   staleInstallations,
   stateCounts,
+  tileDescription,
+  tileMarks,
   zoneCards,
   zoneContents,
   zoneNames,
@@ -323,6 +328,38 @@ describe('clasificación de los servicios', () => {
       ['declarative', 1],
       ['not_present', 2],
       ['not_applicable', 1],
+    ]);
+  });
+
+  it('el recuento de cada dominio: el total o, con un estado elegido, «k / n»', () => {
+    const [heating] = classificationRows(house, false);
+    expect(domainCount(heating!, 'all')).toBe('3');
+    expect(domainCount(heating!, 'declarative')).toBe('1 / 3');
+    expect(domainCount(heating!, 'partial')).toBe('0 / 3');
+  });
+
+  it('describe cada dominio y cada casilla para lectores', () => {
+    const [heating, lighting] = classificationRows(house, false);
+    expect(domainDescription(heating!)).toBe('Calefacción, 3 servicios: 1 con regla, 1 declarativo y 1 no presente');
+    expect(tileDescription(heating!.tiles[0]!)).toBe(
+      'H-1, Servicio H-1: con regla, se evalúa con datos simulados. Abrir en Servicios',
+    );
+    expect(tileDescription(lighting!.tiles[1]!)).toBe('L-2, Servicio L-2: faltan datos, faltan datos para evaluarla');
+  });
+
+  it('la leyenda solo lleva los puntos que salen', () => {
+    expect(tileMarks(classificationRows(house, false))).toEqual(['simulated', 'missing']);
+    const measuredOnly = { ...house, services: house.services.filter((item) => item.serviceId !== 'L-2') };
+    expect(tileMarks(classificationRows(measuredOnly, false))).toEqual(['simulated']);
+  });
+
+  it('la tabla va en el orden del catálogo y solo con el estado elegido', () => {
+    expect(classificationList(house, 'all').map((row) => row.service.serviceId)).toEqual(
+      house.services.map((item) => item.serviceId),
+    );
+    expect(classificationList(house, 'not_present')).toEqual([
+      { service: house.services[0], domain: 'Calefacción' },
+      { service: house.services[6], domain: 'Electricidad' },
     ]);
   });
 
