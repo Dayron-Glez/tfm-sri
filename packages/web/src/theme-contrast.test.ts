@@ -1,6 +1,7 @@
 // Contraste del tema (D-103, D-105): cada par de texto de styles.css pasa AA
-// (4,5:1) y el foco llega a 3:1, en claro y en oscuro. Lee los valores del
-// propio fichero, así que un cambio de color que rompa un par no pasa la CI.
+// (4,5:1) y el foco y los estados llegan a 3:1, en claro y en oscuro. Lee los
+// valores del propio fichero, así que un cambio de color que rompa un par no
+// pasa la CI.
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -24,6 +25,18 @@ function relativeLuminance(hex: string): number {
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+}
+
+/** El color que se ve al pintar `foreground` con opacidad `alpha` sobre `background`. */
+function mix(foreground: string, background: string, alpha: number): string {
+  const channels = [1, 3, 5].map((offset) => {
+    const top = Number.parseInt(foreground.slice(offset, offset + 2), 16);
+    const bottom = Number.parseInt(background.slice(offset, offset + 2), 16);
+    return Math.round(top * alpha + bottom * (1 - alpha))
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
 }
 
 function contrastRatio(first: string, second: string): number {
@@ -72,6 +85,27 @@ const FOCUS_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['sidebar-ring', 'sidebar'],
 ];
 
+/** Una marca con opacidad: `mark`/`alpha` pintada sobre `over`, frente a `against`. */
+interface StatePair {
+  readonly name: string;
+  readonly mark: string;
+  readonly alpha: number;
+  readonly over: string;
+  readonly against: string;
+}
+
+/**
+ * Solo en oscuro: el borde muted-foreground/70 de los seleccionados (tabs,
+ * toggle, field, badge primary) sobre su fondo muted, frente a lo que lo rodea.
+ */
+const DARK_STATE_PAIRS: readonly StatePair[] = ['accent', 'card', 'popover'].map((surface) => ({
+  name: `borde del seleccionado frente a ${surface}`,
+  mark: 'muted-foreground',
+  alpha: 0.7,
+  over: 'muted',
+  against: surface,
+}));
+
 describe.each([
   ['claro', ':root'],
   ['oscuro', '.dark'],
@@ -89,6 +123,23 @@ describe.each([
 
   it.each(FOCUS_PAIRS)('%s sobre %s llega a 3:1', (mark, surface) => {
     expect(contrastRatio(color(mark), color(surface))).toBeGreaterThanOrEqual(3);
+  });
+
+  const mixedRatio = ({ mark, alpha, over, against }: StatePair) =>
+    contrastRatio(mix(color(mark), color(over), alpha), color(against));
+
+  if (selector === '.dark') {
+    it.each(DARK_STATE_PAIRS)('$name llega a 3:1', (pair) => {
+      expect(mixedRatio(pair)).toBeGreaterThanOrEqual(3);
+    });
+  }
+});
+
+describe('mix', () => {
+  it('deja el fondo con opacidad 0, el color con 1 y el punto medio con 0,5', () => {
+    expect(mix('#ffffff', '#000000', 0)).toBe('#000000');
+    expect(mix('#ffffff', '#000000', 1)).toBe('#ffffff');
+    expect(mix('#ffffff', '#000000', 0.5)).toBe('#808080');
   });
 });
 
