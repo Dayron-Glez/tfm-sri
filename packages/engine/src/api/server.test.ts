@@ -189,6 +189,8 @@ describe('API: evidencia de un servicio', () => {
     expect(response.statusCode).toBe(200);
     const evidence = ServiceEvidenceSchema.parse(response.json());
     expect(evidence.levels.map((level) => level.level)).toContain(1);
+    // El corte de la confianza alta, de config/umbrales.yaml: la web lo marca en el acuerdo.
+    expect(evidence.confidenceThresholds).toEqual({ high: 0.9, medium: 0.7 });
     const heater = evidence.units.find((unit) => unit.unit.id === 'bathroom_f2_heater');
     expect(heater?.evidence.length).toBeGreaterThan(0);
     // El enchufe da potencia y relé: solo se dibuja la potencia, que es la que decide (#118).
