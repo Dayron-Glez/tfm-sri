@@ -6,15 +6,12 @@ import { ActivityIcon, CircleHelpIcon, FlaskConicalIcon, LayersIcon } from 'luci
 import { Badge } from '@/components/ui/badge';
 import { cn } from 'cn';
 
-/** Medido, simulado o mixto; con la base de simulación, todo es simulado. */
-export function OriginBadge({
-  origin,
-  databaseIsSimulation,
-}: {
-  origin: DataOriginView;
-  databaseIsSimulation: boolean;
-}) {
-  if (databaseIsSimulation || origin === 'simulated') {
+/**
+ * Medido, simulado o mixto. Recibe el origen ya resuelto de la unidad
+ * (`UnitRow.dataOrigin`), que tiene en cuenta la base y las series simuladas.
+ */
+export function OriginBadge({ origin }: { origin: DataOriginView }) {
+  if (origin === 'simulated') {
     return (
       <Badge variant="simulated">
         <FlaskConicalIcon aria-hidden="true" />

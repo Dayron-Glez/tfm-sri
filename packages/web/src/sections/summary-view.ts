@@ -2,7 +2,6 @@
 // escala de clases, las partes de la cobertura, las filas de la tabla de
 // unidades con su filtro y su orden, y lo que hay que saber. Puro, con tests.
 import type { Confidence, DataOriginView, EstimateResponse } from '@sri/shared/api';
-import { isSimulated } from '../format.ts';
 import { placeName, type Place } from './places.ts';
 
 // ── Clases del SRI ──────────────────────────────────────────────────────────
@@ -224,7 +223,8 @@ export interface UnitRow {
   domainName: string;
   unitId: string;
   place: Place;
-  origin: DataOriginView;
+  /** De dónde salen de verdad sus datos, con lo que dice su insignia: ver `unitDataOrigin`. */
+  dataOrigin: DataOriginView;
   /** Lleva la etiqueta «simulado»: base de simulación, unidad virtual o serie simulada. */
   simulated: boolean;
   /** null = «desconocido»: la regla no llega a juzgar. */
@@ -232,6 +232,21 @@ export interface UnitRow {
   maxLevel: number;
   confidence: Confidence;
   agreement: number;
+}
+
+/**
+ * El origen que enseña una unidad (D-28): todo simulado en la base de
+ * simulación o si la unidad lo es; mixto si lo es o si, aun siendo medida, la
+ * regla ha usado alguna serie simulada. Nunca «medido» con datos simulados.
+ */
+export function unitDataOrigin(
+  databaseIsSimulation: boolean,
+  unitOrigin: DataOriginView,
+  usesSimulatedData: boolean,
+): DataOriginView {
+  if (databaseIsSimulation || unitOrigin === 'simulated') return 'simulated';
+  if (unitOrigin === 'mixed' || usesSimulatedData) return 'mixed';
+  return 'measured';
 }
 
 export function unitRows(
@@ -242,6 +257,7 @@ export function unitRows(
   const services = new Map(estimate.services.map((service) => [service.serviceId, service]));
   return estimate.results.map((result) => {
     const service = services.get(result.serviceId);
+    const dataOrigin = unitDataOrigin(estimate.simulation, result.unit.origin, result.usesSimulatedData);
     return {
       key: `${result.serviceId}|${result.unit.id}`,
       serviceId: result.serviceId,
@@ -249,8 +265,8 @@ export function unitRows(
       domainName: service ? (domainNames.get(service.domain) ?? service.domain) : '',
       unitId: result.unit.id,
       place: placeName(places, result.unit.id),
-      origin: result.unit.origin,
-      simulated: isSimulated(estimate.simulation, result.unit.origin) || result.usesSimulatedData,
+      dataOrigin,
+      simulated: dataOrigin !== 'measured',
       level: typeof result.level === 'number' ? result.level : null,
       maxLevel: service?.maxLevel ?? 0,
       confidence: result.confidence,

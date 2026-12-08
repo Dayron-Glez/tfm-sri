@@ -46,7 +46,6 @@ const COLUMNS: readonly Column[] = [
 
 interface UnitsTableProps {
   rows: readonly UnitRow[];
-  databaseIsSimulation: boolean;
   /** El chip elegido; lo controla el resumen para que «Detalles a tener en cuenta» pueda cambiarlo. */
   filter: UnitFilter;
   onFilterChange: (filter: UnitFilter) => void;
@@ -55,14 +54,7 @@ interface UnitsTableProps {
   onOpen: (row: UnitRow) => void;
 }
 
-export function UnitsTable({
-  rows,
-  databaseIsSimulation,
-  filter,
-  onFilterChange,
-  selectedKey,
-  onOpen,
-}: UnitsTableProps) {
+export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen }: UnitsTableProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<{ key: UnitSortKey; direction: SortDirection }>({ key: 'level', direction: 'desc' });
   const counts = useMemo(() => unitFilterCounts(rows), [rows]);
@@ -211,7 +203,7 @@ export function UnitsTable({
                     {row.place.label}
                   </TableCell>
                   <TableCell>
-                    <OriginBadge origin={row.origin} databaseIsSimulation={databaseIsSimulation} />
+                    <OriginBadge origin={row.dataOrigin} />
                   </TableCell>
                   <TableCell>
                     <LevelDots level={row.level} maxLevel={row.maxLevel} />

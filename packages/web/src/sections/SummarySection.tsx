@@ -258,7 +258,6 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
       {rows.length > 0 && (
         <UnitsTable
           rows={rows}
-          databaseIsSimulation={estimate.simulation}
           filter={filter}
           onFilterChange={setFilter}
           selectedKey={openKey}

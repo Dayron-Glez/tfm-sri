@@ -11,6 +11,7 @@ import {
   sortUnits,
   sriClassScale,
   summaryInsights,
+  unitDataOrigin,
   unitFilterCounts,
   unitRows,
   type UnitRow,
@@ -212,7 +213,7 @@ describe('filas de unidades', () => {
       serviceName: 'Luz según la luz natural',
       domainName: 'Iluminación',
       place: { label: 'Salón · planta baja' },
-      origin: 'mixed',
+      dataOrigin: 'mixed',
       simulated: true,
       level: 3,
       maxLevel: 4,
@@ -225,7 +226,35 @@ describe('filas de unidades', () => {
 
   it('en la base de simulación todo es simulado', () => {
     const simulated = unitRows({ ...estimate, simulation: true }, new Map(), new Map());
-    expect(simulated.every((row) => row.simulated)).toBe(true);
+    expect(simulated.every((row) => row.simulated && row.dataOrigin === 'simulated')).toBe(true);
+  });
+
+  it('una unidad medida con series simuladas no sale «medido» (D-28)', () => {
+    const measuredWithSimulated = unitRows(
+      {
+        ...estimate,
+        results: [{ ...estimate.results[1]!, usesSimulatedData: true }],
+      },
+      new Map(),
+      new Map(),
+    );
+    expect(measuredWithSimulated[0]).toMatchObject({ dataOrigin: 'mixed', simulated: true });
+  });
+});
+
+describe('origen de una unidad', () => {
+  it('simulado en la base de simulación o si la unidad lo es', () => {
+    expect(unitDataOrigin(true, 'measured', false)).toBe('simulated');
+    expect(unitDataOrigin(false, 'simulated', false)).toBe('simulated');
+  });
+
+  it('mixto si la unidad lo es o si usa alguna serie simulada', () => {
+    expect(unitDataOrigin(false, 'mixed', false)).toBe('mixed');
+    expect(unitDataOrigin(false, 'measured', true)).toBe('mixed');
+  });
+
+  it('medido solo sin nada simulado', () => {
+    expect(unitDataOrigin(false, 'measured', false)).toBe('measured');
   });
 });
 

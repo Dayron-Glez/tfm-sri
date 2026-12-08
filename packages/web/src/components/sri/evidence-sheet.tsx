@@ -46,7 +46,7 @@ export function EvidenceSheet({ selection, row, onClose, fullHref, returnFocus }
               <SheetTitle className="text-lg leading-snug font-semibold">{row.serviceName}</SheetTitle>
               <SheetDescription className="flex flex-wrap items-center gap-2">
                 {row.place.label}
-                <OriginBadge origin={row.origin} databaseIsSimulation={selection.database === 'sri_sim'} />
+                <OriginBadge origin={row.dataOrigin} />
               </SheetDescription>
             </SheetHeader>
             <div className="flex-1 overflow-y-auto p-4">
