@@ -1,11 +1,25 @@
 // Las tres funcionalidades clave del SRI en barras horizontales de 0 a 100 %:
-// una serie, un color, el valor a la derecha. Con su tabla, como todas.
+// una serie, un color, el valor en la línea del nombre. El carril gris es la
+// escala entera, así que no hace falta rejilla ni eje. Las barras crecen al
+// entrar. Con su tabla, como todas.
+import { BatteryChargingIcon, GaugeIcon, SofaIcon, ZapIcon, type LucideIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { KEY_FUNCTIONALITY_LABELS, formatPercent } from '@/format';
 import { ChartFrame } from './chart-frame';
 
-const GRID = [0, 25, 50, 75, 100];
+const ICONS: Record<string, LucideIcon> = {
+  energy_performance_operation: ZapIcon,
+  response_to_user_needs: SofaIcon,
+  energy_flexibility: BatteryChargingIcon,
+};
+
+/** Qué mide cada una, para el tooltip. */
+const HINTS: Record<string, string> = {
+  energy_performance_operation: 'ahorro de energía y buen funcionamiento del edificio',
+  response_to_user_needs: 'confort, comodidad, salud e información a los ocupantes',
+  energy_flexibility: 'adaptar el consumo a la red y a la producción propia',
+};
 
 interface KeyFunctionalityBarsProps {
   values: Record<string, number | null>;
@@ -18,15 +32,26 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
     ...Object.keys(KEY_FUNCTIONALITY_LABELS).filter((id) => id in values),
     ...Object.keys(values).filter((id) => !(id in KEY_FUNCTIONALITY_LABELS)),
   ];
-  const rows = ids.map((id) => ({ id, label: KEY_FUNCTIONALITY_LABELS[id] ?? id, value: values[id] ?? null }));
+  const rows = ids.map((id) => ({
+    id,
+    label: KEY_FUNCTIONALITY_LABELS[id] ?? id,
+    hint: HINTS[id],
+    Icon: ICONS[id] ?? GaugeIcon,
+    value: values[id] ?? null,
+  }));
 
   const chart = (
-    <div className="flex flex-col gap-3.5">
-      {rows.map((row) => (
-        <div key={row.id} className="flex flex-col gap-1.5">
-          <div className="flex justify-between gap-2 text-sm">
-            <span className="font-medium">{row.label}</span>
-            <b className="whitespace-nowrap tabular-nums">{formatPercent(row.value)}</b>
+    <ul className="flex flex-1 flex-col justify-center gap-5">
+      {rows.map((row, index) => (
+        <li key={row.id} className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="flex items-center gap-2 text-[13px]">
+              <row.Icon aria-hidden="true" className="size-4 shrink-0 self-center text-muted-foreground" />
+              {row.label}
+            </span>
+            <b className="text-[15px] font-[590] tracking-[-0.011em] whitespace-nowrap tabular-nums">
+              {formatPercent(row.value)}
+            </b>
           </div>
           <Tooltip>
             <TooltipTrigger
@@ -34,39 +59,29 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
                 <div
                   tabIndex={0}
                   role="img"
-                  aria-label={`${row.label}: ${formatPercent(row.value)}`}
-                  className="relative h-3.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={`${row.label}: ${formatPercent(row.value)} de 100`}
+                  className="h-2.5 rounded-full bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 />
               }
             >
-              {GRID.map((line) => (
-                <span
-                  key={line}
-                  aria-hidden="true"
-                  className="absolute inset-y-0 w-px bg-border"
-                  style={{ left: `${line}%` }}
-                />
-              ))}
               {row.value !== null && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-px left-0 h-3 rounded-r-sm bg-chart-1"
-                  style={{ width: `${Math.min(100, Math.max(0, row.value))}%` }}
+                  className="block h-full min-w-2.5 origin-left animate-grow-x rounded-full bg-chart-1 motion-reduce:animate-none"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, row.value))}%`,
+                    animationDelay: `${120 + index * 80}ms`,
+                  }}
                 />
               )}
             </TooltipTrigger>
             <TooltipContent>
-              <b>{formatPercent(row.value)}</b> · {row.label}
+              <b>{formatPercent(row.value)}</b> de 100 · {row.hint ?? row.label}
             </TooltipContent>
           </Tooltip>
-        </div>
+        </li>
       ))}
-      <div aria-hidden="true" className="flex justify-between text-xs text-muted-foreground tabular-nums">
-        {GRID.map((line) => (
-          <span key={line}>{line === 100 ? '100 %' : line}</span>
-        ))}
-      </div>
-    </div>
+    </ul>
   );
 
   const table = (
@@ -88,14 +103,5 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
     </Table>
   );
 
-  return (
-    <ChartFrame
-      title="Funcionalidades clave"
-      subtitle="el SRI las combina con sus ponderaciones"
-      simulated={simulated}
-      kind="bars"
-      chart={chart}
-      table={table}
-    />
-  );
+  return <ChartFrame title="Funcionalidades clave" simulated={simulated} kind="bars" chart={chart} table={table} />;
 }

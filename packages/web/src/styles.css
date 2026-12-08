@@ -94,6 +94,17 @@
       stroke-dasharray: var(--arc-to);
     }
   }
+
+  /* Entrada de las barras: crecen desde la izquierda (con origin-left). */
+  --animate-grow-x: grow-x 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: none;
+    }
+  }
 }
 
 :root {

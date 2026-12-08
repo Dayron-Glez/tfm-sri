@@ -91,7 +91,7 @@ export function ChartFrame({
           </ToggleGroup>
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-1">
         {legend.length > 0 && view === 'chart' && (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Leyenda">
             {legend.map((item) => (
