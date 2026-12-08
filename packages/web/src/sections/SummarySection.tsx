@@ -23,6 +23,7 @@ import { KeyFunctionalityBars } from '../components/sri/charts/key-functionality
 import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
 import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
+import { useReportSectionSituation } from '../components/sri/section-situation.tsx';
 import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
 import { UnitsTable } from '../components/sri/units-table.tsx';
@@ -107,6 +108,11 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
   const openRow = rows.find((row) => row.key === openKey);
   const customPeriod = selection.from !== undefined || selection.to !== undefined;
   const noMeasurements = onlyDeclared(estimate.total, rows);
+  // Sin mediciones (o sin estimación) en un periodo elegido, la acción de la vista es volver a los
+  // últimos 7 días: «Recalcular» deja de ser la principal (D-105).
+  useReportSectionSituation(
+    (noMeasurements || estimate.total === null) && customPeriod ? 'no-measurements' : undefined,
+  );
 
   const runInsight = (insight: Insight) => {
     if (insight.action.type === 'open') open(insight.action.key);
