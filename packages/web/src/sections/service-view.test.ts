@@ -101,19 +101,22 @@ describe('datos que faltan', () => {
     expect([...unitsMissingData(evidences)]).toEqual(['E-4|*']);
   });
 
-  it('la nota dice desde cuándo no envía datos y con cuántos días se evalúa', () => {
+  it('la nota dice desde cuándo no envía datos y cuántos días tienen la mitad de los datos', () => {
     const note = missingDataNote(
       [series('meter', [1, 1, 1, 1, 1, 1, 1]), series('inverter', [1, 1, 1, 0.11, 0, 0, 0])],
       (id) => (id === 'inverter' ? 'Inversor fotovoltaico · edificio' : id),
     );
     expect(note).toEqual({
       title: 'Inversor fotovoltaico · edificio no envía datos desde el 4 dic.',
-      text: 'La regla se evalúa con 3 de los 7 días de producción fotovoltaica.',
+      text: '3 de los 7 días de producción fotovoltaica tienen al menos la mitad de los datos.',
     });
   });
 
   it('huecos por en medio o ningún dato', () => {
     expect(missingDataNote([series('inverter', [1, 0, 1])], (id) => id)?.title).toBe('inverter tiene días sin datos.');
+    expect(missingDataNote([series('inverter', [1, 0, 0])], (id) => id)?.text).toBe(
+      '1 de los 3 días de producción fotovoltaica tiene al menos la mitad de los datos.',
+    );
     expect(missingDataNote([series('inverter', [0, 0])], (id) => id)?.title).toBe(
       'inverter no tiene datos en este periodo.',
     );

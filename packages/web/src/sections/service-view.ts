@@ -276,7 +276,8 @@ export interface DataNote {
 /**
  * Una nota si a alguna serie de la unidad le faltan días: la que más días
  * pierde, con su nombre del perfil. Si los huecos llegan hasta el final de la
- * ventana, desde cuándo no envía datos.
+ * ventana, desde cuándo no envía datos. Cuenta los días que se dibujan (al
+ * menos la mitad de los datos); la regla usa también los demás intervalos.
  */
 export function missingDataNote(
   daily: readonly DailySeries[],
@@ -301,8 +302,14 @@ export function missingDataNote(
         ? `${name} no envía datos desde el ${formatDayShort(series.points[lastCovered + 1]!.date)}.`
         : `${name} tiene días sin datos.`;
   const days = series.points.length;
+  const metric = METRIC_LABELS[series.metric].toLowerCase();
+  // La regla usa todos los intervalos que hay; la mitad de los datos es solo lo que hace falta para dibujar el día.
+  const have = covered === 1 ? 'tiene' : 'tienen';
   return {
     title,
-    text: `La regla se evalúa con ${covered} de los ${days} ${days === 1 ? 'día' : 'días'} de ${METRIC_LABELS[series.metric].toLowerCase()}.`,
+    text:
+      days === 1
+        ? `El día de ${metric} no llega a la mitad de los datos.`
+        : `${covered} de los ${days} días de ${metric} ${have} al menos la mitad de los datos.`,
   };
 }
