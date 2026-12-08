@@ -93,7 +93,7 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
         ))}
       </div>
       <BuildingZones detail={detail} origins={origins} cards={cards} serviceHref={serviceHref} />
-      <ServiceClassification detail={detail} simulation={simulation} serviceHref={serviceHref} />
+      <ServiceClassification detail={detail} origins={origins} simulation={simulation} serviceHref={serviceHref} />
       {/* Un edificio de prueba no tiene nada que comprar: todo se simula. */}
       {toMeasure.length > 0 && <MeasureMore items={toMeasure} serviceHref={serviceHref} />}
     </div>

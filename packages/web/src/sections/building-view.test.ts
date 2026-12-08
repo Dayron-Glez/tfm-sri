@@ -300,7 +300,7 @@ describe('indicadores', () => {
 
 describe('clasificación de los servicios', () => {
   it('una fila por dominio, con sus casillas por estado y, a igual estado, en el orden del catálogo', () => {
-    const rows = classificationRows(house, false);
+    const rows = classificationRows(house, realOrigins(), false);
     expect(rows.map((row) => [row.name, row.tiles.map((tile) => tile.service.serviceId)])).toEqual([
       ['Calefacción', ['H-1', 'H-3', 'H-2']],
       ['Iluminación', ['L-1', 'L-2']],
@@ -309,7 +309,7 @@ describe('clasificación de los servicios', () => {
   });
 
   it('solo las casillas con regla abren su evidencia; un punto si usa datos simulados o si faltan datos', () => {
-    const tiles = classificationRows(house, false).flatMap((row) => row.tiles);
+    const tiles = classificationRows(house, realOrigins(), false).flatMap((row) => row.tiles);
     const byId = (id: string) => tiles.find((tile) => tile.service.serviceId === id)!;
     expect([byId('H-1').link, byId('H-1').mark]).toEqual([true, 'simulated']);
     expect([byId('L-1').link, byId('L-1').mark]).toEqual([true, undefined]);
@@ -317,8 +317,19 @@ describe('clasificación de los servicios', () => {
     expect([byId('H-3').link, byId('H-3').mark]).toEqual([false, undefined]);
   });
 
+  it('una regla con alguna instalación de sus zonas o de todo el edificio sin datos recientes, sin datos', () => {
+    const mark = (stale: string[], id: string) =>
+      classificationRows(house, realOrigins(stale), false)
+        .flatMap((row) => row.tiles)
+        .find((tile) => tile.service.serviceId === id)!.mark;
+    expect(mark(['inversor'], 'E-4')).toBe('missing');
+    expect(mark(['inversor'], 'L-1')).toBeUndefined();
+    expect(mark(['dorm_b_amb'], 'L-1')).toBe('missing');
+    expect(mark(['dorm_b_amb'], 'E-4')).toBeUndefined();
+  });
+
   it('en la base de simulación toda regla usa datos simulados', () => {
-    const tiles = classificationRows(house, true).flatMap((row) => row.tiles);
+    const tiles = classificationRows(house, realOrigins(), true).flatMap((row) => row.tiles);
     expect(tiles.find((tile) => tile.service.serviceId === 'L-1')!.mark).toBe('simulated');
   });
 
@@ -333,14 +344,14 @@ describe('clasificación de los servicios', () => {
   });
 
   it('el recuento de cada dominio: el total o, con un estado elegido, «k / n»', () => {
-    const [heating] = classificationRows(house, false);
+    const [heating] = classificationRows(house, realOrigins(), false);
     expect(domainCount(heating!, 'all')).toBe('3');
     expect(domainCount(heating!, 'declarative')).toBe('1 / 3');
     expect(domainCount(heating!, 'partial')).toBe('0 / 3');
   });
 
   it('describe cada dominio y cada casilla para lectores', () => {
-    const [heating, lighting] = classificationRows(house, false);
+    const [heating, lighting] = classificationRows(house, realOrigins(), false);
     expect(domainDescription(heating!)).toBe('Calefacción, 3 servicios: 1 con regla, 1 declarativo y 1 no presente');
     expect(tileDescription(heating!.tiles[0]!)).toBe(
       'H-1, Servicio H-1: con regla, se evalúa con datos simulados. Abrir en Servicios',
@@ -349,9 +360,9 @@ describe('clasificación de los servicios', () => {
   });
 
   it('la leyenda solo lleva los puntos que salen', () => {
-    expect(tileMarks(classificationRows(house, false))).toEqual(['simulated', 'missing']);
+    expect(tileMarks(classificationRows(house, realOrigins(), false))).toEqual(['simulated', 'missing']);
     const measuredOnly = { ...house, services: house.services.filter((item) => item.serviceId !== 'L-2') };
-    expect(tileMarks(classificationRows(measuredOnly, false))).toEqual(['simulated']);
+    expect(tileMarks(classificationRows(measuredOnly, realOrigins(), false))).toEqual(['simulated']);
   });
 
   it('la tabla va en el orden del catálogo y solo con el estado elegido', () => {

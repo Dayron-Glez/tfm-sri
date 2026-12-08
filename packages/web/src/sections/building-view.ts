@@ -386,14 +386,48 @@ export interface DomainRow {
   tiles: ServiceTile[];
 }
 
-function serviceMark(service: ServiceApplicabilityView, simulation: boolean): ServiceTile['mark'] {
+/**
+ * Las instalaciones de las que bebe una regla: las de las zonas de sus unidades
+ * (o que las sirven), el equipo de la unidad y, en una unidad sin zonas, las de
+ * todo el edificio. La API no dice qué series usa cada regla: es por dónde se ejecuta.
+ */
+function ruleInstallations(service: ServiceApplicabilityView, detail: BuildingDetail): InstallationView[] {
+  const zoneIds = new Set(detail.zones.map((zone) => zone.id));
+  return detail.installations.filter((installation) =>
+    service.units.some((unit) =>
+      unit.zones.length === 0
+        ? !zoneIds.has(installation.zone) || installation.id === unit.id
+        : installation.id === unit.id ||
+          unit.zones.includes(installation.zone) ||
+          installation.serves.some((zone) => unit.zones.includes(zone)),
+    ),
+  );
+}
+
+function serviceMark(
+  service: ServiceApplicabilityView,
+  detail: BuildingDetail,
+  origins: ReadonlyMap<string, InstallationOrigin>,
+  simulation: boolean,
+): ServiceTile['mark'] {
   if (service.state === 'missing_data') return 'missing';
   if (service.state !== 'rule') return undefined;
+  // Una medida sin datos recientes (como el inversor) deja a la regla sin datos, aunque tenga unidad.
+  if (ruleInstallations(service, detail).some((installation) => origins.get(installation.id) === 'no_data')) {
+    return 'missing';
+  }
   return simulation || service.units.some((unit) => unit.origin !== 'measured') ? 'simulated' : undefined;
 }
 
-/** Una fila por dominio; dentro, por estado y, a igual estado, en el orden del catálogo. */
-export function classificationRows(detail: BuildingDetail, simulation: boolean): DomainRow[] {
+/**
+ * Una fila por dominio; dentro, por estado y, a igual estado, en el orden del
+ * catálogo. `origins` dice qué instalaciones están sin datos recientes.
+ */
+export function classificationRows(
+  detail: BuildingDetail,
+  origins: ReadonlyMap<string, InstallationOrigin>,
+  simulation: boolean,
+): DomainRow[] {
   const rank = (state: ApplicabilityState) => STATE_ORDER.indexOf(state);
   return detail.domains.map((domain) => ({
     id: domain.id,
@@ -403,7 +437,7 @@ export function classificationRows(detail: BuildingDetail, simulation: boolean):
       .sort((first, second) => rank(first.state) - rank(second.state))
       .map((service) => ({
         service,
-        mark: serviceMark(service, simulation),
+        mark: serviceMark(service, detail, origins, simulation),
         link: service.state === 'rule',
       })),
   }));

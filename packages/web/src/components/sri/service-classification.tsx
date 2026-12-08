@@ -21,6 +21,7 @@ import {
   tileDescription,
   tileMarks,
   type ApplicabilityState,
+  type InstallationOrigin,
   type ServiceTile,
   type StateFilter,
 } from '@/sections/building-view';
@@ -72,17 +73,19 @@ function StateKey({ state }: { state: ApplicabilityState }) {
 
 interface ServiceClassificationProps {
   detail: BuildingDetail;
+  /** El origen de cada instalación: las que están sin datos dejan a sus reglas sin datos. */
+  origins: ReadonlyMap<string, InstallationOrigin>;
   simulation: boolean;
   /** El enlace a la evidencia de un servicio, en la página de Servicios. */
   serviceHref: (serviceId: string) => string;
 }
 
-export function ServiceClassification({ detail, simulation, serviceHref }: ServiceClassificationProps) {
+export function ServiceClassification({ detail, origins, simulation, serviceHref }: ServiceClassificationProps) {
   const [view, setView] = useState<'tiles' | 'table'>('tiles');
   const [filter, setFilter] = useState<StateFilter>('all');
   // Cuántas veces se ha cambiado de chip: la primera entrada es en cascada; después, un rebote.
   const [picks, setPicks] = useState(0);
-  const rows = useMemo(() => classificationRows(detail, simulation), [detail, simulation]);
+  const rows = useMemo(() => classificationRows(detail, origins, simulation), [detail, origins, simulation]);
   const counts = stateCounts(detail.services);
   const marks = tileMarks(rows);
   const { applying, total } = rulesApplying(detail);
