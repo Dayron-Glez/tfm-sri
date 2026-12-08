@@ -4,7 +4,7 @@
 // que falta medir. Todo sale de la API: ninguna zona, planta ni instalación está
 // fijada aquí. Puro, con tests.
 import type { BuildingDetail, DataStatusResponse, InstallationView, ServiceApplicabilityView } from '@sri/shared/api';
-import type { Metric } from '@sri/shared';
+import type { Metric, ZoneUse } from '@sri/shared';
 import { INSTALLATION_TYPE_LABELS, METRIC_LABELS, ZONE_USE_LABELS, floorLabel } from '../format.ts';
 import { WHOLE_BUILDING_ID } from './places.ts';
 
@@ -139,7 +139,12 @@ export function shortZoneNames(zones: readonly Zone[]): Map<string, string> {
 }
 
 /** El icono de una tarjeta de zona: su uso, el exterior o el edificio entero. */
-export type ZoneIcon = NonNullable<Zone['use']> | 'exterior' | 'building';
+export type ZoneIcon = ZoneUse | 'exterior' | 'building';
+
+/** El uso de la zona si es uno del modelo; si no, «otro». */
+function zoneUse(zone: Zone): ZoneUse {
+  return zone.use !== null && Object.hasOwn(ZONE_USE_LABELS, zone.use) ? (zone.use as ZoneUse) : 'other';
+}
 
 export interface InstallationRow {
   installation: InstallationView;
@@ -220,7 +225,7 @@ export function zoneCards(detail: BuildingDetail, origins: ReadonlyMap<string, I
     const { name, floor } = names.get(zone.id) ?? { name: zone.id, floor: undefined };
     return {
       id: zone.id,
-      icon: zone.kind === 'exterior' ? 'exterior' : (zone.use ?? 'other'),
+      icon: zone.kind === 'exterior' ? 'exterior' : zoneUse(zone),
       name,
       floor,
       rows: rowsFor(zone.id, located, servedFrom),
@@ -462,57 +467,4 @@ export function measureMore(detail: BuildingDetail): MeasureItem[] {
         : `${service.name}. Hoy faltan datos para evaluarlo: con esto se evaluaría con datos medidos.`;
     return [{ serviceId: service.serviceId, metric: first, what, text, link: service.state === 'rule' }];
   });
-}
-
-// ── Lo de antes del rediseño (lo quita la nueva sección) ────────────────────
-
-export interface FloorGroup {
-  label: string;
-  /** Una fila por instalación de la zona; una zona sin instalaciones sale una vez. */
-  rows: { zone: Zone; installation: InstallationView | undefined }[];
-}
-
-function floorGroupLabel(floor: number | null): string {
-  if (floor === null) return 'Sin planta (exterior o edificio)';
-  return floor === 0 ? 'Planta baja' : `Planta ${floor}`;
-}
-
-/** Plantas de abajo arriba; las zonas sin planta (exteriores) al final. */
-export function floorGroups(detail: BuildingDetail): FloorGroup[] {
-  const floors = [...new Set(detail.zones.map((zone) => zone.floor))].sort(
-    (first, second) => (first ?? Number.POSITIVE_INFINITY) - (second ?? Number.POSITIVE_INFINITY),
-  );
-  const zoneIds = new Set(detail.zones.map((zone) => zone.id));
-  const groups = floors.map((floor): FloorGroup => ({
-    label: floorGroupLabel(floor),
-    rows: detail.zones
-      .filter((zone) => zone.floor === floor)
-      .flatMap((zone): FloorGroup['rows'] => {
-        const installations = detail.installations.filter((installation) => installation.zone === zone.id);
-        return installations.length > 0
-          ? installations.map((installation) => ({ zone, installation }))
-          : [{ zone, installation: undefined }];
-      }),
-  }));
-  const buildingWide = detail.installations.filter((installation) => !zoneIds.has(installation.zone));
-  if (buildingWide.length > 0) {
-    const zone: Zone = { id: 'edificio', kind: 'interior', floor: null, use: null };
-    groups.push({ label: 'Todo el edificio', rows: buildingWide.map((installation) => ({ zone, installation })) });
-  }
-  return groups;
-}
-
-/** «temperature (environment_sensor) en kitchen y living_room». */
-export function missingDescription(option: ServiceApplicabilityView['toInstall'][number]): string {
-  return option.missing
-    .map((missing) => {
-      const what = `${missing.metrics.join(' o ')} (${missing.installationTypes.join(' o ')})`;
-      if (missing.zones.includes('*')) return `${what} en el edificio`;
-      const where =
-        missing.count >= missing.zones.length
-          ? missing.zones.join(' y ')
-          : `${missing.count} de ${missing.zones.join(', ')}`;
-      return `${what} en ${where}`;
-    })
-    .join(' + ');
 }
