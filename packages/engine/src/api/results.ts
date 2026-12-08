@@ -124,10 +124,7 @@ export class ResultStore {
       name: service.name_es,
       domain: service.domain,
       levels: service.levels.map((level) => ({ level: level.level, description: level.description_es })),
-      confidenceThresholds: {
-        high: this.options.setupConfig.thresholds.confidence.high,
-        medium: this.options.setupConfig.thresholds.confidence.medium,
-      },
+      confidenceThresholds: { high: this.options.setupConfig.thresholds.confidence.high },
       units: result.inference.results
         .filter((item) => item.serviceId === serviceId)
         .map((item) => ({

@@ -256,8 +256,8 @@ export const ServiceEvidenceSchema = z
     name: z.string(),
     domain: z.string(),
     levels: z.array(z.object({ level: z.number().int(), description: z.string() }).strict()),
-    /** Desde qué acuerdo es alta o media la confianza (config/umbrales.yaml): la web marca el corte. */
-    confidenceThresholds: z.object({ high: z.number(), medium: z.number() }).strict(),
+    /** Desde qué acuerdo es alta la confianza (config/umbrales.yaml): la web marca el corte en el acuerdo. */
+    confidenceThresholds: z.object({ high: z.number() }).strict(),
     units: z.array(
       UnitResultSchema.extend({
         evidence: z.array(
