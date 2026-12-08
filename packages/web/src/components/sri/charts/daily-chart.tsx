@@ -35,8 +35,8 @@ import {
   type DailyChartRow,
 } from './daily-chart-view';
 
-/** Colores de las series, en orden fijo y nunca repetidos (D-98). */
-const SERIES_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
+/** Colores de las series, en orden fijo y nunca repetidos (D-98); en claro, oscurecidos hasta 3:1. */
+const SERIES_COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)', 'var(--series-5)'];
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -56,7 +56,7 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
   const seriesMissing = group.kind === 'columns' ? seriesGaps(rows) : [];
   const axis = useMemo(() => valueAxis(rows, group.kind, group.hoursOfDay), [rows, group]);
   const simulated = group.series.some((series) => isSimulated(databaseIsSimulation, series.source.origin));
-  const colors = group.series.map((_, index) => SERIES_COLORS[index] ?? 'var(--chart-5)');
+  const colors = group.series.map((_, index) => SERIES_COLORS[index] ?? 'var(--series-5)');
   const names = group.series.map((series) => series.name);
   const config: ChartConfig = Object.fromEntries(
     group.series.map((series, index) => [series.key, { label: series.name, color: colors[index] }]),
@@ -75,7 +75,7 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
           color: colors[index]!,
         }))
       : []),
-    ...(gaps.length > 0 ? [{ label: 'Sin datos', swatch: 'block' as const, color: 'var(--muted)' }] : []),
+    ...(gaps.length > 0 ? [{ label: 'Sin datos', swatch: 'band' as const, color: 'var(--muted-foreground)' }] : []),
     ...(group.hasPartialDays
       ? [
           group.kind === 'line'
@@ -114,6 +114,9 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
             x2={gap.to}
             fill="var(--muted)"
             fillOpacity={1}
+            // El relleno apenas se separa del fondo: el contorno discontinuo es lo que marca la franja.
+            stroke="var(--muted-foreground)"
+            strokeDasharray="3 3"
             ifOverflow="visible"
             label={<GapLabel days={gap.days} />}
           />
@@ -272,7 +275,10 @@ function DailyBar({
       height={height}
       fill={fill}
       radius={[4, 4, 0, 0]}
-      fillOpacity={isPartialDay(number, row?.coverages[seriesIndex] ?? 0) ? 0.35 : 1}
+      // Un día incompleto va claro, con el contorno en su color para que se siga viendo.
+      {...(isPartialDay(number, row?.coverages[seriesIndex] ?? 0)
+        ? { fillOpacity: 0.35, stroke: fill, strokeWidth: 1.5 }
+        : { fillOpacity: 1 })}
     />
   );
 }

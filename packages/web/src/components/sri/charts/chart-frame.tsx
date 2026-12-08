@@ -22,10 +22,13 @@ type View = 'chart' | 'table';
 
 export interface LegendItem {
   label: string;
-  /** Muestra de la leyenda: un trazo, un bloque, un punto hueco o un trazo discontinuo, con su color. */
-  swatch: 'line' | 'block' | 'hollow-dot' | 'dashed';
+  /**
+   * Muestra de la leyenda: un trazo, un bloque, un punto hueco, un trazo
+   * discontinuo o una franja (relleno muted con contorno discontinuo de su color).
+   */
+  swatch: 'line' | 'block' | 'hollow-dot' | 'dashed' | 'band';
   color: string;
-  /** Más clara, para los días incompletos de columnas. */
+  /** Más clara y con contorno, para los días incompletos de columnas. */
   faded?: boolean;
 }
 
@@ -57,6 +60,24 @@ function Swatch({ item }: { item: LegendItem }) {
       />
     );
   }
+  if (item.swatch === 'band') {
+    return (
+      <span
+        aria-hidden="true"
+        className="size-3 shrink-0 rounded-sm border border-dashed bg-muted"
+        style={{ borderColor: item.color }}
+      />
+    );
+  }
+  if (item.faded) {
+    return (
+      <span
+        aria-hidden="true"
+        className="size-3 shrink-0 rounded-sm border-[1.5px]"
+        style={{ borderColor: item.color, backgroundColor: `color-mix(in srgb, ${item.color} 35%, transparent)` }}
+      />
+    );
+  }
   const style = { [item.swatch === 'hollow-dot' ? 'borderColor' : 'backgroundColor']: item.color };
   const shape =
     item.swatch === 'line'
@@ -64,7 +85,7 @@ function Swatch({ item }: { item: LegendItem }) {
       : item.swatch === 'block'
         ? 'size-3 rounded-sm'
         : 'size-2.5 rounded-full border-2 bg-background';
-  return <span aria-hidden="true" className={`${shape} shrink-0 ${item.faded ? 'opacity-35' : ''}`} style={style} />;
+  return <span aria-hidden="true" className={`${shape} shrink-0`} style={style} />;
 }
 
 function Legend({ items }: { items: readonly LegendItem[] }) {
