@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { formatDays, formatPercent, formatShare, shortPeriodLabel } from '@/format';
 import { placeName, type Place } from '@/sections/places';
 import {
+  canWiden,
   ladderRungs,
   missingCount,
   missingDataNote,
@@ -246,7 +247,7 @@ function PendingBlock({ id, pending, onWiden, className, style }: PendingBlockPr
       </div>
       {pending.need !== null && pending.need > 0 && <Meter pending={pending} need={pending.need} />}
       {pending.reason && <p className="m-0 text-sm leading-normal text-muted-foreground">{pending.reason}</p>}
-      {pending.need !== null && pending.need > 0 && onWiden && (
+      {canWiden(pending) && onWiden && (
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="secondary" size="sm" onClick={onWiden}>
             <CalendarIcon />

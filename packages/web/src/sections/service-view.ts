@@ -134,6 +134,14 @@ function kpiNumber(value: number, unit: string | null): string {
   return formatNumber(value, unit === null ? 2 : (KPI_DECIMALS[unit] ?? 2));
 }
 
+/**
+ * Lo que le falta a una evidencia para que la regla juzgue; null si no le falta
+ * nada (ya llega al mínimo y la regla no juzga por otro motivo, por ejemplo).
+ */
+function shortfall(item: Pick<EvidenceItem, 'value' | 'required'>): number | null {
+  return item.required !== undefined && (item.value ?? 0) < item.required ? item.required : null;
+}
+
 /** La cifra de una evidencia: con lo que hace falta si la regla aún no juzga («4 de 5»). */
 export function evidenceValue(item: Pick<EvidenceItem, 'kpi' | 'value' | 'required'>): string {
   if (item.value === null) return '—';
@@ -141,7 +149,8 @@ export function evidenceValue(item: Pick<EvidenceItem, 'kpi' | 'value' | 'requir
   if (share) return formatShare(item.value);
   const number = kpiNumber(item.value, unit);
   const suffix = unit ? ` ${unit}` : '';
-  return item.required === undefined ? `${number}${suffix}` : `${number} de ${kpiNumber(item.required, unit)}${suffix}`;
+  const required = shortfall(item);
+  return required === null ? `${number}${suffix}` : `${number} de ${kpiNumber(required, unit)}${suffix}`;
 }
 
 export function whyItems(evidence: readonly EvidenceItem[]): WhyItem[] {
@@ -175,7 +184,8 @@ const MAX_METER_SEGMENTS = 12;
 /**
  * Por qué una unidad aún no tiene nivel, de la evidencia que la deja en
  * «desconocido»: lo que falta (con `required`) o el motivo (una serie que no
- * hay, por ejemplo).
+ * hay, por ejemplo). Si el KPI ya llega al mínimo, lo que falta no es una
+ * cantidad: va el motivo.
  */
 export function pendingJudgement(evidence: readonly EvidenceItem[]): PendingJudgement {
   const blocking = evidence.find((item) => item.required !== undefined) ?? evidence[0];
@@ -183,7 +193,8 @@ export function pendingJudgement(evidence: readonly EvidenceItem[]): PendingJudg
     return { summary: 'sin evidencias', need: null, have: 0, measure: '', segments: null, reason: null };
   }
   const { name, unit } = kpiParts(blocking.kpi);
-  if (blocking.required === undefined) {
+  const need = shortfall(blocking);
+  if (need === null) {
     return {
       summary: blocking.value === null ? `sin ${name}` : `${kpiNumber(blocking.value, unit)} ${name}`,
       need: null,
@@ -193,7 +204,6 @@ export function pendingJudgement(evidence: readonly EvidenceItem[]): PendingJudg
       reason: blocking.explanation,
     };
   }
-  const need = blocking.required;
   const have = Math.max(0, blocking.value ?? 0);
   const count = `${kpiNumber(have, unit)} de ${kpiNumber(need, unit)}`;
   return {
@@ -206,6 +216,11 @@ export function pendingJudgement(evidence: readonly EvidenceItem[]): PendingJudg
     segments: unit === null && Number.isInteger(need) && need > 0 && need <= MAX_METER_SEGMENTS ? need : null,
     reason: null,
   };
+}
+
+/** Si ampliar la ventana puede servir: solo si falta una cantidad. */
+export function canWiden(pending: Pick<PendingJudgement, 'need' | 'have'>): boolean {
+  return pending.need !== null && pending.need > 0 && pending.have < pending.need;
 }
 
 /** «Falta 1», «Faltan 3»; nada si ya llega. */

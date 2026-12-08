@@ -1,6 +1,7 @@
 import type { DailySeries } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
 import {
+  canWiden,
   evidenceValue,
   ladderRungs,
   missingCount,
@@ -142,6 +143,8 @@ describe('por qué', () => {
     expect(evidenceValue({ kpi: 'horas de uso con dos zonas medidas', value: 12, required: 24 })).toBe('12 de 24 h');
     expect(evidenceValue({ kpi: 'lux artificiales por lux natural', value: -0.514 })).toBe('-0,51');
     expect(evidenceValue({ kpi: 'serie del equipo', value: null })).toBe('—');
+    // Ya llega al mínimo: la regla no juzga por otro motivo, y no se pinta «20 de 12 h».
+    expect(evidenceValue({ kpi: 'horas con luz artificial', value: 20, required: 12 })).toBe('20 h');
   });
 });
 
@@ -159,6 +162,24 @@ describe('aún no se puede juzgar', () => {
       reason: null,
     });
     expect(missingCount(pending)).toBe('Falta 1');
+    expect(canWiden(pending)).toBe(true);
+  });
+
+  it('si el KPI ya llega al mínimo, el motivo y no la cantidad; ampliar no sirve', () => {
+    const pending = pendingJudgement([
+      {
+        kpi: 'horas con luz artificial',
+        value: 20,
+        explanation: '20 h con luz artificial. La luz natural no cambia en esas horas.',
+        required: 12,
+      },
+    ]);
+    expect(pending).toMatchObject({
+      need: null,
+      reason: '20 h con luz artificial. La luz natural no cambia en esas horas.',
+    });
+    expect(canWiden(pending)).toBe(false);
+    expect(canWiden({ need: 5, have: 5 })).toBe(false);
   });
 
   it('las horas, los kWh o muchos eventos van en un medidor continuo', () => {
