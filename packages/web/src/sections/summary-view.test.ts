@@ -39,31 +39,36 @@ describe('escala de clases', () => {
 });
 
 describe('tramos del medidor', () => {
-  const fills = (total: number | null) =>
-    gaugeSegments(sriClassScale(CLASSES, total), total, 2).map((segment) => [
+  const strokes = (total: number | null) =>
+    gaugeSegments(sriClassScale(CLASSES, total), total, 2, 1).map((segment) => [
       segment.start,
       segment.filledEnd,
       segment.end,
     ]);
 
-  it('cada clase con su hueco, rellena hasta la cifra', () => {
-    expect(fills(10)).toEqual([
-      [1, 10, 19],
-      [21, 21, 34],
-      [91, 91, 99],
+  it('cada clase con su hueco y acortada por el remate; el arco empieza en 0 y acaba en 100', () => {
+    expect(strokes(10)).toEqual([
+      [1, 9, 18],
+      [22, null, 33],
+      [92, null, 99],
     ]);
   });
 
   it('las clases superadas van enteras y la cifra no rellena el hueco', () => {
-    expect(fills(20)).toEqual([
-      [1, 19, 19],
-      [21, 21, 34],
-      [91, 91, 99],
+    expect(strokes(20)).toEqual([
+      [1, 18, 18],
+      [22, null, 33],
+      [92, null, 99],
     ]);
   });
 
+  it('una cifra justo pasado el hueco deja un punto al principio del tramo', () => {
+    expect(strokes(21.5)[1]).toEqual([22, 22, 33]);
+    expect(strokes(100)[2]).toEqual([92, 99, 99]);
+  });
+
   it('sin estimación, nada relleno', () => {
-    expect(fills(null).every(([start, filledEnd]) => start === filledEnd)).toBe(true);
+    expect(strokes(null).every(([, filledEnd]) => filledEnd === null)).toBe(true);
   });
 });
 

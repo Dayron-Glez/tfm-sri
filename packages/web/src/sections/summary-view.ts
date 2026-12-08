@@ -43,23 +43,36 @@ export function sriClassScale(classes: EstimateResponse['sriClasses'], total: nu
 }
 
 export interface GaugeSegment extends SriClassStep {
-  /** Dónde empieza y acaba el tramo en la escala de 0 a 100, ya con el hueco. */
+  /**
+   * Dónde empieza y acaba el trazo del tramo en la escala de 0 a 100, ya sin
+   * el hueco ni el remate redondo.
+   */
   start: number;
   end: number;
-  /** Hasta dónde va relleno: la cifra si cae en el tramo, el final si la supera. */
-  filledEnd: number;
+  /** Hasta dónde llega el trazo relleno; null si la estimación no llega al tramo. */
+  filledEnd: number | null;
 }
 
 /**
  * Los tramos del medidor: uno por clase, separados por `gap` puntos de la
- * escala y rellenos hasta la estimación. Las clases superadas van enteras y
- * la de la estimación, hasta la cifra.
+ * escala. Con extremos redondeados, el remate sobresale `cap` puntos (medio
+ * grosor) por cada lado: el trazo se acorta eso para que el hueco entre clases
+ * se vea igual y el arco siga yendo de 0 a 100. El relleno llega hasta la
+ * cifra; las clases superadas van enteras.
  */
-export function gaugeSegments(steps: readonly SriClassStep[], total: number | null, gap: number): GaugeSegment[] {
-  return steps.map((step) => {
-    const start = step.min + gap / 2;
-    const end = step.max - gap / 2;
-    const filledEnd = total === null ? start : Math.min(end, Math.max(start, total));
+export function gaugeSegments(
+  steps: readonly SriClassStep[],
+  total: number | null,
+  gap: number,
+  cap: number,
+): GaugeSegment[] {
+  const lastIndex = steps.length - 1;
+  return steps.map((step, index) => {
+    const outerStart = step.min + (index > 0 ? gap / 2 : 0);
+    const outerEnd = step.max - (index < lastIndex ? gap / 2 : 0);
+    const start = outerStart + cap;
+    const end = Math.max(start, outerEnd - cap);
+    const filledEnd = total !== null && total > outerStart ? Math.min(end, Math.max(start, total - cap)) : null;
     return { ...step, start, end, filledEnd };
   });
 }

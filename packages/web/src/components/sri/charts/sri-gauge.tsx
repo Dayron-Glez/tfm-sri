@@ -1,24 +1,30 @@
 // La cifra que abre el resumen: la estimación del SRI sobre un arco de 0 a 100
-// partido en las clases del catálogo, cada tramo tan largo como su intervalo.
-// El arco se rellena hasta la cifra y el resto de su clase va tintado: una
-// sola escala, sin leyendas aparte. Siempre «estimación del SRI», nunca
-// puntuación ni certificado (D-47). SVG propio: es una sola cifra, sin series
-// que necesiten Recharts.
+// partido en las clases del catálogo, cada tramo tan largo como su intervalo y
+// con los extremos redondeados. El arco se rellena hasta la cifra y la clase
+// actual va tintada: una sola escala, sin leyendas aparte. Al entrar, el arco
+// se dibuja tramo a tramo. Siempre «estimación del SRI», nunca puntuación ni
+// certificado (D-47). SVG propio: es una sola cifra, sin series que necesiten
+// Recharts.
+import type { CSSProperties } from 'react';
 import { formatPercent } from '@/format';
 import { gaugeSegments, type SriClassStep } from '@/sections/summary-view';
 import { cn } from 'cn';
 
 const RADIUS = 100;
-const STROKE = 18;
+const STROKE = 14;
 /** El semicírculo de izquierda a derecha; `pathLength` 100 hace que el trazo vaya en %. */
-const ARC = `M0 ${RADIUS} A${RADIUS} ${RADIUS} 0 0 1 ${2 * RADIUS} ${RADIUS}`;
-/** El SVG recortado al arco, con su grosor: nada de margen alrededor que lo descentre. */
-const VIEW_BOX = `${-STROKE / 2} ${-STROKE / 2} ${2 * RADIUS + STROKE} ${RADIUS + STROKE / 2}`;
+const ARC = `M30 130 A${RADIUS} ${RADIUS} 0 0 1 ${30 + 2 * RADIUS} 130`;
 /** El hueco entre dos tramos, en puntos de la escala. */
-const GAP = 1.2;
+const GAP = 2.4;
+/** Lo que sobresale el remate redondo (medio grosor), en puntos de la escala: el arco mide π·r. */
+const CAP = STROKE / 2 / ((Math.PI * RADIUS) / 100);
 
-/** Un trozo del arco entre dos puntos de la escala. */
-const dash = (from: number, to: number) => `0 ${from} ${Math.max(0, to - from)} 200`;
+/**
+ * Un trozo del arco de `length` puntos de la escala. Empieza en su sitio con
+ * `strokeDashoffset`, no con un primer trazo de largo 0: con remate redondo,
+ * ese trazo vacío se pintaría como un punto.
+ */
+const dash = (length: number) => `${Math.max(0, length).toFixed(2)} 200`;
 
 interface SriGaugeProps {
   total: number | null;
@@ -27,12 +33,12 @@ interface SriGaugeProps {
 
 export function SriGauge({ total, steps }: SriGaugeProps) {
   const current = steps.find((step) => step.current);
-  const segments = gaugeSegments(steps, total, GAP);
+  const segments = gaugeSegments(steps, total, GAP, CAP);
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="relative w-64 max-w-full">
+    <div className="flex flex-col items-center gap-4.5">
+      <div className="relative w-65 max-w-full">
         <svg
-          viewBox={VIEW_BOX}
+          viewBox="0 0 260 140"
           role="img"
           aria-label={
             total === null
@@ -48,18 +54,30 @@ export function SriGauge({ total, steps }: SriGaugeProps) {
                 d={ARC}
                 fill="none"
                 strokeWidth={STROKE}
+                strokeLinecap="round"
                 pathLength={100}
-                strokeDasharray={dash(segment.start, segment.end)}
-                className={segment.current ? 'stroke-primary/25' : 'stroke-muted-foreground/20'}
+                strokeDasharray={dash(segment.end - segment.start)}
+                strokeDashoffset={-segment.start}
+                className={segment.current ? 'stroke-chart-1/25' : 'stroke-muted'}
               />
-              {segment.filledEnd > segment.start && (
+              {segment.filledEnd !== null && (
                 <path
                   d={ARC}
                   fill="none"
                   strokeWidth={STROKE}
+                  strokeLinecap="round"
                   pathLength={100}
-                  strokeDasharray={dash(segment.start, segment.filledEnd)}
-                  className="stroke-primary"
+                  strokeDasharray={dash(segment.filledEnd - segment.start)}
+                  strokeDashoffset={-segment.start}
+                  className="animate-arc stroke-chart-1 motion-reduce:animate-none"
+                  // Cada tramo empieza a dibujarse cuando el anterior ya va lanzado.
+                  style={
+                    {
+                      '--arc-from': dash(0),
+                      '--arc-to': dash(segment.filledEnd - segment.start),
+                      animationDelay: `${Math.round(120 + segment.start * 6)}ms`,
+                    } as CSSProperties
+                  }
                 />
               )}
             </g>
@@ -67,18 +85,24 @@ export function SriGauge({ total, steps }: SriGaugeProps) {
         </svg>
         <span
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 text-center text-4xl leading-none font-bold tracking-tight tabular-nums"
+          className="absolute inset-x-0 bottom-1 text-center text-[32px] leading-none font-[590] tracking-[-0.022em] tabular-nums"
         >
           {formatPercent(total)}
         </span>
       </div>
-      <span aria-hidden="true" className={cn('text-sm', current ? 'text-foreground' : 'text-muted-foreground')}>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[13px]',
+          !current && 'text-muted-foreground',
+        )}
+      >
         {current ? (
           <>
-            <b className="font-semibold">
+            <b className="font-[590]">
               Clase {current.position} de {steps.length}
             </b>
-            <span className="text-muted-foreground"> · {current.name}</span>
+            <span className="text-muted-foreground">· {current.name}</span>
           </>
         ) : (
           'Sin clase: nada puntúa'
