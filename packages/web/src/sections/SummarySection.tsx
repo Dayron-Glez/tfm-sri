@@ -32,7 +32,7 @@ import { Button } from '../components/ui/button.tsx';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
-import { shortPeriodLabel } from '../format.ts';
+import { formatDays, shortPeriodLabel } from '../format.ts';
 import { placeNames } from './places.ts';
 import {
   coverageParts,
@@ -178,7 +178,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
                 </Tooltip>
               </CardTitle>
               <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-                {shortPeriodLabel(estimate)} · {estimate.days} días{estimate.simulation ? ' simulados' : ''}
+                {shortPeriodLabel(estimate)} · {formatDays(estimate.days, estimate.simulation)}
               </span>
             </div>
             {(estimate.simulation || noMeasurements) && (

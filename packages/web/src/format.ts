@@ -205,7 +205,13 @@ export function formatDayLong(date: string): string {
 
 /** «Del 7/12/2026 al 14/12/2026 (sin incluirlo), 7 días.» */
 export function windowLabel(window: { from: string; to: string; days: number }): string {
-  return `Del ${formatDate(window.from)} al ${formatDate(window.to)} (sin incluirlo), ${window.days} días.`;
+  return `Del ${formatDate(window.from)} al ${formatDate(window.to)} (sin incluirlo), ${formatDays(window.days)}.`;
+}
+
+/** «1 día», «7 días»; con `simulated`, «1 día simulado», «7 días simulados». */
+export function formatDays(days: number, simulated = false): string {
+  const one = days === 1;
+  return `${days} ${one ? 'día' : 'días'}${simulated ? (one ? ' simulado' : ' simulados') : ''}`;
 }
 
 /** Suma días a una fecha «AAAA-MM-DD» (sin horas: no le afectan los cambios de hora). */

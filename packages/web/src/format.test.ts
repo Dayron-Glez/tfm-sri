@@ -7,6 +7,7 @@ import {
   addDays,
   dailyAggregateLabel,
   formatDate,
+  formatDays,
   formatDayLong,
   formatDayShort,
   formatDateTime,
@@ -59,6 +60,16 @@ describe('formato de la web', () => {
 });
 
 describe('periodo', () => {
+  it('los días de la ventana concuerdan en número', () => {
+    expect(formatDays(1)).toBe('1 día');
+    expect(formatDays(7)).toBe('7 días');
+    expect(formatDays(1, true)).toBe('1 día simulado');
+    expect(formatDays(7, true)).toBe('7 días simulados');
+    expect(windowLabel({ from: '2026-12-07', to: '2026-12-08', days: 1 })).toBe(
+      'Del 7/12/2026 al 8/12/2026 (sin incluirlo), 1 día.',
+    );
+  });
+
   it('suma días cruzando meses, años y el cambio de hora', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
     expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
