@@ -273,8 +273,8 @@ describe('orden', () => {
   });
 });
 
-describe('lo que hay que saber', () => {
-  it('el mejor nivel y lo que queda sin juzgar; lo simulado de la base real lo dice la cobertura', () => {
+describe('detalles a tener en cuenta', () => {
+  it('el mejor nivel y lo que queda sin juzgar; lo simulado de la base real lo dice la nota', () => {
     const insights = summaryInsights(rows, false);
     expect(insights.map((insight) => [insight.kind, insight.title])).toEqual([
       ['best', 'L-2 alcanza el nivel 3 de 4'],
@@ -284,8 +284,29 @@ describe('lo que hay que saber', () => {
     expect(insights[1]!.action).toEqual({ type: 'filter', filter: 'unknown' });
   });
 
-  it('en la base de simulación, lo dice una vez para todo', () => {
-    expect(summaryInsights(rows, true).at(-1)!.title).toBe('Todo en esta base es simulado');
+  it('el recuento de unidades sin juzgar sale de las filas, con cuántas de cada servicio', () => {
+    const unknownRow = (serviceId: string, unitId: string): UnitRow => ({
+      ...rows[1]!,
+      key: `${serviceId}|${unitId}`,
+      serviceId,
+      unitId,
+    });
+    const unknown = [
+      unknownRow('MC-3', 'heater'),
+      unknownRow('MC-3', 'ducted'),
+      unknownRow('DE-2', 'heater'),
+      unknownRow('L-1a', 'living_room'),
+      unknownRow('L-1a', 'bedroom'),
+    ];
+    const insight = summaryInsights(unknown, false).find((item) => item.kind === 'unknown')!;
+    expect(insight.title).toBe('5 unidades quedan sin juzgar');
+    expect(insight.text).toBe('MC-3 (dos), DE-2 y L-1a (dos): faltan eventos o datos para que la regla decida.');
+  });
+
+  it('en la base de simulación, lo dice primero y una vez para todo', () => {
+    const insights = summaryInsights(rows, true);
+    expect(insights[0]!.title).toBe('Todo en esta base es simulado');
+    expect(insights.filter((insight) => insight.kind === 'simulated')).toHaveLength(1);
   });
 
   it('sin unidades, nada que decir', () => {

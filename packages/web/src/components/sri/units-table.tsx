@@ -46,7 +46,7 @@ const COLUMNS: readonly Column[] = [
 interface UnitsTableProps {
   rows: readonly UnitRow[];
   databaseIsSimulation: boolean;
-  /** El chip elegido; lo controla el resumen para que «Lo que hay que saber» pueda cambiarlo. */
+  /** El chip elegido; lo controla el resumen para que «Detalles a tener en cuenta» pueda cambiarlo. */
   filter: UnitFilter;
   onFilterChange: (filter: UnitFilter) => void;
   /** La fila cuya evidencia está abierta. */

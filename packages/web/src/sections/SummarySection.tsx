@@ -1,11 +1,12 @@
 // Resumen (PLAN §11): la estimación del SRI de la ventana con su clase, las
-// funcionalidades clave, la cobertura, lo que hay que saber y las unidades
-// evaluadas con regla. Cada fila abre su evidencia en un panel, sin salir del
+// funcionalidades clave, la cobertura, los detalles a tener en cuenta y las
+// unidades evaluadas con regla. Cada fila abre su evidencia en un panel, sin salir del
 // resumen (criterio de la fase 5). Nunca se llama puntuación ni certificado
 // (D-47); lo simulado lleva su etiqueta en cada vista (D-28).
 import type { BuildingDetail, EstimateResponse } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ChevronRightIcon,
   CircleHelpIcon,
   ClipboardListIcon,
   FlaskConicalIcon,
@@ -223,27 +224,28 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod }: Su
             </Card>
           )}
         </div>
-        <Card className="lg:col-span-5">
+        <Card size="sm" className="lg:col-span-5">
           <CardHeader>
-            <CardTitle>Lo que hay que saber</CardTitle>
+            <CardTitle className={CARD_TITLE}>Detalles a tener en cuenta</CardTitle>
           </CardHeader>
           <CardContent>
             {insights.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nada que destacar en este periodo.</p>
             ) : (
-              <ul className="flex flex-col gap-1">
+              <ul className="-mx-2.5 flex flex-col divide-y">
                 {insights.map((insight) => (
                   <li key={insight.kind}>
                     <button
                       type="button"
                       onClick={() => runInsight(insight)}
-                      className="flex w-full items-start gap-3 rounded-md p-2.5 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full items-center gap-3 rounded-md px-2.5 py-3 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <InsightIcon kind={insight.kind} />
-                      <span className="flex flex-col gap-0.5">
-                        <span className="text-sm font-medium">{insight.title}</span>
-                        <span className="text-sm text-muted-foreground">{insight.text}</span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="text-sm leading-[1.4] font-[510] tracking-[-0.01em]">{insight.title}</span>
+                        <span className="text-[13px] leading-[1.45] text-muted-foreground">{insight.text}</span>
                       </span>
+                      <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                     </button>
                   </li>
                 ))}
@@ -283,7 +285,7 @@ function InsightIcon({ kind }: { kind: Insight['kind'] }) {
         ? { Icon: CircleHelpIcon, className: 'bg-muted text-muted-foreground' }
         : { Icon: FlaskConicalIcon, className: 'bg-simulated/10 text-simulated' };
   return (
-    <span className={`grid size-8 shrink-0 place-items-center rounded-md ${className}`} aria-hidden="true">
+    <span className={`grid size-7 shrink-0 place-items-center rounded-md ${className}`} aria-hidden="true">
       <Icon className="size-4" />
     </span>
   );

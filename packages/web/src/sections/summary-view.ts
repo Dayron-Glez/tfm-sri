@@ -325,7 +325,7 @@ export function sortUnits(rows: readonly UnitRow[], key: UnitSortKey, direction:
     .map(({ row }) => row);
 }
 
-// ── Lo que hay que saber ────────────────────────────────────────────────────
+// ── Detalles a tener en cuenta ──────────────────────────────────────────────
 
 export type InsightAction = { type: 'open'; key: string } | { type: 'filter'; filter: UnitFilter };
 
@@ -339,9 +339,34 @@ export interface Insight {
 const list = (items: readonly string[]) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`;
 
-/** Unas pocas frases sacadas de los datos, nunca escritas a mano para un edificio. */
+const COUNT_WORDS = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
+
+/** «MC-3 (dos), DE-2 y L-1a (dos)»: cada servicio una vez, con cuántas unidades si son varias. */
+function servicesWithCounts(rows: readonly UnitRow[]): string {
+  const counts = new Map<string, number>();
+  for (const row of rows) counts.set(row.serviceId, (counts.get(row.serviceId) ?? 0) + 1);
+  return list(
+    [...counts].map(([serviceId, count]) =>
+      count === 1 ? serviceId : `${serviceId} (${COUNT_WORDS[count] ?? count})`,
+    ),
+  );
+}
+
+/**
+ * Unas pocas notas sacadas de los datos, nunca escritas a mano para un
+ * edificio. En la base de simulación, lo primero es que todo es simulado.
+ */
 export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: boolean): Insight[] {
   const insights: Insight[] = [];
+  // En la base real, lo simulado ya lo dice la nota bajo la cobertura.
+  if (databaseIsSimulation) {
+    insights.push({
+      kind: 'simulated',
+      title: 'Todo en esta base es simulado',
+      text: 'Sirve para enseñar el método completo; no entra en la validación con datos reales.',
+      action: { type: 'filter', filter: 'simulated' },
+    });
+  }
   const known = rows.filter((row) => row.level !== null && row.maxLevel > 0);
   const best = [...known].sort((a, b) => b.level! / b.maxLevel - a.level! / a.maxLevel)[0];
   if (best && best.level! > 0) {
@@ -354,21 +379,11 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
   }
   const unknown = rows.filter((row) => row.level === null);
   if (unknown.length > 0) {
-    const services = [...new Set(unknown.map((row) => row.serviceId))];
     insights.push({
       kind: 'unknown',
       title: `${unknown.length} ${unknown.length === 1 ? 'unidad queda' : 'unidades quedan'} sin juzgar`,
-      text: `Faltan eventos o datos para que la regla decida: ${list(services)}.`,
+      text: `${servicesWithCounts(unknown)}: faltan eventos o datos para que la regla decida.`,
       action: { type: 'filter', filter: 'unknown' },
-    });
-  }
-  // En la base real, lo simulado ya lo dice el aviso de la cobertura: aquí solo con la de simulación.
-  if (databaseIsSimulation) {
-    insights.push({
-      kind: 'simulated',
-      title: 'Todo en esta base es simulado',
-      text: 'Sirve para enseñar el método completo; no entra en la validación con datos reales.',
-      action: { type: 'filter', filter: 'simulated' },
     });
   }
   return insights;
