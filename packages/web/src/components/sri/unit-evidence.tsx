@@ -5,7 +5,7 @@
 import type { ServiceEvidence } from '@sri/shared/api';
 import { CircleHelpIcon, MessageSquareTextIcon } from 'lucide-react';
 import { addDays, formatDayShort, formatShare } from '@/format';
-import { dailyChartGroups } from '@/sections/service-view';
+import { dailyChartGroups } from './charts/daily-chart-view';
 import { cn } from 'cn';
 import { DailyChart } from './charts/daily-chart';
 import { ConfidenceBadge, LevelDots } from './unit-badges';

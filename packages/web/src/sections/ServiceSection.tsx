@@ -10,7 +10,7 @@ import { DailyChart } from '../components/sri/charts/daily-chart.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { SimulatedBadge } from '../components/SimulatedBadge.tsx';
 import { CONFIDENCE_LABELS, ORIGIN_LABELS, formatLevel, formatShare, placeLabel, windowLabel } from '../format.ts';
-import { dailyChartGroups } from './service-view.ts';
+import { dailyChartGroups } from '../components/sri/charts/daily-chart-view.ts';
 
 interface ServiceSectionProps {
   selection: Selection;

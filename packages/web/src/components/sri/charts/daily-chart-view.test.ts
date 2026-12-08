@@ -1,6 +1,6 @@
 import type { DailySeries } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
-import { dailyChartGroups, dailyChartRows, isPartialDay, missingRanges, valueAxis } from './service-view.ts';
+import { dailyChartGroups, dailyChartRows, isPartialDay, missingRanges, valueAxis } from './daily-chart-view.ts';
 
 const heater: DailySeries = {
   installation: 'bathroom_f2_heater',

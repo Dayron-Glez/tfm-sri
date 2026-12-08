@@ -5,7 +5,7 @@
 // y los días sin ningún dato se sombrean. Puro, con tests: los componentes
 // solo dibujan.
 import type { DailySeries } from '@sri/shared/api';
-import { METRIC_LABELS, PARTIAL_DAY_COVERAGE, dailyAggregateLabel } from '../format.ts';
+import { METRIC_LABELS, PARTIAL_DAY_COVERAGE, dailyAggregateLabel } from '../../../format.ts';
 
 /** Las medias van en línea; las sumas del día (horas, energía), en columnas. */
 export type DailyChartKind = 'line' | 'columns';

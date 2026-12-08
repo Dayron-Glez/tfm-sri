@@ -15,7 +15,7 @@ import {
   valueAxis,
   type DailyChartGroup,
   type DailyChartRow,
-} from '@/sections/service-view';
+} from './daily-chart-view';
 import { ChartFrame, type LegendItem } from './chart-frame';
 
 /** Colores de las series, en orden fijo y nunca repetidos (D-98). */
