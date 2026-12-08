@@ -97,12 +97,19 @@ export function UnitsTable({
                 aria-pressed={filter === key}
                 className={cn(
                   'motion-safe:aria-pressed:animate-chip-pop',
-                  filter === key && 'bg-primary/10 text-primary hover:bg-primary/15',
+                  // En oscuro, neutro: el primario queda para la acción principal.
+                  filter === key &&
+                    'bg-primary/10 text-primary hover:bg-primary/15 dark:border-input dark:bg-muted dark:text-foreground dark:hover:bg-muted',
                 )}
                 onClick={() => onFilterChange(key)}
               >
                 {FILTER_LABELS[key]}
-                <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+                <span
+                  className={cn(
+                    'rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums',
+                    filter === key && 'dark:bg-input dark:text-foreground',
+                  )}
+                >
                   {counts[key]}
                 </span>
               </Button>
