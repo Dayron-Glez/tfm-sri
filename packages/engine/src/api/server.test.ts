@@ -42,6 +42,17 @@ const DIARY = parseScenarioDiary(
   ].join('\n'),
   'diario de prueba',
 );
+// El de la vivienda dice otro nivel y sigue con un escenario que aún no ha acabado: cada base, con el suyo (D-109).
+const REAL_DIARY = parseScenarioDiary(
+  [
+    'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion',
+    `${FROM};2026-12-13;${BUILDING};*;*;base;Referencia: la semana simulada`,
+    `${FROM};2026-12-13;${BUILDING};bathroom_f2;MC-3;1;Referencia: el calefactor con programador`,
+    `2026-12-14;2026-12-27;${BUILDING};*;*;base;Escenario 1: aún sin acabar`,
+    `2026-12-14;2026-12-27;${BUILDING};bathroom_f2;MC-3;0;Escenario 1: el calefactor a mano`,
+  ].join('\n'),
+  'diario de prueba de la vivienda',
+);
 const config: SetupConfig = { ...loadSetupConfig(), diary: DIARY };
 
 const STATUS: SeriesStatus = {
@@ -64,7 +75,11 @@ const context = (): ApiContext => ({
   buildingIds: () => [BUILDING],
   loadProfile,
   config,
-  sources: { dataSource: () => source, seriesStatus: async () => ({ series: [STATUS], sourceStates: true }) },
+  sources: {
+    dataSource: () => source,
+    seriesStatus: async () => ({ series: [STATUS], sourceStates: true }),
+    diary: (database) => (database === 'sri_sim' ? DIARY : REAL_DIARY),
+  },
   now: () => NOW,
 });
 let server: ReturnType<typeof createApiServer>;
@@ -252,6 +267,16 @@ describe('API: comparación con el diario', () => {
       }),
     ]);
     expect(comparison.real.services).toEqual([]);
+  });
+
+  it('cada base se compara con su diario (D-109)', async () => {
+    const comparison = ComparisonResponseSchema.parse(
+      (await get(`/api/buildings/${BUILDING}/comparison?database=sri_real`)).json(),
+    );
+    expect(comparison.simulation).toBe(false);
+    expect(comparison.rows).toEqual([
+      expect.objectContaining({ period: 'Referencia', serviceId: 'MC-3', expected: 1 }),
+    ]);
   });
 });
 
