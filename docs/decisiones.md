@@ -1785,6 +1785,27 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 09/12/2026 — Sección Datos
+
+### D-111 · La fuente caída manda sobre los huecos ajenos; «señal débil» es el único término para el `linkquality` bajo
+
+**Contexto.** La sección Datos del rediseño (#147) pinta la salud de cada serie de las últimas 24 h. `seriesHealth` miraba solo los datos: con la red del inversor caída ahora, el corte en curso contaba como hueco por corte de red y la serie salía «huecos ajenos», como si ya se hubiera recuperado. Además, la web llamaba «dudosas» a las muestras Zigbee con `linkquality` bajo (D-13) y el lienzo las llamaba «sospechosas».
+
+**Decisión.**
+- **La fuente caída manda.** Si `sourceState` no es `reading` ni null, la serie sale `down` con su causa: sin red, no responde o causa desconocida. Va por delante de «sin datos», «con huecos» y «huecos ajenos». Sin registro de la fuente (null) o leyendo, deciden los datos, como antes.
+- **«Señal débil»** es el único término en toda la web para las muestras Zigbee con `linkquality` bajo. Sale del recuento `suspectSamples`, que la API ya da, sin un campo nuevo con el valor de `linkquality`. Fuera de Zigbee no aplica y se dice así.
+- **El aviso de fuente caída no ofrece importar las exportaciones del inversor** (`pnpm import-exports`, D-97): la API no dice qué instalaciones tienen `fileBackup`, y no se añade ese dato en esta issue.
+- **«Recalcular» sigue en lima en Datos**: la sección no tiene acción principal propia.
+
+**Motivo.** Un equipo sin red ahora no es un hueco del que el sistema ya se recuperó: llamarlo «huecos ajenos» escondía justo el problema que la sección tiene que enseñar. Un solo término evita que la misma cifra se lea como tres cosas distintas.
+
+**Consecuencias.**
+- `seriesHealth` (`data-view.ts`) tiene un quinto estado, `down`, con su test. Cambia la lógica de la web, no el contrato de la API.
+- La señal débil no cuenta como problema en el filtro «Con problemas»: es calidad del dato y no impide el cálculo.
+- No cambian las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
