@@ -74,7 +74,10 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
-      className={cn('flex-1 text-sm focus-visible:outline-hidden', className)}
+      className={cn(
+        'flex-1 rounded-md text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
+        className,
+      )}
       {...props}
     />
   );

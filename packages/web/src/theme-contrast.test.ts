@@ -87,6 +87,9 @@ const FOCUS_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['ring', 'background'],
   ['ring', 'card'],
   ['ring', 'canvas'],
+  // El ítem enfocado de un menú: en oscuro accent y popover son el mismo color, el anillo es lo que se ve.
+  ['ring', 'popover'],
+  ['ring', 'accent'],
   ['sidebar-ring', 'sidebar'],
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
