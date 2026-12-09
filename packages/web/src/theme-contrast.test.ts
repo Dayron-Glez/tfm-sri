@@ -243,6 +243,15 @@ const STATE_PAIRS: readonly StatePair[] = [
     against: surface,
     theme: 'oscuro' as const,
   })),
+  // El borde foreground/70 de los toggles pulsados y, en oscuro, de los chips pulsados, que se
+  // pinta sobre su relleno muted, frente a la card y la barra lateral donde van.
+  ...['card', 'sidebar'].map((surface) => ({
+    name: `borde del toggle o chip pulsado frente a ${surface}`,
+    mark: 'foreground',
+    alpha: 0.7,
+    over: 'muted',
+    against: surface,
+  })),
   {
     name: 'raya del ítem activo de la barra lateral frente a su tinte primary/10',
     mark: 'primary',
