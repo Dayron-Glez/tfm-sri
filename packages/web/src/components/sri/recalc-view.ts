@@ -1,5 +1,6 @@
-// Cuándo «Recalcular» es la acción principal de la vista (D-105) y cuándo no se
-// puede pulsar. Puro, con tests.
+// Cuándo «Recalcular» es la acción principal de la vista (D-105), cuándo no se
+// puede pulsar y cuándo la cabecera no enseña el alcance de la sección. Puro,
+// con tests.
 //
 // En oscuro el botón default es el único lima de la vista: si la sección ya
 // enseña su propia acción principal («Probar ahora», «Reintentar», «Calcular
@@ -7,7 +8,7 @@
 import type { ApiDatabase } from '@sri/shared/api';
 import type { SectionId } from '../../routing/hash-route.ts';
 
-/** Lo que enseña un estado de la sección con su propio botón principal. */
+/** Lo que enseña un estado de la sección y cambia la cabecera; casi todos traen su propio botón principal. */
 export type SectionSituation =
   /** La API del motor no responde: «Probar ahora». */
   | 'api-down'
@@ -20,7 +21,9 @@ export type SectionSituation =
   /** La campaña de la vivienda aún no ha empezado: no hay semanas que comparar. */
   | 'campaign-pending'
   /** El periodo no tiene mediciones: la acción es cambiar de periodo. */
-  | 'no-measurements';
+  | 'no-measurements'
+  /** El edificio no tiene diario: no hay campaña que poner en la cabecera. */
+  | 'no-diary';
 
 export interface RecalcContext {
   section: SectionId;
@@ -45,6 +48,8 @@ function ownsPrimaryAction(situation: SectionSituation, section: SectionId, data
       return section === 'escenarios' && database === 'sri_real';
     case 'no-measurements':
       return section === 'resumen';
+    case 'no-diary':
+      return false;
   }
 }
 
@@ -60,4 +65,9 @@ export function recalcVariant({ section, database, apiDown, situations }: Recalc
  */
 export function recalcDisabled(situations: readonly SectionSituation[]): boolean {
   return situations.includes('long-task');
+}
+
+/** El chip del alcance («Toda la campaña») sobra si el edificio no tiene diario: no hay campaña. */
+export function showsScope(situations: readonly SectionSituation[]): boolean {
+  return !situations.includes('no-diary');
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SECTION_IDS } from '../../routing/hash-route.ts';
-import { recalcDisabled, recalcVariant, type RecalcContext } from './recalc-view.ts';
+import { recalcDisabled, recalcVariant, showsScope, type RecalcContext } from './recalc-view.ts';
 
 const context = (overrides: Partial<RecalcContext>): RecalcContext => ({
   section: 'resumen',
@@ -61,5 +61,13 @@ describe('«Recalcular» durante un cálculo largo', () => {
   it('se puede pulsar en cualquier otra situación', () => {
     expect(recalcDisabled([])).toBe(false);
     expect(recalcDisabled(['cancelled', 'error', 'api-down', 'campaign-pending', 'no-measurements'])).toBe(false);
+  });
+});
+
+describe('alcance de la cabecera', () => {
+  it('sin diario no hay campaña que enseñar, y «Recalcular» sigue siendo la acción principal', () => {
+    expect(showsScope(['no-diary'])).toBe(false);
+    expect(showsScope([])).toBe(true);
+    expect(recalcVariant(context({ section: 'escenarios', situations: ['no-diary'] }))).toBe('default');
   });
 });

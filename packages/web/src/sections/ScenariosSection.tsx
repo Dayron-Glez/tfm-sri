@@ -124,6 +124,7 @@ function Scenarios({ comparison, onShowSimulation, onShowHouse, ...props }: Scen
   if (state === 'no-diary') {
     return (
       <StateView
+        situation="no-diary"
         illustration={<NotebookTabsIcon className="size-16 text-muted-foreground" aria-hidden="true" />}
         title="Este edificio no tiene diario de escenarios"
         description="La comparación necesita un diario con el nivel esperado de cada semana. Sin él, solo hay estimación y evidencia, no validación."
