@@ -81,7 +81,8 @@ function RetryButton({
 }) {
   return (
     <Button onClick={onRetry} disabled={retrying} focusableWhenDisabled aria-busy={retrying}>
-      {retrying ? <Spinner /> : <RefreshCwIcon />}
+      {/* Oculto: el texto ya dice «Comprobando…», y su role=status sería otra región viva (D-113). */}
+      {retrying ? <Spinner aria-hidden="true" /> : <RefreshCwIcon />}
       {retrying ? 'Comprobando…' : label}
     </Button>
   );

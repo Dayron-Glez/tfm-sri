@@ -19,7 +19,8 @@ interface RecalcButtonProps {
 
 export function RecalcButton({ refreshing, variant, blockedReason, onRecalculate }: RecalcButtonProps) {
   const label = refreshing ? 'Recalculando…' : 'Recalcular';
-  const icon = refreshing ? <Spinner /> : <RefreshCwIcon />;
+  // El spinner, oculto: el texto ya dice «Recalculando…», y su role=status sería otra región viva (D-113).
+  const icon = refreshing ? <Spinner aria-hidden="true" /> : <RefreshCwIcon />;
   const reasonId = useId();
   // Enfocable aunque esté desactivado: un botón disabled pierde el foco al pulsarlo y el foco salta al body.
   const common = {
