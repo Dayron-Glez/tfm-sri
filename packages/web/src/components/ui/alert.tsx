@@ -8,9 +8,8 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: 'bg-card text-card-foreground',
-        destructive:
-          'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current',
         // Del SRI: el título y el icono llevan el color del estado; la descripción sigue en texto secundario.
+        destructive: 'border-destructive/30 bg-destructive/10 text-destructive',
         success: 'border-success/30 bg-success/10 text-success',
         warning: 'border-warning/30 bg-warning/10 text-warning',
         info: 'border-info/30 bg-info/10 text-info',
