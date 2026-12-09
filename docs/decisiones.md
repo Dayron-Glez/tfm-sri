@@ -1772,7 +1772,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 **Decisión.**
 - **`short_es` en cada uno de los 54 servicios de `config/catalogo.json`**: obligatorio, de 2 a 5 palabras y sin repetir, porque la web lo enseña sin el código. Los de los 8 servicios con regla son los de los tableros; el resto son propios. El script de la hoja oficial lo conserva.
-- **`name` opcional por instalación en `config/edificios/*.yaml`**, en castellano, solo donde el nombre del tipo no basta para reconocerla (el calefactor del baño, la lavadora, la lámpara de la mesita, el contacto de la ventana, la solar térmica, el termo del edificio 2).
+- **`name` opcional por instalación en `config/edificios/*.yaml`**, en castellano, solo donde el nombre del tipo no basta para reconocerla (el calefactor del baño, la lavadora, la lámpara de la mesita, el sensor de presencia del dormitorio, el contacto de la ventana, el acumulador solar, el termo del edificio 2).
 - **La API los expone**: `shortName` en la aplicabilidad del detalle del edificio, en la estimación y en la evidencia de un servicio (`name` sigue siendo el oficial), y `name` (o null) en cada `InstallationView`.
 - **La web los toma de la API**: `placeNames` llama a una instalación por su `name` si lo tiene («Calefactor del baño · Baño, planta 2») y, si no, por su tipo. Las listas de unidades (tabla del resumen, lista de servicios, detalle destacado) enseñan el nombre corto; el título de la evidencia, el oficial. La búsqueda encuentra los dos.
 
