@@ -1,0 +1,9 @@
+# Diario de escenarios con que se compara cada base de datos (D-109). Rutas
+# desde la raíz del repositorio.
+
+# La vivienda: el diario vivo de la campaña real.
+sri_real: docs/escenarios.csv
+
+# La campaña simulada (`journal`) se generó con el diario de antes de D-95: se
+# compara con ese, guardado junto a sus datos y sus tablas (D-101).
+sri_sim: docs/resultados/campana-simulada/diario.csv

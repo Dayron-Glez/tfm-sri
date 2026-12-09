@@ -1,14 +1,16 @@
 // Diario de escenarios (PLAN §8.6): la verdad conocida de la campaña, en
 // `docs/escenarios.csv`. Lo usan el calendario del dataset y la comparación.
+// Cada base de datos se compara con el suyo, según `config/diarios.yaml` (D-109).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { ServiceIdSchema } from './catalog.ts';
-import { ConfigError, parseConfig } from './load.ts';
+import { CONFIG_DIR, ConfigError, parseConfig, readConfigFile } from './load.ts';
 import { WHOLE_BUILDING } from './model.ts';
 
 export const DOCS_DIR = fileURLToPath(new URL('../../../docs/', import.meta.url));
+const REPO_DIR = fileURLToPath(new URL('../../../', import.meta.url));
 
 const COLUMNS = ['desde', 'hasta', 'edificio', 'zona', 'servicio', 'nivel_esperado', 'descripcion'] as const;
 
@@ -86,4 +88,29 @@ export function loadScenarioDiary(path: string = join(DOCS_DIR, 'escenarios.csv'
     throw new ConfigError(`No se puede leer ${path}: ${(error as Error).message}`);
   }
   return parseScenarioDiary(text, path);
+}
+
+/** Las bases de datos con diario: la de la vivienda y la de simulación. */
+export const DIARY_DATABASES = ['sri_real', 'sri_sim'] as const;
+export type DiaryDatabase = (typeof DIARY_DATABASES)[number];
+
+/** `config/diarios.yaml`: la ruta del diario de cada base, desde la raíz del repositorio. */
+export const DiaryPathsSchema = z
+  .object({ sri_real: z.string().min(1), sri_sim: z.string().min(1) })
+  .strict() satisfies z.ZodType<Record<DiaryDatabase, string>>;
+export type DiaryPaths = z.infer<typeof DiaryPathsSchema>;
+
+export function loadDiaryPaths(path: string = join(CONFIG_DIR, 'diarios.yaml')): DiaryPaths {
+  return readConfigFile(path, DiaryPathsSchema);
+}
+
+/**
+ * El diario con que se compara cada base (D-109): la vivienda, con el de su
+ * campaña; la simulación, con el diario con que se generó (D-101).
+ */
+export function loadDiaries(paths: DiaryPaths = loadDiaryPaths()): Record<DiaryDatabase, DiaryEntry[]> {
+  return {
+    sri_real: loadScenarioDiary(join(REPO_DIR, paths.sri_real)),
+    sri_sim: loadScenarioDiary(join(REPO_DIR, paths.sri_sim)),
+  };
 }
