@@ -512,10 +512,11 @@ export function filterRows(rows: readonly InstallationRow[], filter: RowFilter, 
 
 export type RowSortKey = 'name' | 'status' | 'last';
 
-const sortValue = (row: InstallationRow, key: RowSortKey): number | string => {
+const byName = (left: InstallationRow, right: InstallationRow): number =>
+  left.place.label.localeCompare(right.place.label, 'es');
+
+const sortValue = (row: InstallationRow, key: Exclude<RowSortKey, 'name'>): number => {
   switch (key) {
-    case 'name':
-      return row.place.label;
     case 'status':
       return HEALTH_RANK[row.health];
     case 'last':
@@ -532,10 +533,12 @@ export function sortRows(
 ): InstallationRow[] {
   const sign = direction === 'asc' ? 1 : -1;
   return [...rows].sort((left, right) => {
+    // Los nombres, con la colación española: «Lámpara» va antes que «Lavadora».
+    if (key === 'name') return byName(left, right) * sign;
     const a = sortValue(left, key);
     const b = sortValue(right, key);
     const order = a < b ? -1 : a > b ? 1 : 0;
-    return order * sign || left.place.label.localeCompare(right.place.label, 'es');
+    return order * sign || byName(left, right);
   });
 }
 

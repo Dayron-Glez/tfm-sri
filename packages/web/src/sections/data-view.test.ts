@@ -333,6 +333,19 @@ describe('filtros, búsqueda y orden', () => {
     expect(sortRows(rows, 'last', 'asc')[0]!.id).toBe('inverter');
     expect(sortRows(rows, 'name', 'asc')[0]!.id).toBe('window');
   });
+
+  it('ordena los nombres con tilde según el castellano', () => {
+    const [first, second] = rowsOf();
+    const named = [
+      { ...first!, place: { ...first!.place, label: 'Lavadora · Dormitorio' } },
+      { ...second!, place: { ...second!.place, label: 'Lámpara de la mesita · Dormitorio' } },
+    ];
+    expect(sortRows(named, 'name', 'asc').map((row) => row.place.label)).toEqual([
+      'Lámpara de la mesita · Dormitorio',
+      'Lavadora · Dormitorio',
+    ]);
+    expect(sortRows(named, 'name', 'desc')[0]!.place.label).toBe('Lavadora · Dormitorio');
+  });
 });
 
 describe('pie y vacíos', () => {
