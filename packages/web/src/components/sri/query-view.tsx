@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatElapsed } from '@/format';
-import { FOCUS_TARGET, focusIsLost } from '@/lib/focus';
+import { FOCUS_TARGET, focusWasLost } from '@/lib/focus';
 import { useAnnounce } from './live-region';
 import { ApiDownState, CancelledState, ErrorState, LongTaskState, useElapsedSeconds } from './state-view';
 
@@ -174,11 +174,13 @@ function useStateChange(
 ) {
   const announce = useAnnounce();
   const shown = useRef(kind);
+  // Se lee al pintar el cambio, cuando el botón pulsado aún está en la página; en el efecto ya no.
+  const focusedBefore = document.activeElement;
   useEffect(() => {
     if (shown.current === kind) return;
     shown.current = kind;
     const target = stateTitle.current ?? content.current;
-    if (target && focusIsLost()) {
+    if (target && focusWasLost(focusedBefore)) {
       target.focus({ preventScroll: true });
       return;
     }
@@ -190,7 +192,7 @@ function useStateChange(
     };
     const message = messages[kind];
     if (message !== undefined) announce(message);
-  }, [kind, what, recalcWhat, announce, stateTitle, content]);
+  }, [kind, what, recalcWhat, announce, stateTitle, content, focusedBefore]);
 }
 
 /**

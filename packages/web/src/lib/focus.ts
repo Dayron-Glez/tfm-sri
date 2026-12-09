@@ -6,20 +6,15 @@
 /** Las clases de un título que recibe el foco desde el código. */
 export const FOCUS_TARGET = 'rounded-sm outline-offset-4';
 
-/** El último elemento que tuvo el foco, para saber si el body lo tiene porque aquel se desmontó. */
-let lastFocused: Element | null = null;
-document.addEventListener('focusin', (event) => {
-  lastFocused = event.target instanceof Element ? event.target : null;
-});
-
 /**
- * El elemento con el foco se ha desmontado y el navegador lo ha dejado en el
- * body: el siguiente Tab empezaría desde arriba. Al cargar la página el body
- * también lo tiene, pero no se ha perdido nada.
+ * El elemento que tenía el foco antes del cambio (`focusedBefore`) se ha
+ * desmontado y el navegador ha dejado el foco en el body: el siguiente Tab
+ * empezaría desde arriba. Al cargar la página el body también lo tiene, pero
+ * no se ha perdido nada.
  */
-export function focusIsLost(): boolean {
+export function focusWasLost(focusedBefore: Element | null): boolean {
   const onBody = document.activeElement === null || document.activeElement === document.body;
-  return onBody && lastFocused !== null && !lastFocused.isConnected;
+  return onBody && focusedBefore !== null && focusedBefore !== document.body && !focusedBefore.isConnected;
 }
 
 /** Suave, salvo con prefers-reduced-motion. */
