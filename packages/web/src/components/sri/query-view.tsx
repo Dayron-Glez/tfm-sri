@@ -9,7 +9,7 @@ import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cn } from 'cn';
 import { ApiUnavailableError } from '@/api/client';
-import { API_DOWN_RETRY_MS } from '@/api/queries';
+import { API_DOWN_RETRY_MS, useRetryApiNow } from '@/api/queries';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -48,6 +48,7 @@ export function QueryView<Value>({
 }: QueryViewProps<Value>) {
   const retry = () => void query.refetch();
   const [checking, startCheck] = useManualCheck(query);
+  const retryApiNow = useRetryApiNow();
   // Con la API apagada la consulta sigue pendiente y se reintenta sola (queries.ts).
   const apiDown =
     checking || query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
@@ -71,7 +72,7 @@ export function QueryView<Value>({
         checking={checking}
         onRetry={() => {
           startCheck();
-          retry();
+          retryApiNow();
         }}
         titleRef={stateTitle}
       />

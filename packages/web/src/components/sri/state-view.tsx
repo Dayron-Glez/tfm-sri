@@ -120,7 +120,7 @@ export function ApiDownState({
       illustration={<ApiDownIllustration />}
       title="El motor no está en marcha"
       description={`La web no recibe respuesta de la API del motor. Arráncala en una terminal desde la raíz del repositorio: la web vuelve a probar sola cada ${API_DOWN_RETRY_MS / 1000} s.`}
-      // La consulta ya está reintentando sola: el botón solo adelanta el siguiente intento.
+      // La consulta ya está reintentando sola: el botón adelanta el siguiente intento.
       actions={<RetryButton retrying={checking} onRetry={onRetry} label="Probar ahora" />}
     >
       <div className="flex w-full max-w-xs items-center gap-2 rounded-lg border bg-muted px-3 py-1.5 font-mono text-sm">
