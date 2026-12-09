@@ -50,6 +50,7 @@ const service = (
   name: `Servicio ${serviceId}`,
   shortName: `Corto ${serviceId}`,
   domain,
+  maxLevel: 3,
   state,
   presenceSource: 'installations',
   declaredLevel: null,

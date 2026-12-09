@@ -62,6 +62,7 @@ function serviceView(item: ServiceApplicability, service: Catalog['services'][nu
     name: service.name_es,
     shortName: service.short_es,
     domain: service.domain,
+    maxLevel: service.max_level,
     state: item.state,
     presenceSource: item.presence.source,
     declaredLevel: item.declaredLevel ?? null,

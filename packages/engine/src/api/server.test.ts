@@ -148,6 +148,8 @@ describe('API: edificios', () => {
     expect(heating?.state).toBe('rule');
     // El nombre corto viene del catálogo, no de la web (D-108).
     expect(heating?.shortName).toBe('Horario de la climatización');
+    // El eje de las gráficas de nivel: max_level del catálogo, sin calcular ninguna ventana (D-110).
+    expect(heating?.maxLevel).toBe(3);
     expect(heating?.units).toContainEqual(expect.objectContaining({ id: 'bathroom_f2_heater', origin: 'measured' }));
     const ventilation = detail.services.find((item) => item.serviceId === 'V-1a');
     expect(ventilation?.toInstall.length).toBeGreaterThan(0);

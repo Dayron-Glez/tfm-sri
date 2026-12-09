@@ -102,6 +102,8 @@ export const ServiceApplicabilityViewSchema = z
     name: z.string(),
     shortName: ShortNameSchema,
     domain: z.string(),
+    /** El nivel más alto del catálogo (`max_level`): el eje de las gráficas de nivel (D-110). */
+    maxLevel: z.number().int(),
     state: ApplicabilityStateSchema,
     presenceSource: PresenceSourceSchema,
     /** Solo en `declarative`: el nivel declarado, o null si falta la respuesta. */
