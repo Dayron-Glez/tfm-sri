@@ -1,4 +1,5 @@
-// Cuándo «Recalcular» es la acción principal de la vista (D-105). Puro, con tests.
+// Cuándo «Recalcular» es la acción principal de la vista (D-105) y cuándo no se
+// puede pulsar. Puro, con tests.
 //
 // En oscuro el botón default es el único lima de la vista: si la sección ya
 // enseña su propia acción principal («Probar ahora», «Reintentar», «Calcular
@@ -14,6 +15,8 @@ export type SectionSituation =
   | 'error'
   /** Se dejó de esperar un cálculo largo: «Calcular de nuevo». */
   | 'cancelled'
+  /** Un cálculo largo en marcha, con su «Cancelar». */
+  | 'long-task'
   /** La campaña de la vivienda aún no ha empezado: no hay semanas que comparar. */
   | 'campaign-pending'
   /** El periodo no tiene mediciones: la acción es cambiar de periodo. */
@@ -36,6 +39,7 @@ function ownsPrimaryAction(situation: SectionSituation, section: SectionId, data
     case 'api-down':
     case 'error':
     case 'cancelled':
+    case 'long-task':
       return true;
     case 'campaign-pending':
       return section === 'escenarios' && database === 'sri_real';
@@ -48,4 +52,12 @@ function ownsPrimaryAction(situation: SectionSituation, section: SectionId, data
 export function recalcVariant({ section, database, apiDown, situations }: RecalcContext): RecalcVariant {
   if (apiDown) return 'secondary';
   return situations.some((situation) => ownsPrimaryAction(situation, section, database)) ? 'secondary' : 'default';
+}
+
+/**
+ * Durante un cálculo largo, «Recalcular» no se puede pulsar: vaciaría la caché
+ * del motor y lanzaría otro cálculo, y «Cancelar» dejaría de ser solo dejar de esperar.
+ */
+export function recalcDisabled(situations: readonly SectionSituation[]): boolean {
+  return situations.includes('long-task');
 }

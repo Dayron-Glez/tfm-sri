@@ -182,6 +182,7 @@ export function LongTaskState({ what, description, startedAt, onCancel }: LongTa
   const seconds = useElapsedSeconds(startedAt);
   return (
     <StateView
+      situation="long-task"
       illustration={<LongTaskIllustration />}
       title={`Calculando ${what}`}
       description={description ?? 'Puedes seguir usando las demás secciones mientras tanto.'}

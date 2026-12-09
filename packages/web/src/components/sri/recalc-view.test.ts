@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SECTION_IDS } from '../../routing/hash-route.ts';
-import { recalcVariant, type RecalcContext } from './recalc-view.ts';
+import { recalcDisabled, recalcVariant, type RecalcContext } from './recalc-view.ts';
 
 const context = (overrides: Partial<RecalcContext>): RecalcContext => ({
   section: 'resumen',
@@ -49,5 +49,17 @@ describe('variante de «Recalcular»', () => {
 
   it('basta una situación que ceda entre varias', () => {
     expect(recalcVariant(context({ section: 'resumen', situations: ['cancelled', 'error'] }))).toBe('secondary');
+  });
+});
+
+describe('«Recalcular» durante un cálculo largo', () => {
+  it('cede la acción principal y no se puede pulsar', () => {
+    expect(recalcVariant(context({ section: 'escenarios', situations: ['long-task'] }))).toBe('secondary');
+    expect(recalcDisabled(['long-task'])).toBe(true);
+  });
+
+  it('se puede pulsar en cualquier otra situación', () => {
+    expect(recalcDisabled([])).toBe(false);
+    expect(recalcDisabled(['cancelled', 'error', 'api-down', 'campaign-pending', 'no-measurements'])).toBe(false);
   });
 });
