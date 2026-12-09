@@ -1764,6 +1764,27 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 09/12/2026 — Nombres cortos de servicio e instalación
+
+### D-108 · Los nombres cortos de servicio y los nombres legibles de instalación viven en `config/`
+
+**Contexto.** Los tableros del rediseño enseñan los servicios con un nombre corto («Horario de la climatización» para MC-3, «Ventanas y climatización» para DE-2, «Autoconsumo solar» para E-4) y algunas instalaciones con un nombre propio («Calefactor del baño» en lugar de «Emisor de calor»). El catálogo solo tenía el nombre oficial, largo, y el perfil solo el tipo. Las secciones Escenarios (#146) y Datos (#147) también los necesitan. Un mapa en la web fijaría nombres de servicio y de dispositivo en el código, y otro edificio no podría cambiarlos sin tocarla.
+
+**Decisión.**
+- **`short_es` en cada uno de los 54 servicios de `config/catalogo.json`**: obligatorio, de 2 a 5 palabras y sin repetir, porque la web lo enseña sin el código. Los de los 8 servicios con regla son los de los tableros; el resto son propios. El script de la hoja oficial lo conserva.
+- **`name` opcional por instalación en `config/edificios/*.yaml`**, en castellano, solo donde el nombre del tipo no basta para reconocerla (el calefactor del baño, la lavadora, la lámpara de la mesita, el contacto de la ventana, la solar térmica, el termo del edificio 2).
+- **La API los expone**: `shortName` en la aplicabilidad del detalle del edificio, en la estimación y en la evidencia de un servicio (`name` sigue siendo el oficial), y `name` (o null) en cada `InstallationView`.
+- **La web los toma de la API**: `placeNames` llama a una instalación por su `name` si lo tiene («Calefactor del baño · Baño, planta 2») y, si no, por su tipo. Las listas de unidades (tabla del resumen, lista de servicios, detalle destacado) enseñan el nombre corto; el título de la evidencia, el oficial. La búsqueda encuentra los dos.
+
+**Motivo.** El catálogo y los nombres son datos, no código: así un edificio nuevo o un nombre mejor es configuración, y la web no conoce ningún servicio ni dispositivo.
+
+**Consecuencias.**
+- El contrato de la API cambia (`shortName` y `name`, obligatorios en los esquemas zod de `shared`).
+- La sección Edificio sigue nombrando las instalaciones por su tipo, como en los tableros.
+- Los nombres cortos son una traducción propia, no oficial, como los demás textos en castellano del catálogo. No cambian las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
