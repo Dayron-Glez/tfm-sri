@@ -7,9 +7,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // La acción principal de la vista; en oscuro, el único lima (D-105): al pasar por encima se aclara.
+        // La acción principal de la vista; en oscuro, el único lima (D-105). Al pasar por encima se
+        // mezcla con foreground: en claro oscurece el teal (aclararlo dejaba el texto en 3,99:1) y en
+        // oscuro aclara el lima.
         default:
-          'bg-primary text-primary-foreground hover:bg-primary/80 dark:hover:bg-[color-mix(in_oklch,var(--primary),var(--foreground)_25%)]',
+          'bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),var(--foreground)_25%)]',
         outline:
           'border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/20 dark:hover:bg-input/30',
         secondary:

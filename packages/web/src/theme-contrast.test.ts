@@ -221,7 +221,7 @@ const HOVER_TEXT_PAIRS: ReadonlyArray<{
   readonly theme?: Theme;
 }> = [
   { name: 'botón secundario', text: 'secondary-foreground', surface: 'secondary', weight: 0.05 },
-  { name: 'acción principal', text: 'primary-foreground', surface: 'primary', weight: 0.25, theme: 'oscuro' },
+  { name: 'acción principal', text: 'primary-foreground', surface: 'primary', weight: 0.25 },
 ];
 
 /** Estados que tienen que distinguirse de su alrededor (3:1). */
