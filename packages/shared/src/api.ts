@@ -332,6 +332,21 @@ const ComparisonSummarySchema = z
   })
   .strict();
 
+/** Una semana de la campaña que aún no ha acabado en la base real (D-110). */
+const PendingWeekSchema = z
+  .object({
+    period: z.string(),
+    periodFrom: z.iso.date(),
+    week: z.number().int(),
+    /** Primer y último día de la semana. */
+    first: z.iso.date(),
+    last: z.iso.date(),
+    /** El día en que se compara: el siguiente al último, cuando la semana ya ha acabado. */
+    comparedOn: z.iso.date(),
+  })
+  .strict();
+export type PendingWeek = z.infer<typeof PendingWeekSchema>;
+
 export const ComparisonResponseSchema = z
   .object({
     building: z.string(),
@@ -339,6 +354,8 @@ export const ComparisonResponseSchema = z
     simulation: z.boolean(),
     /** Semanas que aún no han acabado en la base real. */
     pendingWeeks: z.number().int(),
+    /** Esas semanas, en orden, con la fecha en que se comparan (D-110). */
+    pending: z.array(PendingWeekSchema),
     rows: z.array(
       z
         .object({
@@ -346,6 +363,8 @@ export const ComparisonResponseSchema = z
           period: z.string(),
           periodFrom: z.iso.date(),
           week: z.number().int(),
+          /** Primer día de la semana (D-110). */
+          first: z.iso.date(),
           /** Primer día de la ventana acumulada y último día de la semana (D-93). */
           windowFirst: z.iso.date(),
           last: z.iso.date(),
@@ -356,6 +375,8 @@ export const ComparisonResponseSchema = z
           confidence: ConfidenceSchema,
           hit: z.boolean(),
           simulated: z.boolean(),
+          /** Parte de la ventana con datos en las series de la regla, de 0 a 1 (D-98, D-110). */
+          dataCoverage: z.number().min(0).max(1),
         })
         .strict(),
     ),

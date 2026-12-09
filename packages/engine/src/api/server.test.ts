@@ -256,16 +256,20 @@ describe('API: comparación con el diario', () => {
     const response = await get(`/api/buildings/${BUILDING}/comparison?database=sri_sim`);
     expect(response.statusCode).toBe(200);
     const comparison = ComparisonResponseSchema.parse(response.json());
-    expect(comparison).toMatchObject({ simulation: true, pendingWeeks: 0 });
+    expect(comparison).toMatchObject({ simulation: true, pendingWeeks: 0, pending: [] });
     expect(comparison.rows).toEqual([
       expect.objectContaining({
         period: 'Referencia',
         week: 1,
+        first: FROM,
+        last: '2026-12-13',
         serviceId: 'MC-3',
         unitId: 'bathroom_f2_heater',
         expected: 0,
       }),
     ]);
+    // El backfill no deja huecos (D-98).
+    expect(comparison.rows[0]!.dataCoverage).toBeGreaterThan(0.9);
     expect(comparison.real.services).toEqual([]);
   });
 
@@ -276,6 +280,31 @@ describe('API: comparación con el diario', () => {
     expect(comparison.simulation).toBe(false);
     expect(comparison.rows).toEqual([
       expect.objectContaining({ period: 'Referencia', serviceId: 'MC-3', expected: 1 }),
+    ]);
+  });
+
+  it('en la base real, las semanas sin acabar van en pending con el día en que se comparan (D-110)', async () => {
+    const comparison = ComparisonResponseSchema.parse(
+      (await get(`/api/buildings/${BUILDING}/comparison?database=sri_real`)).json(),
+    );
+    expect(comparison.pendingWeeks).toBe(2);
+    expect(comparison.pending).toEqual([
+      {
+        period: 'Escenario 1',
+        periodFrom: '2026-12-14',
+        week: 1,
+        first: '2026-12-14',
+        last: '2026-12-20',
+        comparedOn: '2026-12-21',
+      },
+      {
+        period: 'Escenario 1',
+        periodFrom: '2026-12-14',
+        week: 2,
+        first: '2026-12-21',
+        last: '2026-12-27',
+        comparedOn: '2026-12-28',
+      },
     ]);
   });
 });
