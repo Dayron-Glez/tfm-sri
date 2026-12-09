@@ -157,7 +157,7 @@ export function ErrorState({ error, retrying, onRetry }: { error: Error; retryin
 }
 
 /** Segundos desde que se montó: el cálculo empieza a la vez que se muestra. */
-function useElapsedSeconds(): number {
+export function useElapsedSeconds(): number {
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(startedAt);
   useEffect(() => {
@@ -170,16 +170,18 @@ function useElapsedSeconds(): number {
 interface LongTaskStateProps {
   /** Qué se calcula: «la comparación de la campaña». */
   what: string;
+  /** Qué hace el motor mientras tanto; sin él, que se puede seguir usando la web. */
+  description?: string | undefined;
   onCancel: () => void;
 }
 
-export function LongTaskState({ what, onCancel }: LongTaskStateProps) {
+export function LongTaskState({ what, description, onCancel }: LongTaskStateProps) {
   const seconds = useElapsedSeconds();
   return (
     <StateView
       illustration={<LongTaskIllustration />}
       title={`Calculando ${what}`}
-      description="Puedes seguir usando las demás secciones mientras tanto."
+      description={description ?? 'Puedes seguir usando las demás secciones mientras tanto.'}
       actions={
         <Button variant="secondary" onClick={onCancel}>
           <CircleStopIcon />

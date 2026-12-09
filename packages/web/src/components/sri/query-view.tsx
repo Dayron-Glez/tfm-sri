@@ -1,15 +1,19 @@
 // Lo que se ve de una consulta, igual en todas las secciones: esqueleto mientras
 // carga, el resultado anterior atenuado mientras se recalcula, la API apagada,
 // un error con su detalle, o el cálculo largo con su cronómetro y «Cancelar».
+// Un cálculo largo que se recalcula lleva encima una barra con su cronómetro y
+// «Cancelar», que solo deja de esperar y devuelve el resultado anterior.
 import type { UseQueryResult } from '@tanstack/react-query';
-import { RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
+import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ApiUnavailableError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiDownState, CancelledState, ErrorState, LongTaskState } from './state-view';
+import { formatElapsed } from '@/format';
+import { ApiDownState, CancelledState, ErrorState, LongTaskState, useElapsedSeconds } from './state-view';
 
 interface QueryViewProps<Value> {
   query: UseQueryResult<Value>;
@@ -22,10 +26,19 @@ interface QueryViewProps<Value> {
    * cronómetro y «Cancelar», que deja de esperar.
    */
   onCancel?: () => void;
+  /** El texto del cálculo largo: qué hace el motor y qué pasa si se cancela. */
+  longDescription?: string;
   children: (value: Value) => ReactNode;
 }
 
-export function QueryView<Value>({ query, what, skeleton, onCancel, children }: QueryViewProps<Value>) {
+export function QueryView<Value>({
+  query,
+  what,
+  skeleton,
+  onCancel,
+  longDescription,
+  children,
+}: QueryViewProps<Value>) {
   const retry = () => void query.refetch();
   // Con la API apagada la consulta sigue pendiente y se reintenta sola (queries.ts).
   const apiDown = query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
@@ -34,7 +47,7 @@ export function QueryView<Value>({ query, what, skeleton, onCancel, children }: 
     // Pendiente y sin pedir: se canceló (o la consulta está desactivada).
     if (query.fetchStatus === 'idle') return <CancelledState onRetry={retry} />;
     if (apiDown) return <ApiDownState onRetry={retry} />;
-    if (onCancel) return <LongTaskState what={what} onCancel={onCancel} />;
+    if (onCancel) return <LongTaskState what={what} description={longDescription} onCancel={onCancel} />;
     return (
       <div role="status" aria-busy="true" aria-label={`Cargando ${what}`}>
         {skeleton ?? <SectionSkeleton />}
@@ -69,6 +82,7 @@ export function QueryView<Value>({ query, what, skeleton, onCancel, children }: 
           </AlertAction>
         </Alert>
       )}
+      {refreshing && onCancel && <RecalcBar what={what} onCancel={onCancel} />}
       <div
         aria-busy={refreshing}
         className={refreshing ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}
@@ -76,6 +90,25 @@ export function QueryView<Value>({ query, what, skeleton, onCancel, children }: 
         {children(query.data as Value)}
       </div>
     </div>
+  );
+}
+
+/** Recalculando un cálculo largo: cronómetro y «Cancelar», sin tapar el resultado anterior. */
+function RecalcBar({ what, onCancel }: { what: string; onCancel: () => void }) {
+  const seconds = useElapsedSeconds();
+  return (
+    <Card size="sm" className="flex-row items-center gap-2.5 px-4 py-2.5 shadow-none">
+      <LoaderCircleIcon aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+      <span role="status" className="flex-1 text-sm">
+        <span className="font-[510]">Recalculando {what}</span> {/* Sin anunciar: un número que cambia cada segundo. */}
+        <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+          {formatElapsed(seconds)}
+        </span>
+      </span>
+      <Button variant="secondary" size="sm" onClick={onCancel}>
+        Cancelar
+      </Button>
+    </Card>
   );
 }
 
