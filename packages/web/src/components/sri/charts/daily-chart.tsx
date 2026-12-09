@@ -186,7 +186,7 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
   );
 
   const table = (
-    <Table>
+    <Table label={`Tabla de ${group.title}`}>
       <TableHeader>
         <TableRow>
           <TableHead>Día</TableHead>

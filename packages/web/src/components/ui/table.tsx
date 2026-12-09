@@ -1,9 +1,43 @@
 import * as React from 'react';
 import { cn } from 'cn';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+/** Si el contenido es más ancho que el contenedor, y vuelve a mirarlo cada vez que cambia el tamaño de uno u otro. */
+function useOverflowsX(container: React.RefObject<HTMLElement | null>): boolean {
+  const [overflows, setOverflows] = React.useState(false);
+  React.useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const check = () => setOverflows(element.scrollWidth > element.clientWidth);
+    // Al montar ya se sabe: el observador avisa en el siguiente fotograma, y una pestaña oculta no los pinta.
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [container]);
+  return overflows;
+}
+
+interface TableProps extends React.ComponentProps<'table'> {
+  /**
+   * El nombre de la región cuando la tabla no cabe y se desplaza: entonces se
+   * enfoca y se recorre con las flechas, también sin nada enfocable dentro.
+   * Si cabe, no es una parada más del teclado.
+   */
+  label: string;
+}
+
+function Table({ className, label, ...props }: TableProps) {
+  const container = React.useRef<HTMLDivElement>(null);
+  const scrolls = useOverflowsX(container);
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      ref={container}
+      data-slot="table-container"
+      // Anillo hacia dentro: algunas tablas van a sangre en una card que recorta lo que sobresale.
+      className="relative w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
+      {...(scrolls ? { role: 'region', 'aria-label': label, tabIndex: 0 } : {})}
+    >
       <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );

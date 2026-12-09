@@ -116,7 +116,7 @@ export function SriGauge({ total, steps }: SriGaugeProps) {
 /** La tabla gemela del medidor: cada clase con su intervalo y, en la actual, la estimación. */
 export function SriClassTable({ total, steps }: SriGaugeProps) {
   return (
-    <Table>
+    <Table label="Tabla de las clases del SRI">
       <TableCaption className="sr-only">Clases del SRI y en cuál cae la estimación</TableCaption>
       <TableHeader>
         <TableRow>

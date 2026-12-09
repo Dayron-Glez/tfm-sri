@@ -120,7 +120,7 @@ export function CoverageBar({ parts, simulated }: CoverageBarProps) {
   );
 
   const table = (
-    <Table>
+    <Table label="Tabla de la cobertura">
       <TableHeader>
         <TableRow>
           <TableHead>Servicios</TableHead>

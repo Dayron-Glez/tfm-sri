@@ -430,7 +430,7 @@ function AccuracyCard({
 function AccuracyTable({ items, weeks }: { items: readonly AccuracyItem[]; weeks: readonly CampaignWeek[] }) {
   return (
     <div className="mt-3.5 pb-2">
-      <Table>
+      <Table label="Tabla del acierto por servicio">
         <TableHeader>
           <TableRow>
             <TableHead className="pr-2.5 pl-5.5">Servicio</TableHead>
@@ -877,7 +877,7 @@ function AxisLabel({
 function StabilityTable({ points }: { points: readonly StabilityPoint[] }) {
   return (
     <div className="mt-3.5">
-      <Table>
+      <Table label="Tabla de la estabilidad">
         <TableHeader>
           <TableRow>
             <TableHead className="pr-2.5 pl-5.5">Semana</TableHead>
@@ -1095,7 +1095,7 @@ function ChangesCard({
         <p className="m-0 px-5.5 pt-3.5 pb-5 text-sm text-muted-foreground">{emptyText}</p>
       ) : (
         <div className="mt-3">
-          <Table>
+          <Table label="Tabla de los cambios de nivel">
             <TableHeader>
               <TableRow>
                 {CHANGE_COLUMNS.map((column) => (
@@ -1161,7 +1161,7 @@ function SimulatedInRealCard({ rows }: { rows: ReturnType<typeof simulatedRowsIn
         actions={<SimulatedBadge />}
       />
       <div className="mt-3">
-        <Table>
+        <Table label="Tabla de lo que usa datos simulados">
           <TableHeader>
             <TableRow>
               <TableHead className="pl-5.5">Servicio</TableHead>

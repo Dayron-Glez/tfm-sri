@@ -169,7 +169,7 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
             </Button>
           </div>
         ) : (
-          <Table>
+          <Table label="Tabla de los servicios evaluados con regla">
             <TableCaption className="sr-only">Servicios evaluados con regla</TableCaption>
             <TableHeader>
               <TableRow>
