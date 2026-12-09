@@ -190,8 +190,10 @@ export function LongTaskState({ what, onCancel }: LongTaskStateProps) {
       <div className="flex w-full flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted-foreground">Tiempo transcurrido</span>
-          {/* Sin aria-live: un número que cambia cada segundo no se anuncia. */}
-          <span className="text-2xl font-semibold tabular-nums">{formatElapsed(seconds)}</span>
+          {/* Oculto: dentro de la región viva, un número que cambia cada segundo se anunciaría sin parar. */}
+          <span aria-hidden="true" className="text-[28px] font-[590] tracking-[-0.022em] tabular-nums">
+            {formatElapsed(seconds)}
+          </span>
         </div>
         <div
           role="progressbar"
@@ -201,7 +203,7 @@ export function LongTaskState({ what, onCancel }: LongTaskStateProps) {
           <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary dark:bg-muted-foreground motion-safe:animate-indeterminate motion-reduce:w-full motion-reduce:opacity-40" />
         </div>
         <span className="text-left text-xs text-muted-foreground">
-          La primera vez tarda en torno a un minuto; después sale de la caché del motor al instante.
+          La primera vez puede tardar unos minutos; después sale de la caché al instante.
         </span>
       </div>
     </StateView>
