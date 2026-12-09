@@ -73,6 +73,11 @@ const FileImportSourceSchema = z
 
 const InstallationBase = {
   id: IdSchema,
+  /**
+   * Nombre legible en castellano («Calefactor del baño»), cuando el del tipo
+   * no basta para reconocerla. La web lo usa en lugar del tipo (D-108).
+   */
+  name: z.string().trim().min(1).optional(),
   type: InstallationTypeSchema,
   zone: z.string().min(1),
   serves: z.array(IdSchema).min(1).optional(),

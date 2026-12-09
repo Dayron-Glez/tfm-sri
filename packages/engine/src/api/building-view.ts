@@ -33,6 +33,7 @@ export function buildingDetail(
     })),
     installations: profile.installations.map((installation) => ({
       id: installation.id,
+      name: installation.name ?? null,
       type: installation.type,
       zone: installation.zone,
       serves: installation.serves ?? [],
@@ -48,18 +49,19 @@ export function buildingDetail(
       // La aplicabilidad sale del mismo catálogo: si falta un servicio, el error está antes de la API.
       const service = servicesById.get(item.serviceId);
       if (!service) throw new Error(`El catálogo no tiene ${item.serviceId}`);
-      return serviceView(item, service.name_es, service.domain);
+      return serviceView(item, service);
     }),
     ruleServices: Object.keys(RULE_CAPABILITIES),
     warnings: applicability.warnings,
   };
 }
 
-function serviceView(item: ServiceApplicability, name: string, domain: string): ServiceApplicabilityView {
+function serviceView(item: ServiceApplicability, service: Catalog['services'][number]): ServiceApplicabilityView {
   return {
     serviceId: item.serviceId,
-    name,
-    domain,
+    name: service.name_es,
+    shortName: service.short_es,
+    domain: service.domain,
     state: item.state,
     presenceSource: item.presence.source,
     declaredLevel: item.declaredLevel ?? null,

@@ -92,6 +92,18 @@ describe('perfil: validación cruzada', () => {
     ]);
   });
 
+  it('name es opcional y no puede estar vacío (D-108)', () => {
+    const parse = (name?: string) =>
+      ProfileSchema.safeParse({
+        ...base,
+        installations: [{ id: 'x', type: 'circuit_meter', zone: 'a', declarative: true, name }],
+      });
+    expect(parse().success).toBe(true);
+    expect(parse('Lavadora').data?.installations[0]?.name).toBe('Lavadora');
+    expect(parse('').success).toBe(false);
+    expect(parse('  ').success).toBe(false);
+  });
+
   it('origin vale measured por defecto', () => {
     const profile = ProfileSchema.parse({
       ...base,
@@ -119,6 +131,12 @@ describe('config/edificios/seville-house.yaml', () => {
     expect(find('kitchen_environment')?.origin).toBe('simulated');
     expect(find('ducted_ac_f0')?.origin).toBe('simulated');
     expect(find('office_environment')?.origin).toBe('measured');
+  });
+
+  it('nombra las instalaciones que el tipo no distingue (D-108)', () => {
+    expect(find('bathroom_f2_heater')?.name).toBe('Calefactor del baño');
+    expect(find('washing_machine')?.name).toBe('Lavadora');
+    expect(find('inverter')?.name).toBeUndefined();
   });
 
   it('salón y cocina los sirve el mismo equipo (para H-1a)', () => {

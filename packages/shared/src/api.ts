@@ -55,10 +55,13 @@ export const ZoneViewSchema = z
  *   simulados (instalación virtual, D-28).
  * - `declarative`: sin datos, cuenta en el cuestionario (D-24).
  * - `metrics`: lo que mide, según sus mapas; vacío si no tiene series propias.
+ * - `name`: el nombre legible del perfil («Calefactor del baño»), o null si
+ *   basta el del tipo (D-108).
  */
 export const InstallationViewSchema = z
   .object({
     id: z.string(),
+    name: z.string().nullable(),
     type: InstallationTypeSchema,
     zone: z.string(),
     serves: z.array(z.string()),
@@ -90,10 +93,14 @@ export const MissingCapabilityViewSchema = z
   })
   .strict();
 
+/** El nombre corto del catálogo (`short_es`), para las listas: «Horario de la climatización» (D-108). */
+const ShortNameSchema = z.string();
+
 export const ServiceApplicabilityViewSchema = z
   .object({
     serviceId: z.string(),
     name: z.string(),
+    shortName: ShortNameSchema,
     domain: z.string(),
     state: ApplicabilityStateSchema,
     presenceSource: PresenceSourceSchema,
@@ -190,6 +197,7 @@ export const EstimateResponseSchema = z
         .object({
           serviceId: z.string(),
           name: z.string(),
+          shortName: ShortNameSchema,
           domain: z.string(),
           status: z.enum(SERVICE_STATUSES),
           levels: z.array(z.number().int()),
@@ -258,6 +266,7 @@ export const ServiceEvidenceSchema = z
     ...WindowSchema,
     serviceId: z.string(),
     name: z.string(),
+    shortName: ShortNameSchema,
     domain: z.string(),
     levels: z.array(z.object({ level: z.number().int(), description: z.string() }).strict()),
     /** Desde qué acuerdo es alta la confianza (config/umbrales.yaml): la web marca el corte en el acuerdo. */

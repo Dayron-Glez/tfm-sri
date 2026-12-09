@@ -23,9 +23,10 @@ export interface ServiceListItem {
 
 export interface ServiceListGroup {
   serviceId: string;
-  serviceName: string;
+  /** El nombre corto del catálogo (D-108). */
+  serviceShortName: string;
   items: ServiceListItem[];
-  /** «L-1a, Control de la iluminación…: 2 unidades». */
+  /** «L-1a, Luz según ocupación: 2 unidades». */
   label: string;
 }
 
@@ -41,7 +42,7 @@ export function serviceListGroups(rows: readonly UnitRow[], missingData: Readonl
   for (const row of rows) {
     let group = groups.get(row.serviceId);
     if (!group) {
-      group = { serviceId: row.serviceId, serviceName: row.serviceName, items: [], label: '' };
+      group = { serviceId: row.serviceId, serviceShortName: row.serviceShortName, items: [], label: '' };
       groups.set(row.serviceId, group);
     }
     const missing = missingData.has(row.key);
@@ -57,7 +58,7 @@ export function serviceListGroups(rows: readonly UnitRow[], missingData: Readonl
   }
   return [...groups.values()].map((group) => ({
     ...group,
-    label: `${group.serviceId}, ${group.serviceName}: ${units(group.items.length)}`,
+    label: `${group.serviceId}, ${group.serviceShortName}: ${units(group.items.length)}`,
   }));
 }
 

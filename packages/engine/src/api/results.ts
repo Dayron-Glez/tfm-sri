@@ -98,6 +98,7 @@ export class ResultStore {
       services: estimate.services.map((score) => ({
         serviceId: score.serviceId,
         name: servicesById.get(score.serviceId)?.name_es ?? score.serviceId,
+        shortName: servicesById.get(score.serviceId)?.short_es ?? score.serviceId,
         domain: score.domain,
         status: score.status,
         levels: score.levels,
@@ -122,6 +123,7 @@ export class ResultStore {
       ...windowFields(profile, result.window),
       serviceId,
       name: service.name_es,
+      shortName: service.short_es,
       domain: service.domain,
       levels: service.levels.map((level) => ({ level: level.level, description: level.description_es })),
       confidenceThresholds: { high: this.options.setupConfig.thresholds.confidence.high },

@@ -197,7 +197,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
             >
               <div className="flex min-w-0 items-center gap-2 px-3.5 pt-2.5 pb-0.5">
                 <ServiceTag size="sm">{group.serviceId}</ServiceTag>
-                <span className="truncate text-[13px] font-[590] tracking-[-0.011em]">{group.serviceName}</span>
+                <span className="truncate text-[13px] font-[590] tracking-[-0.011em]">{group.serviceShortName}</span>
               </div>
               {group.items.map((item) => {
                 const current = item.key === selectedKey;

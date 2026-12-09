@@ -111,6 +111,7 @@
       "domain": "heating",
       "name_en": "Heat emission control",
       "name_es": "Control de la emisión de calor",
+      "short_es": "Emisión de calor",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -200,6 +201,7 @@
       "domain": "heating",
       "name_en": "Emission control for TABS (heating mode)",
       "name_es": "Control de la emisión de los sistemas termoactivos (TABS) (modo calefacción)",
+      "short_es": "Calefacción termoactiva",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -277,6 +279,7 @@
       "domain": "heating",
       "name_en": "Control of distribution fluid temperature (supply or return air flow or water flow) - Similar function can be applied to the control of direct electric heating networks",
       "name_es": "Control de la temperatura del fluido de distribución (caudal de aire o de agua de impulsión o de retorno). Una función similar puede aplicarse al control de las redes de calefacción eléctrica directa",
+      "short_es": "Temperatura de distribución del calor",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -339,6 +342,7 @@
       "domain": "heating",
       "name_en": "Control of distribution pumps in networks",
       "name_es": "Control de las bombas de distribución en las redes",
+      "short_es": "Bombas de calefacción",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -429,6 +433,7 @@
       "domain": "heating",
       "name_en": "Thermal Energy Storage (TES) for building heating (excluding TABS)",
       "name_es": "Almacenamiento de energía térmica (TES) para la calefacción del edificio (excluidos los TABS)",
+      "short_es": "Almacenamiento de calor",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -505,6 +510,7 @@
       "domain": "heating",
       "name_en": "Heat generator control (all except heat pumps)",
       "name_es": "Control del generador de calor (todos salvo bombas de calor)",
+      "short_es": "Generador de calor",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -567,6 +573,7 @@
       "domain": "heating",
       "name_en": "Heat generator control (for heat pumps)",
       "name_es": "Control del generador de calor (bombas de calor)",
+      "short_es": "Bomba de calor",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -643,6 +650,7 @@
       "domain": "heating",
       "name_en": "Sequencing in case of different heat generators",
       "name_es": "Secuenciación en caso de varios generadores de calor",
+      "short_es": "Varios generadores de calor",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -733,6 +741,7 @@
       "domain": "heating",
       "name_en": "Report information regarding HEATING system performance",
       "name_es": "Información sobre el rendimiento del sistema de CALEFACCIÓN",
+      "short_es": "Información de la calefacción",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -822,6 +831,7 @@
       "domain": "heating",
       "name_en": "Flexibility and grid interaction",
       "name_es": "Flexibilidad e interacción con la red",
+      "short_es": "Flexibilidad de la calefacción",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -911,6 +921,7 @@
       "domain": "dhw",
       "name_en": "Control of DHW storage charging (with direct electric heating or integrated electric heat pump)",
       "name_es": "Control de la carga del acumulador de ACS (con calentamiento eléctrico directo o bomba de calor eléctrica integrada)",
+      "short_es": "Carga eléctrica del ACS",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -987,6 +998,7 @@
       "domain": "dhw",
       "name_en": "Control of DHW storage charging (using hot water generation)",
       "name_es": "Control de la carga del acumulador de ACS (con generador de agua caliente)",
+      "short_es": "Carga del ACS con generador",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -1063,6 +1075,7 @@
       "domain": "dhw",
       "name_en": "Control of DHW storage charging (with solar collector and supplementary heat generation)",
       "name_es": "Control de la carga del acumulador de ACS (con captadores solares y generación de apoyo)",
+      "short_es": "ACS solar con apoyo",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -1139,6 +1152,7 @@
       "domain": "dhw",
       "name_en": "Sequencing in case of different DHW generators",
       "name_es": "Secuenciación entre varios generadores de ACS",
+      "short_es": "Varios generadores de ACS",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -1229,6 +1243,7 @@
       "domain": "dhw",
       "name_en": "Report information regarding domestic hot water performance",
       "name_es": "Información sobre el rendimiento del agua caliente sanitaria",
+      "short_es": "Información del ACS",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -1319,6 +1334,7 @@
       "domain": "cooling",
       "name_en": "Cooling emission control",
       "name_es": "Control de la emisión de frío",
+      "short_es": "Emisión de frío",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -1408,6 +1424,7 @@
       "domain": "cooling",
       "name_en": "Emission control for TABS (cooling mode)",
       "name_es": "Control de la emisión en sistemas termoactivos (TABS, modo frío)",
+      "short_es": "Refrigeración termoactiva",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -1485,6 +1502,7 @@
       "domain": "cooling",
       "name_en": "Control of distribution network chilled water temperature (supply or return)",
       "name_es": "Control de la temperatura del agua fría de distribución (impulsión o retorno)",
+      "short_es": "Temperatura del agua fría",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -1547,6 +1565,7 @@
       "domain": "cooling",
       "name_en": "Control of distribution pumps in networks",
       "name_es": "Control de las bombas de distribución",
+      "short_es": "Bombas de refrigeración",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -1637,6 +1656,7 @@
       "domain": "cooling",
       "name_en": "Interlock: avoiding simultaneous heating and cooling in the same room",
       "name_es": "Enclavamiento: evitar calefacción y refrigeración simultáneas en la misma estancia",
+      "short_es": "Sin calor y frío simultáneos",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -1698,6 +1718,7 @@
       "domain": "cooling",
       "name_en": "Control of Thermal Energy Storage (TES) operation",
       "name_es": "Control del almacenamiento térmico (TES)",
+      "short_es": "Almacenamiento de frío",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -1774,6 +1795,7 @@
       "domain": "cooling",
       "name_en": "Generator control for cooling",
       "name_es": "Control del generador de frío",
+      "short_es": "Generador de frío",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -1849,6 +1871,7 @@
       "domain": "cooling",
       "name_en": "Sequencing of different cooling generators",
       "name_es": "Secuenciación entre varios generadores de frío",
+      "short_es": "Varios generadores de frío",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -1939,6 +1962,7 @@
       "domain": "cooling",
       "name_en": "Report information regarding cooling system performance",
       "name_es": "Información sobre el rendimiento del sistema de refrigeración",
+      "short_es": "Información de la refrigeración",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -2028,6 +2052,7 @@
       "domain": "cooling",
       "name_en": "Flexibility and grid interaction",
       "name_es": "Flexibilidad e interacción con la red",
+      "short_es": "Flexibilidad de la refrigeración",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -2117,6 +2142,7 @@
       "domain": "ventilation",
       "name_en": "Supply air flow control at the room level",
       "name_es": "Control del caudal de aire de impulsión por estancia",
+      "short_es": "Ventilación por estancia",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -2206,6 +2232,7 @@
       "domain": "ventilation",
       "name_en": "Air flow or pressure control at the air handler level",
       "name_es": "Control del caudal o la presión en la unidad de tratamiento de aire",
+      "short_es": "Caudal de ventilación central",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -2295,6 +2322,7 @@
       "domain": "ventilation",
       "name_en": "Heat recovery control: prevention of overheating",
       "name_es": "Control de la recuperación de calor: evitar el sobrecalentamiento",
+      "short_es": "Recuperación de calor",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -2357,6 +2385,7 @@
       "domain": "ventilation",
       "name_en": "Supply air temperature control at the air handling unit level",
       "name_es": "Control de la temperatura del aire de impulsión en la unidad de tratamiento",
+      "short_es": "Temperatura del aire impulsado",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -2433,6 +2462,7 @@
       "domain": "ventilation",
       "name_en": "Free cooling with mechanical ventilation system",
       "name_es": "Enfriamiento gratuito con ventilación mecánica",
+      "short_es": "Enfriamiento gratuito",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -2508,6 +2538,7 @@
       "domain": "ventilation",
       "name_en": "Reporting information regarding IAQ",
       "name_es": "Información sobre la calidad del aire interior",
+      "short_es": "Información del aire interior",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -2583,6 +2614,7 @@
       "domain": "lighting",
       "name_en": "Occupancy control for indoor lighting",
       "name_es": "Control de la iluminación interior por ocupación",
+      "short_es": "Luz según ocupación",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -2658,6 +2690,7 @@
       "domain": "lighting",
       "name_en": "Control artificial lighting power based on daylight levels",
       "name_es": "Control de la luz artificial según la luz natural",
+      "short_es": "Luz según la luz natural",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -2747,6 +2780,7 @@
       "domain": "dynamic_envelope",
       "name_en": "Window solar shading control",
       "name_es": "Control de las protecciones solares de las ventanas",
+      "short_es": "Protecciones solares",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -2837,6 +2871,7 @@
       "domain": "dynamic_envelope",
       "name_en": "Window open/closed control, combined with HVAC system",
       "name_es": "Control de ventanas abiertas o cerradas combinado con la climatización",
+      "short_es": "Ventanas y climatización",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -2913,6 +2948,7 @@
       "domain": "dynamic_envelope",
       "name_en": "Reporting information regarding performance of dynamic building envelope systems",
       "name_es": "Información sobre el rendimiento de los sistemas de envolvente dinámica",
+      "short_es": "Información de la envolvente",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -3003,6 +3039,7 @@
       "domain": "electricity",
       "name_en": "Reporting information regarding local electricity generation",
       "name_es": "Información sobre la generación eléctrica local",
+      "short_es": "Información de la generación",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -3093,6 +3130,7 @@
       "domain": "electricity",
       "name_en": "Storage of (locally generated) electricity",
       "name_es": "Almacenamiento de la electricidad (generada localmente)",
+      "short_es": "Almacenamiento de electricidad",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -3182,6 +3220,7 @@
       "domain": "electricity",
       "name_en": "Optimizing self-consumption of locally generated electricity",
       "name_es": "Optimización del autoconsumo de la electricidad generada localmente",
+      "short_es": "Autoconsumo solar",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -3257,6 +3296,7 @@
       "domain": "electricity",
       "name_en": "Control of combined heat and power plant (CHP)",
       "name_es": "Control de la planta de cogeneración (CHP)",
+      "short_es": "Planta de cogeneración",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -3319,6 +3359,7 @@
       "domain": "electricity",
       "name_en": "Support of (micro)grid operation modes",
       "name_es": "Funcionamiento en (micro)red",
+      "short_es": "Funcionamiento en microrred",
       "max_level": 3,
       "counts_when_absent": false,
       "levels": [
@@ -3394,6 +3435,7 @@
       "domain": "electricity",
       "name_en": "Reporting information regarding energy storage",
       "name_es": "Información sobre el almacenamiento de energía",
+      "short_es": "Información del almacenamiento",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -3483,6 +3525,7 @@
       "domain": "electricity",
       "name_en": "Reporting information regarding electricity consumption",
       "name_es": "Información sobre el consumo eléctrico",
+      "short_es": "Información del consumo eléctrico",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -3572,6 +3615,7 @@
       "domain": "ev_charging",
       "name_en": "EV Charging Capacity",
       "name_es": "Capacidad de recarga de vehículos eléctricos",
+      "short_es": "Capacidad de recarga",
       "max_level": 4,
       "counts_when_absent": false,
       "levels": [
@@ -3662,6 +3706,7 @@
       "domain": "ev_charging",
       "name_en": "EV Charging Grid balancing",
       "name_es": "Equilibrado con la red de la recarga de vehículos eléctricos",
+      "short_es": "Recarga y red eléctrica",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -3723,6 +3768,7 @@
       "domain": "ev_charging",
       "name_en": "EV charging information and connectivity",
       "name_es": "Información y conectividad de la recarga de vehículos eléctricos",
+      "short_es": "Información de la recarga",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -3784,6 +3830,7 @@
       "domain": "monitoring_control",
       "name_en": "Run time management of HVAC systems",
       "name_es": "Gestión del horario de funcionamiento de la climatización",
+      "short_es": "Horario de la climatización",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -3859,6 +3906,7 @@
       "domain": "monitoring_control",
       "name_en": "Detecting faults of technical building systems and providing support to the diagnosis of these faults",
       "name_es": "Detección de fallos de los sistemas técnicos del edificio y ayuda a su diagnóstico",
+      "short_es": "Detección de fallos",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -3934,6 +3982,7 @@
       "domain": "monitoring_control",
       "name_en": "Occupancy detection: connected services",
       "name_es": "Detección de ocupación: servicios conectados",
+      "short_es": "Detección de ocupación",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -3995,6 +4044,7 @@
       "domain": "monitoring_control",
       "name_en": "Central reporting of TBS performance and energy use",
       "name_es": "Información central del rendimiento y el consumo de los sistemas técnicos",
+      "short_es": "Información central del consumo",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [
@@ -4070,6 +4120,7 @@
       "domain": "monitoring_control",
       "name_en": "Smart Grid Integration",
       "name_es": "Integración con la red inteligente",
+      "short_es": "Integración con la red inteligente",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -4131,6 +4182,7 @@
       "domain": "monitoring_control",
       "name_en": "Reporting information regarding demand side management performance and operation",
       "name_es": "Información sobre el rendimiento y el funcionamiento de la gestión de la demanda",
+      "short_es": "Información de gestión de demanda",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -4192,6 +4244,7 @@
       "domain": "monitoring_control",
       "name_en": "Override of DSM control",
       "name_es": "Anulación del control de la gestión de la demanda",
+      "short_es": "Anulación de gestión de demanda",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
@@ -4281,6 +4334,7 @@
       "domain": "monitoring_control",
       "name_en": "Single platform that allows automated control & coordination between TBS + optimization of energy flow based on occupancy, weather and grid signals",
       "name_es": "Plataforma única que permite el control automático y la coordinación entre sistemas técnicos y la optimización de los flujos de energía según la ocupación, el tiempo y las señales de la red",
+      "short_es": "Plataforma única de control",
       "max_level": 3,
       "counts_when_absent": true,
       "levels": [

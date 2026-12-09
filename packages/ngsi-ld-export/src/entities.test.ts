@@ -120,6 +120,7 @@ describe('entidades NGSI-LD', () => {
         {
           serviceId: 'MC-3',
           name: 'x',
+          shortName: 'x',
           domain: 'heating',
           status: 'inferred',
           levels: [0],

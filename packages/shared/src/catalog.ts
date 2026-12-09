@@ -107,6 +107,8 @@ const ServiceSchema = z
     domain: DomainSchema,
     name_en: z.string().min(1),
     name_es: z.string().min(1),
+    /** Nombre corto propio para la web, de 2 a 5 palabras («Horario de la climatización», D-108). */
+    short_es: z.string().min(1),
     max_level: z.number().int().min(0),
     /** Triaje de la hoja: si cuenta en el máximo aunque el edificio no tenga el servicio. */
     counts_when_absent: z.boolean(),
@@ -192,6 +194,17 @@ export const CatalogSchema = z
     serviceIds.forEach((id, index) => {
       if (serviceIds.indexOf(id) !== index) {
         ctx.addIssue({ code: 'custom', message: `Servicio repetido: ${id}`, path: ['services', index] });
+      }
+    });
+    // La web enseña el nombre corto sin el código: dos servicios con el mismo no se distinguirían.
+    const shortNames = catalog.services.map((service) => service.short_es);
+    shortNames.forEach((name, index) => {
+      if (shortNames.indexOf(name) !== index) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Nombre corto repetido: ${name}`,
+          path: ['services', index, 'short_es'],
+        });
       }
     });
     for (const ids of [catalog.criteria.map((criterion) => criterion.id), catalog.domains.map((domain) => domain.id)]) {
