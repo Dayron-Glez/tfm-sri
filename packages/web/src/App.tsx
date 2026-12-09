@@ -10,6 +10,7 @@ import type { Selection } from './api/client.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
 import type { EngineState } from './components/sri/engine-status.tsx';
+import { useAnnounce } from './components/sri/live-region.tsx';
 import { QueryView } from './components/sri/query-view.tsx';
 import { recalcDisabled, recalcVariant, showsScope } from './components/sri/recalc-view.ts';
 import { SectionBoundary } from './components/sri/section-boundary.tsx';
@@ -39,6 +40,7 @@ export function App() {
   const apiDown = useApiDown();
   const fetching = useIsFetching() > 0;
   const engine: EngineState = apiDown ? 'down' : fetching || recalculate.isPending ? 'busy' : 'connected';
+  useAnnounceEngine(engine);
   const section = sectionInfo(route.section);
   // Lo que enseñan los estados de la sección decide si «Recalcular» es la acción principal.
   const [situations, reportSituation] = useSectionSituations();
@@ -136,6 +138,25 @@ export function App() {
       </SidebarProvider>
     </SectionSituationContext>
   );
+}
+
+/**
+ * Anuncia que el motor deja de responder y que vuelve, una vez para toda la
+ * web. «Calculando…» no se anuncia: cambia en cada consulta. Mientras se
+ * vuelve a probar, el motor pasa por «busy» sin haber vuelto.
+ */
+function useAnnounceEngine(engine: EngineState) {
+  const announce = useAnnounce();
+  const down = useRef(false);
+  useEffect(() => {
+    if (engine === 'down' && !down.current) {
+      down.current = true;
+      announce('El motor no responde');
+    } else if (engine === 'connected' && down.current) {
+      down.current = false;
+      announce('El motor vuelve a responder');
+    }
+  }, [engine, announce]);
 }
 
 interface SectionContentProps {

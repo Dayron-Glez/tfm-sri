@@ -27,8 +27,6 @@ interface StateViewProps {
   /** Lo que va entre el texto y los botones: un comando, un cronómetro, el detalle técnico… */
   children?: ReactNode;
   actions?: ReactNode;
-  /** Un fallo se anuncia en el acto; lo demás, cuando el lector de pantalla acabe. */
-  urgent?: boolean;
   /**
    * Si el estado lleva la acción principal de la vista (un botón default), cuál
    * es: «Recalcular» la cede mientras se vea (recalc-view.ts).
@@ -36,22 +34,11 @@ interface StateViewProps {
   situation?: SectionSituation;
 }
 
-export function StateView({
-  illustration,
-  title,
-  description,
-  children,
-  actions,
-  urgent = false,
-  situation,
-}: StateViewProps) {
+export function StateView({ illustration, title, description, children, actions, situation }: StateViewProps) {
   useReportSectionSituation(situation);
+  // Sin región viva propia: los cambios de estado los anuncia QueryView en la de la web (live-region.tsx).
   return (
-    <Empty
-      role={urgent ? 'alert' : 'status'}
-      aria-live={urgent ? 'assertive' : 'polite'}
-      className="rounded-xl border border-solid bg-card px-6 py-10"
-    >
+    <Empty className="rounded-xl border border-solid bg-card px-6 py-10">
       <EmptyHeader className="max-w-md">
         <EmptyMedia>{illustration}</EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
@@ -96,7 +83,6 @@ export function ApiDownState({ onRetry }: { onRetry: () => void }) {
   };
   return (
     <StateView
-      urgent
       situation="api-down"
       illustration={<ApiDownIllustration />}
       title="El motor no está en marcha"
@@ -134,7 +120,6 @@ const MAX_CONTRACT_ISSUES = 8;
 export function ErrorState({ error, retrying, onRetry }: { error: Error; retrying: boolean; onRetry: () => void }) {
   return (
     <StateView
-      urgent
       situation="error"
       illustration={<ErrorIllustration />}
       title="No se pudo cargar esta sección"
@@ -196,10 +181,7 @@ export function LongTaskState({ what, description, startedAt, onCancel }: LongTa
       <div className="flex w-full flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted-foreground">Tiempo transcurrido</span>
-          {/* Oculto: dentro de la región viva, un número que cambia cada segundo se anunciaría sin parar. */}
-          <span aria-hidden="true" className="text-[28px] font-[590] tracking-[-0.022em] tabular-nums">
-            {formatElapsed(seconds)}
-          </span>
+          <span className="text-[28px] font-[590] tracking-[-0.022em] tabular-nums">{formatElapsed(seconds)}</span>
         </div>
         <div
           role="progressbar"

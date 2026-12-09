@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createQueryClient } from './api/queries.ts';
 import { App } from './App.tsx';
+import { LiveRegionProvider } from './components/sri/live-region.tsx';
 import { Toaster } from './components/ui/sonner.tsx';
 import { TooltipProvider } from './components/ui/tooltip.tsx';
 import './styles.css';
@@ -29,7 +30,9 @@ createRoot(root).render(
     >
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <App />
+          <LiveRegionProvider>
+            <App />
+          </LiveRegionProvider>
           <Toaster position="bottom-right" />
         </TooltipProvider>
       </QueryClientProvider>

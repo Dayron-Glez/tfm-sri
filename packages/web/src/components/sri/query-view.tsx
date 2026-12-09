@@ -6,7 +6,7 @@
 // esperan a LONG_AFTER_MS: lo que sale de la caché no enseña el cronómetro.
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { ApiUnavailableError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatElapsed } from '@/format';
+import { useAnnounce } from './live-region';
 import { ApiDownState, CancelledState, ErrorState, LongTaskState, useElapsedSeconds } from './state-view';
 
 interface QueryViewProps<Value> {
@@ -48,29 +49,30 @@ export function QueryView<Value>({
   // Con la API apagada la consulta sigue pendiente y se reintenta sola (queries.ts).
   const apiDown = query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
   const longSince = useLongWait(onCancel !== undefined && query.isFetching && !apiDown);
+  const refreshing = query.isFetching;
+  const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
+  const kind = viewKind(query, apiDown, onCancel !== undefined && longSince !== undefined, showRecalcBar);
+  useAnnounceKind(kind, what, recalcWhat);
 
-  if (query.isPending) {
-    // Pendiente y sin pedir: se canceló (o la consulta está desactivada).
-    if (query.fetchStatus === 'idle') return <CancelledState onRetry={retry} />;
-    if (apiDown) return <ApiDownState onRetry={retry} />;
-    if (onCancel && longSince !== undefined) {
-      return <LongTaskState what={what} description={longDescription} startedAt={longSince} onCancel={onCancel} />;
-    }
+  if (kind === 'cancelled') return <CancelledState onRetry={retry} />;
+  if (kind === 'api-down') return <ApiDownState onRetry={retry} />;
+  if (kind === 'long-task' && onCancel) {
+    return <LongTaskState what={what} description={longDescription} startedAt={longSince} onCancel={onCancel} />;
+  }
+  if (kind === 'loading') {
     return (
-      <div role="status" aria-busy="true" aria-label={`Cargando ${what}`}>
+      <div aria-busy="true">
+        <span className="sr-only">Cargando {what}…</span>
         {skeleton ?? <SectionSkeleton />}
       </div>
     );
   }
-
-  if (query.isError && query.data === undefined) {
+  if (kind === 'error' && query.error) {
     return <ErrorState error={query.error} retrying={query.isFetching} onRetry={retry} />;
   }
 
   // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado.
-  const refreshing = query.isFetching;
   const updateFailed = apiDown || (query.isError && !refreshing);
-  const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
   return (
     <div className={cn('flex flex-col', showRecalcBar ? 'gap-5' : 'gap-4')}>
       {updateFailed && (
@@ -102,6 +104,46 @@ export function QueryView<Value>({
   );
 }
 
+/** Lo que enseña la consulta: uno de los estados comunes, o el resultado (recalculándose o no). */
+type ViewKind = 'cancelled' | 'api-down' | 'long-task' | 'loading' | 'error' | 'recalculating' | 'result';
+
+function viewKind(
+  query: UseQueryResult<unknown>,
+  apiDown: boolean,
+  longWait: boolean,
+  showRecalcBar: boolean,
+): ViewKind {
+  if (query.isPending) {
+    // Pendiente y sin pedir: se canceló (o la consulta está desactivada).
+    if (query.fetchStatus === 'idle') return 'cancelled';
+    if (apiDown) return 'api-down';
+    return longWait ? 'long-task' : 'loading';
+  }
+  if (query.isError && query.data === undefined) return 'error';
+  return showRecalcBar ? 'recalculating' : 'result';
+}
+
+/**
+ * Lo que se anuncia al pasar a cada estado. La API apagada la anuncia el estado
+ * del motor (App), una vez para toda la web; cargar y el resultado se ven sin aviso.
+ */
+function useAnnounceKind(kind: ViewKind, what: string, recalcWhat: string) {
+  const announce = useAnnounce();
+  const announced = useRef<ViewKind | undefined>(undefined);
+  useEffect(() => {
+    if (announced.current === kind) return;
+    announced.current = kind;
+    const messages: Partial<Record<ViewKind, string>> = {
+      cancelled: 'Cálculo cancelado',
+      'long-task': `Calculando ${what}`,
+      error: `No se pudo cargar ${what}`,
+      recalculating: `Recalculando ${recalcWhat}`,
+    };
+    const message = messages[kind];
+    if (message !== undefined) announce(message);
+  }, [kind, what, recalcWhat, announce]);
+}
+
 /** Lo que espera una consulta antes de pasar de «cargando» a cálculo largo (tablero «Estado»). */
 const LONG_AFTER_MS = 800;
 
@@ -131,7 +173,7 @@ function RecalcBar({ what, startedAt, onCancel }: { what: string; startedAt: num
   return (
     <Card size="sm" className="flex-row items-center gap-2.5 px-4 py-2.5 shadow-none">
       <LoaderCircleIcon aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
-      <span role="status" className="flex-1 text-sm">
+      <span className="flex-1 text-sm">
         <span className="font-[510]">Recalculando {what}</span> {/* Sin anunciar: un número que cambia cada segundo. */}
         <span aria-hidden="true" className="text-muted-foreground tabular-nums">
           {formatElapsed(seconds)}
