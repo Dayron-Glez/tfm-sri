@@ -4,7 +4,7 @@
 // vía para leer un valor. La evidencia lo usa compacto (tablero «Evidencia»):
 // la cabecera en una línea, con el metadato junto al título, y como card en el
 // panel o como figura sin card, separada por filetes, en la página.
-import { ChartBarIcon, ChartColumnIcon, ChartLineIcon, TableIcon } from 'lucide-react';
+import { ChartBarIcon, ChartColumnIcon, ChartLineIcon, GaugeIcon, TableIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   Card,
@@ -39,7 +39,7 @@ interface ChartFrameProps {
   /** Sustituye a «simulado»: la insignia de origen de la evidencia, que también dice «medido». */
   badge?: ReactNode;
   /** El icono del botón «Gráfica». */
-  kind: 'line' | 'columns' | 'bars';
+  kind: 'line' | 'columns' | 'bars' | 'gauge';
   legend?: readonly LegendItem[];
   chart: ReactNode;
   table: ReactNode;
@@ -112,7 +112,7 @@ export function ViewToggle({
   view: View;
   onChange: (view: View) => void;
 }) {
-  const ChartIcon = kind === 'line' ? ChartLineIcon : kind === 'bars' ? ChartBarIcon : ChartColumnIcon;
+  const ChartIcon = { line: ChartLineIcon, columns: ChartColumnIcon, bars: ChartBarIcon, gauge: GaugeIcon }[kind];
   return (
     <ToggleGroup
       aria-label={`Ver ${title} como`}

@@ -22,6 +22,7 @@ import { MeasureMore } from '../components/sri/measure-more.tsx';
 import { ServiceClassification } from '../components/sri/service-classification.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
+import { SimulatedBadge } from '../components/sri/simulated-badge.tsx';
 import { Card, CardContent } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { cn } from 'cn';
@@ -82,7 +83,7 @@ function Building({ detail, simulation, stale, serviceHref }: BuildingProps) {
         <Card size="sm" role="note" aria-label="Edificio simulado">
           <CardContent className="flex-row flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 flex-1 text-sm text-muted-foreground">{simulatedBuildingNotice(detail)}</p>
-            <ServiceTag variant="simulated">simulado</ServiceTag>
+            <SimulatedBadge />
           </CardContent>
         </Card>
       )}

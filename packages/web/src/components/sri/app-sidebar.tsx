@@ -95,7 +95,10 @@ export function AppSidebar({ route, buildings, current, engine, onNavigate }: Ap
       <SidebarFooter className="gap-3">
         <DatabaseSwitch
           database={route.database}
-          onChange={(database: ApiDatabase) => onNavigate({ ...route, database })}
+          onChange={(database: ApiDatabase) => {
+            onNavigate({ ...route, database });
+            closeOnMobile();
+          }}
         />
         <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
           <EngineStatus state={engine} />

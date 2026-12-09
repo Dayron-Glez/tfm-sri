@@ -2,7 +2,7 @@
 // unidades con regla agrupadas por servicio; a la derecha, la evidencia de la
 // abierta, la misma que el panel del resumen. Cada fila es un enlace
 // #servicios/<servicio>/<unidad>, así que cada evidencia se puede compartir.
-// Los nombres salen del perfil y de la API; lo simulado lleva su punto y su
+// Los nombres salen del perfil y de la API; lo simulado lleva su matraz y su
 // insignia (D-28).
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { CalendarIcon, CalendarX2Icon, CheckIcon, LinkIcon } from 'lucide-react';
@@ -12,6 +12,7 @@ import type { EstimateResponse, BuildingDetail } from '@sri/shared/api';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, estimateQuery, serviceEvidenceQuery } from '../api/queries.ts';
 import { EvidenceHeader } from '../components/sri/evidence-header.tsx';
+import { OriginMark } from '../components/sri/origin-mark.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { EvidenceSkeleton, UnitEvidence, type Period } from '../components/sri/unit-evidence.tsx';
@@ -229,9 +230,10 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                           : 'font-normal text-muted-foreground group-hover/unit:text-foreground',
                       )}
                     >
-                      <span className="truncate">{item.row.place.label}</span>
-                      {item.row.simulated && <OriginDot kind="simulated" />}
-                      {item.missingData && <OriginDot kind="missing" />}
+                      {/* Salta de línea en vez de cortarse: a 390 px, «Aire por conductos · Salón, planta baja» no cabe. */}
+                      <span className="min-w-0 wrap-break-word">{item.row.place.label}</span>
+                      {item.row.simulated && <OriginMark kind="simulated" />}
+                      {item.missingData && <OriginMark kind="missing" />}
                     </span>
                     <ListLevel level={item.row.level} maxLevel={item.row.maxLevel} />
                   </a>
@@ -242,12 +244,12 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
         </div>
         <div className="flex flex-wrap gap-x-3.5 gap-y-1 border-t px-3.5 py-2.5 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <OriginDot kind="simulated" />
+            <OriginMark kind="simulated" />
             datos simulados
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <OriginDot kind="missing" />
-            faltan datos
+            <OriginMark kind="missing" />
+            sin datos
           </span>
         </div>
       </Card>
@@ -272,16 +274,6 @@ function ListLevel({ level, maxLevel }: { level: number | null; maxLevel: number
     <span aria-hidden="true" className="text-xs/normal whitespace-nowrap text-muted-foreground tabular-nums">
       <b className="text-[13px] font-[590] text-foreground">{level}</b> de {maxLevel}
     </span>
-  );
-}
-
-/** El punto de una fila: violeta si usa datos simulados, rojo si le faltan días. Lo dice también su etiqueta. */
-function OriginDot({ kind }: { kind: 'simulated' | 'missing' }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn('size-1.5 shrink-0 rounded-full', kind === 'simulated' ? 'bg-simulated' : 'bg-destructive-mark')}
-    />
   );
 }
 

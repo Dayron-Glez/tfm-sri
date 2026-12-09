@@ -222,7 +222,7 @@ function InstallationsTable({ detail, origins, filter, matches }: InstallationsT
   const nameOf = (id: string) => short.get(id) ?? id;
   return (
     <div className="flex flex-col">
-      <Table>
+      <Table label="Tabla de las instalaciones">
         <TableHeader>
           <TableRow>
             <TableHead>Instalación</TableHead>

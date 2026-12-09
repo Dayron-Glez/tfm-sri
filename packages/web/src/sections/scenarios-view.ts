@@ -465,6 +465,15 @@ export function stabilitySlots(item: AccuracyItem, weeks: readonly CampaignWeek[
   });
 }
 
+/**
+ * Una fila de la tabla gemela del acierto: el resultado de cada semana de la
+ * campaña, «pendiente» si aún no se ha comparado y null si se comparó sin esta unidad.
+ */
+export function accuracyWeekResults(item: AccuracyItem, weeks: readonly CampaignWeek[]): (WeekResult | null)[] {
+  const byWeek = new Map(item.rows.map((row) => [weekKey(row.periodFrom, row.week), rowResult(row)]));
+  return weeks.map((week) => byWeek.get(week.key) ?? (week.state === 'compared' ? null : 'pending'));
+}
+
 /** «MC-3, Calefactor del baño · planta 2: acierta 4 de 6 semanas, 5 pendientes.» */
 export function stabilityAria(item: AccuracyItem, pendingWeeks: number): string {
   const pending = pendingWeeks > 0 ? `, ${plural(pendingWeeks, 'pendiente', 'pendientes')}` : '';

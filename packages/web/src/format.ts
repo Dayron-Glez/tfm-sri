@@ -56,11 +56,6 @@ export function pageTitle(section: string, building: string | undefined): string
   return [section, building, 'SRI'].filter((part) => part !== undefined).join(' · ');
 }
 
-/** `*` es el edificio entero (una unidad de E-4, por ejemplo). */
-export function placeLabel(unitId: string): string {
-  return unitId === '*' ? 'edificio' : unitId;
-}
-
 export const DATABASE_LABELS: Record<ApiDatabase, string> = {
   sri_real: 'Vivienda (sri_real)',
   sri_sim: 'Simulación (sri_sim)',
@@ -78,7 +73,7 @@ export const APPLICABILITY_LABELS: Record<ServiceApplicabilityView['state'], str
   absent_scored_zero: 'ausente (cuenta 0)',
   declarative: 'declarativo',
   rule: 'con regla',
-  missing_data: 'faltan datos',
+  missing_data: 'sin datos',
   inferable_no_rule: 'inferible sin regla',
   partial: 'parcial',
 };

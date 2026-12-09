@@ -54,10 +54,11 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
         if (next) setDraft(period);
       }}
     >
+      {/* En el móvil, solo el icono: el periodo lo dicen la etiqueta del botón y el panel al abrirlo. */}
       <PopoverTrigger render={<Button variant="secondary" aria-label={`Periodo: ${periodLabel(period)}. Cambiar`} />}>
         <CalendarIcon />
-        {periodLabel(period)}
-        <ChevronDownIcon className="text-muted-foreground" />
+        <span className="max-md:hidden">{periodLabel(period)}</span>
+        <ChevronDownIcon className="text-muted-foreground max-md:hidden" />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <PopoverHeader>
@@ -73,7 +74,8 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
           Últimos 7 días
         </Button>
         <form onSubmit={apply} className="flex flex-col gap-3">
-          <FieldGroup className="grid grid-cols-2 gap-3">
+          {/* Por debajo de md los campos van a 16 px (sin zoom en iOS): en dos columnas se cortaría la fecha. */}
+          <FieldGroup className="grid gap-3 md:grid-cols-2">
             <Field>
               <FieldLabel htmlFor={fromId}>Desde</FieldLabel>
               <Input

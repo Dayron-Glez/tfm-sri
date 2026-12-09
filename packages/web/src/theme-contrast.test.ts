@@ -159,10 +159,13 @@ const FOCUS_PAIRS: readonly Pair[] = [
   ['primary', 'sidebar'],
   ['simulated', 'sidebar'],
   ['sidebar-primary', 'muted', 'oscuro'],
-  // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
+  // Los contornos de las casillas «inferible» y «sin datos» sobre la card.
   ['cls', 'card'],
-  // El punto del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
+  // El icono del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
   ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),
+  // El contorno y las rayas de «falla» en el acierto por servicio, sobre la card y la fila elegida.
+  ['destructive-mark', 'card'],
+  ['destructive-mark', 'muted'],
   // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
   // En claro, chart-2 se queda en #f47230 (D-98) y no llega: llevan un contorno foreground, que ya pasa como texto.
   ['chart-2', 'card', 'oscuro'],

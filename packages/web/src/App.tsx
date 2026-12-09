@@ -95,7 +95,7 @@ export function App() {
           {route.database === 'sri_sim' && (
             <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
           )}
-          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+          <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
             <div className="flex items-center gap-3">
               <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-primary sm:flex dark:border-muted-foreground/70 dark:bg-muted dark:text-foreground">
                 <section.icon className="size-5" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function App() {
                 }
               </QueryView>
             </div>
-          </div>
+          </main>
         </SidebarInset>
       </SidebarProvider>
     </SectionSituationContext>

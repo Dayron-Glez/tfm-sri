@@ -64,11 +64,11 @@ describe('lista de servicios con regla', () => {
     expect(groups[1]!.label).toBe('L-2, Corto L-2: 1 unidad');
   });
 
-  it('cada fila dice su nivel, si es simulada y si le faltan datos', () => {
+  it('cada fila dice su nivel, si es simulada y si está sin datos', () => {
     const [first] = serviceListGroups(rows, new Set(['L-1a|bedroom_f3']));
     expect(first!.items.map((item) => [item.missingData, item.label])).toEqual([
       [false, 'L-1a, Lugar living_room: desconocido, datos simulados'],
-      [true, 'L-1a, Lugar bedroom_f3: nivel 0 de 4, faltan datos'],
+      [true, 'L-1a, Lugar bedroom_f3: nivel 0 de 4, sin datos'],
     ]);
   });
 

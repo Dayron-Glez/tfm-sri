@@ -1,7 +1,10 @@
 // Cabecera de la página: plegar la barra, dónde se está (Breadcrumb), el
 // periodo, copiar el enlace a la vista y «Recalcular».
+import { useQuery } from '@tanstack/react-query';
 import { CopyIcon } from 'lucide-react';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
+import { buildingDetailQuery } from '@/api/queries';
 import { Badge } from '@/components/ui/badge';
 import {
   Breadcrumb,
@@ -15,8 +18,9 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { placeLabel } from '@/format';
 import { formatHash, type HashRoute } from '@/routing/hash-route';
+import { placeName, placeNames, type Place } from '@/sections/places';
+import { cn } from 'cn';
 import { PeriodPicker } from './period-picker';
 import { RecalcButton } from './recalc-button';
 import type { RecalcVariant } from './recalc-view';
@@ -57,15 +61,18 @@ export function SiteHeader({
   onRecalculate,
 }: SiteHeaderProps) {
   const section = sectionInfo(route.section);
+  // El nombre del lugar sale del perfil, como en la página; la miga no enseña ids internos.
+  const detail = useQuery({ ...buildingDetailQuery(buildingId ?? ''), enabled: buildingId !== undefined });
+  const places = useMemo(() => (detail.data ? placeNames(detail.data) : new Map<string, Place>()), [detail.data]);
   const serviceCrumb =
     route.serviceId === undefined
       ? undefined
       : route.unitId === undefined
         ? route.serviceId
-        : `${route.serviceId} · ${placeLabel(route.unitId)}`;
+        : `${route.serviceId} · ${placeName(places, route.unitId).label}`;
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80">
+    <header className="sticky top-0 z-10 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 py-2 backdrop-blur supports-backdrop-filter:bg-background/80">
       <SidebarTrigger size="icon" className="-ml-1" aria-label="Plegar o desplegar la barra lateral (Ctrl+B)" />
       <Separator orientation="vertical" className="mr-1 data-vertical:h-4" />
       <Breadcrumb className="min-w-0 flex-1">
@@ -76,7 +83,8 @@ export function SiteHeader({
               <BreadcrumbSeparator className="hidden md:block" />
             </>
           )}
-          <BreadcrumbItem>
+          {/* En el móvil, con una unidad abierta, solo la unidad: la sección ya la dice el h1. */}
+          <BreadcrumbItem className={cn(serviceCrumb !== undefined && 'max-md:hidden')}>
             {serviceCrumb === undefined ? (
               <BreadcrumbPage>{section.title}</BreadcrumbPage>
             ) : (
@@ -87,39 +95,39 @@ export function SiteHeader({
           </BreadcrumbItem>
           {serviceCrumb !== undefined && (
             <>
-              <BreadcrumbSeparator />
+              <BreadcrumbSeparator className="max-md:hidden" />
               <BreadcrumbItem className="min-w-0">
-                <BreadcrumbPage className="truncate">{serviceCrumb}</BreadcrumbPage>
+                {/* Salta de línea en vez de cortarse; la cabecera crece si hace falta. */}
+                <BreadcrumbPage className="leading-snug">{serviceCrumb}</BreadcrumbPage>
               </BreadcrumbItem>
             </>
           )}
         </BreadcrumbList>
       </Breadcrumb>
       <div className="flex items-center gap-2">
-        <div className="hidden items-center gap-2 md:flex">
-          {section.scope === undefined ? (
-            <PeriodPicker
-              period={{ from: route.from, to: route.to }}
-              onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
-            />
-          ) : (
-            showScope && (
-              <Badge variant="outline" size="lg">
-                {section.scope}
-              </Badge>
-            )
-          )}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button variant="ghost" size="icon" aria-label="Copiar el enlace a esta vista" onClick={copyLink} />
-              }
-            >
-              <CopyIcon />
-            </TooltipTrigger>
-            <TooltipContent>Copiar el enlace a esta vista</TooltipContent>
-          </Tooltip>
-        </div>
+        {/* El periodo y el enlace también en el móvil, en iconos; el alcance es solo un aviso y ahí no cabe. */}
+        {section.scope === undefined ? (
+          <PeriodPicker
+            period={{ from: route.from, to: route.to }}
+            onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
+          />
+        ) : (
+          showScope && (
+            <Badge variant="outline" size="lg" className="max-md:hidden">
+              {section.scope}
+            </Badge>
+          )
+        )}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button variant="ghost" size="icon" aria-label="Copiar el enlace a esta vista" onClick={copyLink} />
+            }
+          >
+            <CopyIcon />
+          </TooltipTrigger>
+          <TooltipContent>Copiar el enlace a esta vista</TooltipContent>
+        </Tooltip>
         <RecalcButton
           refreshing={refreshing}
           variant={recalcVariant}

@@ -86,7 +86,7 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
   );
 
   const table = (
-    <Table>
+    <Table label="Tabla de las funcionalidades clave">
       <TableHeader>
         <TableRow>
           <TableHead>Funcionalidad clave</TableHead>

@@ -475,7 +475,7 @@ function InstallationsCard({
         </div>
       ) : (
         <>
-          <Table className="mt-3.5 @max-xl/datos:block">
+          <Table label="Tabla de las instalaciones" className="mt-3.5 @max-xl/datos:block">
             <caption className="sr-only">Instalaciones del edificio y estado de sus series en las últimas 24 h</caption>
             <TableHeader className="@max-xl/datos:hidden">
               <TableRow className="hover:bg-transparent">
