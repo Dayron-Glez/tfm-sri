@@ -137,7 +137,7 @@ installations:
     source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
 
   - id: solar_dhw # solar térmica con controlador Chromagen, sin comunicaciones (D-24)
-    name: Solar térmica
+    name: Acumulador solar
     type: dhw_heater
     zone: '*'
     declarative: true
