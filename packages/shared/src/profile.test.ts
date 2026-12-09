@@ -133,6 +133,12 @@ describe('config/edificios/seville-house.yaml', () => {
     expect(find('office_environment')?.origin).toBe('measured');
   });
 
+  it('nombra las instalaciones que el tipo no distingue (D-108)', () => {
+    expect(find('bathroom_f2_heater')?.name).toBe('Calefactor del baño');
+    expect(find('washing_machine')?.name).toBe('Lavadora');
+    expect(find('inverter')?.name).toBeUndefined();
+  });
+
   it('salón y cocina los sirve el mismo equipo (para H-1a)', () => {
     expect(find('ducted_ac_f0')?.serves).toEqual(['living_room', 'kitchen']);
   });

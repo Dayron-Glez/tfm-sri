@@ -17,6 +17,7 @@ zones:
   - { id: bedroom_f3, kind: interior, floor: 3, use: bedroom }
   - { id: exterior, kind: exterior }
 
+# name: nombre legible de la instalación cuando el de su tipo no basta (D-108).
 installations:
   # ── Planta 3: hardware real ────────────────────────────────────────────────
   # El split de la oficina ya no se mide: su enchufe y el contacto de ventana
@@ -32,6 +33,7 @@ installations:
   # plafón es LED integrado y no se toca la instalación (D-51). La potencia
   # dice si la luz está encendida; el enchufe es el actuador del escenario 2.
   - id: bedroom_f3_light
+    name: Lámpara de la mesita
     type: lighting_circuit
     zone: bedroom_f3
     ratedPower: 5
@@ -40,6 +42,7 @@ installations:
       devices: [{ id: bedroom_f3_lamp, model: S60ZBTPF }]
 
   - id: bedroom_f3_environment
+    name: Sensor de presencia
     type: environment_sensor
     zone: bedroom_f3
     connector: mqtt-z2m
@@ -47,6 +50,7 @@ installations:
       devices: [{ id: bedroom_f3_presence, model: SNZB-03P }]
 
   - id: washing_machine
+    name: Lavadora
     type: circuit_meter
     zone: bedroom_f3
     connector: mqtt-z2m
@@ -99,6 +103,7 @@ installations:
   # 1). El enchufe S60ZBTPF solo mide y, en el escenario 2, corta la corriente
   # con la ventana abierta (DE-2): nunca lo enciende (su manual lo prohíbe).
   - id: bathroom_f2_heater
+    name: Calefactor del baño
     type: heating_emitter
     zone: bathroom_f2
     serves: [bathroom_f2]
@@ -107,6 +112,7 @@ installations:
       devices: [{ id: bathroom_f2_heater, model: S60ZBTPF }]
 
   - id: bathroom_f2_environment
+    name: Contacto de la ventana
     type: environment_sensor
     zone: bathroom_f2
     connector: mqtt-z2m
@@ -131,6 +137,7 @@ installations:
     source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
 
   - id: solar_dhw # solar térmica con controlador Chromagen, sin comunicaciones (D-24)
+    name: Solar térmica
     type: dhw_heater
     zone: '*'
     declarative: true

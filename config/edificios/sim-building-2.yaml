@@ -54,6 +54,7 @@ installations:
 
   # ── Agua caliente: termo eléctrico con un enchufe medido ──────────────────
   - id: dhw_heater
+    name: Termo eléctrico
     type: dhw_heater
     zone: kitchen
     origin: simulated
