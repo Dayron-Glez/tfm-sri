@@ -1,8 +1,10 @@
 // La ventana de cálculo: los últimos 7 días completos (lo que pone la API si no
 // se pide otra) o unas fechas. «Hasta» es el último día incluido; la API pide
-// el siguiente (`to` sin incluir), y la conversión la hace addDays.
+// el siguiente (`to` sin incluir), y la conversión la hace addDays. Las fechas
+// se aplican al pulsar «Aplicar» (o Intro): cada cambio de un campo de fecha,
+// también cada flecha del teclado, era una navegación y una consulta nueva.
 import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -30,11 +32,28 @@ interface PeriodPickerProps {
 export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
   const fromId = useId();
   const lastDayId = useId();
-  const lastDay = period.to === undefined ? '' : addDays(period.to, -1);
+  const [open, setOpen] = useState(false);
+  // Lo que se está escribiendo; se reinicia al abrir con el periodo vigente.
+  const [draft, setDraft] = useState<Period>(period);
+  const lastDay = draft.to === undefined ? '' : addDays(draft.to, -1);
   const custom = period.from !== undefined || period.to !== undefined;
+  const choose = (next: Period) => {
+    setOpen(false);
+    onChange(next);
+  };
+  const apply = (event: FormEvent) => {
+    event.preventDefault();
+    choose(draft);
+  };
 
   return (
-    <Popover>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setDraft(period);
+      }}
+    >
       <PopoverTrigger render={<Button variant="secondary" aria-label={`Periodo: ${periodLabel(period)}. Cambiar`} />}>
         <CalendarIcon />
         {periodLabel(period)}
@@ -49,34 +68,39 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
           variant={custom ? 'outline' : 'secondary'}
           aria-pressed={!custom}
           className="justify-start"
-          onClick={() => onChange({})}
+          onClick={() => choose({})}
         >
           Últimos 7 días
         </Button>
-        <FieldGroup className="grid grid-cols-2 gap-3">
-          <Field>
-            <FieldLabel htmlFor={fromId}>Desde</FieldLabel>
-            <Input
-              id={fromId}
-              type="date"
-              value={period.from ?? ''}
-              max={lastDay || undefined}
-              onChange={(event) => onChange({ ...period, from: event.target.value || undefined })}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={lastDayId}>Hasta (incluido)</FieldLabel>
-            <Input
-              id={lastDayId}
-              type="date"
-              value={lastDay}
-              min={period.from}
-              onChange={(event) =>
-                onChange({ ...period, to: event.target.value ? addDays(event.target.value, 1) : undefined })
-              }
-            />
-          </Field>
-        </FieldGroup>
+        <form onSubmit={apply} className="flex flex-col gap-3">
+          <FieldGroup className="grid grid-cols-2 gap-3">
+            <Field>
+              <FieldLabel htmlFor={fromId}>Desde</FieldLabel>
+              <Input
+                id={fromId}
+                type="date"
+                value={draft.from ?? ''}
+                max={lastDay || undefined}
+                onChange={(event) => setDraft({ ...draft, from: event.target.value || undefined })}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={lastDayId}>Hasta (incluido)</FieldLabel>
+              <Input
+                id={lastDayId}
+                type="date"
+                value={lastDay}
+                min={draft.from}
+                onChange={(event) =>
+                  setDraft({ ...draft, to: event.target.value ? addDays(event.target.value, 1) : undefined })
+                }
+              />
+            </Field>
+          </FieldGroup>
+          <Button type="submit" className="self-end">
+            Aplicar
+          </Button>
+        </form>
       </PopoverContent>
     </Popover>
   );
