@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SECTION_IDS } from '../../routing/hash-route.ts';
-import { recalcDisabled, recalcVariant, showsScope, type RecalcContext } from './recalc-view.ts';
+import { recalcDisabled, recalcOutcome, recalcVariant, showsScope, type RecalcContext } from './recalc-view.ts';
 
 const context = (overrides: Partial<RecalcContext>): RecalcContext => ({
   section: 'resumen',
@@ -69,5 +69,27 @@ describe('alcance de la cabecera', () => {
     expect(showsScope(['no-diary'])).toBe(false);
     expect(showsScope([])).toBe(true);
     expect(recalcVariant(context({ section: 'escenarios', situations: ['no-diary'] }))).toBe('default');
+  });
+});
+
+describe('cómo acabó «Recalcular»', () => {
+  const done = { isInvalidated: false, status: 'success' } as const;
+  it('recalculada solo si todas las consultas activas se han calculado de nuevo', () => {
+    expect(recalcOutcome([done, done])).toBe('done');
+    expect(recalcOutcome([])).toBe('done');
+  });
+
+  it('al cancelar, la consulta vuelve a su resultado anterior pero sigue invalidada', () => {
+    expect(recalcOutcome([done, { isInvalidated: true, status: 'success' }])).toBe('cancelled');
+    expect(recalcOutcome([{ isInvalidated: true, status: 'pending' }])).toBe('cancelled');
+  });
+
+  it('un fallo pesa más que una cancelación', () => {
+    expect(
+      recalcOutcome([
+        { isInvalidated: true, status: 'success' },
+        { isInvalidated: true, status: 'error' },
+      ]),
+    ).toBe('failed');
   });
 });

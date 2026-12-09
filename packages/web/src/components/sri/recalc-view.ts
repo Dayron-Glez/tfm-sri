@@ -1,6 +1,6 @@
 // Cuándo «Recalcular» es la acción principal de la vista (D-105), cuándo no se
-// puede pulsar y cuándo la cabecera no enseña el alcance de la sección. Puro,
-// con tests.
+// puede pulsar, cómo acabó y cuándo la cabecera no enseña el alcance de la
+// sección. Puro, con tests.
 //
 // En oscuro el botón default es el único lima de la vista: si la sección ya
 // enseña su propia acción principal («Probar ahora», «Reintentar», «Calcular
@@ -70,4 +70,20 @@ export function recalcDisabled(situations: readonly SectionSituation[]): boolean
 /** El chip del alcance («Toda la campaña») sobra si el edificio no tiene diario: no hay campaña. */
 export function showsScope(situations: readonly SectionSituation[]): boolean {
   return !situations.includes('no-diary');
+}
+
+/** Cómo acabó un «Recalcular»: todo calculado de nuevo, se dejó de esperar algo o algo falló. */
+export type RecalcOutcome = 'done' | 'cancelled' | 'failed';
+
+/**
+ * Por el estado de las consultas activas del edificio al terminar: la que sigue
+ * invalidada no se ha calculado de nuevo. Si falló, tiene error; si se canceló,
+ * vuelve a su resultado anterior sin error, y no se puede decir «recalculada».
+ */
+export function recalcOutcome(
+  queries: readonly { isInvalidated: boolean; status: 'pending' | 'success' | 'error' }[],
+): RecalcOutcome {
+  const unfinished = queries.filter((query) => query.isInvalidated);
+  if (unfinished.some((query) => query.status === 'error')) return 'failed';
+  return unfinished.length > 0 ? 'cancelled' : 'done';
 }
