@@ -3,6 +3,7 @@
 // inferencia de cada semana ya está hecha. Los resultados con datos simulados
 // nunca entran en el resumen real (D-28): van en el suyo, aparte.
 import { addDays, diaryLevel, type DiaryEntry } from '@sri/shared';
+import { LOW_DATA_COVERAGE } from '@sri/shared/api';
 import type { RuleUnit } from './applicability.ts';
 import type { Confidence } from './confidence/confidence.ts';
 import { diaryPeriods } from './dataset/calendar.ts';
@@ -164,9 +165,6 @@ export function compareWithDiary(
     ),
   };
 }
-
-/** Por debajo de esto, una semana se cuenta como con pocos datos en la tabla de cobertura. */
-export const LOW_DATA_COVERAGE = 0.9;
 
 /** La cobertura de datos de un servicio en la campaña, real o simulada. */
 export interface CoverageSummary {

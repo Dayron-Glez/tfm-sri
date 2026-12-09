@@ -7,7 +7,7 @@
 //
 // «Desconocido» cuenta como no acierto en el porcentaje (D-93), pero se pinta
 // «sin juzgar», no como un fallo.
-import type { ComparisonResponse, Confidence } from '@sri/shared/api';
+import { LOW_DATA_COVERAGE, type ComparisonResponse, type Confidence } from '@sri/shared/api';
 import { formatDayShort, formatNumber, formatShare } from '../format.ts';
 import { placeName, type Place } from './places.ts';
 
@@ -18,9 +18,6 @@ type Change = Summary['changes'][number];
 type RuleLevel = Row['inferred'];
 
 const UNKNOWN = 'desconocido' as const;
-
-/** Por debajo de esto, una comparación tiene huecos (la misma frontera que `sri compare`, D-98). */
-export const LOW_DATA_COVERAGE = 0.9;
 
 /** Espacio duro: «28 nov» no se parte y el « ·» nunca empieza línea. */
 const NBSP = String.fromCharCode(0xa0);

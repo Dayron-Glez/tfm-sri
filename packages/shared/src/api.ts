@@ -334,6 +334,12 @@ const ComparisonSummarySchema = z
   })
   .strict();
 
+/**
+ * Por debajo de esta cobertura, una comparación tiene pocos datos: la frontera
+ * de `sri compare` y de la web, que así no se separan (D-98, D-110).
+ */
+export const LOW_DATA_COVERAGE = 0.9;
+
 /** Una semana de la campaña que aún no ha acabado en la base real (D-110). */
 const PendingWeekSchema = z
   .object({
