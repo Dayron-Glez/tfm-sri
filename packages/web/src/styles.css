@@ -316,6 +316,23 @@
   }
 }
 
+/* Movimiento reducido: tw-animate-css no trae media query, y el Sheet, la barra
+   lateral, el Switch y los chevrones animan con transiciones. Duración casi nula
+   y no `none`, para que las animaciones de entrada acaben en su estado final y
+   Base UI reciba el fin de las de salida. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Parcial en la clasificación: rayado diagonal en dos tintes del azul. */
 @utility bg-stripes-cls {
   background-image: repeating-linear-gradient(
