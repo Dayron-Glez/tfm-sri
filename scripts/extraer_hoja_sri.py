@@ -214,6 +214,7 @@ def updated_service(service, official, impacts, version):
         'domain': service['domain'],
         'name_en': service['name_en'],
         'name_es': service['name_es'],
+        'short_es': service['short_es'],
         'max_level': service['max_level'],
         'counts_when_absent': official['counts_when_absent'],
         'levels': service['levels'],

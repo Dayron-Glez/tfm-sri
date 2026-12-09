@@ -95,6 +95,25 @@ describe('config/catalogo.json', () => {
     expect(catalog.services).toHaveLength(METHOD_B_SERVICE_COUNT);
   });
 
+  it('cada servicio tiene un nombre corto de 2 a 5 palabras, sin repetir (D-108)', () => {
+    const shortNames = catalog.services.map((service) => service.short_es);
+    for (const name of shortNames)
+      expect(name.split(' ').length).toSatisfy((words: number) => words >= 2 && words <= 5);
+    expect(new Set(shortNames).size).toBe(METHOD_B_SERVICE_COUNT);
+    expect(find('MC-3')?.short_es).toBe('Horario de la climatización');
+    expect(find('E-4')?.short_es).toBe('Autoconsumo solar');
+  });
+
+  it('el esquema exige el nombre corto y lo rechaza repetido', () => {
+    const parsesWith = (change: (services: Record<string, unknown>[]) => void) => {
+      const copy = structuredClone(catalog);
+      change(copy.services);
+      return CatalogSchema.safeParse(copy).success;
+    };
+    expect(parsesWith((services) => delete services[0]?.short_es)).toBe(false);
+    expect(parsesWith((services) => (services[1] = { ...services[1], short_es: services[0]?.short_es }))).toBe(false);
+  });
+
   it('los 8 servicios con regla existen con su código oficial y son inferibles', () => {
     for (const id of ['H-1a', 'MC-3', 'V-1a', 'L-1a', 'L-2', 'DE-2', 'E-3', 'E-4']) {
       expect(find(id)?.tfm.class).toBe('I');

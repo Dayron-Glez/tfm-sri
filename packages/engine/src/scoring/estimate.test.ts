@@ -34,6 +34,7 @@ function service(id: string, domain: Domain, levels: Partial<Impacts>[]): Catalo
     domain,
     name_en: id,
     name_es: id,
+    short_es: id,
     max_level: levels.length - 1,
     counts_when_absent: false,
     levels: levels.map((values, level) => ({
