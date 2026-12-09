@@ -247,7 +247,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
           </span>
           <span className="inline-flex items-center gap-1.5">
             <OriginDot kind="missing" />
-            faltan datos
+            sin datos
           </span>
         </div>
       </Card>

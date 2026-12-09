@@ -53,7 +53,7 @@ export function serviceListGroups(rows: readonly UnitRow[], missingData: Readonl
       unitId: row.unitId,
       row,
       missingData: missing,
-      label: `${row.serviceId}, ${row.place.label}: ${level}${row.simulated ? ', datos simulados' : ''}${missing ? ', faltan datos' : ''}`,
+      label: `${row.serviceId}, ${row.place.label}: ${level}${row.simulated ? ', datos simulados' : ''}${missing ? ', sin datos' : ''}`,
     });
   }
   return [...groups.values()].map((group) => ({

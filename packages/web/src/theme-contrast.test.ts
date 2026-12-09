@@ -159,7 +159,7 @@ const FOCUS_PAIRS: readonly Pair[] = [
   ['primary', 'sidebar'],
   ['simulated', 'sidebar'],
   ['sidebar-primary', 'muted', 'oscuro'],
-  // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
+  // Los contornos de las casillas «inferible» y «sin datos» sobre la card.
   ['cls', 'card'],
   // El punto del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
   ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),

@@ -78,7 +78,7 @@ export const APPLICABILITY_LABELS: Record<ServiceApplicabilityView['state'], str
   absent_scored_zero: 'ausente (cuenta 0)',
   declarative: 'declarativo',
   rule: 'con regla',
-  missing_data: 'faltan datos',
+  missing_data: 'sin datos',
   inferable_no_rule: 'inferible sin regla',
   partial: 'parcial',
 };

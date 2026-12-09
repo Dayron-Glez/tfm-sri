@@ -383,7 +383,7 @@ export const STATE_ORDER: readonly ApplicabilityState[] = [
 
 export interface ServiceTile {
   service: ServiceApplicabilityView;
-  /** Un punto: la regla usa datos simulados, o faltan datos para evaluarla. */
+  /** Una marca: la regla usa datos simulados, o está sin datos para evaluarla. */
   mark: 'simulated' | 'missing' | undefined;
   /** Solo las que tienen regla abren su evidencia en Servicios. */
   link: boolean;
@@ -479,16 +479,16 @@ export function domainDescription(row: Pick<DomainRow, 'name' | 'tiles'>): strin
   return `${row.name}, ${services}: ${listPhrase(parts)}`;
 }
 
-/** Cada punto en la leyenda del mosaico: «faltan datos», como el estado. */
+/** Cada marca en la leyenda del mosaico: «sin datos», como el estado. */
 export const TILE_MARK_LEGEND: Record<NonNullable<ServiceTile['mark']>, string> = {
   simulated: 'regla con datos simulados',
-  missing: 'faltan datos',
+  missing: 'sin datos',
 };
 
 /** Lo que dice el punto de una casilla, para el tooltip y los lectores; empieza como su leyenda. */
 export const TILE_MARK_LABELS: Record<NonNullable<ServiceTile['mark']>, string> = {
   simulated: 'se evalúa con datos simulados',
-  missing: 'faltan datos de alguna de sus instalaciones',
+  missing: 'sin datos de alguna de sus instalaciones',
 };
 
 /** Lo que se declaró en el cuestionario: «nivel 2 declarado» o que falta la respuesta; nada si no es declarativo. */
@@ -614,7 +614,7 @@ export function measureMore(detail: BuildingDetail): MeasureItem[] {
     const text =
       service.state === 'rule'
         ? `${service.name}. Hoy se evalúa con datos simulados: con esto se podría evaluar con datos medidos.`
-        : `${service.name}. Hoy faltan datos para evaluarlo: con esto se evaluaría con datos medidos.`;
+        : `${service.name}. Hoy está sin datos: con esto se evaluaría con datos medidos.`;
     return [{ serviceId: service.serviceId, metric: first, what, text, link: service.state === 'rule' }];
   });
 }

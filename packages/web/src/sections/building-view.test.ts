@@ -331,7 +331,7 @@ describe('clasificación de los servicios', () => {
     ]);
   });
 
-  it('solo las casillas con regla abren su evidencia; un punto si usa datos simulados o si faltan datos', () => {
+  it('solo las casillas con regla abren su evidencia; una marca si usa datos simulados o si está sin datos', () => {
     const tiles = classificationRows(house, realOrigins(), false).flatMap((row) => row.tiles);
     const byId = (id: string) => tiles.find((tile) => tile.service.serviceId === id)!;
     expect([byId('H-1').link, byId('H-1').mark]).toEqual([true, 'simulated']);
@@ -379,11 +379,11 @@ describe('clasificación de los servicios', () => {
     expect(tileDescription(heating!.tiles[0]!)).toBe(
       'H-1, Servicio H-1: con regla, se evalúa con datos simulados. Abrir en Servicios',
     );
-    // El punto rojo de «faltan datos» no repite el estado; en una regla, sí lo dice.
-    expect(tileDescription(lighting!.tiles[1]!)).toBe('L-2, Servicio L-2: faltan datos');
+    // La marca de «sin datos» no repite el estado; en una regla, sí lo dice.
+    expect(tileDescription(lighting!.tiles[1]!)).toBe('L-2, Servicio L-2: sin datos');
     const [, , electricity] = classificationRows(house, realOrigins(['inversor']), false);
     expect(tileDescription(electricity!.tiles[0]!)).toBe(
-      'E-4, Servicio E-4: con regla, faltan datos de alguna de sus instalaciones. Abrir en Servicios',
+      'E-4, Servicio E-4: con regla, sin datos de alguna de sus instalaciones. Abrir en Servicios',
     );
   });
 
@@ -429,7 +429,7 @@ describe('para medir más', () => {
         serviceId: 'L-2',
         metric: 'illuminance',
         what: 'Iluminancia y CO₂ u ocupación · Dormitorio (planta 3)',
-        text: 'Servicio L-2. Hoy faltan datos para evaluarlo: con esto se evaluaría con datos medidos.',
+        text: 'Servicio L-2. Hoy está sin datos: con esto se evaluaría con datos medidos.',
         link: false,
       },
     ]);
