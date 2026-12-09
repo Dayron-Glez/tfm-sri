@@ -5,12 +5,18 @@ import {
   SERVICE_STATUS_LABELS,
   SOURCE_STATE_LABELS,
   addDays,
+  connectorLabel,
   dailyHeading,
+  formatClock,
   formatDate,
+  formatDayTime,
   formatDays,
   formatDayLong,
   formatDayShort,
   formatDateTime,
+  formatDuration,
+  formatInstantDay,
+  formatSince,
   floorLabel,
   formatElapsed,
   formatLevel,
@@ -130,5 +136,41 @@ describe('plantas', () => {
     expect(floorLabel(0)).toBe('planta baja');
     expect(floorLabel(2)).toBe('planta 2');
     expect(floorLabel(-1)).toBe('sótano 1');
+  });
+});
+
+describe('estado de la ingesta', () => {
+  // Los espacios entre cifra y unidad son duros: aquí se escriben normales.
+  const plain = (text: string) => text.replaceAll(' ', ' ');
+
+  it('duraciones en corto, sin partir la cifra de su unidad', () => {
+    expect(plain(formatDuration(30))).toBe('30 s');
+    expect(plain(formatDuration(66.4))).toBe('1 min');
+    expect(plain(formatDuration(2700))).toBe('45 min');
+    expect(plain(formatDuration(6000))).toBe('1 h 40 min');
+    expect(plain(formatDuration(86_400))).toBe('24 h');
+    expect(formatDuration(6000)).not.toContain(' ');
+  });
+
+  it('días y horas en la zona del edificio', () => {
+    expect(formatDayTime('2026-12-02T01:00:00.000Z', 'Europe/Madrid')).toBe('2 dic, 02:00');
+    expect(formatInstantDay('2026-12-01T23:30:00.000Z', 'Europe/Madrid')).toBe('2 dic');
+    expect(formatClock('2026-12-02T01:00:00.000Z', 'Europe/Madrid')).toBe('02:00');
+  });
+
+  it('cuánto hace del último dato, contado a la hora', () => {
+    const now = '2026-12-05T23:03:00.000Z';
+    expect(formatSince(null, now)).toBe('nunca');
+    expect(plain(formatSince('2026-12-05T23:00:00.000Z', now))).toBe('en la última hora');
+    expect(plain(formatSince('2026-12-05T22:00:00.000Z', now))).toBe('hace 1 h');
+    expect(plain(formatSince('2026-12-05T00:00:00.000Z', now))).toBe('hace 23 h');
+    expect(plain(formatSince('2026-12-04T23:00:00.000Z', now))).toBe('hace 1 día');
+    expect(plain(formatSince('2026-12-02T01:00:00.000Z', now))).toBe('hace 3 días');
+  });
+
+  it('el nombre de cada conector, o su id si no se conoce', () => {
+    expect(connectorLabel('mqtt-z2m')).toBe('Zigbee');
+    expect(connectorLabel('modbus-tcp')).toBe('Modbus TCP');
+    expect(connectorLabel('lorawan')).toBe('lorawan');
   });
 });
