@@ -230,6 +230,21 @@ describe('cifras de la recogida', () => {
     expect(kpis[3]!.foot).toBe('de 1 instalación virtual: fuera de la validación real');
   });
 
+  it('con huecos en más de dos instalaciones, el pie resume en vez de enumerar', () => {
+    const value = status();
+    const rows = rowsOf({
+      ...value,
+      series: value.series.map((item) =>
+        item.installation === 'window'
+          ? { ...item, gaps: 2, largestGapSeconds: 1200 }
+          : item.installation === 'weather'
+            ? { ...item, gaps: 1, largestGapSeconds: 7200 }
+            : item,
+      ),
+    });
+    expect(plain(dataKpis(rows, false)[1]!.foot)).toBe('en 3 instalaciones; el mayor, 2 h en Meteorología · Exterior');
+  });
+
   it('en la base de simulación todo es simulado', () => {
     const kpis = dataKpis(rowsOf(status({ database: 'sri_sim' })), true);
     expect(kpis[3]).toMatchObject({ value: 8, foot: 'base de simulación: todo es simulado' });

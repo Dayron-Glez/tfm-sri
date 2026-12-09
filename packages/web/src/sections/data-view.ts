@@ -301,17 +301,24 @@ export function dataKpis(rows: readonly InstallationRow[], simulation: boolean):
       : empty.length <= 2
         ? `${noData} sin datos: ${listPhrase(empty.map((row) => row.place.label))}`
         : `${noData} sin datos, de ${empty.length} instalaciones`;
+  // Como «sin datos»: con pocas instalaciones se nombran; con más, una lista no cabe en el pie.
+  const worstGap = withGaps.reduce<InstallationRow | null>(
+    (worst, row) => (worst && (worst.gaps.largestSeconds ?? 0) >= (row.gaps.largestSeconds ?? 0) ? worst : row),
+    null,
+  );
   const gapsFoot =
-    withGaps.length === 0
+    withGaps.length === 0 || !worstGap
       ? 'ninguna'
-      : withGaps
-          .map((row) => {
-            const largest = formatDuration(row.gaps.largestSeconds ?? 0);
-            const gaps =
-              row.gaps.gaps === 1 ? `1 hueco de ${largest}` : `${row.gaps.gaps} huecos, el mayor de ${largest}`;
-            return `${shortPlaceLabel(row.place.label)}: ${gaps}`;
-          })
-          .join('; ');
+      : withGaps.length <= 2
+        ? withGaps
+            .map((row) => {
+              const largest = formatDuration(row.gaps.largestSeconds ?? 0);
+              const gaps =
+                row.gaps.gaps === 1 ? `1 hueco de ${largest}` : `${row.gaps.gaps} huecos, el mayor de ${largest}`;
+              return `${shortPlaceLabel(row.place.label)}: ${gaps}`;
+            })
+            .join('; ')
+        : `en ${withGaps.length} instalaciones; el mayor, ${formatDuration(worstGap.gaps.largestSeconds ?? 0)} en ${shortPlaceLabel(worstGap.place.label)}`;
   const simulatedFoot = simulation
     ? 'base de simulación: todo es simulado'
     : simulatedRows.length === 0
