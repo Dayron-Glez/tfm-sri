@@ -42,6 +42,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Table, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx';
 import { cn } from 'cn';
+import { FOCUS_TARGET, revealAndFocus } from '../lib/focus.ts';
 import { connectorLabel, formatDayTime, formatNumber, formatSince } from '../format.ts';
 import {
   connectorSummaries,
@@ -139,7 +140,9 @@ function DataStatus({ status, detail, timeZone, onShowSimulation, onShowServices
   const showProblems = () => {
     setFilter('problems');
     setOpenId(rows.find(isDownRow)?.id ?? null);
-    table.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // El foco va al título de la tabla: el siguiente Tab sigue por las instalaciones con problemas.
+    const card = table.current;
+    if (card) revealAndFocus(card, card.querySelector<HTMLElement>(`#${INSTALLATIONS_HEADING_ID}`));
   };
 
   return (
@@ -233,6 +236,9 @@ function StatusLabel({ status, badge = false }: { status: StatusView; badge?: bo
     </span>
   );
 }
+
+/** El título de la tabla de instalaciones: «Ver instalaciones con problemas» lleva ahí el foco. */
+const INSTALLATIONS_HEADING_ID = 'data-installations';
 
 const GAP_TIP =
   'Un hueco es un tramo sin datos más largo de lo esperado para su sensor; las pausas normales entre muestras no cuentan.';
@@ -401,12 +407,12 @@ function InstallationsCard({
   ];
 
   return (
-    <Card ref={ref} role="region" aria-labelledby="data-installations" className="scroll-mt-20 gap-0 py-0">
+    <Card ref={ref} role="region" aria-labelledby={INSTALLATIONS_HEADING_ID} className="scroll-mt-20 gap-0 py-0">
       <div className="flex flex-wrap items-center justify-between gap-3 px-[22px] pt-5">
         <CardHeading
           className="flex-[1_1_160px]"
           title={
-            <h2 id="data-installations" className={CARD_TITLE}>
+            <h2 id={INSTALLATIONS_HEADING_ID} tabIndex={-1} className={cn(CARD_TITLE, FOCUS_TARGET)}>
               Instalaciones y series
             </h2>
           }
