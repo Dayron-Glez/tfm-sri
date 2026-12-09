@@ -1906,6 +1906,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 09/12/2026 — Semántica, color no único y móvil en la web
+
+### D-115 · Ningún estado va solo por el color, cada gráfica tiene su tabla y a 390 px todo se usa
+
+**Contexto.** 09/12/2026, issue #173 (parte de #148). La revisión de accesibilidad encontró estados que solo se distinguían por el color (el punto de «simulado» y el de «faltan datos» en Servicios y en el mosaico de los 54 servicios, los tres puntos del motor con la barra plegada, «acierta» y «falla» en el acierto por servicio), dos gráficas sin tabla (el medidor del SRI y el acierto por servicio), un Resumen sin `h2` y la cabecera dentro de `<main>`. A 390 px el periodo no se podía cambiar, la barra lateral no tenía botón de cerrar visible y había textos cortados y tablas que no se podían recorrer con el teclado.
+
+**Decisión.**
+- **Un solo término: «sin datos»**, como el lienzo y la sección Datos, en lugar de «faltan datos» (estado de la clasificación, leyendas y etiquetas para lectores).
+- **Forma además de color.** Lo simulado lleva el matraz (D-28) y lo que está sin datos el círculo con aspa de Datos, en un componente común (`OriginMark`); en el mosaico van sobre un disco del color de la card. El motor: círculo con marca, rueda y círculo con aspa. «Falla» es un rayado con contorno frente a «acierta», sólido. La tarjeta del edificio simulado usa `SimulatedBadge`.
+- **Cada gráfica tiene su tabla:** el medidor (clase · intervalo · actual) y el acierto (servicio × semana), con el mismo conmutador Gráfica/Tabla que las demás.
+- **Semántica en las primitivas:** `CardTitle` es un `h2` y `SidebarInset` un `div`, y App pone el `<main>` solo alrededor del contenido. `Table` pide un nombre y, solo si no cabe, su contenedor es una región enfocable con él; si cabe, no añade una parada del teclado.
+- **Móvil:** el periodo y «Copiar el enlace» quedan como iconos; la barra lateral tiene su botón de cerrar en una fila propia y se cierra también al cambiar de base; la leyenda de la cobertura va en una columna; nombres de unidad y miga de pan saltan de línea (la miga usa el nombre del lugar del perfil, no el id); la estabilidad pide 440 px en vez de 560 y su contenedor es una región enfocable.
+
+**Motivo.** WCAG 1.4.1 (uso del color), 1.3.1 (información y relaciones), 2.1.1 (teclado) y 1.4.10 (reflow), y el criterio de la fase 5c de que cada gráfica tenga su tabla (PLAN §12). Arreglarlo en las primitivas (`CardTitle`, `SidebarInset`, `Table`) lo deja bien también para lo que se añada después.
+
+**Consecuencias.**
+- La CLI del motor sigue diciendo «faltan datos» en su listado de aplicabilidad: es otra superficie y no la cambia esta issue.
+- Lo hace la web; la API y el motor no cambian.
+- No cambian las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
