@@ -639,9 +639,11 @@ function StabilityChart({
               width={step}
               height={240}
               fill="transparent"
+              // role=img: sin rol, el aria-label de un rect puede no llegar al lector.
+              role="img"
               tabIndex={0}
               aria-label={pointAria(slot.point)}
-              className="focus-visible:outline-hidden focus-visible:stroke-ring"
+              className="focus-visible:stroke-ring focus-visible:stroke-2 focus-visible:outline-hidden"
               onMouseEnter={() => setHover(index)}
               onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(index)}

@@ -68,11 +68,15 @@ export function CoverageBar({ parts, simulated }: CoverageBarProps) {
                 <Tooltip key={part.key}>
                   <TooltipTrigger
                     render={
+                      // role=img: un div genérico no puede tener nombre (ARIA 1.2) y el lector leería solo la cifra.
+                      // El foco, dos anillos por dentro: el grupo recorta lo que sale (overflow-hidden), y el
+                      // de color card separa del relleno el de foreground, que contrasta en los dos temas.
                       <div
+                        role="img"
                         tabIndex={0}
                         aria-label={`${part.count} ${part.label}, ${share(part.count)}. ${part.description}`}
                         className={cn(
-                          'grid min-w-6 place-items-center text-xs font-[590] tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                          'grid min-w-6 place-items-center text-xs font-[590] tabular-nums focus-visible:shadow-[inset_0_0_0_2px_var(--card),inset_0_0_0_4px_var(--foreground)] focus-visible:outline-hidden',
                           PART_STYLES[part.key].fill,
                           PART_STYLES[part.key].text,
                         )}
