@@ -394,7 +394,7 @@ describe('clasificación de los servicios', () => {
     expect(declaredLevelNote(house.services[0]!)).toBeUndefined();
   });
 
-  it('la leyenda solo lleva los puntos que salen', () => {
+  it('la leyenda solo lleva las marcas que salen', () => {
     expect(tileMarks(classificationRows(house, realOrigins(), false))).toEqual(['simulated', 'missing']);
     const measuredOnly = { ...house, services: house.services.filter((item) => item.serviceId !== 'L-2') };
     expect(tileMarks(classificationRows(measuredOnly, realOrigins(), false))).toEqual(['simulated']);

@@ -31,6 +31,7 @@ import { cn } from 'cn';
 import { domainIcon } from './building-icons';
 import { CARD_TITLE, CardHeading } from './card-heading';
 import { FilterChip } from './filter-chip';
+import { OriginMark } from './origin-mark';
 
 /**
  * El relleno de cada estado, de más evidencia a menos: sólido, tinte del 55 %,
@@ -51,11 +52,6 @@ const STATE_FILL: Record<ApplicabilityState, string> = {
 
 /** Lo que no coincide con el chip: sin relleno, con borde fino y el texto en gris, que sigue pasando AA. */
 const DIMMED_TILE = 'bg-transparent text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]';
-
-const MARK_DOT: Record<NonNullable<ServiceTile['mark']>, string> = {
-  simulated: 'bg-simulated',
-  missing: 'bg-destructive-mark',
-};
 
 /** La muestra de un estado en miniatura, para los chips y la tabla. */
 function StateKey({ state }: { state: ApplicabilityState }) {
@@ -147,11 +143,11 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
             {view === 'tiles' && marks.length > 0 && (
               <ul
                 className="ml-auto flex flex-wrap gap-3 text-xs text-muted-foreground"
-                aria-label="Leyenda de los puntos"
+                aria-label="Leyenda de las marcas"
               >
                 {marks.map((mark) => (
                   <li key={mark} className="flex items-center gap-1.5">
-                    <span aria-hidden="true" className={cn('size-1.5 rounded-full', MARK_DOT[mark])} />
+                    <OriginMark kind={mark} />
                     {TILE_MARK_LEGEND[mark]}
                   </li>
                 ))}
@@ -268,10 +264,13 @@ function Tile({ tile, dimmed, delay, entrance, href }: TileProps) {
     <>
       {serviceId}
       {tile.mark && (
+        // Sobre un disco del color de la card: sobre el azul sólido de «con regla», el matraz no se vería.
         <span
           aria-hidden="true"
-          className={cn('absolute top-1 right-1 size-1.5 rounded-full ring-[1.5px] ring-card', MARK_DOT[tile.mark])}
-        />
+          className="absolute top-0.5 right-0.5 grid size-3.5 place-items-center rounded-full bg-card"
+        >
+          <OriginMark kind={tile.mark} className="size-2.5" />
+        </span>
       )}
     </>
   );

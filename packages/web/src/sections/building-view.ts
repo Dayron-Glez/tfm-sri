@@ -485,7 +485,7 @@ export const TILE_MARK_LEGEND: Record<NonNullable<ServiceTile['mark']>, string> 
   missing: 'sin datos',
 };
 
-/** Lo que dice el punto de una casilla, para el tooltip y los lectores; empieza como su leyenda. */
+/** Lo que dice la marca de una casilla, para el tooltip y los lectores; empieza como su leyenda. */
 export const TILE_MARK_LABELS: Record<NonNullable<ServiceTile['mark']>, string> = {
   simulated: 'se evalúa con datos simulados',
   missing: 'sin datos de alguna de sus instalaciones',
@@ -499,7 +499,7 @@ export function declaredLevelNote(service: ServiceApplicabilityView): string | u
     : `nivel ${service.declaredLevel} declarado`;
 }
 
-/** Lo que se dice de una casilla además de su estado: el nivel declarado y su punto, si no lo repite. */
+/** Lo que se dice de una casilla además de su estado: el nivel declarado y su marca, si no lo repite. */
 export function tileNotes(tile: ServiceTile): string[] {
   const mark = tile.mark && tile.service.state !== 'missing_data' ? TILE_MARK_LABELS[tile.mark] : undefined;
   return [declaredLevelNote(tile.service), mark].filter((note): note is string => note !== undefined);
@@ -514,7 +514,7 @@ export function tileDescription(tile: ServiceTile): string {
   return `${serviceId}, ${name}: ${APPLICABILITY_LABELS[state]}${notes}${tile.link ? '. Abrir en Servicios' : ''}`;
 }
 
-/** Qué puntos hay en el mosaico, para no poner en la leyenda los que no salen. */
+/** Qué marcas hay en el mosaico, para no poner en la leyenda las que no salen. */
 export function tileMarks(rows: readonly DomainRow[]): NonNullable<ServiceTile['mark']>[] {
   const marks = new Set(rows.flatMap((row) => row.tiles.map((tile) => tile.mark)));
   return (['simulated', 'missing'] as const).filter((mark) => marks.has(mark));
