@@ -22,7 +22,7 @@ export function FilterChip({ pressed, count, onClick, children }: FilterChipProp
       className={cn(
         'motion-safe:aria-pressed:animate-chip-pop',
         pressed &&
-          'border-primary bg-primary/10 text-primary hover:bg-primary/15 dark:border-muted-foreground dark:bg-muted dark:text-foreground dark:hover:bg-muted',
+          'border-primary bg-primary/10 text-primary hover:bg-primary/15 dark:border-foreground/70 dark:bg-muted dark:text-foreground dark:hover:bg-muted',
       )}
       onClick={onClick}
     >
