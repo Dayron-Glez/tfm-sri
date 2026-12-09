@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Place } from './places.ts';
 import {
   accuracyItems,
+  accuracyWeekResults,
   campaignHeader,
   campaignRows,
   campaignStats,
@@ -378,6 +379,15 @@ describe('estabilidad', () => {
     expect(slots.filter((slot) => slot.point !== null)).toHaveLength(1);
     expect(slots[0]!.point).toMatchObject({ inferred: U, confidence: null, result: 'unjudged' });
     expect(plain(slots[0]!.point!.window)).toBe('28 nov – 4 dic');
+  });
+
+  it('la tabla del acierto da el resultado de cada semana y las que faltan, pendientes', () => {
+    const weeks = campaignWeeks(REAL, TODAY);
+    const item = accuracyItems(REAL_ROWS, 5, SHORT_NAMES, PLACES).find((entry) => entry.serviceId === 'DE-2')!;
+    expect(accuracyWeekResults(item, weeks)).toEqual(['unjudged', ...Array<string>(5).fill('pending')]);
+    // Una semana comparada en la que no estaba la unidad queda vacía, no pendiente.
+    const compared = weeks.map((week) => ({ ...week, state: 'compared' as const }));
+    expect(accuracyWeekResults(item, compared)).toEqual(['unjudged', ...Array<null>(5).fill(null)]);
   });
 
   it('el eje llega al nivel máximo del catálogo; sin él, al más alto que se ve', () => {

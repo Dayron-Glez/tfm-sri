@@ -42,6 +42,7 @@ import { placeNames, type Place } from './places.ts';
 import {
   RESULT_LABELS,
   accuracyItems,
+  accuracyWeekResults,
   campaignHeader,
   campaignRows,
   campaignStats,
@@ -204,6 +205,7 @@ function Campaign({
       <div className="grid gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <AccuracyCard
           items={items}
+          weeks={weeks}
           selectedKey={selected?.key}
           simulated={simulated}
           showPending={pendingWeeks.length > 0}
@@ -377,73 +379,146 @@ function Segment({ result, className }: { result: WeekResult; className?: string
 
 function AccuracyCard({
   items,
+  weeks,
   selectedKey,
   simulated,
   showPending,
   onSelect,
 }: {
   items: readonly AccuracyItem[];
+  weeks: readonly CampaignWeek[];
   selectedKey: string | undefined;
   simulated: boolean;
   showPending: boolean;
   onSelect: (item: AccuracyItem) => void;
 }) {
+  const [view, setView] = useState<View>('chart');
   const legend: WeekResult[] = ['hit', 'miss', 'unjudged', ...(showPending ? (['pending'] as const) : [])];
   return (
-    <Card className="gap-0 py-0" role="region" aria-labelledby="accuracy-title">
+    <Card className="min-w-0 gap-0 py-0" role="region" aria-labelledby="accuracy-title">
       <CardHead
         id="accuracy-title"
         title="Acierto por servicio"
         meta={<Meta>semanas que coinciden con el diario</Meta>}
-        actions={simulated ? <SimulatedBadge /> : undefined}
+        actions={
+          <>
+            {simulated && <SimulatedBadge />}
+            <ViewToggle title="el acierto por servicio" kind="bars" view={view} onChange={setView} />
+          </>
+        }
       />
-      <div className="flex-1 pt-3 pb-2">
-        {items.map((item) => {
-          const current = item.key === selectedKey;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={current}
-              aria-label={item.aria}
-              onClick={() => onSelect(item)}
-              className={cn(
-                'relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-5.5 py-2.5 text-left focus-visible:outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                current && 'bg-muted hover:bg-muted',
-              )}
-            >
-              {current && (
-                <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-foreground" />
-              )}
-              <span className="flex min-w-0 items-center gap-2">
-                <ServiceTag size="sm">{item.serviceId}</ServiceTag>
-                <span className={cn('truncate text-[13px]', current ? 'font-[590]' : 'font-[510]')}>
-                  {item.shortName}
-                  {item.unitLabel && <span className="font-normal text-muted-foreground"> · {item.unitLabel}</span>}
-                </span>
+      {view === 'table' ? (
+        <AccuracyTable items={items} weeks={weeks} />
+      ) : (
+        <>
+          <AccuracyList items={items} selectedKey={selectedKey} onSelect={onSelect} />
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t px-5.5 py-2.5 text-xs text-muted-foreground">
+            {legend.map((result) => (
+              <span key={result} className="inline-flex items-center gap-1.5">
+                <Segment result={result} className="w-3.5" />
+                {RESULT_LABELS[result]}
               </span>
-              <span aria-hidden="true" className="text-[13px] font-[590] tabular-nums">
-                {item.hits}
-                <span className="ml-1 text-xs font-normal text-muted-foreground">de {item.compared}</span>
-              </span>
-              <span aria-hidden="true" className="col-span-full flex gap-1">
-                {item.results.map((result, index) => (
-                  <Segment key={index} result={result} className="flex-1" />
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t px-5.5 py-2.5 text-xs text-muted-foreground">
-        {legend.map((result) => (
-          <span key={result} className="inline-flex items-center gap-1.5">
-            <Segment result={result} className="w-3.5" />
-            {RESULT_LABELS[result]}
-          </span>
-        ))}
-      </div>
+            ))}
+          </div>
+        </>
+      )}
     </Card>
+  );
+}
+
+/** La tabla gemela de las barritas: servicio × semana. */
+function AccuracyTable({ items, weeks }: { items: readonly AccuracyItem[]; weeks: readonly CampaignWeek[] }) {
+  return (
+    <div className="mt-3.5 pb-2">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="pr-2.5 pl-5.5">Servicio</TableHead>
+            {weeks.map((week) => (
+              <TableHead key={week.key} className="px-2.5">
+                <span className="block text-xs font-normal text-muted-foreground">{week.period}</span>S{week.week}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((item) => (
+            <TableRow key={item.key}>
+              <TableCell className="min-w-40 pr-2.5 pl-5.5 whitespace-normal">
+                <span className="font-[510]">{item.serviceId}</span> {item.shortName}
+                {item.unitLabel && <span className="text-muted-foreground"> · {item.unitLabel}</span>}
+              </TableCell>
+              {accuracyWeekResults(item, weeks).map((result, index) => (
+                <TableCell
+                  key={weeks[index]!.key}
+                  className={cn('px-2.5', (result === null || result === 'pending') && 'text-muted-foreground')}
+                >
+                  {result === null ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">no se comparó</span>
+                    </>
+                  ) : (
+                    RESULT_LABELS[result]
+                  )}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function AccuracyList({
+  items,
+  selectedKey,
+  onSelect,
+}: {
+  items: readonly AccuracyItem[];
+  selectedKey: string | undefined;
+  onSelect: (item: AccuracyItem) => void;
+}) {
+  return (
+    <div className="flex-1 pt-3 pb-2">
+      {items.map((item) => {
+        const current = item.key === selectedKey;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            aria-pressed={current}
+            aria-label={item.aria}
+            onClick={() => onSelect(item)}
+            className={cn(
+              'relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-5.5 py-2.5 text-left focus-visible:outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              current && 'bg-muted hover:bg-muted',
+            )}
+          >
+            {current && (
+              <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-foreground" />
+            )}
+            <span className="flex min-w-0 items-center gap-2">
+              <ServiceTag size="sm">{item.serviceId}</ServiceTag>
+              <span className={cn('truncate text-[13px]', current ? 'font-[590]' : 'font-[510]')}>
+                {item.shortName}
+                {item.unitLabel && <span className="font-normal text-muted-foreground"> · {item.unitLabel}</span>}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-[13px] font-[590] tabular-nums">
+              {item.hits}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">de {item.compared}</span>
+            </span>
+            <span aria-hidden="true" className="col-span-full flex gap-1">
+              {item.results.map((result, index) => (
+                <Segment key={index} result={result} className="flex-1" />
+              ))}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
