@@ -364,7 +364,8 @@ function WeekStrip({ weeks }: { weeks: readonly CampaignWeek[] }) {
 
 const SEGMENT_CLASSES: Record<WeekResult, string> = {
   hit: 'bg-foreground',
-  miss: 'bg-destructive-mark',
+  // Rayado con contorno: frente a «acierta», sólido, no se distingue solo por el color.
+  miss: 'bg-stripes-miss shadow-[inset_0_0_0_1px_var(--destructive-mark)]',
   unjudged: 'shadow-[inset_0_0_0_1px_var(--muted-foreground)]',
   // Discontinuo para no confundirse con «sin juzgar»; un relleno tenue no llegaba a 3:1.
   pending: 'border border-dashed border-muted-foreground',

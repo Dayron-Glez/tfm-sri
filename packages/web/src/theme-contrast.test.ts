@@ -163,6 +163,9 @@ const FOCUS_PAIRS: readonly Pair[] = [
   ['cls', 'card'],
   // El icono del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
   ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),
+  // El contorno y las rayas de «falla» en el acierto por servicio, sobre la card y la fila elegida.
+  ['destructive-mark', 'card'],
+  ['destructive-mark', 'muted'],
   // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
   // En claro, chart-2 se queda en #f47230 (D-98) y no llega: llevan un contorno foreground, que ya pasa como texto.
   ['chart-2', 'card', 'oscuro'],

@@ -345,3 +345,8 @@
     color-mix(in srgb, var(--cls) 14%, var(--card)) 4px 8px
   );
 }
+
+/* «Falla» en el acierto por servicio: rayado, porque «acierta» es sólido y el color no puede ir solo. */
+@utility bg-stripes-miss {
+  background-image: repeating-linear-gradient(135deg, var(--destructive-mark) 0 2px, transparent 2px 4px);
+}
