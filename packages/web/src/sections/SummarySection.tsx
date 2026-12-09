@@ -200,7 +200,8 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <div className="flex flex-col gap-3 lg:col-span-7">
+        {/* min-w-0: sin él, la tabla de la cobertura ensanchaba la columna y la página desbordaba en el móvil. */}
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-7">
           <CoverageBar parts={parts} simulated={estimate.simulation} />
           {simulated && (
             <Card size="sm" role="region" aria-label="Servicios con datos simulados">
