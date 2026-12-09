@@ -18,6 +18,7 @@ import { sectionInfo } from './components/sri/sections.ts';
 import { SimulationBanner } from './components/sri/simulation-banner.tsx';
 import { SiteHeader } from './components/sri/site-header.tsx';
 import { SidebarInset, SidebarProvider } from './components/ui/sidebar.tsx';
+import { pageTitle } from './format.ts';
 import { FOCUS_TARGET } from './lib/focus.ts';
 import { formatHash, useHashRoute, type HashRoute } from './routing/hash-route.ts';
 import { BuildingSection } from './sections/BuildingSection.tsx';
@@ -53,6 +54,10 @@ export function App() {
     window.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }, [route.section]);
+
+  useEffect(() => {
+    document.title = pageTitle(section.title, current?.id);
+  }, [section.title, current?.id]);
 
   return (
     <SectionSituationContext value={reportSituation}>
