@@ -92,6 +92,18 @@ describe('perfil: validación cruzada', () => {
     ]);
   });
 
+  it('name es opcional y no puede estar vacío (D-108)', () => {
+    const parse = (name?: string) =>
+      ProfileSchema.safeParse({
+        ...base,
+        installations: [{ id: 'x', type: 'circuit_meter', zone: 'a', declarative: true, name }],
+      });
+    expect(parse().success).toBe(true);
+    expect(parse('Lavadora').data?.installations[0]?.name).toBe('Lavadora');
+    expect(parse('').success).toBe(false);
+    expect(parse('  ').success).toBe(false);
+  });
+
   it('origin vale measured por defecto', () => {
     const profile = ProfileSchema.parse({
       ...base,
