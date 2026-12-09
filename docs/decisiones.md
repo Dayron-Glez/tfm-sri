@@ -1842,6 +1842,21 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - La señal débil no cuenta como problema en el filtro «Con problemas»: es calidad del dato y no impide el cálculo.
 - No cambian las reglas, los umbrales ni `reglas-v1`.
 
+### D-112 · TimescaleDB con límite de 1 GB y `shared_buffers` de 256 MB
+
+**Contexto.** 09/12/2026: el portátil (16 GB) iba justo de memoria. El contenedor de TimescaleDB usaba ~960 MiB y arrancaba con el ajuste automático de la imagen, calculado con los 7,4 GB que veía la VM de WSL: `shared_buffers` de 2,4 GB y `maintenance_work_mem` de 976 MB. Los datos son pequeños: `sri_real` 730 MB y `sri_sim` 532 MB.
+
+**Decisión.**
+- `mem_limit: 1g` en el servicio `timescaledb` del compose de desarrollo.
+- `shared_buffers=256MB`, `maintenance_work_mem=128MB` y `effective_cache_size=768MB`, por línea de comandos (`command: postgres -c ...`).
+
+**Motivo.** 1 GB deja margen para cinco conexiones, el autovacuum y los backfills de `sri_sim`; 512 MB sería justo. Se usa `command` y no `TS_TUNE_MEMORY` porque el autoajuste solo se ejecuta al inicializar un volumen vacío: con el volumen ya creado, cambiar el entorno no haría nada. Bajar `maintenance_work_mem` evita que un índice o un vacuum supere el límite del contenedor.
+
+**Consecuencias.**
+- Afecta solo a la configuración del servidor: no cambia ningún dato ni esquema, y no se reescribe nada de lo medido.
+- Aplicarlo exige recrear el contenedor (`docker compose up -d timescaledb`): unos segundos sin ingesta. El volumen `timescaledb-data` se conserva.
+- No cambian las reglas, los umbrales ni `reglas-v1`.
+
 ---
 
 ## Pendiente de verificar
