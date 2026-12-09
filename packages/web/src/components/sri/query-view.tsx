@@ -7,6 +7,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { cn } from 'cn';
 import { ApiUnavailableError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -29,6 +30,8 @@ interface QueryViewProps<Value> {
   onCancel?: () => void;
   /** El texto del cálculo largo: qué hace el motor y qué pasa si se cancela. */
   longDescription?: string;
+  /** Lo que dice la barra del recálculo, más corto que `what` porque va en una línea: «la comparación». */
+  recalcWhat?: string;
   children: (value: Value) => ReactNode;
 }
 
@@ -38,6 +41,7 @@ export function QueryView<Value>({
   skeleton,
   onCancel,
   longDescription,
+  recalcWhat = what,
   children,
 }: QueryViewProps<Value>) {
   const retry = () => void query.refetch();
@@ -66,8 +70,9 @@ export function QueryView<Value>({
   // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado.
   const refreshing = query.isFetching;
   const updateFailed = apiDown || (query.isError && !refreshing);
+  const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn('flex flex-col', showRecalcBar ? 'gap-5' : 'gap-4')}>
       {updateFailed && (
         <Alert variant="warning">
           <TriangleAlertIcon />
@@ -86,9 +91,7 @@ export function QueryView<Value>({
           </AlertAction>
         </Alert>
       )}
-      {refreshing && onCancel && longSince !== undefined && (
-        <RecalcBar what={what} startedAt={longSince} onCancel={onCancel} />
-      )}
+      {showRecalcBar && <RecalcBar what={recalcWhat} startedAt={longSince} onCancel={onCancel} />}
       <div
         aria-busy={refreshing}
         className={refreshing ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}

@@ -97,6 +97,7 @@ export function ScenariosSection({ selection, ...props }: ScenariosSectionProps)
     <QueryView
       query={comparison}
       what="la comparación de la campaña"
+      recalcWhat="la comparación"
       skeleton={<ScenariosSkeleton />}
       // La primera vez tarda minutos: cronómetro y «Cancelar» en lugar del esqueleto. Cancelar solo deja de esperar.
       onCancel={() => void client.cancelQueries({ queryKey: options.queryKey })}
