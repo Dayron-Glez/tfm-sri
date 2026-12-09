@@ -562,7 +562,7 @@ const CARD_ROW =
 const CARD_CELL =
   '@max-xl/datos:flex @max-xl/datos:flex-col @max-xl/datos:items-start @max-xl/datos:gap-0.5 @max-xl/datos:p-0 @max-xl/datos:before:text-xs @max-xl/datos:before:font-[510] @max-xl/datos:before:text-muted-foreground @max-xl/datos:before:content-[attr(data-label)]';
 const SERIES_ROW =
-  'bg-muted/50 hover:bg-muted/50 @max-xl/datos:flex @max-xl/datos:flex-wrap @max-xl/datos:items-center @max-xl/datos:gap-x-4 @max-xl/datos:gap-y-1 @max-xl/datos:py-2 @max-xl/datos:pr-[22px] @max-xl/datos:pl-11';
+  'bg-muted/50 hover:bg-muted/50 @max-xl/datos:grid @max-xl/datos:grid-cols-2 @max-xl/datos:gap-x-4 @max-xl/datos:gap-y-2 @max-xl/datos:py-2 @max-xl/datos:pr-[22px] @max-xl/datos:pl-11';
 const CELL =
   'px-3.5 py-2.5 align-middle whitespace-nowrap first:pl-[22px] last:pr-[22px] @max-xl/datos:first:pl-0 @max-xl/datos:last:pr-0';
 /** En el ancho medio, Último dato es la última columna visible: lleva el margen de la tarjeta. */
@@ -680,7 +680,7 @@ function SeriesRowView({ series, parent, applies, now, timeZone }: SeriesRowView
       {/* 52 px de sangría: chevron, hueco, icono y hueco; la métrica empieza donde el nombre de la instalación. */}
       <th
         scope="row"
-        className={cn(CELL, 'py-2 text-left font-normal whitespace-normal @max-xl/datos:basis-full @max-xl/datos:p-0')}
+        className={cn(CELL, 'py-2 text-left font-normal whitespace-normal @max-xl/datos:col-span-2 @max-xl/datos:p-0')}
       >
         <span className="flex flex-col gap-0.5 pl-[52px] @max-xl/datos:pl-0">
           <span className="font-[510]">
@@ -693,21 +693,21 @@ function SeriesRowView({ series, parent, applies, now, timeZone }: SeriesRowView
           </span>
         </span>
       </th>
-      <td className={cn(CELL, 'py-2 @max-xl/datos:p-0')}>
+      <td data-label="Estado" className={cn(CELL, CARD_CELL, 'py-2')}>
         <span className="flex flex-col items-start gap-0.5">
           <StatusLabel status={seriesStatus(series)} />
           <MediumNotes gaps={series.gaps} weakSignal={applies ? series.weakSignal : 0} />
         </span>
       </td>
-      <td className={cn(CELL, WIDE_ONLY, 'py-2')}>
+      <td data-label="Huecos" className={cn(CELL, WIDE_ONLY, CARD_CELL, 'py-2')}>
         <GapCell gaps={series.gaps} />
       </td>
-      <td className={cn(CELL, LAST_MEDIUM, 'py-2 whitespace-nowrap tabular-nums @max-xl/datos:p-0')}>
+      <td data-label="Último dato" className={cn(CELL, CARD_CELL, LAST_MEDIUM, 'py-2 whitespace-nowrap tabular-nums')}>
         <span title={series.lastAt === null ? 'sin datos' : formatDayTime(series.lastAt, timeZone)}>
           {formatSince(series.lastAt, now)}
         </span>
       </td>
-      <td className={cn(CELL, WIDE_ONLY, 'py-2 text-right')}>
+      <td data-label="Señal débil" className={cn(CELL, WIDE_ONLY, CARD_CELL, 'py-2 text-right')}>
         <WeakSignal applies={applies} count={series.weakSignal} />
       </td>
     </TableRow>
