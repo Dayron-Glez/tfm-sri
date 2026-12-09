@@ -21,6 +21,7 @@ const row = (serviceId: string, unitId: string, level: number | null, overrides:
   key: `${serviceId}|${unitId}`,
   serviceId,
   serviceName: `Servicio ${serviceId}`,
+  serviceShortName: `Corto ${serviceId}`,
   domainName: 'Iluminación',
   unitId,
   place: { label: `Lugar ${unitId}`, kind: 'zone', icon: 'room' },
@@ -59,8 +60,8 @@ describe('lista de servicios con regla', () => {
       ['L-1a', ['living_room', 'bedroom_f3']],
       ['L-2', ['living_room']],
     ]);
-    expect(groups[0]!.label).toBe('L-1a, Servicio L-1a: 2 unidades');
-    expect(groups[1]!.label).toBe('L-2, Servicio L-2: 1 unidad');
+    expect(groups[0]!.label).toBe('L-1a, Corto L-1a: 2 unidades');
+    expect(groups[1]!.label).toBe('L-2, Corto L-2: 1 unidad');
   });
 
   it('cada fila dice su nivel, si es simulada y si le faltan datos', () => {

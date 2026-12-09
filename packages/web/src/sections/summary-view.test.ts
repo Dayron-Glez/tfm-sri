@@ -214,6 +214,7 @@ describe('filas de unidades', () => {
     expect(rows[0]).toMatchObject({
       key: 'L-2|living_room',
       serviceName: 'Control de la luz artificial según la luz natural',
+      serviceShortName: 'Luz según la luz natural',
       domainName: 'Iluminación',
       place: { label: 'Salón · planta baja' },
       dataOrigin: 'mixed',
@@ -289,6 +290,11 @@ describe('filtro y búsqueda', () => {
     expect(filterUnits(rows, 'all', 'iluminacion')).toHaveLength(1);
     expect(filterUnits(rows, 'all', 'cocina')).toEqual([]);
   });
+
+  it('busca en el nombre corto y en el largo (D-108)', () => {
+    expect(filterUnits(rows, 'all', 'horario de la climatizacion').map((row) => row.serviceId)).toEqual(['MC-3']);
+    expect(filterUnits(rows, 'all', 'luz artificial').map((row) => row.serviceId)).toEqual(['L-2']);
+  });
 });
 
 describe('orden', () => {
@@ -334,6 +340,7 @@ describe('detalles a tener en cuenta', () => {
       ['best', 'L-2 alcanza el nivel 3 de 4'],
       ['unknown', '1 unidad queda sin juzgar'],
     ]);
+    expect(insights[0]!.text).toBe('Luz según la luz natural, en Salón · planta baja. Usa datos simulados.');
     expect(insights[0]!.action).toEqual({ type: 'open', key: 'L-2|living_room' });
     expect(insights[1]!.action).toEqual({ type: 'filter', filter: 'unknown' });
   });

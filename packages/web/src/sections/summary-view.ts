@@ -219,7 +219,10 @@ export interface UnitRow {
   /** «MC-3|bathroom_f2_heater»: la fila y su evidencia. */
   key: string;
   serviceId: string;
+  /** El nombre oficial, largo: el título de la evidencia. */
   serviceName: string;
+  /** El nombre corto del catálogo, para las listas: «Horario de la climatización» (D-108). */
+  serviceShortName: string;
   domainName: string;
   unitId: string;
   place: Place;
@@ -262,6 +265,7 @@ export function unitRows(
       key: `${result.serviceId}|${result.unit.id}`,
       serviceId: result.serviceId,
       serviceName: service?.name ?? result.serviceId,
+      serviceShortName: service?.shortName ?? result.serviceId,
       domainName: service ? (domainNames.get(service.domain) ?? service.domain) : '',
       unitId: result.unit.id,
       place: placeName(places, result.unit.id),
@@ -303,7 +307,9 @@ export function filterUnits(rows: readonly UnitRow[], filter: UnitFilter, query:
   const words = normalize(query).split(/\s+/).filter(Boolean);
   return rows.filter((row) => {
     if (!matchesFilter(row, filter)) return false;
-    const text = normalize([row.serviceId, row.serviceName, row.domainName, row.place.label, row.unitId].join(' '));
+    const text = normalize(
+      [row.serviceId, row.serviceShortName, row.serviceName, row.domainName, row.place.label, row.unitId].join(' '),
+    );
     return words.every((word) => text.includes(word));
   });
 }
@@ -403,7 +409,7 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
     insights.push({
       kind: 'best',
       title: `${best.serviceId} alcanza el nivel ${best.level} de ${best.maxLevel}`,
-      text: `${best.serviceName}, en ${best.place.label}.${best.simulated ? ' Usa datos simulados.' : ''}`,
+      text: `${best.serviceShortName}, en ${best.place.label}.${best.simulated ? ' Usa datos simulados.' : ''}`,
       action: { type: 'open', key: best.key },
     });
   }

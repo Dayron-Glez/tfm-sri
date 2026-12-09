@@ -211,10 +211,10 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
                   style={{ animationDelay: `${Math.min(index, 6) * 25}ms` }}
                   onClick={() => onOpen(row)}
                 >
-                  {/* Los nombres oficiales son largos: aquí sí se parten en líneas, para que se vean el nivel y la confianza. */}
+                  {/* El nombre corto del catálogo; si aun así no cabe, se parte en líneas para que se vean el nivel y la confianza. */}
                   <TableCell className="min-w-56 whitespace-normal">
                     <div className="flex min-w-0 flex-col">
-                      <span className="font-medium">{row.serviceName}</span>
+                      <span className="font-medium">{row.serviceShortName}</span>
                       <span className="text-xs text-muted-foreground">
                         {row.serviceId} · {row.domainName}
                       </span>
