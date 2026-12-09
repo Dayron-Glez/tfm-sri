@@ -718,14 +718,12 @@ function SeriesRowView({ series, parent, applies, now, timeZone }: SeriesRowView
   );
 }
 
-/** Los huecos inesperados en texto normal; lo que no es un problema del sistema, en gris. */
+/**
+ * Los huecos inesperados en texto normal; lo demás, en gris. Sin atenuar más:
+ * «ninguno» también es un dato y debe leerse con contraste AA.
+ */
 function GapCell({ gaps }: { gaps: GapSummary }) {
-  const tone =
-    gaps.gaps > 0
-      ? 'tabular-nums'
-      : gaps.noData || gaps.external > 0
-        ? 'text-muted-foreground'
-        : 'text-muted-foreground/70';
+  const tone = gaps.gaps > 0 ? 'tabular-nums' : 'text-muted-foreground';
   return <span className={cn('text-[13px]', tone)}>{gapText(gaps)}</span>;
 }
 
@@ -734,7 +732,7 @@ function WeakSignal({ applies, count }: { applies: boolean; count: number }) {
   if (!applies) {
     return (
       <span title="Solo Zigbee da linkquality">
-        <span aria-hidden="true" className="text-muted-foreground/70">
+        <span aria-hidden="true" className="text-muted-foreground">
           —
         </span>
         <span className="sr-only">no aplica: solo Zigbee da linkquality</span>
@@ -743,7 +741,7 @@ function WeakSignal({ applies, count }: { applies: boolean; count: number }) {
   }
   if (count === 0) {
     return (
-      <span className="text-muted-foreground/70 tabular-nums" title="Ninguna muestra con linkquality bajo">
+      <span className="text-muted-foreground tabular-nums" title="Ninguna muestra con linkquality bajo">
         0
       </span>
     );
