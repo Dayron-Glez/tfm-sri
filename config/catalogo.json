@@ -279,7 +279,7 @@
       "domain": "heating",
       "name_en": "Control of distribution fluid temperature (supply or return air flow or water flow) - Similar function can be applied to the control of direct electric heating networks",
       "name_es": "Control de la temperatura del fluido de distribución (caudal de aire o de agua de impulsión o de retorno). Una función similar puede aplicarse al control de las redes de calefacción eléctrica directa",
-      "short_es": "Temperatura de distribución",
+      "short_es": "Temperatura de distribución del calor",
       "max_level": 2,
       "counts_when_absent": false,
       "levels": [
@@ -1656,7 +1656,7 @@
       "domain": "cooling",
       "name_en": "Interlock: avoiding simultaneous heating and cooling in the same room",
       "name_es": "Enclavamiento: evitar calefacción y refrigeración simultáneas en la misma estancia",
-      "short_es": "Frío y calor excluyentes",
+      "short_es": "Sin calor y frío simultáneos",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -4120,7 +4120,7 @@
       "domain": "monitoring_control",
       "name_en": "Smart Grid Integration",
       "name_es": "Integración con la red inteligente",
-      "short_es": "Red inteligente",
+      "short_es": "Integración con la red inteligente",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -4182,7 +4182,7 @@
       "domain": "monitoring_control",
       "name_en": "Reporting information regarding demand side management performance and operation",
       "name_es": "Información sobre el rendimiento y el funcionamiento de la gestión de la demanda",
-      "short_es": "Información de la demanda",
+      "short_es": "Información de gestión de demanda",
       "max_level": 2,
       "counts_when_absent": true,
       "levels": [
@@ -4244,7 +4244,7 @@
       "domain": "monitoring_control",
       "name_en": "Override of DSM control",
       "name_es": "Anulación del control de la gestión de la demanda",
-      "short_es": "Anulación del control",
+      "short_es": "Anulación de gestión de demanda",
       "max_level": 4,
       "counts_when_absent": true,
       "levels": [
