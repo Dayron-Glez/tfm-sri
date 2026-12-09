@@ -47,8 +47,10 @@ export function QueryView<Value>({
   children,
 }: QueryViewProps<Value>) {
   const retry = () => void query.refetch();
+  const [checking, startCheck] = useManualCheck(query);
   // Con la API apagada la consulta sigue pendiente y se reintenta sola (queries.ts).
-  const apiDown = query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
+  const apiDown =
+    checking || query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
   const longSince = useLongWait(onCancel !== undefined && query.isFetching && !apiDown);
   const refreshing = query.isFetching;
   const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
@@ -63,7 +65,18 @@ export function QueryView<Value>({
   if (focusWithin && kind !== 'result' && kind !== 'recalculating') setFocusWithin(false);
 
   if (kind === 'cancelled') return <CancelledState onRetry={retry} titleRef={stateTitle} />;
-  if (kind === 'api-down') return <ApiDownState onRetry={retry} titleRef={stateTitle} />;
+  if (kind === 'api-down') {
+    return (
+      <ApiDownState
+        checking={checking}
+        onRetry={() => {
+          startCheck();
+          retry();
+        }}
+        titleRef={stateTitle}
+      />
+    );
+  }
   if (kind === 'long-task' && onCancel) {
     return (
       <LongTaskState
@@ -178,6 +191,21 @@ function useStateChange(
     const message = messages[kind];
     if (message !== undefined) announce(message);
   }, [kind, what, recalcWhat, announce, stateTitle, content]);
+}
+
+/**
+ * «Probar ahora» con la API apagada. El intento a mano empieza de cero y
+ * TanStack borra el motivo del fallo: sin esto, la vista pasaría a «cargando»
+ * y volvería. Dura hasta que el intento falla (llega otro motivo) o la consulta
+ * deja de pedir. isFetching no sirve: con los reintentos automáticos está
+ * siempre a true.
+ */
+function useManualCheck(query: UseQueryResult<unknown>): [checking: boolean, start: () => void] {
+  const [check, setCheck] = useState<{ failedWith: unknown } | null>(null);
+  const checking =
+    check !== null && query.isFetching && (query.failureReason === null || query.failureReason === check.failedWith);
+  if (check !== null && !checking) setCheck(null);
+  return [checking, () => setCheck({ failedWith: query.failureReason })];
 }
 
 /** Lo que espera una consulta antes de pasar de «cargando» a cálculo largo (tablero «Estado»). */
