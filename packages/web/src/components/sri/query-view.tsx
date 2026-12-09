@@ -57,6 +57,10 @@ export function QueryView<Value>({
   const stateTitle = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
   useStateChange(kind, what, recalcWhat, stateTitle, content);
+  // Si el foco está dentro del resultado al recalcular, sigue usable: inert lo echaría al body.
+  const [focusWithin, setFocusWithin] = useState(false);
+  // Al desmontarse el resultado no llega el blur: se olvida aquí.
+  if (focusWithin && kind !== 'result' && kind !== 'recalculating') setFocusWithin(false);
 
   if (kind === 'cancelled') return <CancelledState onRetry={retry} titleRef={stateTitle} />;
   if (kind === 'api-down') return <ApiDownState onRetry={retry} titleRef={stateTitle} />;
@@ -83,7 +87,8 @@ export function QueryView<Value>({
     return <ErrorState error={query.error} retrying={query.isFetching} onRetry={retry} titleRef={stateTitle} />;
   }
 
-  // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado.
+  // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado e inerte para
+  // el ratón y el teclado por igual.
   const updateFailed = apiDown || (query.isError && !refreshing);
   return (
     <div className={cn('flex flex-col', showRecalcBar ? 'gap-5' : 'gap-4')}>
@@ -110,7 +115,10 @@ export function QueryView<Value>({
         ref={content}
         tabIndex={-1}
         aria-busy={refreshing}
-        className={cn(FOCUS_TARGET, 'transition-opacity', refreshing && 'pointer-events-none opacity-50')}
+        inert={refreshing && !focusWithin}
+        onFocus={() => setFocusWithin(true)}
+        onBlur={(event) => setFocusWithin(event.currentTarget.contains(event.relatedTarget))}
+        className={cn(FOCUS_TARGET, 'transition-opacity', refreshing && 'opacity-50')}
       >
         {children(query.data as Value)}
       </div>
