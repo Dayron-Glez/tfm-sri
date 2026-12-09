@@ -275,6 +275,17 @@ export interface DataKpi {
   foot: string;
 }
 
+/**
+ * El nombre sin la planta, para una nota al pie que no debe crecer:
+ * «Sensor ambiental · Despacho, planta 3» → «Sensor ambiental · Despacho».
+ * La tabla sigue dando el nombre entero.
+ */
+export function shortPlaceLabel(label: string): string {
+  const zoneStart = label.lastIndexOf(' · ');
+  const comma = label.indexOf(',', zoneStart === -1 ? 0 : zoneStart);
+  return comma === -1 ? label : label.slice(0, comma);
+}
+
 export function dataKpis(rows: readonly InstallationRow[], simulation: boolean): DataKpi[] {
   const series = rows.flatMap((row) => row.series);
   const total = series.length;
@@ -298,7 +309,7 @@ export function dataKpis(rows: readonly InstallationRow[], simulation: boolean):
             const largest = formatDuration(row.gaps.largestSeconds ?? 0);
             const gaps =
               row.gaps.gaps === 1 ? `1 hueco de ${largest}` : `${row.gaps.gaps} huecos, el mayor de ${largest}`;
-            return `${row.place.label}: ${gaps}`;
+            return `${shortPlaceLabel(row.place.label)}: ${gaps}`;
           })
           .join('; ');
   const simulatedFoot = simulation

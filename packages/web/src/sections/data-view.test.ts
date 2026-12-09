@@ -10,6 +10,7 @@ import {
   installationStatus,
   rowFilterCounts,
   seriesStatus,
+  shortPlaceLabel,
   sortRows,
   sourceAlert,
   visibleFilters,
@@ -210,6 +211,12 @@ describe('instalaciones y series', () => {
 });
 
 describe('cifras de la recogida', () => {
+  it('el nombre corto quita la planta, no lo que haya antes de la zona', () => {
+    expect(shortPlaceLabel('Sensor ambiental · Despacho, planta 3')).toBe('Sensor ambiental · Despacho');
+    expect(shortPlaceLabel('Inversor fotovoltaico · edificio')).toBe('Inversor fotovoltaico · edificio');
+    expect(shortPlaceLabel('Luz, pasillo · Pasillo, planta 1')).toBe('Luz, pasillo · Pasillo');
+  });
+
   it('series con datos, con huecos, señal débil y simuladas', () => {
     const kpis = dataKpis(rowsOf(), false);
     expect(kpis.map((kpi) => [kpi.key, kpi.value, kpi.of])).toEqual([
@@ -219,7 +226,7 @@ describe('cifras de la recogida', () => {
       ['simulated', 2, 8],
     ]);
     expect(kpis[0]!.foot).toBe('2 sin datos: Inversor fotovoltaico · edificio');
-    expect(plain(kpis[1]!.foot)).toBe('Sensor ambiental · Despacho, planta 3: 1 hueco de 1 h 40 min');
+    expect(plain(kpis[1]!.foot)).toBe('Sensor ambiental · Despacho: 1 hueco de 1 h 40 min');
     expect(kpis[3]!.foot).toBe('de 1 instalación virtual: fuera de la validación real');
   });
 
