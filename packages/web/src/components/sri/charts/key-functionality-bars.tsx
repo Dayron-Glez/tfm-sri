@@ -60,7 +60,7 @@ export function KeyFunctionalityBars({ values, simulated }: KeyFunctionalityBars
                   tabIndex={0}
                   role="img"
                   aria-label={`${row.label}: ${formatPercent(row.value)} de 100`}
-                  className="h-2.5 rounded-full bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="h-2.5 rounded-full bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 />
               }
             >

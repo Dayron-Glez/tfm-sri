@@ -101,7 +101,7 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
     <ChartContainer
       config={config}
       // La superficie se enfoca con el teclado (Recharts); shadcn le quita el contorno, así que va en el marco.
-      className="aspect-auto h-56 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring has-[.recharts-surface:focus-visible]:ring-offset-2"
+      className="aspect-auto h-56 w-full rounded-md has-[.recharts-surface:focus-visible]:ring-2 has-[.recharts-surface:focus-visible]:ring-ring has-[.recharts-surface:focus-visible]:ring-offset-2 has-[.recharts-surface:focus-visible]:ring-offset-card"
       // Va dentro del <figure> de ChartFrame, que ya la nombra con su título: aquí, solo un grupo con cómo recorrerla.
       role="group"
       aria-label={`Gráfica${first && last ? ` del ${formatDayShort(first)} al ${formatDayShort(last)}` : ''}. Con el teclado, las flechas recorren los días; la tabla tiene los mismos datos.`}
