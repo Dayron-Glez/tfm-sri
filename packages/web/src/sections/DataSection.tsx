@@ -433,8 +433,8 @@ function InstallationsCard({
           meta={`${plural(rows.length, 'instalación', 'instalaciones')} · ${plural(seriesCount, 'serie', 'series')}`}
         />
         <div className="flex w-full items-center gap-2 @xl/datos:w-auto">
-          {simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
-          <InputGroup className="h-8 flex-1 @xl/datos:w-60 @xl/datos:flex-none">
+          {simulation && <SimulatedBadge size="md" title="Toda la base es de simulación (sri_sim)" />}
+          <InputGroup size="sm" className="flex-1 @xl/datos:w-60 @xl/datos:flex-none">
             <InputGroupAddon>
               <SearchIcon aria-hidden="true" />
             </InputGroupAddon>

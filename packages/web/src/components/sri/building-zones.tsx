@@ -67,7 +67,7 @@ export function BuildingZones({ detail, origins, cards, serviceHref }: BuildingZ
             meta={`${detail.zones.length} zonas · ${total} instalaciones`}
           />
           <CardAction className="row-span-1">
-            <TabsList aria-label="Ver las zonas como">
+            <TabsList size="sm" aria-label="Ver las zonas como">
               <TabsTrigger value="cards">
                 <LayoutDashboardIcon aria-hidden="true" />
                 Zonas

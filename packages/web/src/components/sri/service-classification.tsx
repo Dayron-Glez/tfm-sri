@@ -114,7 +114,7 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
             meta={`${applying} de ${total} reglas aplican aquí`}
           />
           <CardAction className="row-span-1">
-            <TabsList aria-label="Ver los servicios como">
+            <TabsList size="sm" aria-label="Ver los servicios como">
               <TabsTrigger value="tiles">
                 <LayoutDashboardIcon aria-hidden="true" />
                 Mosaico
