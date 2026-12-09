@@ -1672,6 +1672,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - **Navegación:** por el hash, sin router.
 - **Ajustes de accesibilidad en `components/ui`:** foco con anillo sólido y separación, que llega a 3:1, y pista del Switch apagado visible. Todo par de texto del tema pasa AA en claro y en oscuro. Fuera de eso, los componentes quedan como los deja la CLI, para poder compararlos con `shadcn add --diff`.
 - **Transición sin romper la web:** cada issue de la fase 5c deja la web funcionando. Los estilos anteriores pasan a `legacy.css`, dentro de `.legacy` y con variables `--legacy-*`, y devuelven lo que el preflight de Tailwind pone a cero. La última issue los borra.
+  - *09/12/2026:* borrados en #170 `legacy.css`, `LegacyCard` y el `SimulatedBadge` antiguo. Ningún selector alcanzaba ya a las cinco secciones, y el `color-scheme` que definía lo pone next-themes en línea en `<html>`, en claro y en oscuro. En la misma issue, `prefers-reduced-motion` se respeta con una regla global en `styles.css` (tw-animate-css, Sheet, barra lateral, Switch, chevrones), para no tocar los componentes de la CLI; solo Skeleton, Spinner y el icono de carga de sonner llevan además `motion-safe`/`motion-reduce`, porque su animación es infinita.
 
 **Consecuencias.**
 - PLAN §6 cambia y se añade la fase 5c, con diez issues (#139–#148).
@@ -1716,6 +1717,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 **Consecuencias.**
 - Los tokens cambian solo en `styles.css`, y los componentes llevan los seleccionados a neutros con variantes `dark:`. En claro, el único cambio de componentes es que Recalcular pasa a ser la acción principal (teal); el lienzo de la página, los radios y los pesos cambian en los dos temas. Las secciones antiguas conservan sus pesos en 700 hasta que se borre `legacy.css` (#148).
+  - *09/12/2026:* `legacy.css` ya está borrado (#170); no queda nada en 700.
 - Un test (`theme-contrast.test.ts`) lee `styles.css` y comprueba en los dos temas que cada par de texto pasa AA y que el foco, el carril apagado del interruptor y el borde de los seleccionados oscuros (mezclados con su opacidad) llegan a 3:1.
 - Los estados de una sección que llevan su propia acción principal lo dicen con `situation` en `StateView`. Las secciones que se rediseñen con los estados de la campaña pendiente o del periodo sin mediciones tienen que pasarlo para que Recalcular ceda.
 
