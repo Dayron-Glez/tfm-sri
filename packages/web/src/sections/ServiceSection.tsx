@@ -230,7 +230,8 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                           : 'font-normal text-muted-foreground group-hover/unit:text-foreground',
                       )}
                     >
-                      <span className="truncate">{item.row.place.label}</span>
+                      {/* Salta de línea en vez de cortarse: a 390 px, «Aire por conductos · Salón, planta baja» no cabe. */}
+                      <span className="min-w-0 wrap-break-word">{item.row.place.label}</span>
                       {item.row.simulated && <OriginMark kind="simulated" />}
                       {item.missingData && <OriginMark kind="missing" />}
                     </span>
