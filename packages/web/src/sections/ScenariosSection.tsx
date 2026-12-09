@@ -366,7 +366,8 @@ const SEGMENT_CLASSES: Record<WeekResult, string> = {
   hit: 'bg-foreground',
   miss: 'bg-destructive-mark',
   unjudged: 'shadow-[inset_0_0_0_1px_var(--muted-foreground)]',
-  pending: 'bg-foreground/12',
+  // Discontinuo para no confundirse con «sin juzgar»; un relleno tenue no llegaba a 3:1.
+  pending: 'border border-dashed border-muted-foreground',
 };
 
 function Segment({ result, className }: { result: WeekResult; className?: string }) {
@@ -466,6 +467,10 @@ function ResultBadge({ result }: { result: Exclude<WeekResult, 'pending'> }) {
   );
 }
 
+// En claro, chart-2 (#f47230, D-98) no llega a 3:1 sobre la card ni sobre la franja muted: los
+// puntos del nivel inferido llevan un contorno de 1 px en foreground. En oscuro ya pasa.
+const INFERRED_CONTOUR = 'ring-1 ring-foreground dark:ring-0';
+
 function StabilityCard({
   item,
   slots,
@@ -509,11 +514,14 @@ function StabilityCard({
               Nivel esperado
             </li>
             <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-chart-2" />
+              <span aria-hidden="true" className={cn('size-2.5 rounded-full bg-chart-2', INFERRED_CONTOUR)} />
               Nivel inferido
             </li>
             <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-chart-2" />
+              <span
+                aria-hidden="true"
+                className={cn('size-2.5 rounded-full border-2 border-chart-2', INFERRED_CONTOUR)}
+              />
               «Desconocido»
             </li>
           </ul>
@@ -619,15 +627,25 @@ function StabilityChart({
         )}
         {slots.map((slot, index) =>
           slot.point ? (
-            <circle
-              key={slot.week.key}
-              cx={centerX(index)}
-              cy={pointY(slot.point)}
-              r={5}
-              strokeWidth={2}
-              fill={typeof slot.point.inferred === 'number' ? 'var(--chart-2)' : 'var(--card)'}
-              stroke={typeof slot.point.inferred === 'number' ? 'var(--card)' : 'var(--chart-2)'}
-            />
+            <g key={slot.week.key}>
+              <circle
+                cx={centerX(index)}
+                cy={pointY(slot.point)}
+                r={5}
+                strokeWidth={2}
+                fill={typeof slot.point.inferred === 'number' ? 'var(--chart-2)' : 'var(--card)'}
+                stroke={typeof slot.point.inferred === 'number' ? 'var(--card)' : 'var(--chart-2)'}
+              />
+              {/* El contorno de INFERRED_CONTOUR, por fuera del trazo de 2 px. */}
+              <circle
+                cx={centerX(index)}
+                cy={pointY(slot.point)}
+                r={6}
+                strokeWidth={1}
+                fill="none"
+                className="stroke-foreground dark:hidden"
+              />
+            </g>
           ) : null,
         )}
         {slots.map((slot, index) =>
@@ -661,7 +679,7 @@ function StabilityChart({
         </AxisLabel>
       ))}
       {slots.map((slot, index) => (
-        <AxisLabel key={slot.week.key} x={centerX(index)} y={258} subtle={slot.point === null}>
+        <AxisLabel key={slot.week.key} x={centerX(index)} y={258}>
           S{slot.week.week}
         </AxisLabel>
       ))}
@@ -675,7 +693,7 @@ function StabilityChart({
         );
       })}
       {firstPending >= 0 && pendingWeeks > 0 && (
-        <AxisLabel x={(centerX(firstPending) + centerX(slots.length - 1)) / 2} y={HEIGHT * 0.517} subtle background>
+        <AxisLabel x={(centerX(firstPending) + centerX(slots.length - 1)) / 2} y={HEIGHT * 0.517} background>
           {pendingWeeks === 1 ? '1 semana pendiente' : `${pendingWeeks} semanas pendientes`}
         </AxisLabel>
       )}
@@ -691,7 +709,10 @@ function StabilityChart({
           <TooltipRow label="Esperado" swatch={<span className="h-0.5 w-3 rounded-full bg-chart-1" />}>
             {hovered.expected}
           </TooltipRow>
-          <TooltipRow label="Inferido" swatch={<span className="size-2 rounded-full bg-chart-2" />}>
+          <TooltipRow
+            label="Inferido"
+            swatch={<span className={cn('size-2 rounded-full bg-chart-2', INFERRED_CONTOUR)} />}
+          >
             {hovered.inferred}
           </TooltipRow>
           {hovered.confidence !== null && (
@@ -742,7 +763,6 @@ function AxisLabel({
   y,
   align = 'center',
   strong = false,
-  subtle = false,
   background = false,
   children,
 }: {
@@ -750,7 +770,6 @@ function AxisLabel({
   y: number;
   align?: 'center' | 'end';
   strong?: boolean;
-  subtle?: boolean;
   background?: boolean;
   children: ReactNode;
 }) {
@@ -761,7 +780,6 @@ function AxisLabel({
         'pointer-events-none absolute leading-none whitespace-nowrap tabular-nums',
         align === 'end' ? '-translate-x-full -translate-y-1/2' : '-translate-x-1/2 -translate-y-1/2',
         strong ? 'text-xs font-[590] text-foreground' : 'text-[11px] text-muted-foreground',
-        subtle && 'text-muted-foreground/70',
         background && 'bg-card px-1.5',
       )}
       style={{ left: pct(x, WIDTH), top: pct(y, HEIGHT) }}

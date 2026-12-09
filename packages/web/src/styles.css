@@ -182,7 +182,9 @@
   --accent-foreground: #0f172a;
   --destructive: #b42324;
   --border: #e4e9f0;
-  --input: #cfd7e2;
+  /* El borde de campos y toggles llega a 3:1 frente al fondo, porque identifica
+     el control; --border sigue suave (D-105). */
+  --input: #7d8a9c;
   --ring: #0f6e6a;
   --chart-1: #257de0; /* nivel esperado */
   --chart-2: #f47230; /* nivel inferido */
@@ -215,7 +217,9 @@
   --warning: #8a5a00;
   --info: #1d5fb8;
   --success-mark: #0aac23;
-  --warning-mark: #fbb315;
+  /* Más oscuro que en .dark: el punto del motor va solo con la barra plegada y
+     tiene que llegar a 3:1 sobre blanco. */
+  --warning-mark: #b98400;
   --destructive-mark: #dc3c3d;
   --ordinal-1: #0f4a96;
   --ordinal-2: #2370cd;
@@ -254,7 +258,7 @@
   --accent-foreground: #f7f8f8;
   --destructive: #ff8f84;
   --border: #23252a;
-  --input: #383b3f;
+  --input: #686c73;
   /* Foco: borde iluminado, como Linear; nunca el lima. */
   --ring: #d0d6e0;
   --chart-1: #338ced;

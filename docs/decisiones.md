@@ -1884,6 +1884,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 09/12/2026 — Contraste AA en la web
+
+### D-114 · El borde de los campos sube a 3:1, `--border` no cambia y chart-2 se queda con contorno
+
+**Contexto.** 09/12/2026, issue #172 (parte de #148). `theme-contrast.test.ts` solo medía pares de tokens sueltos, y la revisión de contraste encontró fallos en lo que no cubría: opacidades y mezclas (pestaña inactiva en `foreground/60`, 4,49:1; etiquetas de Escenarios en `muted-foreground/70`, 2,96:1; hover de la acción principal en claro, 3,99:1), el borde de los campos (`--input`, 1,45:1 en claro y 1,69:1 en oscuro), lo seleccionado en claro, que solo se veía por un tinte (1,12–1,16:1), el punto ámbar del motor en claro (1,82:1), el segmento de semana pendiente (1,28:1) y los puntos chart-2 de la gráfica de estabilidad en claro (2,88:1 sobre la card y 2,56:1 sobre la franja muted).
+
+**Decisión.**
+- **`--input` a 3:1** frente al fondo en los dos temas (#7d8a9c en claro, #686c73 en oscuro), porque es lo único que identifica un campo vacío. En oscuro, el relleno de los campos baja de `input/30` a `input/20` para que el placeholder siga en AA. **`--border` no cambia:** bordes de tarjetas, separadores y botones outline siguen suaves, como pide D-105; un botón se identifica por su texto.
+- **Lo seleccionado lleva borde también en claro:** la pestaña activa en `muted-foreground`; los toggles y chips pulsados en `foreground/70` (teal o violeta donde el estado ya era de ese color), para que se distingan del `--input` de los sueltos; y el ítem activo de la barra lateral, la raya de 2 px que ya tenía en oscuro, en teal. El lima sigue solo en la acción principal (D-105).
+- **chart-2 se queda en #f47230 en claro** (D-98, D-103): no se oscurece el token. Los puntos del nivel inferido, su leyenda y su tooltip llevan en claro un contorno de 1 px en `foreground`; en oscuro chart-2 ya pasa y no lo llevan.
+- **Sin opacidad en el texto:** la pestaña inactiva y las etiquetas de semanas pendientes pasan a `muted-foreground`. El hover de la acción principal mezcla primary con foreground en OKLCH en los dos temas (oscurece el teal, aclara el lima). En claro, `--warning-mark` pasa a #b98400. La semana pendiente es un contorno discontinuo. El hueco del foco de las gráficas es del color de la card.
+- El test de contraste mide también las mezclas (sRGB para las opacidades, OKLCH para los `color-mix`) y los pares que solo existen en un tema.
+
+**Motivo.** WCAG 1.4.3 (texto, 4,5:1) y 1.4.11 (elementos no textuales y estados, 3:1). Subir `--border` habría bastado para los campos, pero cambiaría todas las tarjetas y rompería la estética de D-105; el borde solo es imprescindible donde identifica el control. Para chart-2, el contorno cumple sin tocar el color que fija D-98 para el nivel inferido.
+
+**Consecuencias.**
+- Todo lo que usa `--input` tiene un borde algo más visible: en oscuro, los botones outline y el tooltip; en los dos temas, el peldaño actual de la escalera de niveles.
+- Lo hace la web; la API y el motor no cambian.
+- No cambian las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
