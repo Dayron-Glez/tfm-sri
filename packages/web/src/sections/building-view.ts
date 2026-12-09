@@ -400,7 +400,7 @@ export interface DomainRow {
  * (o que las sirven), el equipo de la unidad y, en una unidad sin zonas, las de
  * todo el edificio. La API no dice qué series usa cada regla: es por dónde se ejecuta.
  */
-function ruleInstallations(service: ServiceApplicabilityView, detail: BuildingDetail): InstallationView[] {
+export function ruleInstallations(service: ServiceApplicabilityView, detail: BuildingDetail): InstallationView[] {
   const zoneIds = new Set(detail.zones.map((zone) => zone.id));
   return detail.installations.filter((installation) =>
     service.units.some((unit) =>

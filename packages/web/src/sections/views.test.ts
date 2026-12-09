@@ -26,4 +26,14 @@ describe('estado de una serie', () => {
     expect(seriesHealth(series({ samples: 0, externalGaps: 1 }))).toBe('external');
     expect(seriesHealth(series({}))).toBe('ok');
   });
+
+  it('la fuente caída manda sobre los huecos ajenos y sobre la falta de datos', () => {
+    // Con la red caída ahora, el corte no es un hueco ajeno del que ya se recuperó (D-111).
+    expect(seriesHealth(series({ samples: 0, externalGaps: 1, sourceState: 'network-down' }))).toBe('down');
+    expect(seriesHealth(series({ samples: 0, sourceState: 'device-down' }))).toBe('down');
+    expect(seriesHealth(series({ gaps: 2, sourceState: 'unknown-down' }))).toBe('down');
+    // Sin registro de la fuente (null) o leyendo, deciden los datos.
+    expect(seriesHealth(series({ samples: 0, sourceState: null }))).toBe('empty');
+    expect(seriesHealth(series({ externalGaps: 1, sourceState: 'reading' }))).toBe('external');
+  });
 });

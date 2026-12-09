@@ -9,7 +9,7 @@ import type {
   ServiceStatus,
   SourceState,
 } from '@sri/shared/api';
-import type { InstallationType, Metric, ZoneUse } from '@sri/shared';
+import type { ConnectorType, InstallationType, Metric, ZoneUse } from '@sri/shared';
 
 const numberFormat = (decimals: number) =>
   new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: decimals });
@@ -91,9 +91,25 @@ export const CONFIDENCE_LABELS: Record<Confidence, string> = { alta: 'alta', med
 export const SOURCE_STATE_LABELS: Record<SourceState, string> = {
   reading: 'leyendo',
   'network-down': 'sin red',
-  'device-down': 'el equipo no responde',
-  'unknown-down': 'sin datos (causa desconocida)',
+  'device-down': 'no responde',
+  'unknown-down': 'sin datos · causa desconocida',
 };
+
+/** El protocolo de un adaptador, como lo conoce quien monta la instalación. */
+export const CONNECTOR_LABELS: Record<ConnectorType, string> = {
+  'mqtt-z2m': 'Zigbee',
+  'modbus-tcp': 'Modbus TCP',
+  'http-poll': 'HTTP',
+  'file-import': 'Ficheros',
+  bacnet: 'BACnet',
+};
+
+const isConnectorType = (connector: string): connector is ConnectorType => connector in CONNECTOR_LABELS;
+
+/** El nombre de un conector; si la web no lo conoce, su id tal cual. */
+export function connectorLabel(connector: string): string {
+  return isConnectorType(connector) ? CONNECTOR_LABELS[connector] : connector;
+}
 
 export const KEY_FUNCTIONALITY_LABELS: Record<string, string> = {
   energy_performance_operation: 'Rendimiento energético y funcionamiento',
@@ -244,6 +260,74 @@ export function shortPeriodLabel({ from, to }: { from: string; to: string }): st
   if (last === from) return formatDayShort(from);
   const sameMonth = from.slice(0, 7) === last.slice(0, 7);
   return `${sameMonth ? Number(from.slice(8)) : formatDayShort(from)} – ${formatDayShort(last)}`;
+}
+
+/**
+ * Espacio duro entre una cifra y su unidad: en una celda estrecha la línea se
+ * parte entre frases, nunca dentro de «1 h 40 min» ni de «hace 3 días».
+ */
+const NBSP = ' ';
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+/** Una duración en corto: 30 → «30 s», 2700 → «45 min», 6000 → «1 h 40 min». */
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) return `${Math.round(seconds)}${NBSP}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes}${NBSP}min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours}${NBSP}h` : `${hours}${NBSP}h${NBSP}${rest}${NBSP}min`;
+}
+
+const dayTimeFormat = (timeZone: string) =>
+  new Intl.DateTimeFormat('es-ES', {
+    timeZone,
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+
+function dayTimeParts(isoTimestamp: string, timeZone: string): Record<'day' | 'month' | 'hour' | 'minute', string> {
+  const parts = dayTimeFormat(timeZone).formatToParts(new Date(isoTimestamp));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? '';
+  return { day: part('day'), month: part('month').replace('.', ''), hour: part('hour'), minute: part('minute') };
+}
+
+/** Un instante en la hora local del edificio, en corto: «2 dic, 02:00». */
+export function formatDayTime(isoTimestamp: string, timeZone: string): string {
+  const { day, month, hour, minute } = dayTimeParts(isoTimestamp, timeZone);
+  return `${day} ${month}, ${hour}:${minute}`;
+}
+
+/** El día de un instante en la hora local del edificio: «2 dic». */
+export function formatInstantDay(isoTimestamp: string, timeZone: string): string {
+  const { day, month } = dayTimeParts(isoTimestamp, timeZone);
+  return `${day} ${month}`;
+}
+
+/** La hora de un instante en la hora local del edificio: «02:00». */
+export function formatClock(isoTimestamp: string, timeZone: string): string {
+  const { hour, minute } = dayTimeParts(isoTimestamp, timeZone);
+  return `${hour}:${minute}`;
+}
+
+/**
+ * Cuánto hace de un dato que la API da a la hora (D-96), contado desde `now`:
+ * «en la última hora», «hace 3 h», «hace 2 días» o «nunca».
+ */
+export function formatSince(isoTimestamp: string | null, now: string): string {
+  if (isoTimestamp === null) return 'nunca';
+  const at = Date.parse(isoTimestamp);
+  const nowMs = Date.parse(now);
+  const currentHour = Math.floor(nowMs / HOUR_MS) * HOUR_MS;
+  if (at >= currentHour) return `en la última${NBSP}hora`;
+  if (currentHour - at < DAY_MS) return `hace ${Math.round((currentHour - at) / HOUR_MS)}${NBSP}h`;
+  const days = Math.floor((nowMs - at) / DAY_MS);
+  return `hace ${days}${NBSP}${days === 1 ? 'día' : 'días'}`;
 }
 
 /** Segundos transcurridos como en un cronómetro: 37 → «0:37», 125 → «2:05». */
