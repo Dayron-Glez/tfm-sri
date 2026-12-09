@@ -97,7 +97,8 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
               />
             </Field>
           </FieldGroup>
-          <Button type="submit" className="self-end">
+          {/* Secundario: con el panel abierto se sigue viendo Recalcular, y el lima es solo suyo (D-105). */}
+          <Button type="submit" variant="secondary" className="self-end">
             Aplicar
           </Button>
         </form>
