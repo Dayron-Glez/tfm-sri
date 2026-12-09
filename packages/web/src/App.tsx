@@ -4,7 +4,8 @@
 // enlace. Los edificios salen de la API: ninguno está fijado en el código. Del
 // resumen se llega a la evidencia de cada servicio (criterio de la fase 5).
 import { useIsFetching, useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { cn } from 'cn';
+import { useEffect, useRef } from 'react';
 import type { Selection } from './api/client.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
@@ -17,12 +18,15 @@ import { sectionInfo } from './components/sri/sections.ts';
 import { SimulationBanner } from './components/sri/simulation-banner.tsx';
 import { SiteHeader } from './components/sri/site-header.tsx';
 import { SidebarInset, SidebarProvider } from './components/ui/sidebar.tsx';
+import { FOCUS_TARGET } from './lib/focus.ts';
 import { formatHash, useHashRoute, type HashRoute } from './routing/hash-route.ts';
 import { BuildingSection } from './sections/BuildingSection.tsx';
 import { DataSection } from './sections/DataSection.tsx';
 import { ScenariosSection } from './sections/ScenariosSection.tsx';
 import { ServiceSection } from './sections/ServiceSection.tsx';
 import { SummarySection } from './sections/SummarySection.tsx';
+
+const MAIN_HEADING_ID = 'main-heading';
 
 export function App() {
   const [route, navigate] = useHashRoute();
@@ -38,13 +42,32 @@ export function App() {
   // Lo que enseñan los estados de la sección decide si «Recalcular» es la acción principal.
   const [situations, reportSituation] = useSectionSituations();
 
-  // Cada sección es una página: empieza arriba, no donde se quedó la anterior.
+  // Cada sección es una página: empieza arriba, no donde se quedó la anterior, y
+  // el foco va a su título. Si el enlace pulsado estaba en el contenido, se ha
+  // desmontado y el foco caería en el body. Al cargar la página no se mueve.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownSection = useRef(route.section);
   useEffect(() => {
+    if (shownSection.current === route.section) return;
+    shownSection.current = route.section;
     window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
   }, [route.section]);
 
   return (
     <SectionSituationContext value={reportSituation}>
+      {/* La primera parada del teclado: sin ella, la barra y la cabecera son unas diez antes del contenido. */}
+      <a
+        href={`#${MAIN_HEADING_ID}`}
+        onClick={(event) => {
+          // La ruta va en el hash: el enlace no navega, solo lleva el foco.
+          event.preventDefault();
+          heading.current?.focus();
+        }}
+        className="sr-only rounded-md bg-background px-3 py-2 text-sm font-medium shadow-md ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus-visible:outline-hidden"
+      >
+        Saltar al contenido
+      </a>
       <SidebarProvider>
         <AppSidebar route={route} buildings={list} current={current} engine={engine} onNavigate={navigate} />
         <SidebarInset className="min-w-0 bg-canvas">
@@ -67,7 +90,14 @@ export function App() {
                 <section.icon className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight">{section.title}</h1>
+                <h1
+                  id={MAIN_HEADING_ID}
+                  ref={heading}
+                  tabIndex={-1}
+                  className={cn('text-2xl font-semibold tracking-tight', FOCUS_TARGET)}
+                >
+                  {section.title}
+                </h1>
                 <p className="text-sm text-muted-foreground">{section.description}</p>
               </div>
             </div>
