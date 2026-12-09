@@ -20,7 +20,8 @@ import { buildingDetailQuery, estimateQuery } from '../api/queries.ts';
 import { InfoTip } from '../components/sri/info-tip.tsx';
 import { CoverageBar } from '../components/sri/charts/coverage-bar.tsx';
 import { KeyFunctionalityBars } from '../components/sri/charts/key-functionality-bars.tsx';
-import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
+import { ViewToggle, type View } from '../components/sri/charts/chart-frame.tsx';
+import { SriClassTable, SriGauge } from '../components/sri/charts/sri-gauge.tsx';
 import { CARD_TITLE, CardHeading } from '../components/sri/card-heading.tsx';
 import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
@@ -88,6 +89,7 @@ interface SummaryProps extends SummarySectionProps {
 function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWiden }: SummaryProps) {
   const [filter, setFilter] = useState<UnitFilter>('all');
   const [openKey, setOpenKey] = useState<string | undefined>(undefined);
+  const [gaugeView, setGaugeView] = useState<View>('chart');
   /** Lo que abrió el panel, para devolverle el foco al cerrarlo. */
   const opener = useRef<HTMLElement | null>(null);
   const open = (key: string) => {
@@ -172,20 +174,23 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
               }
               meta={`${shortPeriodLabel(estimate)} · ${formatDays(estimate.days, estimate.simulation)}`}
             />
-            {(estimate.simulation || noMeasurements) && (
-              <CardAction className="flex gap-1.5">
-                {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
-                {noMeasurements && (
-                  <Badge variant="warning">
-                    <ClipboardListIcon aria-hidden="true" />
-                    solo declarados
-                  </Badge>
-                )}
-              </CardAction>
-            )}
+            <CardAction className="flex items-center gap-1.5">
+              {estimate.simulation && <SimulatedBadge title="Toda la base es de simulación (sri_sim)" />}
+              {noMeasurements && (
+                <Badge variant="warning">
+                  <ClipboardListIcon aria-hidden="true" />
+                  solo declarados
+                </Badge>
+              )}
+              <ViewToggle title="la estimación del SRI" kind="gauge" view={gaugeView} onChange={setGaugeView} />
+            </CardAction>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col items-center justify-center gap-4.5 pt-3 pb-1.5">
-            <SriGauge total={estimate.total} steps={steps} />
+            {gaugeView === 'chart' ? (
+              <SriGauge total={estimate.total} steps={steps} />
+            ) : (
+              <SriClassTable total={estimate.total} steps={steps} />
+            )}
             <p className="max-w-95 text-center text-[13px] leading-normal text-muted-foreground">
               {estimateLead(steps, { databaseIsSimulation: estimate.simulation, onlyDeclared: noMeasurements })}
             </p>

@@ -4,8 +4,9 @@
 // actual va tintada: una sola escala, sin leyendas aparte. Al entrar, el arco
 // se dibuja tramo a tramo. Siempre «estimación del SRI», nunca puntuación ni
 // certificado (D-47). SVG propio: es una sola cifra, sin series que necesiten
-// Recharts.
+// Recharts. Su tabla gemela da la escala de clases, que en el arco no se lee.
 import type { CSSProperties } from 'react';
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatPercent } from '@/format';
 import { gaugeSegments, type SriClassStep } from '@/sections/summary-view';
 import { cn } from 'cn';
@@ -109,5 +110,34 @@ export function SriGauge({ total, steps }: SriGaugeProps) {
         )}
       </span>
     </div>
+  );
+}
+
+/** La tabla gemela del medidor: cada clase con su intervalo y, en la actual, la estimación. */
+export function SriClassTable({ total, steps }: SriGaugeProps) {
+  return (
+    <Table>
+      <TableCaption className="sr-only">Clases del SRI y en cuál cae la estimación</TableCaption>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Clase</TableHead>
+          <TableHead>Intervalo</TableHead>
+          <TableHead className="text-right">Actual</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {steps.map((step) => (
+          <TableRow key={step.position} data-state={step.current ? 'selected' : undefined}>
+            <TableCell className="tabular-nums">
+              {step.position} de {steps.length}
+            </TableCell>
+            <TableCell>{step.name}</TableCell>
+            <TableCell className="text-right font-[590] tabular-nums">
+              {step.current ? formatPercent(total) : ''}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
