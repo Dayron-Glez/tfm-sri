@@ -1,7 +1,7 @@
 // Selector de edificio en la cabecera de la barra lateral. Los edificios salen
 // de la API (config/edificios): ninguno está fijado en el código.
 import type { BuildingList } from '@sri/shared/api';
-import { Building2Icon, ChevronsUpDownIcon } from 'lucide-react';
+import { Building2Icon, ChevronsUpDownIcon, UnplugIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,11 +30,27 @@ interface BuildingSwitcherProps {
   /** Sin lista todavía (cargando o la API no responde). */
   buildings: Building[] | undefined;
   current: Building | undefined;
+  /** La API del motor no responde: sin lista, se dice en lugar de enseñar un esqueleto que no acaba. */
+  offline: boolean;
   onSelect: (buildingId: string) => void;
 }
 
-export function BuildingSwitcher({ buildings, current, onSelect }: BuildingSwitcherProps) {
+export function BuildingSwitcher({ buildings, current, offline, onSelect }: BuildingSwitcherProps) {
   const { isMobile } = useSidebar();
+  if ((!buildings || !current) && offline) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <div className="flex h-12 items-center gap-2 overflow-hidden rounded-md p-2 text-sm text-muted-foreground group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:p-0">
+            <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+              <UnplugIcon aria-hidden="true" className="size-4" />
+            </span>
+            <span className="truncate">Sin conexión con el motor</span>
+          </div>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    );
+  }
   if (!buildings || !current) {
     return (
       <SidebarMenu>
