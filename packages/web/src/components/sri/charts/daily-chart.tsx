@@ -219,9 +219,9 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
   );
 
   const badge = simulated ? (
-    <OriginBadge origin="simulated" />
+    <OriginBadge origin="simulated" size="md" />
   ) : unitOrigin === 'mixed' ? (
-    <OriginBadge origin="measured" />
+    <OriginBadge origin="measured" size="md" />
   ) : undefined;
 
   return (

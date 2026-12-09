@@ -3,6 +3,7 @@
 // con color o forma.
 import type { Confidence, DataOriginView } from '@sri/shared/api';
 import { ActivityIcon, CircleHelpIcon, FlaskConicalIcon, LayersIcon } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from 'cn';
 
@@ -10,10 +11,17 @@ import { cn } from 'cn';
  * Medido, simulado o mixto. Recibe el origen ya resuelto de la unidad
  * (`UnitRow.dataOrigin`), que tiene en cuenta la base y las series simuladas.
  */
-export function OriginBadge({ origin }: { origin: DataOriginView }) {
+export function OriginBadge({
+  origin,
+  size,
+}: {
+  origin: DataOriginView;
+  /** md junto a controles de tarjeta; si no, el tamaño de texto. */
+  size?: ComponentProps<typeof Badge>['size'];
+}) {
   if (origin === 'simulated') {
     return (
-      <Badge variant="simulated">
+      <Badge variant="simulated" size={size}>
         <FlaskConicalIcon aria-hidden="true" />
         simulado
       </Badge>
@@ -21,14 +29,14 @@ export function OriginBadge({ origin }: { origin: DataOriginView }) {
   }
   if (origin === 'mixed') {
     return (
-      <Badge variant="simulated" title="Parte de las series son simuladas">
+      <Badge variant="simulated" size={size} title="Parte de las series son simuladas">
         <LayersIcon aria-hidden="true" />
         simulado · mixto
       </Badge>
     );
   }
   return (
-    <Badge variant="outline">
+    <Badge variant="outline" size={size}>
       <ActivityIcon aria-hidden="true" />
       medido
     </Badge>

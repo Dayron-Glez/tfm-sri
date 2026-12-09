@@ -285,10 +285,10 @@ function CampaignCard({
         meta={<Meta>{header.meta}</Meta>}
         actions={
           comparison.simulation ? (
-            <SimulatedBadge />
+            <SimulatedBadge size="md" />
           ) : (
             <>
-              <Badge variant="outline" title="Datos medidos en la vivienda: es la validación real">
+              <Badge variant="outline" size="md" title="Datos medidos en la vivienda: es la validación real">
                 <ActivityIcon aria-hidden="true" />
                 medido
               </Badge>
@@ -496,8 +496,8 @@ function StabilityCard({
         }
         actions={
           <>
-            {simulated && <SimulatedBadge />}
-            <ViewToggle title="la estabilidad" kind="line" view={view} onChange={setView} compact />
+            {simulated && <SimulatedBadge size="md" />}
+            <ViewToggle title="la estabilidad" kind="line" view={view} onChange={setView} />
           </>
         }
       />

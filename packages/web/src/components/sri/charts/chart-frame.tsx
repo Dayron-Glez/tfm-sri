@@ -106,16 +106,13 @@ export function ViewToggle({
   kind,
   view,
   onChange,
-  compact,
 }: {
   title: string;
   kind: ChartFrameProps['kind'];
   view: View;
   onChange: (view: View) => void;
-  compact: boolean;
 }) {
   const ChartIcon = kind === 'line' ? ChartLineIcon : kind === 'bars' ? ChartBarIcon : ChartColumnIcon;
-  const item = compact ? 'h-7 min-w-7 px-1.5' : undefined;
   return (
     <ToggleGroup
       aria-label={`Ver ${title} como`}
@@ -128,10 +125,10 @@ export function ViewToggle({
         if (next === 'chart' || next === 'table') onChange(next);
       }}
     >
-      <ToggleGroupItem value="chart" aria-label="Gráfica" title="Gráfica" className={item}>
+      <ToggleGroupItem value="chart" aria-label="Gráfica" title="Gráfica">
         <ChartIcon />
       </ToggleGroupItem>
-      <ToggleGroupItem value="table" aria-label="Tabla" title="Tabla" className={item}>
+      <ToggleGroupItem value="table" aria-label="Tabla" title="Tabla">
         <TableIcon />
       </ToggleGroupItem>
     </ToggleGroup>
@@ -152,7 +149,8 @@ export function ChartFrame({
   framed = true,
 }: ChartFrameProps) {
   const [view, setView] = useState<View>('chart');
-  const origin = badge ?? (simulated ? <SimulatedBadge /> : null);
+  // Compacta, la insignia comparte fila con el conmutador: a su altura (md).
+  const origin = badge ?? (simulated ? <SimulatedBadge size={compact ? 'md' : 'default'} /> : null);
 
   if (compact) {
     const figure = (
@@ -164,7 +162,7 @@ export function ChartFrame({
           </figcaption>
           <div className="flex shrink-0 items-center gap-2">
             {origin}
-            <ViewToggle title={title} kind={kind} view={view} onChange={setView} compact />
+            <ViewToggle title={title} kind={kind} view={view} onChange={setView} />
           </div>
         </div>
         {legend.length > 0 && view === 'chart' && <Legend items={legend} />}
@@ -190,7 +188,7 @@ export function ChartFrame({
         </CardTitle>
         {subtitle && <CardDescription>{subtitle}</CardDescription>}
         <CardAction>
-          <ViewToggle title={title} kind={kind} view={view} onChange={setView} compact={false} />
+          <ViewToggle title={title} kind={kind} view={view} onChange={setView} />
         </CardAction>
       </CardHeader>
       <CardContent className="flex-1">

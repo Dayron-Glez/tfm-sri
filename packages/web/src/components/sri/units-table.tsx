@@ -128,7 +128,7 @@ export function UnitsTable({ rows, filter, onFilterChange, selectedKey, onOpen, 
               </FilterChip>
             ))}
           </div>
-          <InputGroup className="w-full sm:w-72">
+          <InputGroup size="sm" className="w-full sm:w-72">
             <InputGroupAddon>
               <SearchIcon aria-hidden="true" />
             </InputGroupAddon>
