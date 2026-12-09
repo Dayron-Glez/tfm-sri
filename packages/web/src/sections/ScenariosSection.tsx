@@ -21,7 +21,7 @@ import {
   HouseIcon,
   NotebookTabsIcon,
 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, comparisonQuery } from '../api/queries.ts';
@@ -37,6 +37,7 @@ import { Button } from '../components/ui/button.tsx';
 import { Card } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx';
+import { useOverflowsX } from '../hooks/use-overflows-x.ts';
 import { CONFIDENCE_LABELS, formatShare } from '../format.ts';
 import { placeNames, type Place } from './places.ts';
 import {
@@ -601,28 +602,38 @@ function StabilityCard({
               «Desconocido»
             </li>
           </ul>
-          {/*
-            Una región enfocable: en el móvil se desplaza y, con teclado, solo la semana 1 se podía enfocar.
-            El margen negativo con su padding deja sitio a «desconocido», que sobresale del eje por la izquierda.
-          */}
-          <div
-            tabIndex={0}
-            role="region"
-            aria-label="Gráfica de estabilidad, desplazable"
-            className="-ml-3 overflow-x-auto rounded-md pb-1 pl-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-          >
+          <StabilityScroller>
             <StabilityChart
               slots={slots}
               maxLevel={levelAxisMax(maxLevel, points)}
               pendingWeeks={pendingWeeks}
               label={stabilityAria(item, pendingWeeks)}
             />
-          </div>
+          </StabilityScroller>
         </div>
       ) : (
         <StabilityTable points={points} />
       )}
     </Card>
+  );
+}
+
+/**
+ * Lo que se desplaza en el móvil: entonces es una región enfocable con nombre, como `Table`; si cabe, no
+ * añade una parada del teclado. El margen negativo con su padding deja sitio a «desconocido», que
+ * sobresale del eje por la izquierda.
+ */
+function StabilityScroller({ children }: { children: ReactNode }) {
+  const container = useRef<HTMLDivElement>(null);
+  const scrolls = useOverflowsX(container);
+  return (
+    <div
+      ref={container}
+      className="-ml-3 overflow-x-auto rounded-md pb-1 pl-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+      {...(scrolls ? { role: 'region', 'aria-label': 'Gráfica de estabilidad, desplazable', tabIndex: 0 } : {})}
+    >
+      {children}
+    </div>
   );
 }
 
