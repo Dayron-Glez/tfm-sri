@@ -578,7 +578,10 @@ export interface ChangeRow {
   stabilization: string | null;
 }
 
-/** Ordenadas por la columna elegida; a igualdad, por periodo y servicio. Lo que no llega, al final. */
+/**
+ * Ordenadas por la columna elegida; a igualdad, por periodo y servicio. Lo que
+ * no se detecta o no se estabiliza va al final en los dos sentidos.
+ */
 export function changeRows(
   changes: readonly Change[],
   places: ReadonlyMap<string, Place>,
@@ -586,7 +589,11 @@ export function changeRows(
   direction: SortDirection,
 ): ChangeRow[] {
   const sign = direction === 'asc' ? 1 : -1;
-  const weekOrNever = (week: number | null) => week ?? Number.POSITIVE_INFINITY;
+  const sortedWeek = (change: Change): number | null =>
+    key === 'detection' ? change.detectionWeek : key === 'stabilization' ? change.stabilizationWeek : 0;
+  // Antes que el sentido: «nunca» no es la semana más alta, así que no sube al invertir el orden.
+  const neverLast = (first: Change, second: Change) =>
+    Number(sortedWeek(first) === null) - Number(sortedWeek(second) === null);
   const compareBy = (first: Change, second: Change): number => {
     switch (key) {
       case 'service':
@@ -596,14 +603,14 @@ export function changeRows(
       case 'change':
         return first.current - first.previous - (second.current - second.previous);
       case 'detection':
-        return weekOrNever(first.detectionWeek) - weekOrNever(second.detectionWeek);
       case 'stabilization':
-        return weekOrNever(first.stabilizationWeek) - weekOrNever(second.stabilizationWeek);
+        return (sortedWeek(first) ?? 0) - (sortedWeek(second) ?? 0);
     }
   };
   return [...changes]
     .sort(
       (first, second) =>
+        neverLast(first, second) ||
         sign * compareBy(first, second) ||
         first.periodFrom.localeCompare(second.periodFrom) ||
         first.serviceId.localeCompare(second.serviceId),

@@ -449,8 +449,12 @@ describe('cambios de nivel', () => {
 
   it('lo que no se ve va al final y se dice', () => {
     const missed = change('Escenario 1', '2026-12-12', 'L-1a', 0, 1, null, null);
-    const rows = changeRows([missed, ...SIM_CHANGES], PLACES, 'detection', 'asc');
-    expect(rows.at(-1)).toMatchObject({ serviceId: 'L-1a', detection: null, stabilization: null });
+    for (const key of ['detection', 'stabilization'] as const) {
+      for (const direction of ['asc', 'desc'] as const) {
+        const rows = changeRows([missed, ...SIM_CHANGES], PLACES, key, direction);
+        expect(rows.at(-1)).toMatchObject({ serviceId: 'L-1a', detection: null, stabilization: null });
+      }
+    }
     expect(changesMeta([missed, ...SIM_CHANGES])).toBe('6 de 7 detectados');
   });
 
