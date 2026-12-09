@@ -1,10 +1,12 @@
 // El panel con la evidencia de una unidad, sin salir del resumen: a la derecha
 // en pantallas anchas y desde abajo en el móvil. Es la misma evidencia que la
 // página de Servicios, con una sola cabecera: abrir en página completa y
-// cerrar, sin pie. Esc o la equis lo cierran y el foco vuelve a la fila.
+// cerrar, sin pie. Al abrirse, el foco va a su título: el lector empieza por
+// qué servicio es, no por «Abrir en página completa». Esc o la equis lo
+// cierran y el foco vuelve a la fila.
 import { useQuery } from '@tanstack/react-query';
 import { Maximize2Icon, XIcon } from 'lucide-react';
-import type { RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import type { Selection } from '@/api/client';
 import { serviceEvidenceQuery } from '@/api/queries';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -40,10 +42,12 @@ interface EvidenceSheetProps {
 
 export function EvidenceSheet({ selection, row, places, onClose, fullHref, onWiden, returnFocus }: EvidenceSheetProps) {
   const isMobile = useIsMobile();
+  const title = useRef<HTMLHeadingElement>(null);
   return (
     <Sheet open={row !== undefined} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side={isMobile ? 'bottom' : 'right'}
+        initialFocus={title}
         finalFocus={returnFocus}
         showCloseButton={false}
         className="gap-0 data-[side=bottom]:max-h-[90svh] data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
@@ -54,6 +58,7 @@ export function EvidenceSheet({ selection, row, places, onClose, fullHref, onWid
               <EvidenceHeader
                 row={row}
                 variant="panel"
+                titleRef={title}
                 actions={
                   <>
                     <Tooltip>
