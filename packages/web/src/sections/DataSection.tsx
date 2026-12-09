@@ -12,7 +12,6 @@ import {
   CircleXIcon,
   DatabaseIcon,
   FlaskConicalIcon,
-  InfoIcon,
   ListChecksIcon,
   ListFilterIcon,
   SearchIcon,
@@ -23,9 +22,10 @@ import {
   XIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useMemo, useRef, useState, type Ref } from 'react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, dataStatusQuery } from '../api/queries.ts';
+import { InfoTip } from '../components/sri/info-tip.tsx';
 import { CARD_TITLE, CardHeading } from '../components/sri/card-heading.tsx';
 import { FilterChip } from '../components/sri/filter-chip.tsx';
 import { PlaceIcon } from '../components/sri/place-icon.tsx';
@@ -41,7 +41,6 @@ import { Collapsible, CollapsibleTrigger } from '../components/ui/collapsible.ts
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '../components/ui/input-group.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Table, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
 import { cn } from 'cn';
 import { connectorLabel, formatDayTime, formatNumber, formatSince } from '../format.ts';
 import {
@@ -237,25 +236,6 @@ function StatusLabel({ status, badge = false }: { status: StatusView; badge?: bo
 
 const GAP_TIP =
   'Un hueco es un tramo sin datos más largo de lo esperado para su sensor; las pausas normales entre muestras no cuentan.';
-
-function InfoTip({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            type="button"
-            aria-label={label}
-            className="inline-flex rounded-full text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        }
-      >
-        <InfoIcon className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-72">{children}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 // ── Recogida de datos ───────────────────────────────────────────────────────
 
