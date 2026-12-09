@@ -4,6 +4,7 @@
 // ilustración y su texto.
 import { CheckIcon, ChevronRightIcon, CircleStopIcon, CopyIcon, RefreshCwIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { toast } from 'sonner';
 import { ApiResponseError, ContractError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Spinner } from '@/components/ui/spinner';
 import { formatElapsed } from '@/format';
 import { FOCUS_TARGET } from '@/lib/focus';
+import { useAnnounce } from './live-region';
 import type { SectionSituation } from './recalc-view';
 import { useReportSectionSituation } from './section-situation';
 import {
@@ -94,9 +96,17 @@ interface CommonStateProps {
 
 export function ApiDownState({ onRetry, titleRef }: CommonStateProps & { onRetry: () => void }) {
   const [copied, setCopied] = useState(false);
+  const announce = useAnnounce();
+  // La marca solo si de verdad se copió (sin permiso o sin HTTPS, el portapapeles falla).
   const copy = async () => {
-    await navigator.clipboard.writeText(START_COMMAND).catch(() => undefined);
+    try {
+      await navigator.clipboard.writeText(START_COMMAND);
+    } catch {
+      toast.error('No se ha podido copiar el comando', { description: START_COMMAND });
+      return;
+    }
     setCopied(true);
+    announce('Comando copiado');
     setTimeout(() => setCopied(false), 1500);
   };
   return (
