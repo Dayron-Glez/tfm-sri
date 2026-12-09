@@ -17,6 +17,7 @@ interface DataSectionProps {
 }
 
 const HEALTH_LABELS: Record<SeriesHealth, string> = {
+  down: 'fuente caída',
   ok: 'bien',
   gaps: 'con huecos',
   external: 'huecos ajenos',
