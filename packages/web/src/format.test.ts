@@ -25,7 +25,6 @@ import {
   isSimulated,
   pageTitle,
   periodLabel,
-  placeLabel,
   shortPeriodLabel,
   windowLabel,
 } from './format.ts';
@@ -42,11 +41,9 @@ describe('formato de la web', () => {
     expect(formatDateTime('2026-12-04T10:40:00.000Z', 'Europe/Madrid')).toBe('4/12/2026, 11:40');
   });
 
-  it('niveles y unidades', () => {
+  it('niveles', () => {
     expect(formatLevel(2)).toBe('2');
     expect(formatLevel('desconocido')).toBe('desconocido');
-    expect(placeLabel('*')).toBe('edificio');
-    expect(placeLabel('bedroom_f3')).toBe('bedroom_f3');
   });
 
   it('el texto de la ventana y qué se marca como simulado', () => {
