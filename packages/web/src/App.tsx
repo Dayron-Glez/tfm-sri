@@ -81,6 +81,12 @@ export function App() {
                         route={route}
                         selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
                         timeZone={current.timezone}
+                        // El edificio por defecto es el primero de la lista: ninguno está fijado en el código.
+                        onShowDefaultBuilding={
+                          list?.[0] === undefined || list[0].id === current.id
+                            ? undefined
+                            : () => navigate({ ...route, building: undefined, serviceId: undefined, unitId: undefined })
+                        }
                         onNavigate={navigate}
                       />
                     </SectionBoundary>
@@ -99,10 +105,12 @@ interface SectionContentProps {
   route: HashRoute;
   selection: Selection;
   timeZone: string;
+  /** Ir al primer edificio de la lista; undefined si ya se está en él. */
+  onShowDefaultBuilding: (() => void) | undefined;
   onNavigate: (route: HashRoute) => void;
 }
 
-function SectionContent({ route, selection, timeZone, onNavigate }: SectionContentProps) {
+function SectionContent({ route, selection, timeZone, onShowDefaultBuilding, onNavigate }: SectionContentProps) {
   const serviceRoute = (serviceId: string): HashRoute => ({
     ...route,
     section: 'servicios',
@@ -140,6 +148,7 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
           unitId={route.unitId}
           onSelectService={(serviceId, unitId) => onNavigate({ ...route, serviceId, unitId })}
           onShowSimulation={() => onNavigate({ ...route, database: 'sri_sim' })}
+          onShowHouse={onShowDefaultBuilding}
         />
       );
     case 'datos':

@@ -18,6 +18,7 @@ import {
   CircleHelpIcon,
   CircleXIcon,
   FlaskConicalIcon,
+  HouseIcon,
   NotebookTabsIcon,
 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -85,6 +86,8 @@ interface ScenariosSectionProps {
   onSelectService: (serviceId: string, unitId: string) => void;
   /** «Ver la campaña simulada», desde la base real. */
   onShowSimulation: () => void;
+  /** «Ver la vivienda» desde un edificio sin diario: el primero de la lista; sin él, ya se está en ese. */
+  onShowHouse: (() => void) | undefined;
 }
 
 export function ScenariosSection({ selection, ...props }: ScenariosSectionProps) {
@@ -113,7 +116,7 @@ interface ScenariosProps extends Omit<ScenariosSectionProps, 'selection'> {
   detail: BuildingDetail | undefined;
 }
 
-function Scenarios({ comparison, onShowSimulation, ...props }: ScenariosProps) {
+function Scenarios({ comparison, onShowSimulation, onShowHouse, ...props }: ScenariosProps) {
   const state = scenariosState(comparison);
   // Mientras la campaña real no acaba, la acción de la vista es ver la simulada: «Recalcular» no es la principal.
   useReportSectionSituation(!comparison.simulation && comparison.pending.length > 0 ? 'campaign-pending' : undefined);
@@ -124,6 +127,14 @@ function Scenarios({ comparison, onShowSimulation, ...props }: ScenariosProps) {
         illustration={<NotebookTabsIcon className="size-16 text-muted-foreground" aria-hidden="true" />}
         title="Este edificio no tiene diario de escenarios"
         description="La comparación necesita un diario con el nivel esperado de cada semana. Sin él, solo hay estimación y evidencia, no validación."
+        actions={
+          onShowHouse && (
+            <Button variant="secondary" onClick={onShowHouse}>
+              <HouseIcon />
+              Ver la vivienda
+            </Button>
+          )
+        }
       />
     );
   }
@@ -145,7 +156,7 @@ function Scenarios({ comparison, onShowSimulation, ...props }: ScenariosProps) {
       />
     );
   }
-  return <Campaign {...props} comparison={comparison} onShowSimulation={onShowSimulation} />;
+  return <Campaign {...props} comparison={comparison} onShowSimulation={onShowSimulation} onShowHouse={onShowHouse} />;
 }
 
 function Campaign({
