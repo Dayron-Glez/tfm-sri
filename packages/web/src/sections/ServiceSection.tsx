@@ -12,10 +12,8 @@ import type { EstimateResponse, BuildingDetail } from '@sri/shared/api';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, estimateQuery, serviceEvidenceQuery } from '../api/queries.ts';
 import { EvidenceHeader } from '../components/sri/evidence-header.tsx';
-import { PlaceIcon } from '../components/sri/place-icon.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
-import { LevelDots } from '../components/sri/unit-badges.tsx';
 import { EvidenceSkeleton, UnitEvidence, type Period } from '../components/sri/unit-evidence.tsx';
 import { Button, buttonVariants } from '../components/ui/button.tsx';
 import { Card } from '../components/ui/card.tsx';
@@ -172,7 +170,11 @@ interface ServiceListProps {
   onPick: () => void;
 }
 
-/** Las unidades con regla, agrupadas por servicio: cabecera con el tag y el nombre, y una fila por unidad. */
+/**
+ * Las unidades con regla, agrupadas por servicio. El servicio manda (tag y
+ * nombre en color principal); sus unidades van sangradas y en gris, y a la
+ * derecha solo pesa la cifra del nivel.
+ */
 function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceListProps) {
   return (
     <nav
@@ -192,12 +194,14 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
               key={group.serviceId}
               role="group"
               aria-label={group.label}
-              className="animate-row-in pb-1 motion-reduce:animate-none"
+              className="animate-row-in py-3.5 motion-reduce:animate-none"
               style={{ animationDelay: `${Math.min(index, 5) * 30}ms` }}
             >
-              <div className="flex min-w-0 items-center gap-2 px-3.5 pt-2.5 pb-0.5">
+              <div className="flex min-w-0 items-center gap-2 px-3.5 pt-0.5 pb-2">
                 <ServiceTag size="sm">{group.serviceId}</ServiceTag>
-                <span className="truncate text-[13px] font-[590] tracking-[-0.011em]">{group.serviceShortName}</span>
+                <span className="truncate text-[13px] font-[590] tracking-[-0.011em] text-foreground">
+                  {group.serviceShortName}
+                </span>
               </div>
               {group.items.map((item) => {
                 const current = item.key === selectedKey;
@@ -209,24 +213,26 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                     aria-label={item.label}
                     onClick={onPick}
                     className={cn(
-                      'relative grid grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2 text-inherit no-underline outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                      'group/unit relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] pr-3.5 pl-[26px] text-inherit no-underline outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                       current && 'bg-muted hover:bg-muted',
                     )}
                   >
                     {current && (
                       <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-foreground" />
                     )}
-                    <PlaceIcon icon={item.row.place.icon} className="text-muted-foreground" />
-                    <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
-                      <span className={cn('truncate', current ? 'font-[590]' : 'font-[510]')}>
-                        {item.row.place.label}
-                      </span>
+                    <span
+                      className={cn(
+                        'flex min-w-0 items-center gap-1.5 text-[12.5px] leading-normal transition-colors',
+                        current
+                          ? 'font-[510] text-foreground'
+                          : 'font-normal text-muted-foreground group-hover/unit:text-foreground',
+                      )}
+                    >
+                      <span className="truncate">{item.row.place.label}</span>
                       {item.row.simulated && <OriginDot kind="simulated" />}
                       {item.missingData && <OriginDot kind="missing" />}
                     </span>
-                    <span className="text-[13px]">
-                      <LevelDots level={item.row.level} maxLevel={item.row.maxLevel} />
-                    </span>
+                    <ListLevel level={item.row.level} maxLevel={item.row.maxLevel} />
                   </a>
                 );
               })}
@@ -245,6 +251,26 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
         </div>
       </Card>
     </nav>
+  );
+}
+
+/**
+ * El nivel en la lista: solo la cifra pesa («**3** de 4»), sin puntos, para que
+ * el servicio y no la fila lleve la vista. «Desconocido», en gris y sin
+ * insignia. Lo lee la etiqueta de la fila.
+ */
+function ListLevel({ level, maxLevel }: { level: number | null; maxLevel: number }) {
+  if (level === null) {
+    return (
+      <span aria-hidden="true" className="text-xs/normal whitespace-nowrap text-muted-foreground">
+        desconocido
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden="true" className="text-xs/normal whitespace-nowrap text-muted-foreground tabular-nums">
+      <b className="text-[13px] font-[590] text-foreground">{level}</b> de {maxLevel}
+    </span>
   );
 }
 
