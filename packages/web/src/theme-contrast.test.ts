@@ -11,6 +11,11 @@ const styles = readFileSync(new URL('./styles.css', import.meta.url), 'utf8').re
 
 type Tokens = ReadonlyMap<string, string>;
 
+type Theme = 'claro' | 'oscuro';
+
+/** [color, fondo] y, si el par solo existe en un tema (lo pinta una clase `dark:` o la anula), cuál. */
+type Pair = readonly [string, string, Theme?];
+
 /** Los tokens con un color #rrggbb de un bloque (`:root` o `.dark`). */
 function readTokens(selector: string): Tokens {
   const start = styles.indexOf(`\n${selector} {`);
@@ -19,24 +24,74 @@ function readTokens(selector: string): Tokens {
   return new Map([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)].map((match) => [match[1]!, match[2]!]));
 }
 
+function hexToChannels(hex: string): number[] {
+  return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+}
+
+function channelsToHex(channels: readonly number[]): string {
+  const bytes = channels.map((channel) =>
+    Math.round(Math.min(1, Math.max(0, channel)) * 255)
+      .toString(16)
+      .padStart(2, '0'),
+  );
+  return `#${bytes.join('')}`;
+}
+
+const toLinear = (channel: number) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+const toGamma = (channel: number) => (channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055);
+
 function relativeLuminance(hex: string): number {
-  const [red, green, blue] = [1, 3, 5].map((offset) => {
-    const channel = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
+  const [red, green, blue] = hexToChannels(hex).map(toLinear);
   return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
 }
 
 /** El color que se ve al pintar `foreground` con opacidad `alpha` sobre `background`. */
 function mix(foreground: string, background: string, alpha: number): string {
-  const channels = [1, 3, 5].map((offset) => {
-    const top = Number.parseInt(foreground.slice(offset, offset + 2), 16);
-    const bottom = Number.parseInt(background.slice(offset, offset + 2), 16);
-    return Math.round(top * alpha + bottom * (1 - alpha))
-      .toString(16)
-      .padStart(2, '0');
-  });
-  return `#${channels.join('')}`;
+  const top = hexToChannels(foreground);
+  const bottom = hexToChannels(background);
+  return channelsToHex(top.map((channel, index) => channel * alpha + bottom[index]! * (1 - alpha)));
+}
+
+/** [L, C, h] en OKLCH (h en radianes). */
+function hexToOklch(hex: string): [number, number, number] {
+  const [red, green, blue] = hexToChannels(hex).map(toLinear) as [number, number, number];
+  const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+  const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+  const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+  const lightness = 0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short;
+  const a = 1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short;
+  const b = 0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short;
+  return [lightness, Math.hypot(a, b), Math.atan2(b, a)];
+}
+
+function oklchToHex([lightness, chroma, hue]: readonly [number, number, number]): string {
+  const a = chroma * Math.cos(hue);
+  const b = chroma * Math.sin(hue);
+  const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return channelsToHex(
+    [
+      4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short,
+      -1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short,
+      -0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short,
+    ].map(toGamma),
+  );
+}
+
+/** `color-mix(in oklch, first, second weight)`: los hovers de los botones se mezclan así, no en sRGB. */
+function mixInOklch(first: string, second: string, weight: number): string {
+  const [firstLightness, firstChroma, firstHue] = hexToOklch(first);
+  const [secondLightness, secondChroma, secondHue] = hexToOklch(second);
+  // Por el arco corto, como CSS.
+  let hueDelta = secondHue - firstHue;
+  if (hueDelta > Math.PI) hueDelta -= 2 * Math.PI;
+  if (hueDelta < -Math.PI) hueDelta += 2 * Math.PI;
+  return oklchToHex([
+    firstLightness + (secondLightness - firstLightness) * weight,
+    firstChroma + (secondChroma - firstChroma) * weight,
+    firstHue + hueDelta * weight,
+  ]);
 }
 
 function contrastRatio(first: string, second: string): number {
@@ -58,7 +113,7 @@ const SURFACES = [
 ];
 
 /** [texto, fondo] de cada par que tiene que llegar a 4,5:1. */
-const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
+const TEXT_PAIRS: readonly Pair[] = [
   ...SURFACES.map((surface) => ['foreground', surface] as const),
   ...SURFACES.map((surface) => ['muted-foreground', surface] as const),
   // Los estados y lo simulado van como texto sobre las superficies de contenido.
@@ -83,7 +138,7 @@ const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /** [marca, fondo] de lo que no es texto pero tiene que verse (3:1). */
-const FOCUS_PAIRS: ReadonlyArray<readonly [string, string]> = [
+const FOCUS_PAIRS: readonly Pair[] = [
   ['ring', 'background'],
   ['ring', 'card'],
   ['ring', 'canvas'],
@@ -96,6 +151,12 @@ const FOCUS_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['muted-foreground', 'muted'],
   // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
   ['cls', 'card'],
+  // El punto del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
+  ['success-mark', 'sidebar'],
+  ['destructive-mark', 'sidebar'],
+  // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
+  ['chart-2', 'card', 'oscuro'],
+  ['chart-2', 'muted', 'oscuro'],
 ];
 
 /** Una marca con opacidad: `mark`/`alpha` pintada sobre `over`, frente a `against`. */
@@ -105,6 +166,7 @@ interface StatePair {
   readonly alpha: number;
   readonly over: string;
   readonly against: string;
+  readonly theme?: Theme;
 }
 
 /**
@@ -121,31 +183,43 @@ const MIXED_TEXT_PAIRS: ReadonlyArray<
   over: 'card',
 }));
 
-/** Estados que tienen que distinguirse de su alrededor (3:1), en los dos temas. */
-const STATE_PAIRS: readonly StatePair[] = ['card', 'popover'].map((surface) => ({
-  name: `carril apagado del switch sobre ${surface}`,
-  mark: 'muted-foreground',
-  alpha: 0.8,
-  over: surface,
-  against: surface,
-}));
+/** Texto sobre el hover de un botón, que mezcla su fondo con foreground en OKLCH (`color-mix`). */
+const HOVER_TEXT_PAIRS: ReadonlyArray<{
+  readonly name: string;
+  readonly text: string;
+  readonly surface: string;
+  readonly weight: number;
+  readonly theme?: Theme;
+}> = [
+  { name: 'botón secundario', text: 'secondary-foreground', surface: 'secondary', weight: 0.05 },
+  { name: 'acción principal', text: 'primary-foreground', surface: 'primary', weight: 0.25, theme: 'oscuro' },
+];
 
-/**
- * Solo en oscuro: el borde muted-foreground/70 de los seleccionados (tabs,
- * toggle, field, badge primary) sobre su fondo muted, frente a lo que lo rodea.
- */
-const DARK_STATE_PAIRS: readonly StatePair[] = ['accent', 'card', 'popover'].map((surface) => ({
-  name: `borde del seleccionado frente a ${surface}`,
-  mark: 'muted-foreground',
-  alpha: 0.7,
-  over: 'muted',
-  against: surface,
-}));
+/** Estados que tienen que distinguirse de su alrededor (3:1). */
+const STATE_PAIRS: readonly StatePair[] = [
+  ...['card', 'popover'].map((surface) => ({
+    name: `carril apagado del switch sobre ${surface}`,
+    mark: 'muted-foreground',
+    alpha: 0.8,
+    over: surface,
+    against: surface,
+  })),
+  // En oscuro, el borde muted-foreground/70 de los seleccionados (tabs, field,
+  // badge primary) sobre su fondo muted, frente a lo que lo rodea.
+  ...['accent', 'card', 'popover'].map((surface) => ({
+    name: `borde del seleccionado frente a ${surface}`,
+    mark: 'muted-foreground',
+    alpha: 0.7,
+    over: 'muted',
+    against: surface,
+    theme: 'oscuro' as const,
+  })),
+];
 
-describe.each([
+describe.each<[Theme, string]>([
   ['claro', ':root'],
   ['oscuro', '.dark'],
-])('tema %s', (_name, selector) => {
+])('tema %s', (theme, selector) => {
   // Lo que .dark no redefine lo hereda de :root, como en la cascada.
   const tokens = new Map([...readTokens(':root'), ...readTokens(selector)]);
   const color = (token: string) => {
@@ -153,31 +227,33 @@ describe.each([
     if (value === undefined) throw new Error(`falta --${token} en ${selector}`);
     return value;
   };
+  const inTheme = (pairTheme: Theme | undefined) => pairTheme === undefined || pairTheme === theme;
+  const pairsInTheme = (pairs: readonly Pair[]) =>
+    pairs.filter(([, , pairTheme]) => inTheme(pairTheme)).map(([first, second]) => [first, second] as const);
 
-  it.each(TEXT_PAIRS)('%s sobre %s pasa AA (4,5:1)', (text, surface) => {
+  it.each(pairsInTheme(TEXT_PAIRS))('%s sobre %s pasa AA (4,5:1)', (text, surface) => {
     expect(contrastRatio(color(text), color(surface))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(FOCUS_PAIRS)('%s sobre %s llega a 3:1', (mark, surface) => {
+  it.each(pairsInTheme(FOCUS_PAIRS))('%s sobre %s llega a 3:1', (mark, surface) => {
     expect(contrastRatio(color(mark), color(surface))).toBeGreaterThanOrEqual(3);
   });
-
-  const mixedRatio = ({ mark, alpha, over, against }: StatePair) =>
-    contrastRatio(mix(color(mark), color(over), alpha), color(against));
 
   it.each(MIXED_TEXT_PAIRS)('$name pasa AA (4,5:1)', ({ text, mark, alpha, over }) => {
     expect(contrastRatio(color(text), mix(color(mark), color(over), alpha))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(STATE_PAIRS)('$name llega a 3:1', (pair) => {
-    expect(mixedRatio(pair)).toBeGreaterThanOrEqual(3);
-  });
+  it.each(HOVER_TEXT_PAIRS.filter((pair) => inTheme(pair.theme)))(
+    'el texto del $name al pasar por encima pasa AA (4,5:1)',
+    ({ text, surface, weight }) => {
+      const hover = mixInOklch(color(surface), color('foreground'), weight);
+      expect(contrastRatio(color(text), hover)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
-  if (selector === '.dark') {
-    it.each(DARK_STATE_PAIRS)('$name llega a 3:1', (pair) => {
-      expect(mixedRatio(pair)).toBeGreaterThanOrEqual(3);
-    });
-  }
+  it.each(STATE_PAIRS.filter((pair) => inTheme(pair.theme)))('$name llega a 3:1', ({ mark, alpha, over, against }) => {
+    expect(contrastRatio(mix(color(mark), color(over), alpha), color(against))).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('mix', () => {
@@ -185,6 +261,18 @@ describe('mix', () => {
     expect(mix('#ffffff', '#000000', 0)).toBe('#000000');
     expect(mix('#ffffff', '#000000', 1)).toBe('#ffffff');
     expect(mix('#ffffff', '#000000', 0.5)).toBe('#808080');
+  });
+});
+
+describe('mixInOklch', () => {
+  it('deja el primer color con peso 0 y el segundo con peso 1', () => {
+    expect(mixInOklch('#0f6e6a', '#0f172a', 0)).toBe('#0f6e6a');
+    expect(mixInOklch('#0f6e6a', '#0f172a', 1)).toBe('#0f172a');
+  });
+
+  it('da el gris medio en OKLCH entre blanco y negro, más oscuro que el de sRGB', () => {
+    // La luminosidad OKLCH de 0,5 es #636363, no el #808080 de la media en sRGB.
+    expect(mixInOklch('#ffffff', '#000000', 0.5)).toBe('#636363');
   });
 });
 
