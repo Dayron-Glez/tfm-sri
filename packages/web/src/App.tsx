@@ -132,7 +132,15 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
         />
       );
     case 'escenarios':
-      return <ScenariosSection selection={selection} />;
+      return (
+        <ScenariosSection
+          selection={selection}
+          timeZone={timeZone}
+          serviceId={route.serviceId}
+          onSelectService={(serviceId) => onNavigate({ ...route, serviceId })}
+          onShowSimulation={() => onNavigate({ ...route, database: 'sri_sim' })}
+        />
+      );
     case 'datos':
       return <DataSection selection={selection} timeZone={timeZone} />;
   }

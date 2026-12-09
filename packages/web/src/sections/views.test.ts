@@ -1,7 +1,6 @@
 import type { DataStatusResponse } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
 import { seriesHealth } from './data-view.ts';
-import { weekLabel } from './scenarios-view.ts';
 
 const series = (overrides: Partial<DataStatusResponse['series'][number]>): DataStatusResponse['series'][number] => ({
   installation: 'inverter',
@@ -26,12 +25,5 @@ describe('estado de una serie', () => {
     // Un corte de red largo sin ningún dato no es «sin datos»: tiene su causa.
     expect(seriesHealth(series({ samples: 0, externalGaps: 1 }))).toBe('external');
     expect(seriesHealth(series({}))).toBe('ok');
-  });
-});
-
-describe('semana de un cambio', () => {
-  it('«semana N» o «no»', () => {
-    expect(weekLabel(2)).toBe('semana 2');
-    expect(weekLabel(null)).toBe('no');
   });
 });
