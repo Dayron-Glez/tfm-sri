@@ -194,10 +194,10 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
               key={group.serviceId}
               role="group"
               aria-label={group.label}
-              className="animate-row-in pt-1 pb-2 motion-reduce:animate-none"
+              className="animate-row-in py-3.5 motion-reduce:animate-none"
               style={{ animationDelay: `${Math.min(index, 5) * 30}ms` }}
             >
-              <div className="flex min-w-0 items-center gap-2 px-3.5 pt-2.5 pb-1.5">
+              <div className="flex min-w-0 items-center gap-2 px-3.5 pt-0.5 pb-2">
                 <ServiceTag size="sm">{group.serviceId}</ServiceTag>
                 <span className="truncate text-[13px] font-[590] tracking-[-0.011em] text-foreground">
                   {group.serviceShortName}
@@ -222,7 +222,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                     )}
                     <span
                       className={cn(
-                        'flex min-w-0 items-center gap-1.5 text-[12.5px] transition-colors',
+                        'flex min-w-0 items-center gap-1.5 text-[12.5px] leading-normal transition-colors',
                         current
                           ? 'font-[510] text-foreground'
                           : 'font-normal text-muted-foreground group-hover/unit:text-foreground',
@@ -262,13 +262,13 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
 function ListLevel({ level, maxLevel }: { level: number | null; maxLevel: number }) {
   if (level === null) {
     return (
-      <span aria-hidden="true" className="text-xs whitespace-nowrap text-muted-foreground">
+      <span aria-hidden="true" className="text-xs/normal whitespace-nowrap text-muted-foreground">
         desconocido
       </span>
     );
   }
   return (
-    <span aria-hidden="true" className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+    <span aria-hidden="true" className="text-xs/normal whitespace-nowrap text-muted-foreground tabular-nums">
       <b className="text-[13px] font-[590] text-foreground">{level}</b> de {maxLevel}
     </span>
   );
