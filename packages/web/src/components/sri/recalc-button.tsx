@@ -17,7 +17,13 @@ interface RecalcButtonProps {
 export function RecalcButton({ refreshing, variant, disabled = false, onRecalculate }: RecalcButtonProps) {
   const label = refreshing ? 'Recalculando…' : 'Recalcular';
   const icon = refreshing ? <Spinner /> : <RefreshCwIcon />;
-  const common = { 'aria-busy': refreshing, disabled: disabled || refreshing, onClick: onRecalculate };
+  // Enfocable aunque esté desactivado: un botón disabled pierde el foco al pulsarlo y el foco salta al body.
+  const common = {
+    'aria-busy': refreshing,
+    disabled: disabled || refreshing,
+    focusableWhenDisabled: true,
+    onClick: onRecalculate,
+  };
   return (
     <>
       <Button variant={variant} className="max-sm:hidden" {...common}>

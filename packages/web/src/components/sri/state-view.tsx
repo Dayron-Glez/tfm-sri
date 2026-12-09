@@ -67,7 +67,7 @@ export function StateView({
   );
 }
 
-/** «Reintentar» con su spinner mientras se vuelve a pedir. */
+/** «Reintentar» con su spinner mientras se vuelve a pedir; sigue enfocable para que el foco no salte al body. */
 function RetryButton({
   retrying,
   onRetry,
@@ -78,7 +78,7 @@ function RetryButton({
   label?: string;
 }) {
   return (
-    <Button onClick={onRetry} disabled={retrying} aria-busy={retrying}>
+    <Button onClick={onRetry} disabled={retrying} focusableWhenDisabled aria-busy={retrying}>
       {retrying ? <Spinner /> : <RefreshCwIcon />}
       {retrying ? 'Comprobando…' : label}
     </Button>
