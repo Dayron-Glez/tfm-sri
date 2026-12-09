@@ -1,6 +1,6 @@
 // La campaña frente al diario (D-93): infiere cada semana con su ventana
-// acumulada y la compara con `docs/escenarios.csv`. Lo comparten `sri compare`
-// y la API.
+// acumulada y la compara con el diario de `setup` (en la API, el de la base,
+// D-109). Lo comparten `sri compare` y la API.
 import { localMidnight } from '@sri/shared';
 import { campaignWeeks, compareWithDiary, type CampaignWeek, type Comparison, type WeekInference } from './compare.ts';
 import type { DataSource } from './datasource/datasource.ts';

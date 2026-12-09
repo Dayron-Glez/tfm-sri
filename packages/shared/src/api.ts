@@ -102,6 +102,8 @@ export const ServiceApplicabilityViewSchema = z
     name: z.string(),
     shortName: ShortNameSchema,
     domain: z.string(),
+    /** El nivel más alto del catálogo (`max_level`): el eje de las gráficas de nivel (D-110). */
+    maxLevel: z.number().int(),
     state: ApplicabilityStateSchema,
     presenceSource: PresenceSourceSchema,
     /** Solo en `declarative`: el nivel declarado, o null si falta la respuesta. */
@@ -332,13 +334,34 @@ const ComparisonSummarySchema = z
   })
   .strict();
 
+/**
+ * Por debajo de esta cobertura, una comparación tiene pocos datos: la frontera
+ * de `sri compare` y de la web, que así no se separan (D-98, D-110).
+ */
+export const LOW_DATA_COVERAGE = 0.9;
+
+/** Una semana de la campaña que aún no ha acabado en la base real (D-110). */
+const PendingWeekSchema = z
+  .object({
+    period: z.string(),
+    periodFrom: z.iso.date(),
+    week: z.number().int(),
+    /** Primer y último día de la semana. */
+    first: z.iso.date(),
+    last: z.iso.date(),
+    /** El día en que se compara: el siguiente al último, cuando la semana ya ha acabado. */
+    comparedOn: z.iso.date(),
+  })
+  .strict();
+export type PendingWeek = z.infer<typeof PendingWeekSchema>;
+
 export const ComparisonResponseSchema = z
   .object({
     building: z.string(),
     database: DatabaseSchema,
     simulation: z.boolean(),
-    /** Semanas que aún no han acabado en la base real. */
-    pendingWeeks: z.number().int(),
+    /** Las semanas que aún no han acabado en la base real, en orden, con la fecha en que se comparan (D-110). */
+    pending: z.array(PendingWeekSchema),
     rows: z.array(
       z
         .object({
@@ -346,6 +369,8 @@ export const ComparisonResponseSchema = z
           period: z.string(),
           periodFrom: z.iso.date(),
           week: z.number().int(),
+          /** Primer día de la semana (D-110). */
+          first: z.iso.date(),
           /** Primer día de la ventana acumulada y último día de la semana (D-93). */
           windowFirst: z.iso.date(),
           last: z.iso.date(),
@@ -356,6 +381,8 @@ export const ComparisonResponseSchema = z
           confidence: ConfidenceSchema,
           hit: z.boolean(),
           simulated: z.boolean(),
+          /** Parte de la ventana con datos en las series de la regla, de 0 a 1 (D-98, D-110). */
+          dataCoverage: z.number().min(0).max(1),
         })
         .strict(),
     ),

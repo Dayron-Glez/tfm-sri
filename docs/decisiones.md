@@ -1785,6 +1785,44 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 09/12/2026 — Escenarios: diario por base y contrato de la comparación
+
+### D-109 · Cada base de datos se compara con su diario, según `config/diarios.yaml`
+
+**Contexto.** La API comparaba las dos bases con `docs/escenarios.csv`. Pero la campaña simulada de `sri_sim` se generó con el diario de antes de D-95, y D-101 decidió compararla con ese diario, guardado en `docs/resultados/campana-simulada/diario.csv`. Con el diario vivo, la sección Escenarios enseñaba otra campaña: 66,7 % y 4 cambios, y E-4 con un nivel equivocado que no es de la regla: los datos se generaron con E-4 en 1 en el escenario 1 y el diario vivo dice 0. `sri compare --diary` ya lo resolvía en la CLI, pero la API no tenía forma de saberlo.
+
+**Decisión.**
+- **`config/diarios.yaml`** da la ruta, desde la raíz del repositorio, del diario de cada base: `sri_real` → `docs/escenarios.csv`; `sri_sim` → `docs/resultados/campana-simulada/diario.csv`. Lo valida `DiaryPathsSchema` (zod, solo esas dos claves) y lo lee `loadDiaries()` de `shared`.
+- **La API usa el diario de la base que se pide** (`ResultSources.diary(database)`), en la comparación y en las ventanas de esa base. Los diarios se leen al arrancar.
+- `sri compare` no cambia: `docs/escenarios.csv` o el de `--diary`.
+
+**Motivo.** El diario con que se generan unos datos es parte de esos datos: si no van juntos, la validación compara con una verdad que no es la suya. En configuración y no en el código, como el resto de rutas y datos.
+
+**Consecuencias.**
+- La campaña simulada sale en la web igual que en `docs/resultados/campana-simulada/`: 70,8 % (17 de 24) y 6 de 6 cambios detectados. Comprobado contra `sri_sim` el 09/12/2026.
+- **No cambian las reglas, los umbrales ni el cálculo del acierto:** «desconocido» sigue contando como no acierto (D-93).
+- Cambiar el diario de la vivienda ya no toca la simulación.
+
+### D-110 · `/comparison` da la cobertura de cada fila y las semanas pendientes con su fecha
+
+**Contexto.** El rediseño de Escenarios (#146) enseña cuántas comparaciones tienen huecos, la cobertura de cada semana, la tira de semanas de la campaña real con el día en que se compara cada una y el eje de niveles de cada servicio. La API solo daba el número de semanas pendientes (`pendingWeeks`), no enviaba la cobertura que `compare.ts` ya calculaba (D-98), y el nivel máximo solo llegaba con una ventana calculada.
+
+**Decisión.**
+- **Cada fila** de `/comparison` lleva `dataCoverage` (0 a 1, la de la regla en esa ventana) y `first`, el primer día de su semana.
+- **`pending`** sustituye a `pendingWeeks`: la lista de semanas que aún no han acabado en la base real, en orden, con `period`, `periodFrom`, `week`, `first`, `last` y `comparedOn`, el día en que se compara (el siguiente al último). `pendingWeeks` desaparece del contrato; `sri compare --json` lo sigue dando.
+- **El detalle del edificio** lleva `maxLevel` (el `max_level` del catálogo) en la aplicabilidad de cada servicio: la gráfica de estabilidad dibuja su eje sin pedir una ventana.
+- Una comparación tiene huecos por debajo del 90 % de los datos, la misma frontera que `sri compare`: una sola constante, `LOW_DATA_COVERAGE` en `@sri/shared/api`, que importan el motor y la web para que no se separen.
+
+**Motivo.** Son datos que el motor ya tiene y que la web no debe deducir: cuándo se compara una semana lo decide el motor (la semana se compara cuando ha acabado), y la cobertura sale de las series de la regla. Pedir una ventana entera para saber el máximo de un servicio tardaría segundos solo para dibujar un eje.
+
+**Consecuencias.**
+- El contrato cambia (`ComparisonResponseSchema`, `ServiceApplicabilityViewSchema`); lo validan sus esquemas zod.
+- La web de Escenarios ya no usa nombres ni fechas fijos: todo sale de la respuesta y del perfil (D-108).
+- El servicio elegido en Escenarios sale solo de la ruta, con su unidad (`#escenarios/L-1a/bedroom_f3`), como en Servicios: «Atrás» y un enlace compartido cambian también la gráfica.
+- Las cifras de cobertura de la vivienda son las reales: hoy, el 100 % en la semana 1 de la referencia.
+
+---
+
 ## 09/12/2026 — Sección Datos
 
 ### D-111 · La fuente caída manda sobre los huecos ajenos; «señal débil» es el único término para el `linkquality` bajo

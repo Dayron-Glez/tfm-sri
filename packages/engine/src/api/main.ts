@@ -5,7 +5,7 @@
 // Solo escucha en la propia máquina: la web la usa a través del proxy de Vite.
 // Abre una conexión por base (sri_real, sri_sim) la primera vez que se pide.
 import { openDatabase, seriesStatus, type Database } from '@sri/collector';
-import { listProfileIds, loadProfile } from '@sri/shared';
+import { listProfileIds, loadDiaries, loadProfile } from '@sri/shared';
 import type { ApiDatabase } from '@sri/shared/api';
 import { CollectorSource } from '../datasource/collector-source.ts';
 import { loadSetupConfig } from '../window.ts';
@@ -24,6 +24,9 @@ const databaseOf = (name: ApiDatabase): Database => {
   return database;
 };
 
+// Cada base se compara con su diario (D-109): se leen al arrancar.
+const diaries = loadDiaries();
+
 const server = createApiServer(
   {
     buildingIds: () => listProfileIds(),
@@ -32,6 +35,7 @@ const server = createApiServer(
     sources: {
       dataSource: (name) => new CollectorSource(databaseOf(name)),
       seriesStatus: (name, query) => seriesStatus(databaseOf(name), query),
+      diary: (name) => diaries[name],
     },
   },
   { logger: true },

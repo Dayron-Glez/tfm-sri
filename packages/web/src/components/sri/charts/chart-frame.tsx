@@ -18,7 +18,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SimulatedBadge } from '../simulated-badge';
 
-type View = 'chart' | 'table';
+export type View = 'chart' | 'table';
 
 export interface LegendItem {
   label: string;
@@ -101,7 +101,7 @@ function Legend({ items }: { items: readonly LegendItem[] }) {
   );
 }
 
-function ViewToggle({
+export function ViewToggle({
   title,
   kind,
   view,

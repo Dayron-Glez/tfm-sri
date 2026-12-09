@@ -15,6 +15,7 @@ import {
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
+import { recalcOutcome, type RecalcOutcome } from '../components/sri/recalc-view.ts';
 import { ApiUnavailableError, apiGet, apiPost, windowParams, type Selection } from './client.ts';
 
 /** Cada cuánto se vuelve a probar una consulta que falló porque la API no estaba en marcha. */
@@ -120,18 +121,33 @@ export const dataStatusQuery = (selection: Selection) =>
 /**
  * «Recalcular»: la API vacía lo que tiene calculado del edificio (D-96) y aquí
  * se invalidan sus consultas, que vuelven a pedirse mientras se sigue viendo
- * el resultado anterior.
+ * el resultado anterior. Solo se dice «recalculada» si todas han llegado: un
+ * cálculo largo cancelado vuelve a su resultado anterior sin dar error.
  */
 export function useRecalculate(building: string | undefined) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      if (building === undefined) return;
+    mutationFn: async (): Promise<RecalcOutcome> => {
+      if (building === undefined) return 'done';
       await apiPost(`/buildings/${building}/refresh`);
       await client.invalidateQueries({ queryKey: buildingKey(building) });
+      const active = client.getQueryCache().findAll({ queryKey: buildingKey(building), type: 'active' });
+      return recalcOutcome(active.map((query) => query.state));
     },
-    onSuccess: () =>
-      toast.success('Estimación recalculada', { description: `Resultados de ${building} calculados de nuevo.` }),
+    onSuccess: (outcome) => {
+      if (outcome === 'cancelled') {
+        toast.info('Se dejó de esperar el recálculo', {
+          description:
+            'El motor termina el cálculo en segundo plano y lo guarda; mientras, se ve el resultado anterior.',
+        });
+      } else if (outcome === 'failed') {
+        toast.error('No se ha podido recalcular', {
+          description: 'Alguna consulta ha fallado: se muestra su último resultado.',
+        });
+      } else {
+        toast.success('Estimación recalculada', { description: `Resultados de ${building} calculados de nuevo.` });
+      }
+    },
     onError: (error) =>
       toast.error('No se ha podido recalcular', {
         description: error instanceof Error ? error.message : String(error),

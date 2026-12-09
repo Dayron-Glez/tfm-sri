@@ -1,7 +1,6 @@
 import type { DataStatusResponse } from '@sri/shared/api';
 import { describe, expect, it } from 'vitest';
 import { seriesHealth } from './data-view.ts';
-import { weekLabel } from './scenarios-view.ts';
 
 const series = (overrides: Partial<DataStatusResponse['series'][number]>): DataStatusResponse['series'][number] => ({
   installation: 'inverter',
@@ -36,12 +35,5 @@ describe('estado de una serie', () => {
     // Sin registro de la fuente (null) o leyendo, deciden los datos.
     expect(seriesHealth(series({ samples: 0, sourceState: null }))).toBe('empty');
     expect(seriesHealth(series({ externalGaps: 1, sourceState: 'reading' }))).toBe('external');
-  });
-});
-
-describe('semana de un cambio', () => {
-  it('«semana N» o «no»', () => {
-    expect(weekLabel(2)).toBe('semana 2');
-    expect(weekLabel(null)).toBe('no');
   });
 });

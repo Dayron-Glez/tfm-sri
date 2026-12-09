@@ -29,6 +29,10 @@ interface SiteHeaderProps {
   refreshing: boolean;
   /** default salvo que la sección enseñe su propia acción principal (recalc-view.ts). */
   recalcVariant: RecalcVariant;
+  /** Durante un cálculo largo no se puede recalcular (recalc-view.ts). */
+  recalcDisabled: boolean;
+  /** El chip del alcance de la sección; sin diario no hay campaña (recalc-view.ts). */
+  showScope: boolean;
   onNavigate: (route: HashRoute) => void;
   onRecalculate: () => void;
 }
@@ -47,6 +51,8 @@ export function SiteHeader({
   buildingId,
   refreshing,
   recalcVariant,
+  recalcDisabled,
+  showScope,
   onNavigate,
   onRecalculate,
 }: SiteHeaderProps) {
@@ -97,7 +103,7 @@ export function SiteHeader({
               onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
             />
           ) : (
-            <Badge variant="outline">{section.scope}</Badge>
+            showScope && <Badge variant="outline">{section.scope}</Badge>
           )}
           <Tooltip>
             <TooltipTrigger
@@ -113,7 +119,7 @@ export function SiteHeader({
         <RecalcButton
           refreshing={refreshing}
           variant={recalcVariant}
-          disabled={buildingId === undefined}
+          disabled={buildingId === undefined || recalcDisabled}
           onRecalculate={onRecalculate}
         />
       </div>

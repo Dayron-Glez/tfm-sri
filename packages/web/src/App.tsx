@@ -10,7 +10,7 @@ import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
 import type { EngineState } from './components/sri/engine-status.tsx';
 import { QueryView } from './components/sri/query-view.tsx';
-import { recalcVariant } from './components/sri/recalc-view.ts';
+import { recalcDisabled, recalcVariant, showsScope } from './components/sri/recalc-view.ts';
 import { SectionBoundary } from './components/sri/section-boundary.tsx';
 import { SectionSituationContext, useSectionSituations } from './components/sri/section-situation.tsx';
 import { sectionInfo } from './components/sri/sections.ts';
@@ -53,6 +53,8 @@ export function App() {
             buildingId={current?.id}
             refreshing={recalculate.isPending}
             recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
+            recalcDisabled={recalcDisabled(situations)}
+            showScope={showsScope(situations)}
             onNavigate={navigate}
             onRecalculate={() => recalculate.mutate()}
           />
@@ -81,6 +83,12 @@ export function App() {
                         route={route}
                         selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
                         timeZone={current.timezone}
+                        // El edificio por defecto es el primero de la lista: ninguno está fijado en el código.
+                        onShowDefaultBuilding={
+                          list?.[0] === undefined || list[0].id === current.id
+                            ? undefined
+                            : () => navigate({ ...route, building: undefined, serviceId: undefined, unitId: undefined })
+                        }
                         onNavigate={navigate}
                       />
                     </SectionBoundary>
@@ -99,10 +107,12 @@ interface SectionContentProps {
   route: HashRoute;
   selection: Selection;
   timeZone: string;
+  /** Ir al primer edificio de la lista; undefined si ya se está en él. */
+  onShowDefaultBuilding: (() => void) | undefined;
   onNavigate: (route: HashRoute) => void;
 }
 
-function SectionContent({ route, selection, timeZone, onNavigate }: SectionContentProps) {
+function SectionContent({ route, selection, timeZone, onShowDefaultBuilding, onNavigate }: SectionContentProps) {
   const serviceRoute = (serviceId: string): HashRoute => ({
     ...route,
     section: 'servicios',
@@ -132,7 +142,17 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
         />
       );
     case 'escenarios':
-      return <ScenariosSection selection={selection} />;
+      return (
+        <ScenariosSection
+          selection={selection}
+          timeZone={timeZone}
+          serviceId={route.serviceId}
+          unitId={route.unitId}
+          onSelectService={(serviceId, unitId) => onNavigate({ ...route, serviceId, unitId })}
+          onShowSimulation={() => onNavigate({ ...route, database: 'sri_sim' })}
+          onShowHouse={onShowDefaultBuilding}
+        />
+      );
     case 'datos':
       return (
         <DataSection

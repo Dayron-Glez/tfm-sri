@@ -5,15 +5,9 @@
 // datos simulados van aparte y no entran en la validación (D-28).
 import { BACKFILL_DATABASE, currentDatabase, openDatabase } from '@sri/collector';
 import { loadScenarioDiary } from '@sri/shared';
+import { LOW_DATA_COVERAGE } from '@sri/shared/api';
 import { compareCampaign, type CampaignComparison } from '../campaign.ts';
-import {
-  LOW_DATA_COVERAGE,
-  campaignWeeks,
-  coverageSummary,
-  periodLabel,
-  type Comparison,
-  type ComparisonSummary,
-} from '../compare.ts';
+import { campaignWeeks, coverageSummary, periodLabel, type Comparison, type ComparisonSummary } from '../compare.ts';
 import { CollectorSource } from '../datasource/collector-source.ts';
 import { formatPercent } from '../rules/rule.ts';
 import { loadInferenceSetup } from '../window.ts';

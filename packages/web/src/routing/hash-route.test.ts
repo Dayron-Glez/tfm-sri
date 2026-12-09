@@ -24,10 +24,11 @@ describe('parseHash', () => {
     expect(parseHash('#servicios/E-4/*').unitId).toBe('*');
   });
 
-  it('en escenarios solo cuenta el servicio', () => {
-    expect(parseHash('#escenarios/MC-3/bathroom')).toEqual({
+  it('en escenarios, el servicio y su unidad', () => {
+    expect(parseHash('#escenarios/L-1a/bedroom_f3')).toEqual({
       section: 'escenarios',
-      serviceId: 'MC-3',
+      serviceId: 'L-1a',
+      unitId: 'bedroom_f3',
       database: 'sri_real',
     });
   });
@@ -89,9 +90,6 @@ describe('formatHash', () => {
     expect(formatHash({ section: 'edificio', serviceId: 'L-2', unitId: 'living_room', database: 'sri_real' })).toBe(
       '#edificio',
     );
-    expect(formatHash({ section: 'escenarios', serviceId: 'MC-3', unitId: 'bathroom', database: 'sri_real' })).toBe(
-      '#escenarios/MC-3',
-    );
   });
 
   it('ida y vuelta', () => {
@@ -100,6 +98,7 @@ describe('formatHash', () => {
       { section: 'servicios', serviceId: 'E-4', unitId: '*', database: 'sri_real' },
       { section: 'servicios', serviceId: 'L-2', unitId: 'salón', building: 'casa 2', database: 'sri_sim' },
       { section: 'escenarios', serviceId: 'DE-2', database: 'sri_sim', from: '2026-12-01' },
+      { section: 'escenarios', serviceId: 'L-1a', unitId: 'bedroom_f3', database: 'sri_real' },
     ];
     for (const route of routes) expect(parseHash(formatHash(route))).toEqual(route);
   });

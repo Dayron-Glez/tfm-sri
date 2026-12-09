@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog } from './catalog.ts';
-import { diaryLevel, loadScenarioDiary, parseScenarioDiary } from './diary.ts';
+import { DiaryPathsSchema, diaryLevel, loadDiaries, loadScenarioDiary, parseScenarioDiary } from './diary.ts';
 
 const HEADER = 'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion';
 
@@ -81,5 +81,25 @@ describe('diaryLevel', () => {
     expect(level('2026-12-15', ['bath'])).toBeUndefined();
     expect(level('2026-12-10', ['bath'], 'E-4')).toBeUndefined();
     expect(level('2026-12-10', [], 'E-4', 'other')).toBe(1);
+  });
+});
+
+describe('config/diarios.yaml (D-109)', () => {
+  const diaries = loadDiaries();
+  const e4InScenario1 = (database: 'sri_real' | 'sri_sim') =>
+    diaryLevel(diaries[database], { building: 'seville-house', date: '2026-12-12', serviceId: 'E-4', zones: [] });
+
+  it('la vivienda se compara con docs/escenarios.csv', () => {
+    expect(diaries.sri_real).toEqual(loadScenarioDiary());
+  });
+
+  it('la simulación, con el diario con que se generó: E-4 sube en el escenario 1 (D-101)', () => {
+    expect(e4InScenario1('sri_sim')).toBe(1);
+    expect(e4InScenario1('sri_real')).toBe(0);
+  });
+
+  it('solo admite las dos bases, cada una con su ruta', () => {
+    expect(DiaryPathsSchema.safeParse({ sri_real: 'a.csv' }).success).toBe(false);
+    expect(DiaryPathsSchema.safeParse({ sri_real: 'a.csv', sri_sim: 'b.csv', otra: 'c.csv' }).success).toBe(false);
   });
 });

@@ -42,6 +42,17 @@ const DIARY = parseScenarioDiary(
   ].join('\n'),
   'diario de prueba',
 );
+// El de la vivienda dice otro nivel y sigue con un escenario que aún no ha acabado: cada base, con el suyo (D-109).
+const REAL_DIARY = parseScenarioDiary(
+  [
+    'desde;hasta;edificio;zona;servicio;nivel_esperado;descripcion',
+    `${FROM};2026-12-13;${BUILDING};*;*;base;Referencia: la semana simulada`,
+    `${FROM};2026-12-13;${BUILDING};bathroom_f2;MC-3;1;Referencia: el calefactor con programador`,
+    `2026-12-14;2026-12-27;${BUILDING};*;*;base;Escenario 1: aún sin acabar`,
+    `2026-12-14;2026-12-27;${BUILDING};bathroom_f2;MC-3;0;Escenario 1: el calefactor a mano`,
+  ].join('\n'),
+  'diario de prueba de la vivienda',
+);
 const config: SetupConfig = { ...loadSetupConfig(), diary: DIARY };
 
 const STATUS: SeriesStatus = {
@@ -64,7 +75,11 @@ const context = (): ApiContext => ({
   buildingIds: () => [BUILDING],
   loadProfile,
   config,
-  sources: { dataSource: () => source, seriesStatus: async () => ({ series: [STATUS], sourceStates: true }) },
+  sources: {
+    dataSource: () => source,
+    seriesStatus: async () => ({ series: [STATUS], sourceStates: true }),
+    diary: (database) => (database === 'sri_sim' ? DIARY : REAL_DIARY),
+  },
   now: () => NOW,
 });
 let server: ReturnType<typeof createApiServer>;
@@ -133,6 +148,8 @@ describe('API: edificios', () => {
     expect(heating?.state).toBe('rule');
     // El nombre corto viene del catálogo, no de la web (D-108).
     expect(heating?.shortName).toBe('Horario de la climatización');
+    // El eje de las gráficas de nivel: max_level del catálogo, sin calcular ninguna ventana (D-110).
+    expect(heating?.maxLevel).toBe(3);
     expect(heating?.units).toContainEqual(expect.objectContaining({ id: 'bathroom_f2_heater', origin: 'measured' }));
     const ventilation = detail.services.find((item) => item.serviceId === 'V-1a');
     expect(ventilation?.toInstall.length).toBeGreaterThan(0);
@@ -241,17 +258,55 @@ describe('API: comparación con el diario', () => {
     const response = await get(`/api/buildings/${BUILDING}/comparison?database=sri_sim`);
     expect(response.statusCode).toBe(200);
     const comparison = ComparisonResponseSchema.parse(response.json());
-    expect(comparison).toMatchObject({ simulation: true, pendingWeeks: 0 });
+    expect(comparison).toMatchObject({ simulation: true, pending: [] });
     expect(comparison.rows).toEqual([
       expect.objectContaining({
         period: 'Referencia',
         week: 1,
+        first: FROM,
+        last: '2026-12-13',
         serviceId: 'MC-3',
         unitId: 'bathroom_f2_heater',
         expected: 0,
       }),
     ]);
+    // El backfill no deja huecos (D-98).
+    expect(comparison.rows[0]!.dataCoverage).toBeGreaterThan(0.9);
     expect(comparison.real.services).toEqual([]);
+  });
+
+  it('cada base se compara con su diario (D-109)', async () => {
+    const comparison = ComparisonResponseSchema.parse(
+      (await get(`/api/buildings/${BUILDING}/comparison?database=sri_real`)).json(),
+    );
+    expect(comparison.simulation).toBe(false);
+    expect(comparison.rows).toEqual([
+      expect.objectContaining({ period: 'Referencia', serviceId: 'MC-3', expected: 1 }),
+    ]);
+  });
+
+  it('en la base real, las semanas sin acabar van en pending con el día en que se comparan (D-110)', async () => {
+    const comparison = ComparisonResponseSchema.parse(
+      (await get(`/api/buildings/${BUILDING}/comparison?database=sri_real`)).json(),
+    );
+    expect(comparison.pending).toEqual([
+      {
+        period: 'Escenario 1',
+        periodFrom: '2026-12-14',
+        week: 1,
+        first: '2026-12-14',
+        last: '2026-12-20',
+        comparedOn: '2026-12-21',
+      },
+      {
+        period: 'Escenario 1',
+        periodFrom: '2026-12-14',
+        week: 2,
+        first: '2026-12-21',
+        last: '2026-12-27',
+        comparedOn: '2026-12-28',
+      },
+    ]);
   });
 });
 

@@ -3,7 +3,7 @@
 // guardan en memoria por edificio, base y ventana; `clear` los vacía. Se guarda
 // la promesa, así que dos peticiones iguales a la vez calculan una sola vez.
 import type { SeriesStatusQuery, SeriesStatusReport } from '@sri/collector';
-import { addDays, localMidnight, localTime, type Profile, type Timestamp } from '@sri/shared';
+import { addDays, localMidnight, localTime, type DiaryEntry, type Profile, type Timestamp } from '@sri/shared';
 import type {
   ApiDatabase,
   ComparisonResponse,
@@ -42,6 +42,8 @@ export class ApiInputError extends Error {
 export interface ResultSources {
   dataSource(database: ApiDatabase): DataSource;
   seriesStatus(database: ApiDatabase, query: SeriesStatusQuery): Promise<SeriesStatusReport>;
+  /** El diario con que se compara la base (`config/diarios.yaml`, D-109). */
+  diary(database: ApiDatabase): DiaryEntry[];
 }
 
 export interface ResultStoreOptions {
@@ -116,7 +118,9 @@ export class ResultStore {
    */
   async serviceEvidence(profile: Profile, serviceId: string, query: WindowQuery): Promise<ServiceEvidence | undefined> {
     const service = this.options.setupConfig.catalog.services.find((item) => item.id === serviceId);
-    const applicability = this.setupOf(profile).applicability.services.find((item) => item.serviceId === serviceId);
+    const applicability = this.setupOf(profile, query.database).applicability.services.find(
+      (item) => item.serviceId === serviceId,
+    );
     if (!service || !ruleFor(serviceId) || applicability?.state !== 'rule') return undefined;
     const result = await this.windowResult(profile, query);
     return {
@@ -142,18 +146,26 @@ export class ResultStore {
       const simulation = database === 'sri_sim';
       const { comparison, pending } = await compareCampaign(
         this.options.sources.dataSource(database),
-        this.setupOf(profile),
+        this.setupOf(profile, database),
         { simulation, now: this.now() },
       );
       return {
         building: profile.building,
         database,
         simulation,
-        pendingWeeks: pending.length,
+        pending: pending.map((week) => ({
+          period: periodLabel(week.period),
+          periodFrom: week.period.from,
+          week: week.number,
+          first: week.first,
+          last: week.last,
+          comparedOn: week.next,
+        })),
         rows: comparison.rows.map((row) => ({
           period: periodLabel(row.week.period),
           periodFrom: row.week.period.from,
           week: row.week.number,
+          first: row.week.first,
           windowFirst: row.week.windowFirst,
           last: row.week.last,
           serviceId: row.serviceId,
@@ -163,6 +175,7 @@ export class ResultStore {
           confidence: row.confidence,
           hit: row.hit,
           simulated: row.simulated,
+          dataCoverage: row.dataCoverage,
         })),
         real: summaryView(comparison.real),
         simulated: summaryView(comparison.simulated),
@@ -210,7 +223,7 @@ export class ResultStore {
       this.windows,
       key,
       async () => {
-        const setup = this.setupOf(profile);
+        const setup = this.setupOf(profile, window.database);
         const dataset = await loadWindowDataset(
           this.options.sources.dataSource(window.database),
           setup,
@@ -255,9 +268,12 @@ export class ResultStore {
     return { database: query.database, from, to, days };
   }
 
-  /** Con el perfil de esta petición: así «Recalcular» ve un perfil que ha cambiado. Es barato (aplicabilidad). */
-  private setupOf(profile: Profile): InferenceSetup {
-    return inferenceSetup(profile, this.options.setupConfig);
+  /**
+   * Con el perfil de esta petición: así «Recalcular» ve un perfil que ha
+   * cambiado. Es barato (aplicabilidad). Cada base, con su diario (D-109).
+   */
+  private setupOf(profile: Profile, database: ApiDatabase): InferenceSetup {
+    return inferenceSetup(profile, { ...this.options.setupConfig, diary: this.options.sources.diary(database) });
   }
 
   private cached<Value>(
