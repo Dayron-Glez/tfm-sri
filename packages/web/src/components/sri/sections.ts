@@ -44,7 +44,7 @@ const INFO: Record<SectionId, Omit<SectionInfo, 'id'>> = {
   },
   datos: {
     title: 'Datos',
-    description: 'Adaptadores y series en las últimas 24 h',
+    description: 'Estado de la recogida por conector e instalación',
     icon: DatabaseIcon,
     scope: 'Últimas 24 h',
   },
