@@ -4,7 +4,7 @@
 //
 //   #resumen?edificio=seville-house&base=sri_sim&desde=2026-11-29&hasta=2026-12-06
 //   #servicios/L-2/living_room      (servicio y unidad; `*` es el edificio entero)
-//   #escenarios/MC-3
+//   #escenarios/L-1a/bedroom_f3    (en escenarios, la unidad que se ve en la lista)
 //
 // El hash es un dato externo (se puede escribir a mano): lo que no se entiende
 // se descarta y queda el valor por defecto.
@@ -23,7 +23,7 @@ export interface HashRoute {
   section: SectionId;
   /** En `servicios` y `escenarios`: el servicio abierto. */
   serviceId?: string;
-  /** Solo en `servicios`: la unidad del servicio (zona, instalación o `*`). */
+  /** En `servicios` y `escenarios`: la unidad del servicio (zona, instalación o `*`). */
   unitId?: string;
   /** Sin edificio, la web muestra el primero de la API. */
   building?: string;
@@ -66,7 +66,7 @@ export function parseHash(hash: string): HashRoute {
   };
   const serviceId = section === 'servicios' || section === 'escenarios' ? segment(servicePart) : undefined;
   if (serviceId !== undefined) route.serviceId = serviceId;
-  const unitId = section === 'servicios' && serviceId !== undefined ? segment(unitPart) : undefined;
+  const unitId = serviceId !== undefined ? segment(unitPart) : undefined;
   if (unitId !== undefined) route.unitId = unitId;
   const building = query.get(QUERY_KEYS.building);
   if (building) route.building = building;
@@ -82,7 +82,7 @@ export function formatHash(route: HashRoute): string {
   const path: string[] = [route.section];
   if ((route.section === 'servicios' || route.section === 'escenarios') && route.serviceId) {
     path.push(encodeURIComponent(route.serviceId));
-    if (route.section === 'servicios' && route.unitId) path.push(encodeURIComponent(route.unitId));
+    if (route.unitId) path.push(encodeURIComponent(route.unitId));
   }
   const query = new URLSearchParams();
   if (route.building) query.set(QUERY_KEYS.building, route.building);

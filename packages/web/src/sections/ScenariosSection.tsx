@@ -78,10 +78,11 @@ interface ScenariosSectionProps {
   selection: Selection;
   /** La zona del edificio: qué semana está en curso. */
   timeZone: string;
-  /** El servicio de la ruta (#escenarios/MC-3); sin él, el primero que falla. */
+  /** El servicio y la unidad de la ruta (#escenarios/L-1a/bedroom_f3); sin ellos, el primero que falla. */
   serviceId: string | undefined;
-  /** Al elegir un servicio en la lista: la ruta lo guarda, así la vista se puede compartir. */
-  onSelectService: (serviceId: string) => void;
+  unitId: string | undefined;
+  /** Al elegir en la lista: la ruta lo guarda, así la vista se puede compartir y «Atrás» vuelve al anterior. */
+  onSelectService: (serviceId: string, unitId: string) => void;
   /** «Ver la campaña simulada», desde la base real. */
   onShowSimulation: () => void;
 }
@@ -146,7 +147,15 @@ function Scenarios({ comparison, onShowSimulation, ...props }: ScenariosProps) {
   return <Campaign {...props} comparison={comparison} onShowSimulation={onShowSimulation} />;
 }
 
-function Campaign({ comparison, detail, timeZone, serviceId, onSelectService, onShowSimulation }: ScenariosProps) {
+function Campaign({
+  comparison,
+  detail,
+  timeZone,
+  serviceId,
+  unitId,
+  onSelectService,
+  onShowSimulation,
+}: ScenariosProps) {
   const places = useMemo(() => (detail ? placeNames(detail) : new Map<string, Place>()), [detail]);
   const shortNames = useMemo(
     () => new Map(detail?.services.map((service) => [service.serviceId, service.shortName]) ?? []),
@@ -165,8 +174,7 @@ function Campaign({ comparison, detail, timeZone, serviceId, onSelectService, on
     () => accuracyItems(rows, pendingWeeks.length, shortNames, places),
     [rows, pendingWeeks.length, shortNames, places],
   );
-  const [selectedKey, setSelectedKey] = useState<string | undefined>(undefined);
-  const selected = selectedAccuracyItem(items, selectedKey, serviceId);
+  const selected = selectedAccuracyItem(items, serviceId, unitId);
   const simulated = comparison.simulation;
   const simulatedInReal = simulatedRowsInReal(comparison, shortNames, places);
   const weeksCompared = weeks.length - pendingWeeks.length;
@@ -185,10 +193,7 @@ function Campaign({ comparison, detail, timeZone, serviceId, onSelectService, on
           selectedKey={selected?.key}
           simulated={simulated}
           showPending={pendingWeeks.length > 0}
-          onSelect={(item) => {
-            setSelectedKey(item.key);
-            onSelectService(item.serviceId);
-          }}
+          onSelect={(item) => onSelectService(item.serviceId, item.unitId)}
         />
         {selected && (
           <StabilityCard

@@ -401,16 +401,18 @@ export function accuracyItems(
 }
 
 /**
- * El elegido: el que se pulsó; si no, el servicio de la ruta (#escenarios/MC-3);
- * si no, el primero que falla algún nivel, que es lo que hay que mirar.
+ * El elegido sale solo de la ruta (#escenarios/L-1a/bedroom_f3), así «Atrás» y
+ * un enlace compartido lo cambian: el servicio y su unidad; sin unidad, la
+ * primera del servicio; sin servicio, el primero que falla algún nivel, que es
+ * lo que hay que mirar.
  */
 export function selectedAccuracyItem(
   items: readonly AccuracyItem[],
-  key: string | undefined,
   serviceId: string | undefined,
+  unitId: string | undefined,
 ): AccuracyItem | undefined {
   return (
-    items.find((item) => item.key === key) ??
+    items.find((item) => item.serviceId === serviceId && item.unitId === unitId) ??
     items.find((item) => item.serviceId === serviceId) ??
     items.find((item) => item.results.includes('miss')) ??
     items[0]

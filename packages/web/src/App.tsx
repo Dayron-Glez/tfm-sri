@@ -137,7 +137,8 @@ function SectionContent({ route, selection, timeZone, onNavigate }: SectionConte
           selection={selection}
           timeZone={timeZone}
           serviceId={route.serviceId}
-          onSelectService={(serviceId) => onNavigate({ ...route, serviceId })}
+          unitId={route.unitId}
+          onSelectService={(serviceId, unitId) => onNavigate({ ...route, serviceId, unitId })}
           onShowSimulation={() => onNavigate({ ...route, database: 'sri_sim' })}
         />
       );

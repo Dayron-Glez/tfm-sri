@@ -343,8 +343,9 @@ describe('acierto por servicio', () => {
     expect(heater.aria).toBe('MC-3, Horario de la climatización: acierta 4 de 6 semanas, 1 falla y 1 sin juzgar');
     // Por defecto, el primero que falla un nivel: es lo que hay que mirar.
     expect(selectedAccuracyItem(items, undefined, undefined)?.serviceId).toBe('MC-3');
-    expect(selectedAccuracyItem(items, undefined, 'L-1a')?.serviceId).toBe('L-1a');
-    expect(selectedAccuracyItem(items, 'E-4|*', 'L-1a')?.serviceId).toBe('E-4');
+    expect(selectedAccuracyItem(items, 'L-1a', undefined)?.serviceId).toBe('L-1a');
+    // Un servicio que no está en la campaña no deja la vista sin elegido.
+    expect(selectedAccuracyItem(items, 'H-1a', undefined)?.serviceId).toBe('MC-3');
   });
 
   it('en la base real, detrás de lo comparado van las semanas pendientes', () => {
@@ -361,6 +362,10 @@ describe('acierto por servicio', () => {
       'Dormitorio · planta 3',
       'living_room',
     ]);
+    // La ruta elige la unidad: «Atrás» de una a otra cambia la gráfica, no solo la URL.
+    expect(selectedAccuracyItem(items, 'L-1a', 'living_room')?.unitId).toBe('living_room');
+    expect(selectedAccuracyItem(items, 'L-1a', 'bedroom_f3')?.unitId).toBe('bedroom_f3');
+    expect(selectedAccuracyItem(items, 'L-1a', undefined)?.unitId).toBe('bedroom_f3');
   });
 });
 
