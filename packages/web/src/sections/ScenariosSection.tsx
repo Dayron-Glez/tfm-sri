@@ -328,7 +328,8 @@ function WeekStrip({ weeks }: { weeks: readonly CampaignWeek[] }) {
               <div key={week.key} className="flex min-w-0 flex-col gap-1">
                 <span aria-hidden="true" className="mb-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span
-                    className={cn('block h-full', week.current ? 'bg-muted-foreground' : 'bg-foreground')}
+                    // La semana en curso, en el neutro secundario del tablero: a medias, no apagada como la pista vacía.
+                    className={cn('block h-full', week.current ? 'bg-foreground/80' : 'bg-foreground')}
                     style={{ width: `${Math.round(week.progress * 100)}%` }}
                   />
                 </span>
@@ -680,7 +681,9 @@ function StabilityChart({
             {hovered.inferred}
           </TooltipRow>
           {hovered.confidence !== null && (
-            <TooltipRow label="Confianza">{CONFIDENCE_LABELS[hovered.confidence]}</TooltipRow>
+            <TooltipRow label="Confianza" mono={false}>
+              {CONFIDENCE_LABELS[hovered.confidence]}
+            </TooltipRow>
           )}
           <div className="mt-1.5 flex items-center justify-between gap-2 border-t pt-1.5">
             <span className="text-muted-foreground">Resultado</span>
@@ -697,14 +700,25 @@ function pointAria(point: StabilityPoint): string {
   return `${point.period}, semana ${point.week}: esperado ${point.expected}, inferido ${point.inferred}${confidence}; ${RESULT_LABELS[point.result]}`;
 }
 
-function TooltipRow({ label, swatch, children }: { label: string; swatch?: ReactNode; children: ReactNode }) {
+/** Una fila de la ventana flotante; los niveles van en mono y la confianza, que es una palabra, en la fuente normal. */
+function TooltipRow({
+  label,
+  swatch,
+  mono = true,
+  children,
+}: {
+  label: string;
+  swatch?: ReactNode;
+  mono?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-2 [&+&]:mt-1">
       <span className="flex items-center gap-1.5 text-muted-foreground">
         {swatch}
         {label}
       </span>
-      <span className="font-mono font-[510] text-foreground tabular-nums">{children}</span>
+      <span className={cn('font-[510] text-foreground tabular-nums', mono && 'font-mono')}>{children}</span>
     </div>
   );
 }
