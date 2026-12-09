@@ -1,7 +1,8 @@
 // El nombre de un lugar del edificio (una zona, una instalación o el edificio
 // entero) a partir del perfil, nunca fijado en el código: «Salón · planta
-// baja», «Emisor de calor · Baño, planta 2». Si dos lugares se llamarían igual,
-// se les añade su id para distinguirlos. Puro, con tests.
+// baja», «Calefactor del baño · Baño, planta 2». Una instalación se llama por
+// su nombre del perfil o, si no tiene, por su tipo (D-108). Si dos lugares se
+// llamarían igual, se les añade su id para distinguirlos. Puro, con tests.
 import type { InstallationType, ZoneUse } from '@sri/shared';
 import type { BuildingDetail } from '@sri/shared/api';
 import { INSTALLATION_TYPE_LABELS, ZONE_USE_LABELS, floorLabel } from '../format.ts';
@@ -59,7 +60,7 @@ export function placeNames(detail: Pick<BuildingDetail, 'zones' | 'installations
       return [
         installation.id,
         {
-          label: `${INSTALLATION_TYPE_LABELS[installation.type]} · ${where}`,
+          label: `${installation.name ?? INSTALLATION_TYPE_LABELS[installation.type]} · ${where}`,
           kind: 'installation',
           icon: installation.type,
         },
