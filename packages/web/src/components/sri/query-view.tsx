@@ -6,7 +6,7 @@
 // esperan a LONG_AFTER_MS: lo que sale de la caché no enseña el cronómetro.
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cn } from 'cn';
 import { ApiUnavailableError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatElapsed } from '@/format';
+import { FOCUS_TARGET, focusIsLost } from '@/lib/focus';
 import { useAnnounce } from './live-region';
 import { ApiDownState, CancelledState, ErrorState, LongTaskState, useElapsedSeconds } from './state-view';
 
@@ -52,23 +53,34 @@ export function QueryView<Value>({
   const refreshing = query.isFetching;
   const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
   const kind = viewKind(query, apiDown, onCancel !== undefined && longSince !== undefined, showRecalcBar);
-  useAnnounceKind(kind, what, recalcWhat);
+  // Uno de los dos está montado: el título del estado o el contenido (esqueleto o resultado).
+  const stateTitle = useRef<HTMLHeadingElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useStateChange(kind, what, recalcWhat, stateTitle, content);
 
-  if (kind === 'cancelled') return <CancelledState onRetry={retry} />;
-  if (kind === 'api-down') return <ApiDownState onRetry={retry} />;
+  if (kind === 'cancelled') return <CancelledState onRetry={retry} titleRef={stateTitle} />;
+  if (kind === 'api-down') return <ApiDownState onRetry={retry} titleRef={stateTitle} />;
   if (kind === 'long-task' && onCancel) {
-    return <LongTaskState what={what} description={longDescription} startedAt={longSince} onCancel={onCancel} />;
+    return (
+      <LongTaskState
+        what={what}
+        description={longDescription}
+        startedAt={longSince}
+        onCancel={onCancel}
+        titleRef={stateTitle}
+      />
+    );
   }
   if (kind === 'loading') {
     return (
-      <div aria-busy="true">
+      <div ref={content} tabIndex={-1} aria-busy="true" className={FOCUS_TARGET}>
         <span className="sr-only">Cargando {what}…</span>
         {skeleton ?? <SectionSkeleton />}
       </div>
     );
   }
   if (kind === 'error' && query.error) {
-    return <ErrorState error={query.error} retrying={query.isFetching} onRetry={retry} />;
+    return <ErrorState error={query.error} retrying={query.isFetching} onRetry={retry} titleRef={stateTitle} />;
   }
 
   // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado.
@@ -95,8 +107,10 @@ export function QueryView<Value>({
       )}
       {showRecalcBar && <RecalcBar what={recalcWhat} startedAt={longSince} onCancel={onCancel} />}
       <div
+        ref={content}
+        tabIndex={-1}
         aria-busy={refreshing}
-        className={refreshing ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}
+        className={cn(FOCUS_TARGET, 'transition-opacity', refreshing && 'pointer-events-none opacity-50')}
       >
         {children(query.data as Value)}
       </div>
@@ -124,15 +138,29 @@ function viewKind(
 }
 
 /**
- * Lo que se anuncia al pasar a cada estado. La API apagada la anuncia el estado
- * del motor (App), una vez para toda la web; cargar y el resultado se ven sin aviso.
+ * Al pasar de un estado a otro. Si el botón pulsado («Cancelar», «Calcular de
+ * nuevo», «Reintentar»…) se ha desmontado con el estado anterior, el foco iría
+ * al body: va al título del nuevo, que el lector lee. Si no, el cambio se
+ * anuncia sin mover el foco. La API apagada la anuncia el estado del motor
+ * (App), una vez para toda la web; cargar y el resultado se ven sin aviso.
  */
-function useAnnounceKind(kind: ViewKind, what: string, recalcWhat: string) {
+function useStateChange(
+  kind: ViewKind,
+  what: string,
+  recalcWhat: string,
+  stateTitle: RefObject<HTMLHeadingElement | null>,
+  content: RefObject<HTMLDivElement | null>,
+) {
   const announce = useAnnounce();
-  const announced = useRef<ViewKind | undefined>(undefined);
+  const shown = useRef(kind);
   useEffect(() => {
-    if (announced.current === kind) return;
-    announced.current = kind;
+    if (shown.current === kind) return;
+    shown.current = kind;
+    const target = stateTitle.current ?? content.current;
+    if (target && focusIsLost()) {
+      target.focus({ preventScroll: true });
+      return;
+    }
     const messages: Partial<Record<ViewKind, string>> = {
       cancelled: 'Cálculo cancelado',
       'long-task': `Calculando ${what}`,
@@ -141,7 +169,7 @@ function useAnnounceKind(kind: ViewKind, what: string, recalcWhat: string) {
     };
     const message = messages[kind];
     if (message !== undefined) announce(message);
-  }, [kind, what, recalcWhat, announce]);
+  }, [kind, what, recalcWhat, announce, stateTitle, content]);
 }
 
 /** Lo que espera una consulta antes de pasar de «cargando» a cálculo largo (tablero «Estado»). */

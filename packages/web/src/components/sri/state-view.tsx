@@ -3,7 +3,7 @@
 // propios de cada sección (sin mediciones, sin diario…) usan StateView con su
 // ilustración y su texto.
 import { CheckIcon, ChevronRightIcon, CircleStopIcon, CopyIcon, RefreshCwIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import { ApiResponseError, ContractError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import { formatElapsed } from '@/format';
+import { FOCUS_TARGET } from '@/lib/focus';
 import type { SectionSituation } from './recalc-view';
 import { useReportSectionSituation } from './section-situation';
 import {
@@ -27,6 +28,8 @@ interface StateViewProps {
   /** Lo que va entre el texto y los botones: un comando, un cronómetro, el detalle técnico… */
   children?: ReactNode;
   actions?: ReactNode;
+  /** El título recibe el foco cuando el estado sustituye a lo que lo tenía (query-view.tsx). */
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
   /**
    * Si el estado lleva la acción principal de la vista (un botón default), cuál
    * es: «Recalcular» la cede mientras se vea (recalc-view.ts).
@@ -34,14 +37,24 @@ interface StateViewProps {
   situation?: SectionSituation;
 }
 
-export function StateView({ illustration, title, description, children, actions, situation }: StateViewProps) {
+export function StateView({
+  illustration,
+  title,
+  description,
+  children,
+  actions,
+  titleRef,
+  situation,
+}: StateViewProps) {
   useReportSectionSituation(situation);
   // Sin región viva propia: los cambios de estado los anuncia QueryView en la de la web (live-region.tsx).
   return (
     <Empty className="rounded-xl border border-solid bg-card px-6 py-10">
       <EmptyHeader className="max-w-md">
         <EmptyMedia>{illustration}</EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyTitle ref={titleRef} tabIndex={-1} className={FOCUS_TARGET}>
+          {title}
+        </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       {(children !== undefined || actions !== undefined) && (
@@ -74,7 +87,12 @@ function RetryButton({
 
 const START_COMMAND = 'pnpm api';
 
-export function ApiDownState({ onRetry }: { onRetry: () => void }) {
+/** Lo que comparten los estados comunes de QueryView. */
+interface CommonStateProps {
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
+}
+
+export function ApiDownState({ onRetry, titleRef }: CommonStateProps & { onRetry: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(START_COMMAND).catch(() => undefined);
@@ -83,6 +101,7 @@ export function ApiDownState({ onRetry }: { onRetry: () => void }) {
   };
   return (
     <StateView
+      titleRef={titleRef}
       situation="api-down"
       illustration={<ApiDownIllustration />}
       title="El motor no está en marcha"
@@ -117,9 +136,15 @@ function technicalDetail(error: Error): string {
 /** Cuántos fallos del contrato se enseñan: el mismo campo que falta en 54 servicios no dice más que en 8. */
 const MAX_CONTRACT_ISSUES = 8;
 
-export function ErrorState({ error, retrying, onRetry }: { error: Error; retrying: boolean; onRetry: () => void }) {
+export function ErrorState({
+  error,
+  retrying,
+  onRetry,
+  titleRef,
+}: CommonStateProps & { error: Error; retrying: boolean; onRetry: () => void }) {
   return (
     <StateView
+      titleRef={titleRef}
       situation="error"
       illustration={<ErrorIllustration />}
       title="No se pudo cargar esta sección"
@@ -153,7 +178,7 @@ export function useElapsedSeconds(startedAt?: number): number {
   return Math.max(0, now - since) / 1000;
 }
 
-interface LongTaskStateProps {
+interface LongTaskStateProps extends CommonStateProps {
   /** Qué se calcula: «la comparación de la campaña». */
   what: string;
   /** Qué hace el motor mientras tanto; sin él, que se puede seguir usando la web. */
@@ -163,10 +188,11 @@ interface LongTaskStateProps {
   onCancel: () => void;
 }
 
-export function LongTaskState({ what, description, startedAt, onCancel }: LongTaskStateProps) {
+export function LongTaskState({ what, description, startedAt, onCancel, titleRef }: LongTaskStateProps) {
   const seconds = useElapsedSeconds(startedAt);
   return (
     <StateView
+      titleRef={titleRef}
       situation="long-task"
       illustration={<LongTaskIllustration />}
       title={`Calculando ${what}`}
@@ -198,9 +224,10 @@ export function LongTaskState({ what, description, startedAt, onCancel }: LongTa
   );
 }
 
-export function CancelledState({ onRetry }: { onRetry: () => void }) {
+export function CancelledState({ onRetry, titleRef }: CommonStateProps & { onRetry: () => void }) {
   return (
     <StateView
+      titleRef={titleRef}
       situation="cancelled"
       illustration={<CancelledIllustration />}
       title="Cálculo cancelado"
