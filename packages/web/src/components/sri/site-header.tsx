@@ -96,30 +96,29 @@ export function SiteHeader({
         </BreadcrumbList>
       </Breadcrumb>
       <div className="flex items-center gap-2">
-        <div className="hidden items-center gap-2 md:flex">
-          {section.scope === undefined ? (
-            <PeriodPicker
-              period={{ from: route.from, to: route.to }}
-              onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
-            />
-          ) : (
-            showScope && (
-              <Badge variant="outline" size="lg">
-                {section.scope}
-              </Badge>
-            )
-          )}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button variant="ghost" size="icon" aria-label="Copiar el enlace a esta vista" onClick={copyLink} />
-              }
-            >
-              <CopyIcon />
-            </TooltipTrigger>
-            <TooltipContent>Copiar el enlace a esta vista</TooltipContent>
-          </Tooltip>
-        </div>
+        {/* El periodo y el enlace también en el móvil, en iconos; el alcance es solo un aviso y ahí no cabe. */}
+        {section.scope === undefined ? (
+          <PeriodPicker
+            period={{ from: route.from, to: route.to }}
+            onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
+          />
+        ) : (
+          showScope && (
+            <Badge variant="outline" size="lg" className="max-md:hidden">
+              {section.scope}
+            </Badge>
+          )
+        )}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button variant="ghost" size="icon" aria-label="Copiar el enlace a esta vista" onClick={copyLink} />
+            }
+          >
+            <CopyIcon />
+          </TooltipTrigger>
+          <TooltipContent>Copiar el enlace a esta vista</TooltipContent>
+        </Tooltip>
         <RecalcButton
           refreshing={refreshing}
           variant={recalcVariant}
