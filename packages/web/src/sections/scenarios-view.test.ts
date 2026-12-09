@@ -154,7 +154,6 @@ const SIM: ComparisonResponse = {
   building: 'seville-house',
   database: 'sri_sim',
   simulation: true,
-  pendingWeeks: 0,
   pending: [],
   rows: SIM_ROWS,
   real: { services: [], changes: [] },
@@ -175,7 +174,6 @@ const REAL: ComparisonResponse = {
   building: 'seville-house',
   database: 'sri_real',
   simulation: false,
-  pendingWeeks: 5,
   pending: WEEKS.slice(1).map((week) => ({
     period: week.period,
     periodFrom: week.periodFrom,

@@ -354,9 +354,7 @@ export const ComparisonResponseSchema = z
     building: z.string(),
     database: DatabaseSchema,
     simulation: z.boolean(),
-    /** Semanas que aún no han acabado en la base real. */
-    pendingWeeks: z.number().int(),
-    /** Esas semanas, en orden, con la fecha en que se comparan (D-110). */
+    /** Las semanas que aún no han acabado en la base real, en orden, con la fecha en que se comparan (D-110). */
     pending: z.array(PendingWeekSchema),
     rows: z.array(
       z

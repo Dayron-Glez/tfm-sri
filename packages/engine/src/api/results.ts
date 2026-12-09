@@ -153,7 +153,6 @@ export class ResultStore {
         building: profile.building,
         database,
         simulation,
-        pendingWeeks: pending.length,
         pending: pending.map((week) => ({
           period: periodLabel(week.period),
           periodFrom: week.period.from,

@@ -258,7 +258,7 @@ describe('API: comparación con el diario', () => {
     const response = await get(`/api/buildings/${BUILDING}/comparison?database=sri_sim`);
     expect(response.statusCode).toBe(200);
     const comparison = ComparisonResponseSchema.parse(response.json());
-    expect(comparison).toMatchObject({ simulation: true, pendingWeeks: 0, pending: [] });
+    expect(comparison).toMatchObject({ simulation: true, pending: [] });
     expect(comparison.rows).toEqual([
       expect.objectContaining({
         period: 'Referencia',
@@ -289,7 +289,6 @@ describe('API: comparación con el diario', () => {
     const comparison = ComparisonResponseSchema.parse(
       (await get(`/api/buildings/${BUILDING}/comparison?database=sri_real`)).json(),
     );
-    expect(comparison.pendingWeeks).toBe(2);
     expect(comparison.pending).toEqual([
       {
         period: 'Escenario 1',
