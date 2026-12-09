@@ -135,6 +135,8 @@ const TEXT_PAIRS: readonly Pair[] = [
   ['chart-2-ink', 'chart-2'],
   // La casilla «con regla» de la clasificación.
   ['cls-foreground', 'cls'],
+  // El recuento de un chip pulsado en oscuro.
+  ['foreground', 'input', 'oscuro'],
 ];
 
 /** [marca, fondo] de lo que no es texto pero tiene que verse (3:1). */
@@ -149,6 +151,8 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
   ['muted-foreground', 'muted'],
+  // El borde de campos y toggles, que identifica el control.
+  ...['background', 'card', 'popover', 'canvas', 'sidebar'].map((surface) => ['input', surface] as const),
   // El borde de lo seleccionado: la pestaña activa (muted-foreground, sobre muted), los toggles y
   // los chips pulsados en claro (primary y simulated) y la raya del ítem activo de la barra lateral.
   ['primary', 'background'],
@@ -181,13 +185,32 @@ interface StatePair {
  */
 const MIXED_TEXT_PAIRS: ReadonlyArray<
   { readonly name: string; readonly text: string } & Omit<StatePair, 'name' | 'against'>
-> = [0.55, 0.42, 0.14].map((alpha) => ({
-  name: `foreground sobre cls al ${Math.round(alpha * 100)} % en la card`,
-  text: 'foreground',
-  mark: 'cls',
-  alpha,
-  over: 'card',
-}));
+> = [
+  ...[0.55, 0.42, 0.14].map((alpha) => ({
+    name: `foreground sobre cls al ${Math.round(alpha * 100)} % en la card`,
+    text: 'foreground',
+    mark: 'cls',
+    alpha,
+    over: 'card',
+  })),
+  // En oscuro, los campos y el botón outline se rellenan con input/20 (input/30 al pasar por encima).
+  ...['card', 'popover'].map((surface) => ({
+    name: `placeholder sobre el relleno input/20 de un campo en ${surface}`,
+    text: 'muted-foreground',
+    mark: 'input',
+    alpha: 0.2,
+    over: surface,
+    theme: 'oscuro' as const,
+  })),
+  {
+    name: 'texto del botón outline al pasar por encima',
+    text: 'foreground',
+    mark: 'input',
+    alpha: 0.3,
+    over: 'card',
+    theme: 'oscuro',
+  },
+];
 
 /** Texto sobre el hover de un botón, que mezcla su fondo con foreground en OKLCH (`color-mix`). */
 const HOVER_TEXT_PAIRS: ReadonlyArray<{
@@ -253,9 +276,12 @@ describe.each<[Theme, string]>([
     expect(contrastRatio(color(mark), color(surface))).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(MIXED_TEXT_PAIRS)('$name pasa AA (4,5:1)', ({ text, mark, alpha, over }) => {
-    expect(contrastRatio(color(text), mix(color(mark), color(over), alpha))).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each(MIXED_TEXT_PAIRS.filter((pair) => inTheme(pair.theme)))(
+    '$name pasa AA (4,5:1)',
+    ({ text, mark, alpha, over }) => {
+      expect(contrastRatio(color(text), mix(color(mark), color(over), alpha))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it.each(HOVER_TEXT_PAIRS.filter((pair) => inTheme(pair.theme)))(
     'el texto del $name al pasar por encima pasa AA (4,5:1)',
