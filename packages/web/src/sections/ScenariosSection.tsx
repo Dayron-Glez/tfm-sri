@@ -188,7 +188,8 @@ function Campaign({
         stats={campaignStats(rows, summary.changes, pendingWeeks)}
         onShowSimulation={onShowSimulation}
       />
-      <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {/* Maestro y detalle, a la misma altura: el pie del acierto queda a ras con la estabilidad. */}
+      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <AccuracyCard
           items={items}
           selectedKey={selected?.key}
@@ -288,12 +289,13 @@ function CampaignCard({
         }
       />
       {showStrip && <WeekStrip weeks={weeks} />}
-      <dl className="m-0 mt-4 grid grid-cols-2 border-t @3xl:grid-cols-4">
+      {/* Cada cifra ocupa tres filas de la rejilla (subgrid): rótulo, valor y pie alineados entre celdas aunque uno se parta. */}
+      <dl className="m-0 mt-4 grid auto-rows-auto grid-cols-2 border-t @3xl:grid-cols-4">
         {stats.map((stat, index) => (
           <div
             key={stat.label}
             className={cn(
-              'flex min-w-0 flex-col gap-1 px-5.5 pt-3.5 pb-4',
+              'row-span-3 grid min-w-0 grid-rows-subgrid content-start gap-y-1 px-5.5 pt-3.5 pb-4',
               index % 2 === 1 && 'border-l',
               index >= 2 && 'border-t @3xl:border-t-0',
               index === 2 && '@3xl:border-l',
@@ -840,7 +842,8 @@ function ConfusionCard({
           </caption>
           <thead className="text-xs font-[510] text-muted-foreground">
             <tr>
-              <td aria-hidden="true" className="w-16 pb-0.5 align-bottom whitespace-nowrap">
+              {/* Estrecha, como el tablero: «esperado» desborda hacia la derecha y las celdas ganan ancho. */}
+              <td aria-hidden="true" className="w-7 overflow-visible pb-0.5 align-bottom whitespace-nowrap">
                 esperado
               </td>
               {/* Sin <colgroup> no vale scope="colgroup": cada nivel dice «inferido» a los lectores de pantalla. */}
@@ -1077,7 +1080,7 @@ function ScenariosSkeleton() {
           ))}
         </div>
       </div>
-      <div className="grid items-start gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex flex-col gap-4.5 rounded-xl border bg-card px-5.5 py-5">
           <Skeleton className="h-4 w-[45%]" />
           {[0, 1, 2, 3].map((index) => (
