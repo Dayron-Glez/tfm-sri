@@ -19,6 +19,8 @@ const SIDEBAR_WIDTH = '16rem';
 const SIDEBAR_WIDTH_MOBILE = '18rem';
 const SIDEBAR_WIDTH_ICON = '3rem';
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
+/** El contenedor de la barra, para el aria-controls del botón que la pliega. */
+const SIDEBAR_ID = 'app-sidebar';
 
 type SidebarContextProps = {
   state: 'expanded' | 'collapsed';
@@ -162,6 +164,7 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
+          id={SIDEBAR_ID}
           dir={dir}
           data-sidebar="sidebar"
           data-slot="sidebar"
@@ -206,6 +209,7 @@ function Sidebar({
         )}
       />
       <div
+        id={SIDEBAR_ID}
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
@@ -231,7 +235,7 @@ function Sidebar({
 }
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, open, openMobile, isMobile } = useSidebar();
 
   return (
     <Button
@@ -239,7 +243,14 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
+      // En el móvil la barra es un Sheet que solo existe abierto: sin él no hay a qué apuntar.
+      aria-expanded={isMobile ? openMobile : open}
+      aria-controls={!isMobile || openMobile ? SIDEBAR_ID : undefined}
+      // El ghost se queda marcado con aria-expanded (para los menús); este botón no, salvo al pasar por encima.
+      className={cn(
+        'aria-expanded:bg-transparent aria-expanded:hover:bg-muted dark:aria-expanded:hover:bg-muted/50',
+        className,
+      )}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
