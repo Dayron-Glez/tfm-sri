@@ -128,6 +128,8 @@ describe('API: edificios', () => {
     expect(detail.installations.find((item) => item.id === 'ducted_ac_f0')?.metrics).toEqual([]);
     const heating = detail.services.find((item) => item.serviceId === 'MC-3');
     expect(heating?.state).toBe('rule');
+    // El nombre corto viene del catálogo, no de la web (D-108).
+    expect(heating?.shortName).toBe('Horario de la climatización');
     expect(heating?.units).toContainEqual(expect.objectContaining({ id: 'bathroom_f2_heater', origin: 'measured' }));
     const ventilation = detail.services.find((item) => item.serviceId === 'V-1a');
     expect(ventilation?.toInstall.length).toBeGreaterThan(0);
@@ -142,7 +144,10 @@ describe('API: estimación', () => {
     expect(estimate).toMatchObject({ database: 'sri_sim', simulation: true, from: FROM, to: TO, days: 7 });
     expect(estimate.services).toHaveLength(54);
     // El nivel máximo del catálogo, para «3 de 4».
-    expect(estimate.services.find((service) => service.serviceId === 'L-2')?.maxLevel).toBe(4);
+    expect(estimate.services.find((service) => service.serviceId === 'L-2')).toMatchObject({
+      maxLevel: 4,
+      shortName: 'Luz según la luz natural',
+    });
     // Las clases del catálogo, de menor a mayor, para la escala de la web.
     expect(estimate.sriClasses.map((sriClass) => [sriClass.min, sriClass.max])).toEqual([
       [0, 20],
@@ -198,6 +203,7 @@ describe('API: evidencia de un servicio', () => {
     expect(response.statusCode).toBe(200);
     const evidence = ServiceEvidenceSchema.parse(response.json());
     expect(evidence.levels.map((level) => level.level)).toContain(1);
+    expect(evidence.shortName).toBe('Horario de la climatización');
     // El corte de la confianza alta, de config/umbrales.yaml: la web lo marca en el acuerdo.
     expect(evidence.confidenceThresholds).toEqual({ high: 0.9 });
     const heater = evidence.units.find((unit) => unit.unit.id === 'bathroom_f2_heater');

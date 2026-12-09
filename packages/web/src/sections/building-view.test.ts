@@ -47,6 +47,7 @@ const service = (
 ): ServiceApplicabilityView => ({
   serviceId,
   name: `Servicio ${serviceId}`,
+  shortName: `Corto ${serviceId}`,
   domain,
   state,
   presenceSource: 'installations',

@@ -161,7 +161,8 @@ const estimate: Pick<EstimateResponse, 'results' | 'services' | 'simulation'> = 
   services: [
     {
       serviceId: 'L-2',
-      name: 'Luz según la luz natural',
+      name: 'Control de la luz artificial según la luz natural',
+      shortName: 'Luz según la luz natural',
       domain: 'lighting',
       status: 'inferred',
       levels: [3],
@@ -170,7 +171,8 @@ const estimate: Pick<EstimateResponse, 'results' | 'services' | 'simulation'> = 
     },
     {
       serviceId: 'MC-3',
-      name: 'Horario',
+      name: 'Gestión del horario de funcionamiento de la climatización',
+      shortName: 'Horario de la climatización',
       domain: 'monitoring',
       status: 'not_evaluable',
       levels: [],
@@ -211,7 +213,7 @@ describe('filas de unidades', () => {
   it('juntan el resultado, el servicio, el lugar y el dominio', () => {
     expect(rows[0]).toMatchObject({
       key: 'L-2|living_room',
-      serviceName: 'Luz según la luz natural',
+      serviceName: 'Control de la luz artificial según la luz natural',
       domainName: 'Iluminación',
       place: { label: 'Salón · planta baja' },
       dataOrigin: 'mixed',
