@@ -162,8 +162,7 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
   ['cls', 'card'],
   // El punto del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
-  ['success-mark', 'sidebar'],
-  ['destructive-mark', 'sidebar'],
+  ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),
   // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
   ['chart-2', 'card', 'oscuro'],
   ['chart-2', 'muted', 'oscuro'],
