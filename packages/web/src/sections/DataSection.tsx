@@ -246,7 +246,7 @@ function InfoTip({ label, children }: { label: string; children: ReactNode }) {
           <button
             type="button"
             aria-label={label}
-            className="inline-flex rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex rounded-full text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
         }
       >
@@ -608,7 +608,7 @@ function InstallationRows({ row, now, simulation, timeZone, open, onOpenChange }
           <CollapsibleTrigger
             // Las series aún no existen cerradas: solo se apuntan abiertas.
             aria-controls={open ? row.series.map((series) => series.domId).join(' ') : undefined}
-            className="group/trigger flex min-h-9 w-full items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group/trigger flex min-h-9 w-full items-center gap-2 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             onClick={(event) => event.stopPropagation()}
           >
             <ChevronRightIcon

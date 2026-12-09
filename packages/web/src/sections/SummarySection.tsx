@@ -171,7 +171,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
                         <button
                           type="button"
                           aria-label="Qué es la estimación del SRI"
-                          className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                          className="self-center rounded-full text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         />
                       }
                     >
@@ -240,7 +240,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
                     <button
                       type="button"
                       onClick={() => runInsight(insight)}
-                      className="flex w-full items-center gap-3 rounded-md px-2.5 py-3 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full items-center gap-3 rounded-md px-2.5 py-3 text-left focus-visible:outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <InsightIcon kind={insight.kind} />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

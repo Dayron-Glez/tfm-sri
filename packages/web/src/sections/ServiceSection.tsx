@@ -213,7 +213,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                     aria-label={item.label}
                     onClick={onPick}
                     className={cn(
-                      'group/unit relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] pr-3.5 pl-[26px] text-inherit no-underline outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                      'group/unit relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] pr-3.5 pl-[26px] text-inherit no-underline focus-visible:outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                       current && 'bg-muted hover:bg-muted',
                     )}
                   >

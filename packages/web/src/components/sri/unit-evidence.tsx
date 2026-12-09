@@ -188,7 +188,7 @@ function StatsStrip({ unit, level, maxLevel, highConfidence, className, style }:
                 <button
                   type="button"
                   aria-label="Qué es el acuerdo"
-                  className="grid size-5 place-items-center rounded-full outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid size-5 place-items-center rounded-full focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 />
               }
             >

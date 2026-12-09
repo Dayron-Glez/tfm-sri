@@ -72,7 +72,7 @@ export function CoverageBar({ parts, simulated }: CoverageBarProps) {
                         tabIndex={0}
                         aria-label={`${part.count} ${part.label}, ${share(part.count)}. ${part.description}`}
                         className={cn(
-                          'grid min-w-6 place-items-center text-xs font-[590] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                          'grid min-w-6 place-items-center text-xs font-[590] tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                           PART_STYLES[part.key].fill,
                           PART_STYLES[part.key].text,
                         )}

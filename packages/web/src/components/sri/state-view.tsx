@@ -142,7 +142,7 @@ export function ErrorState({ error, retrying, onRetry }: { error: Error; retryin
       actions={<RetryButton retrying={retrying} onRetry={onRetry} />}
     >
       <Collapsible className="w-full text-left">
-        <CollapsibleTrigger className="group/detail flex items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <CollapsibleTrigger className="group/detail flex items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronRightIcon className="size-4 transition-transform group-aria-expanded/detail:rotate-90" />
           Detalle técnico
         </CollapsibleTrigger>

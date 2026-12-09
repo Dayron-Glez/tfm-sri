@@ -30,7 +30,7 @@ export function EngineStatus({ state }: { state: EngineState }) {
             role="status"
             // Plegada, se enfoca con el teclado para ver el tooltip.
             tabIndex={collapsed ? 0 : undefined}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           />
         }
       >
