@@ -282,7 +282,7 @@ function NoValue() {
   );
 }
 
-function SortButton({
+export function SortButton({
   label,
   active,
   direction,
