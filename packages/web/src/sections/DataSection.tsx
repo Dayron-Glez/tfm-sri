@@ -1,6 +1,6 @@
 // Datos (PLAN §11): el estado de la ingesta de las últimas 24 h, serie a serie:
 // cuántos datos, el último, los huecos (y los ajenos por cortes de red, D-70),
-// las muestras dudosas por `linkquality` bajo y el estado de la fuente.
+// las muestras con señal débil (`linkquality` bajo de Zigbee) y el estado de la fuente.
 import type { DataStatusResponse } from '@sri/shared/api';
 import { useQuery } from '@tanstack/react-query';
 import type { Selection } from '../api/client.ts';
@@ -57,7 +57,7 @@ function DataStatus({ status, timeZone }: { status: DataStatusResponse; timeZone
             <th>Último dato (a la hora)</th>
             <th className="number">Huecos</th>
             <th className="number">Mayor hueco</th>
-            <th className="number">Dudosos</th>
+            <th className="number">Señal débil</th>
             <th>Fuente</th>
           </tr>
         </thead>
