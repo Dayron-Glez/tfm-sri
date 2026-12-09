@@ -4,6 +4,7 @@
 // todo en partes, en tonos de una sola gama (ordinal) de lo que puntúa a lo
 // que no; los ausentes, que puntúan 0, en hueco. El detalle de cada parte, en
 // el tooltip (también con el teclado). La barra crece al entrar.
+import type { CSSProperties } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatShare } from '@/format';
@@ -101,16 +102,16 @@ export function CoverageBar({ parts, simulated }: CoverageBarProps) {
         ))}
       </div>
 
-      {/* Por columnas: a la izquierda lo que puntúa y a la derecha lo que no. */}
+      {/* Por columnas: a la izquierda lo que puntúa y a la derecha lo que no. En el móvil, en una sola: en dos se cortaba. */}
       <ul
         aria-label="Leyenda"
-        className="grid grid-flow-col grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]"
-        style={{ gridTemplateRows: `repeat(${legendRows}, auto)` }}
+        className="grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-(--legend-rows)"
+        style={{ '--legend-rows': `repeat(${legendRows}, auto)` } as CSSProperties}
       >
         {parts.map((part) => (
           <li key={part.key} className={cn('flex items-center gap-2', part.count === 0 && 'text-muted-foreground')}>
             <span aria-hidden="true" className={cn('size-3 shrink-0 rounded-[3px]', PART_STYLES[part.key].fill)} />
-            <span className="min-w-0 flex-1 truncate">{part.legend}</span>
+            <span className="min-w-0 flex-1">{part.legend}</span>
             <span className="font-[510] tabular-nums">{part.count}</span>
           </li>
         ))}
