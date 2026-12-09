@@ -1,6 +1,7 @@
-// Si la API del motor responde, en el pie de la barra lateral. El punto lleva
-// siempre su texto al lado o, con la barra plegada, en un tooltip: el color no
-// va solo.
+// Si la API del motor responde, en el pie de la barra lateral. Cada estado
+// tiene su forma (marca, rueda, aspa) además de su color, y su texto al lado
+// o, con la barra plegada, en un tooltip: el color no va solo.
+import { CircleCheckIcon, CircleXIcon, LoaderCircleIcon, type LucideIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { useSidebar } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -13,15 +14,16 @@ const TEXT: Record<EngineState, string> = {
   down: 'Motor sin respuesta',
 };
 
-const DOT: Record<EngineState, string> = {
-  connected: 'bg-success-mark',
-  busy: 'bg-warning-mark motion-safe:animate-pulse',
-  down: 'bg-destructive-mark',
+const MARK: Record<EngineState, { Icon: LucideIcon; className: string }> = {
+  connected: { Icon: CircleCheckIcon, className: 'text-success-mark' },
+  busy: { Icon: LoaderCircleIcon, className: 'text-warning-mark motion-safe:animate-spin' },
+  down: { Icon: CircleXIcon, className: 'text-destructive-mark' },
 };
 
 export function EngineStatus({ state }: { state: EngineState }) {
   const { state: sidebarState, isMobile } = useSidebar();
   const collapsed = sidebarState === 'collapsed' && !isMobile;
+  const { Icon, className } = MARK[state];
   return (
     <Tooltip>
       <TooltipTrigger
@@ -34,7 +36,7 @@ export function EngineStatus({ state }: { state: EngineState }) {
           />
         }
       >
-        <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', DOT[state])} />
+        <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', className)} />
         <span className={cn('truncate', collapsed && 'sr-only')}>{TEXT[state]}</span>
       </TooltipTrigger>
       <TooltipContent side="right" hidden={!collapsed}>

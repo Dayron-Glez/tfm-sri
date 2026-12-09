@@ -217,7 +217,7 @@
   --warning: #8a5a00;
   --info: #1d5fb8;
   --success-mark: #0aac23;
-  /* Más oscuro que en .dark: el punto del motor va solo con la barra plegada y
+  /* Más oscuro que en .dark: el icono del motor va solo con la barra plegada y
      tiene que llegar a 3:1 sobre blanco. */
   --warning-mark: #b98400;
   --destructive-mark: #dc3c3d;
