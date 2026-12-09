@@ -497,7 +497,10 @@ function InstallationsCard({
                   <TableHead
                     key={column.label}
                     scope="col"
-                    className={cn('px-3.5 text-xs first:pl-[22px] last:pr-[22px]', column.className)}
+                    className={cn(
+                      'px-3.5 text-[13px] text-muted-foreground first:pl-[22px] last:pr-[22px]',
+                      column.className,
+                    )}
                     aria-sort={
                       column.key === null || sort.key !== column.key
                         ? undefined
