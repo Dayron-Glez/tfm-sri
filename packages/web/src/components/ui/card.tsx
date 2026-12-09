@@ -28,9 +28,10 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
+// Un h2 y no un div: las cards cuelgan del h1 de la sección y así se recorren por encabezados.
+function CardTitle({ className, ...props }: React.ComponentProps<'h2'>) {
   return (
-    <div
+    <h2
       data-slot="card-title"
       className={cn(
         'font-heading text-base leading-normal font-semibold tracking-snug group-data-[size=sm]/card:text-sm',
