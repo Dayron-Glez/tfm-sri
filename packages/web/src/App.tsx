@@ -12,7 +12,7 @@ import { AppSidebar } from './components/sri/app-sidebar.tsx';
 import type { EngineState } from './components/sri/engine-status.tsx';
 import { useAnnounce } from './components/sri/live-region.tsx';
 import { QueryView } from './components/sri/query-view.tsx';
-import { recalcDisabled, recalcVariant, showsScope } from './components/sri/recalc-view.ts';
+import { recalcBlockedReason, recalcVariant, showsScope } from './components/sri/recalc-view.ts';
 import { SectionBoundary } from './components/sri/section-boundary.tsx';
 import { SectionSituationContext, useSectionSituations } from './components/sri/section-situation.tsx';
 import { sectionInfo } from './components/sri/sections.ts';
@@ -83,7 +83,11 @@ export function App() {
             buildingId={current?.id}
             refreshing={recalculate.isPending}
             recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
-            recalcDisabled={recalcDisabled(situations)}
+            recalcBlocked={recalcBlockedReason(
+              current !== undefined ? 'shown' : buildings.isPending ? 'loading' : 'none',
+              apiDown,
+              situations,
+            )}
             showScope={showsScope(situations)}
             onNavigate={navigate}
             onRecalculate={() => recalculate.mutate()}

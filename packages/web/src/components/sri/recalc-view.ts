@@ -67,6 +67,26 @@ export function recalcDisabled(situations: readonly SectionSituation[]): boolean
   return situations.includes('long-task');
 }
 
+/** Si hay un edificio que recalcular: aún no (la lista se está pidiendo), ninguno o el que se ve. */
+export type RecalcBuilding = 'loading' | 'none' | 'shown';
+
+/**
+ * Por qué no se puede pulsar «Recalcular», para decirlo en el propio botón; o
+ * undefined si se puede. Sin la API no llega la lista de edificios.
+ */
+export function recalcBlockedReason(
+  building: RecalcBuilding,
+  apiDown: boolean,
+  situations: readonly SectionSituation[],
+): string | undefined {
+  if (building !== 'shown') {
+    if (apiDown) return 'Sin conexión con el motor: no hay nada que recalcular';
+    return building === 'loading' ? 'Cargando los edificios…' : 'No hay ningún edificio que recalcular';
+  }
+  if (recalcDisabled(situations)) return 'Hay un cálculo largo en marcha: espera a que acabe o cancélalo';
+  return undefined;
+}
+
 /** El chip del alcance («Toda la campaña») sobra si el edificio no tiene diario: no hay campaña. */
 export function showsScope(situations: readonly SectionSituation[]): boolean {
   return !situations.includes('no-diary');
