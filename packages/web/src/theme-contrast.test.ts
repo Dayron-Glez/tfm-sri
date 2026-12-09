@@ -164,6 +164,7 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // El punto del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
   ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),
   // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
+  // En claro, chart-2 se queda en #f47230 (D-98) y no llega: llevan un contorno foreground, que ya pasa como texto.
   ['chart-2', 'card', 'oscuro'],
   ['chart-2', 'muted', 'oscuro'],
 ];

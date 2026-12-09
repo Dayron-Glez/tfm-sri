@@ -467,6 +467,10 @@ function ResultBadge({ result }: { result: Exclude<WeekResult, 'pending'> }) {
   );
 }
 
+// En claro, chart-2 (#f47230, D-98) no llega a 3:1 sobre la card ni sobre la franja muted: los
+// puntos del nivel inferido llevan un contorno de 1 px en foreground. En oscuro ya pasa.
+const INFERRED_CONTOUR = 'ring-1 ring-foreground dark:ring-0';
+
 function StabilityCard({
   item,
   slots,
@@ -510,11 +514,14 @@ function StabilityCard({
               Nivel esperado
             </li>
             <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-chart-2" />
+              <span aria-hidden="true" className={cn('size-2.5 rounded-full bg-chart-2', INFERRED_CONTOUR)} />
               Nivel inferido
             </li>
             <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-chart-2" />
+              <span
+                aria-hidden="true"
+                className={cn('size-2.5 rounded-full border-2 border-chart-2', INFERRED_CONTOUR)}
+              />
               «Desconocido»
             </li>
           </ul>
@@ -620,15 +627,25 @@ function StabilityChart({
         )}
         {slots.map((slot, index) =>
           slot.point ? (
-            <circle
-              key={slot.week.key}
-              cx={centerX(index)}
-              cy={pointY(slot.point)}
-              r={5}
-              strokeWidth={2}
-              fill={typeof slot.point.inferred === 'number' ? 'var(--chart-2)' : 'var(--card)'}
-              stroke={typeof slot.point.inferred === 'number' ? 'var(--card)' : 'var(--chart-2)'}
-            />
+            <g key={slot.week.key}>
+              <circle
+                cx={centerX(index)}
+                cy={pointY(slot.point)}
+                r={5}
+                strokeWidth={2}
+                fill={typeof slot.point.inferred === 'number' ? 'var(--chart-2)' : 'var(--card)'}
+                stroke={typeof slot.point.inferred === 'number' ? 'var(--card)' : 'var(--chart-2)'}
+              />
+              {/* El contorno de INFERRED_CONTOUR, por fuera del trazo de 2 px. */}
+              <circle
+                cx={centerX(index)}
+                cy={pointY(slot.point)}
+                r={6}
+                strokeWidth={1}
+                fill="none"
+                className="stroke-foreground dark:hidden"
+              />
+            </g>
           ) : null,
         )}
         {slots.map((slot, index) =>
@@ -692,7 +709,10 @@ function StabilityChart({
           <TooltipRow label="Esperado" swatch={<span className="h-0.5 w-3 rounded-full bg-chart-1" />}>
             {hovered.expected}
           </TooltipRow>
-          <TooltipRow label="Inferido" swatch={<span className="size-2 rounded-full bg-chart-2" />}>
+          <TooltipRow
+            label="Inferido"
+            swatch={<span className={cn('size-2 rounded-full bg-chart-2', INFERRED_CONTOUR)} />}
+          >
             {hovered.inferred}
           </TooltipRow>
           {hovered.confidence !== null && (
