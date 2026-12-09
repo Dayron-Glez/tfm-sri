@@ -149,6 +149,12 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
   ['muted-foreground', 'muted'],
+  // El borde de lo seleccionado: la pestaña activa (muted-foreground, sobre muted), los toggles y
+  // los chips pulsados en claro (primary y simulated) y la raya del ítem activo de la barra lateral.
+  ['primary', 'background'],
+  ['primary', 'sidebar'],
+  ['simulated', 'sidebar'],
+  ['sidebar-primary', 'muted', 'oscuro'],
   // Los contornos de las casillas «inferible» y «faltan datos» sobre la card.
   ['cls', 'card'],
   // El punto del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
@@ -214,6 +220,14 @@ const STATE_PAIRS: readonly StatePair[] = [
     against: surface,
     theme: 'oscuro' as const,
   })),
+  {
+    name: 'raya del ítem activo de la barra lateral frente a su tinte primary/10',
+    mark: 'primary',
+    alpha: 0.1,
+    over: 'sidebar',
+    against: 'sidebar-primary',
+    theme: 'claro',
+  },
 ];
 
 describe.each<[Theme, string]>([
