@@ -7,8 +7,6 @@ import { App } from './App.tsx';
 import { Toaster } from './components/ui/sonner.tsx';
 import { TooltipProvider } from './components/ui/tooltip.tsx';
 import './styles.css';
-// Estilos de la web anterior, hasta que cada sección se reescriba con el tema nuevo (#148 los borra).
-import './legacy.css';
 
 const root = document.getElementById('root');
 if (!root) {
