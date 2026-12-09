@@ -51,6 +51,11 @@ export function formatLevel(level: number | 'desconocido'): string {
   return typeof level === 'number' ? String(level) : 'desconocido';
 }
 
+/** El título de la pestaña: la sección y el edificio, para distinguir pestañas y entradas del historial. */
+export function pageTitle(section: string, building: string | undefined): string {
+  return [section, building, 'SRI'].filter((part) => part !== undefined).join(' · ');
+}
+
 /** `*` es el edificio entero (una unidad de E-4, por ejemplo). */
 export function placeLabel(unitId: string): string {
   return unitId === '*' ? 'edificio' : unitId;

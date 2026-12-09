@@ -12,7 +12,6 @@ import {
   CircleXIcon,
   DatabaseIcon,
   FlaskConicalIcon,
-  InfoIcon,
   ListChecksIcon,
   ListFilterIcon,
   SearchIcon,
@@ -23,9 +22,10 @@ import {
   XIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useMemo, useRef, useState, type Ref } from 'react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, dataStatusQuery } from '../api/queries.ts';
+import { InfoTip } from '../components/sri/info-tip.tsx';
 import { CARD_TITLE, CardHeading } from '../components/sri/card-heading.tsx';
 import { FilterChip } from '../components/sri/filter-chip.tsx';
 import { PlaceIcon } from '../components/sri/place-icon.tsx';
@@ -41,8 +41,8 @@ import { Collapsible, CollapsibleTrigger } from '../components/ui/collapsible.ts
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '../components/ui/input-group.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Table, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
 import { cn } from 'cn';
+import { FOCUS_TARGET, revealAndFocus } from '../lib/focus.ts';
 import { connectorLabel, formatDayTime, formatNumber, formatSince } from '../format.ts';
 import {
   connectorSummaries,
@@ -140,7 +140,9 @@ function DataStatus({ status, detail, timeZone, onShowSimulation, onShowServices
   const showProblems = () => {
     setFilter('problems');
     setOpenId(rows.find(isDownRow)?.id ?? null);
-    table.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // El foco va al título de la tabla: el siguiente Tab sigue por las instalaciones con problemas.
+    const card = table.current;
+    if (card) revealAndFocus(card, card.querySelector<HTMLElement>(`#${INSTALLATIONS_HEADING_ID}`));
   };
 
   return (
@@ -235,27 +237,11 @@ function StatusLabel({ status, badge = false }: { status: StatusView; badge?: bo
   );
 }
 
+/** El título de la tabla de instalaciones: «Ver instalaciones con problemas» lleva ahí el foco. */
+const INSTALLATIONS_HEADING_ID = 'data-installations';
+
 const GAP_TIP =
   'Un hueco es un tramo sin datos más largo de lo esperado para su sensor; las pausas normales entre muestras no cuentan.';
-
-function InfoTip({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            type="button"
-            aria-label={label}
-            className="inline-flex rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        }
-      >
-        <InfoIcon className="size-3.5" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-72">{children}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 // ── Recogida de datos ───────────────────────────────────────────────────────
 
@@ -421,12 +407,12 @@ function InstallationsCard({
   ];
 
   return (
-    <Card ref={ref} role="region" aria-labelledby="data-installations" className="scroll-mt-20 gap-0 py-0">
+    <Card ref={ref} role="region" aria-labelledby={INSTALLATIONS_HEADING_ID} className="scroll-mt-20 gap-0 py-0">
       <div className="flex flex-wrap items-center justify-between gap-3 px-[22px] pt-5">
         <CardHeading
           className="flex-[1_1_160px]"
           title={
-            <h2 id="data-installations" className={CARD_TITLE}>
+            <h2 id={INSTALLATIONS_HEADING_ID} tabIndex={-1} className={cn(CARD_TITLE, FOCUS_TARGET)}>
               Instalaciones y series
             </h2>
           }
@@ -608,7 +594,7 @@ function InstallationRows({ row, now, simulation, timeZone, open, onOpenChange }
           <CollapsibleTrigger
             // Las series aún no existen cerradas: solo se apuntan abiertas.
             aria-controls={open ? row.series.map((series) => series.domId).join(' ') : undefined}
-            className="group/trigger flex min-h-9 w-full items-center gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group/trigger flex min-h-9 w-full items-center gap-2 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             onClick={(event) => event.stopPropagation()}
           >
             <ChevronRightIcon

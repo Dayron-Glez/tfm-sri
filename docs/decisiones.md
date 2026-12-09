@@ -1862,6 +1862,28 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+## 09/12/2026 — Teclado y foco en la web
+
+### D-113 · El foco nunca cae en el body y los cambios de estado se anuncian en una sola región viva
+
+**Contexto.** 09/12/2026, issue #171 (parte de #148). La revisión de accesibilidad encontró que el foco se perdía al cambiar de sección o de estado (el botón pulsado desaparecía con lo que lo contenía), que cada estado de una sección era su propia región viva y que varios indicadores de foco no se veían (1,00:1 en el menú en oscuro) o desaparecían en el modo de contraste alto de Windows.
+
+**Decisión.**
+- **Adónde va el foco.** Al cambiar de sección, al `h1` (no al cargar la página). Al cambiar de estado una consulta, al título del estado nuevo (`h2`) o al contenido, pero solo si el elemento enfocado se ha desmontado (`lib/focus.ts`). Al abrir el panel de evidencia, a su título; al elegir una unidad en una columna o «Ver instalaciones con problemas», al título de lo mostrado. Los destinos llevan `tabIndex={-1}`: con el teclado se ve el contorno del navegador, con el ratón no. Hay un enlace «Saltar al contenido» y `document.title` da la sección y el edificio.
+- **Una región viva** persistente (`live-region.tsx`) para los cambios de estado. Los estados ya no llevan `role="status"`/`alert` propios y el indicador del motor solo anuncia la caída y la vuelta, no cada consulta.
+- **Botones que trabajan** («Recalcular», «Reintentar», «Probar ahora») siguen enfocables (`focusableWhenDisabled` de Base UI); «Recalcular» desactivado dice por qué.
+- **Contraste alto:** `outline-hidden` y no `outline-none`, siempre con `focus-visible:` (`focus:` en los ítems de menú). Sin prefijo, el contorno transparente se pintaría en todos los elementos a la vez en ese modo.
+- **Explicaciones de términos** (la «i») como Popover y no Tooltip: se abren al pulsar, también en táctil.
+- **El periodo** se aplica con «Aplicar» o Intro, no en cada cambio de un campo de fecha.
+
+**Motivo.** WCAG 2.4.3 (orden del foco), 2.4.7 (foco visible), 2.4.2 (título de página) y 4.1.3 (mensajes de estado). Una región que aparece ya llena no se anuncia en muchos lectores; una persistente sí. Mover el foco solo cuando se ha perdido evita quitárselo a quien está en otra parte de la página.
+
+**Consecuencias.**
+- Lo hace la web; la API y el motor no cambian.
+- No cambian las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

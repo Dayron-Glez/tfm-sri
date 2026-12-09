@@ -406,7 +406,7 @@ function AccuracyCard({
               aria-label={item.aria}
               onClick={() => onSelect(item)}
               className={cn(
-                'relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-5.5 py-2.5 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                'relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-5.5 py-2.5 text-left focus-visible:outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                 current && 'bg-muted hover:bg-muted',
               )}
             >
@@ -639,9 +639,11 @@ function StabilityChart({
               width={step}
               height={240}
               fill="transparent"
+              // role=img: sin rol, el aria-label de un rect puede no llegar al lector.
+              role="img"
               tabIndex={0}
               aria-label={pointAria(slot.point)}
-              className="outline-none focus-visible:stroke-ring"
+              className="focus-visible:stroke-ring focus-visible:stroke-2 focus-visible:outline-hidden"
               onMouseEnter={() => setHover(index)}
               onMouseLeave={() => setHover(null)}
               onFocus={() => setHover(index)}

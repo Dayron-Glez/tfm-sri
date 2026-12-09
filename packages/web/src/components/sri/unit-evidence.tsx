@@ -5,11 +5,10 @@
 // catálogo y las gráficas por días. Todo en neutros: el color queda para los
 // datos y para lo simulado (D-105, D-28).
 import type { ServiceEvidence } from '@sri/shared/api';
-import { CalendarIcon, CheckIcon, InboxIcon, InfoIcon } from 'lucide-react';
+import { CalendarIcon, CheckIcon, InboxIcon } from 'lucide-react';
 import { useMemo, type CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatDays, formatPercent, formatShare, shortPeriodLabel } from '@/format';
 import { placeName, type Place } from '@/sections/places';
 import {
@@ -24,6 +23,7 @@ import {
 } from '@/sections/service-view';
 import { unitDataOrigin } from '@/sections/summary-view';
 import { cn } from 'cn';
+import { InfoTip } from './info-tip';
 import { DailyChart } from './charts/daily-chart';
 import { dailyChartGroups } from './charts/daily-chart-view';
 import { ConfidenceBars, LevelDots } from './unit-badges';
@@ -182,25 +182,12 @@ function StatsStrip({ unit, level, maxLevel, highConfidence, className, style }:
       <div className={cn(cell, 'border-l pl-4')}>
         <dt className={label}>
           Acuerdo
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label="Qué es el acuerdo"
-                  className="grid size-5 place-items-center rounded-full outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              }
-            >
-              <InfoIcon className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent className="max-w-72">
-              <span>
-                <b>{agreement}</b> de los remuestreos de días dan este mismo nivel. Con el {formatShare(highConfidence)}{' '}
-                o más, la confianza es alta.
-              </span>
-            </TooltipContent>
-          </Tooltip>
+          <InfoTip label="Qué es el acuerdo" className="grid size-5 place-items-center">
+            <span>
+              <b>{agreement}</b> de los remuestreos de días dan este mismo nivel. Con el {formatShare(highConfidence)} o
+              más, la confianza es alta.
+            </span>
+          </InfoTip>
         </dt>
         <dd className={big}>{agreement}</dd>
         <div aria-hidden="true" className="relative h-1.5 w-30 max-w-full rounded-full bg-muted">

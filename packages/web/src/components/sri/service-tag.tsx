@@ -6,7 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 
 const serviceTagVariants = cva(
-  'inline-flex h-5.5 shrink-0 items-center rounded-sm border px-2 font-mono text-xs font-[510] tracking-[-0.01em] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring [a]:transition-colors',
+  'inline-flex h-5.5 shrink-0 items-center rounded-sm border px-2 font-mono text-xs font-[510] tracking-[-0.01em] whitespace-nowrap focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [a]:transition-colors',
   {
     variants: {
       variant: {

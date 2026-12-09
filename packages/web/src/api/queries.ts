@@ -52,6 +52,21 @@ export function useApiDown(): boolean {
   );
 }
 
+/**
+ * «Probar ahora»: vuelve a pedir ya las consultas que esperan a la API sin
+ * resultado. refetch() no sirve: mientras el reintento automático espera sus
+ * 10 s, devuelve esa misma espera. Las que tienen un resultado anterior no se
+ * tocan: reiniciarlas lo borraría.
+ */
+export function useRetryApiNow(): () => void {
+  const client = useQueryClient();
+  return () =>
+    void client.resetQueries({
+      predicate: (query) =>
+        query.state.data === undefined && query.state.fetchFailureReason instanceof ApiUnavailableError,
+    });
+}
+
 const buildingKey = (building: string) => ['building', building] as const;
 
 export const buildingsQuery = () =>

@@ -3,7 +3,8 @@
 // propios de cada sección (sin mediciones, sin diario…) usan StateView con su
 // ilustración y su texto.
 import { CheckIcon, ChevronRightIcon, CircleStopIcon, CopyIcon, RefreshCwIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { toast } from 'sonner';
 import { ApiResponseError, ContractError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 import { formatElapsed } from '@/format';
+import { FOCUS_TARGET } from '@/lib/focus';
+import { useAnnounce } from './live-region';
 import type { SectionSituation } from './recalc-view';
 import { useReportSectionSituation } from './section-situation';
 import {
@@ -27,8 +30,8 @@ interface StateViewProps {
   /** Lo que va entre el texto y los botones: un comando, un cronómetro, el detalle técnico… */
   children?: ReactNode;
   actions?: ReactNode;
-  /** Un fallo se anuncia en el acto; lo demás, cuando el lector de pantalla acabe. */
-  urgent?: boolean;
+  /** El título recibe el foco cuando el estado sustituye a lo que lo tenía (query-view.tsx). */
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
   /**
    * Si el estado lleva la acción principal de la vista (un botón default), cuál
    * es: «Recalcular» la cede mientras se vea (recalc-view.ts).
@@ -42,19 +45,18 @@ export function StateView({
   description,
   children,
   actions,
-  urgent = false,
+  titleRef,
   situation,
 }: StateViewProps) {
   useReportSectionSituation(situation);
+  // Sin región viva propia: los cambios de estado los anuncia QueryView en la de la web (live-region.tsx).
   return (
-    <Empty
-      role={urgent ? 'alert' : 'status'}
-      aria-live={urgent ? 'assertive' : 'polite'}
-      className="rounded-xl border border-solid bg-card px-6 py-10"
-    >
+    <Empty className="rounded-xl border border-solid bg-card px-6 py-10">
       <EmptyHeader className="max-w-md">
         <EmptyMedia>{illustration}</EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyTitle ref={titleRef} tabIndex={-1} className={FOCUS_TARGET}>
+          {title}
+        </EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       {(children !== undefined || actions !== undefined) && (
@@ -67,7 +69,7 @@ export function StateView({
   );
 }
 
-/** «Reintentar» con su spinner mientras se vuelve a pedir. */
+/** «Reintentar» con su spinner mientras se vuelve a pedir; sigue enfocable para que el foco no salte al body. */
 function RetryButton({
   retrying,
   onRetry,
@@ -78,8 +80,9 @@ function RetryButton({
   label?: string;
 }) {
   return (
-    <Button onClick={onRetry} disabled={retrying} aria-busy={retrying}>
-      {retrying ? <Spinner /> : <RefreshCwIcon />}
+    <Button onClick={onRetry} disabled={retrying} focusableWhenDisabled aria-busy={retrying}>
+      {/* Oculto: el texto ya dice «Comprobando…», y su role=status sería otra región viva (D-113). */}
+      {retrying ? <Spinner aria-hidden="true" /> : <RefreshCwIcon />}
       {retrying ? 'Comprobando…' : label}
     </Button>
   );
@@ -87,22 +90,39 @@ function RetryButton({
 
 const START_COMMAND = 'pnpm api';
 
-export function ApiDownState({ onRetry }: { onRetry: () => void }) {
+/** Lo que comparten los estados comunes de QueryView. */
+interface CommonStateProps {
+  titleRef?: Ref<HTMLHeadingElement> | undefined;
+}
+
+export function ApiDownState({
+  checking,
+  onRetry,
+  titleRef,
+}: CommonStateProps & { checking: boolean; onRetry: () => void }) {
   const [copied, setCopied] = useState(false);
+  const announce = useAnnounce();
+  // La marca solo si de verdad se copió (sin permiso o sin HTTPS, el portapapeles falla).
   const copy = async () => {
-    await navigator.clipboard.writeText(START_COMMAND).catch(() => undefined);
+    try {
+      await navigator.clipboard.writeText(START_COMMAND);
+    } catch {
+      toast.error('No se ha podido copiar el comando', { description: START_COMMAND });
+      return;
+    }
     setCopied(true);
+    announce('Comando copiado');
     setTimeout(() => setCopied(false), 1500);
   };
   return (
     <StateView
-      urgent
+      titleRef={titleRef}
       situation="api-down"
       illustration={<ApiDownIllustration />}
       title="El motor no está en marcha"
       description={`La web no recibe respuesta de la API del motor. Arráncala en una terminal desde la raíz del repositorio: la web vuelve a probar sola cada ${API_DOWN_RETRY_MS / 1000} s.`}
-      // La consulta ya está reintentando sola: el botón solo adelanta el siguiente intento.
-      actions={<RetryButton retrying={false} onRetry={onRetry} label="Probar ahora" />}
+      // La consulta ya está reintentando sola: el botón adelanta el siguiente intento.
+      actions={<RetryButton retrying={checking} onRetry={onRetry} label="Probar ahora" />}
     >
       <div className="flex w-full max-w-xs items-center gap-2 rounded-lg border bg-muted px-3 py-1.5 font-mono text-sm">
         <span className="text-muted-foreground select-none" aria-hidden="true">
@@ -131,10 +151,15 @@ function technicalDetail(error: Error): string {
 /** Cuántos fallos del contrato se enseñan: el mismo campo que falta en 54 servicios no dice más que en 8. */
 const MAX_CONTRACT_ISSUES = 8;
 
-export function ErrorState({ error, retrying, onRetry }: { error: Error; retrying: boolean; onRetry: () => void }) {
+export function ErrorState({
+  error,
+  retrying,
+  onRetry,
+  titleRef,
+}: CommonStateProps & { error: Error; retrying: boolean; onRetry: () => void }) {
   return (
     <StateView
-      urgent
+      titleRef={titleRef}
       situation="error"
       illustration={<ErrorIllustration />}
       title="No se pudo cargar esta sección"
@@ -142,7 +167,7 @@ export function ErrorState({ error, retrying, onRetry }: { error: Error; retryin
       actions={<RetryButton retrying={retrying} onRetry={onRetry} />}
     >
       <Collapsible className="w-full text-left">
-        <CollapsibleTrigger className="group/detail flex items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <CollapsibleTrigger className="group/detail flex items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronRightIcon className="size-4 transition-transform group-aria-expanded/detail:rotate-90" />
           Detalle técnico
         </CollapsibleTrigger>
@@ -168,7 +193,7 @@ export function useElapsedSeconds(startedAt?: number): number {
   return Math.max(0, now - since) / 1000;
 }
 
-interface LongTaskStateProps {
+interface LongTaskStateProps extends CommonStateProps {
   /** Qué se calcula: «la comparación de la campaña». */
   what: string;
   /** Qué hace el motor mientras tanto; sin él, que se puede seguir usando la web. */
@@ -178,10 +203,11 @@ interface LongTaskStateProps {
   onCancel: () => void;
 }
 
-export function LongTaskState({ what, description, startedAt, onCancel }: LongTaskStateProps) {
+export function LongTaskState({ what, description, startedAt, onCancel, titleRef }: LongTaskStateProps) {
   const seconds = useElapsedSeconds(startedAt);
   return (
     <StateView
+      titleRef={titleRef}
       situation="long-task"
       illustration={<LongTaskIllustration />}
       title={`Calculando ${what}`}
@@ -196,10 +222,7 @@ export function LongTaskState({ what, description, startedAt, onCancel }: LongTa
       <div className="flex w-full flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted-foreground">Tiempo transcurrido</span>
-          {/* Oculto: dentro de la región viva, un número que cambia cada segundo se anunciaría sin parar. */}
-          <span aria-hidden="true" className="text-[28px] font-[590] tracking-[-0.022em] tabular-nums">
-            {formatElapsed(seconds)}
-          </span>
+          <span className="text-[28px] font-[590] tracking-[-0.022em] tabular-nums">{formatElapsed(seconds)}</span>
         </div>
         <div
           role="progressbar"
@@ -216,9 +239,10 @@ export function LongTaskState({ what, description, startedAt, onCancel }: LongTa
   );
 }
 
-export function CancelledState({ onRetry }: { onRetry: () => void }) {
+export function CancelledState({ onRetry, titleRef }: CommonStateProps & { onRetry: () => void }) {
   return (
     <StateView
+      titleRef={titleRef}
       situation="cancelled"
       illustration={<CancelledIllustration />}
       title="Cálculo cancelado"

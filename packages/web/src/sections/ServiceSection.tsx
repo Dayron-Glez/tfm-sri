@@ -20,6 +20,7 @@ import { Card } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
 import { cn } from 'cn';
+import { revealAndFocus } from '../lib/focus.ts';
 import { placeNames, type Place } from './places.ts';
 import {
   selectedUnit,
@@ -75,6 +76,7 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
   const groups = useMemo(() => serviceListGroups(rows, missing), [rows, missing]);
   const selected = selectedUnit(rows, serviceId, unitId);
   const evidenceCard = useRef<HTMLDivElement>(null);
+  const evidenceTitle = useRef<HTMLHeadingElement>(null);
   const customPeriod = selection.from !== undefined || selection.to !== undefined;
 
   if (rows.length === 0) {
@@ -95,16 +97,14 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
     );
   }
 
-  // En una columna la evidencia queda debajo de la lista: al elegir una unidad, se baja hasta ella.
+  // En una columna la evidencia queda debajo de la lista: al elegir una unidad, se baja hasta ella y
+  // el foco va a su título, para que el siguiente Tab siga por la evidencia y no por la lista.
   const revealEvidence = () =>
     requestAnimationFrame(() => {
       const card = evidenceCard.current;
       const list = card?.previousElementSibling;
       if (card && list && card.getBoundingClientRect().top >= list.getBoundingClientRect().bottom) {
-        card.scrollIntoView({
-          block: 'start',
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        });
+        revealAndFocus(card, evidenceTitle.current);
       }
     });
 
@@ -127,6 +127,7 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
               <EvidenceHeader
                 row={selected}
                 variant="page"
+                titleRef={evidenceTitle}
                 actions={<CopyLinkButton hash={unitHref(selected.serviceId, selected.unitId)} />}
               />
               <SelectedEvidence
@@ -213,7 +214,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                     aria-label={item.label}
                     onClick={onPick}
                     className={cn(
-                      'group/unit relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] pr-3.5 pl-[26px] text-inherit no-underline outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                      'group/unit relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] pr-3.5 pl-[26px] text-inherit no-underline focus-visible:outline-hidden transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                       current && 'bg-muted hover:bg-muted',
                     )}
                   >

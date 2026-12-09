@@ -23,6 +23,7 @@ import {
   formatPercent,
   formatShare,
   isSimulated,
+  pageTitle,
   periodLabel,
   placeLabel,
   shortPeriodLabel,
@@ -61,6 +62,13 @@ describe('formato de la web', () => {
     expect(Object.keys(APPLICABILITY_LABELS).sort()).toEqual([...API_APPLICABILITY_STATES].sort());
     expect(Object.keys(SERVICE_STATUS_LABELS).sort()).toEqual([...SERVICE_STATUSES].sort());
     expect(Object.keys(SOURCE_STATE_LABELS).sort()).toEqual([...SOURCE_STATES].sort());
+  });
+});
+
+describe('título de la pestaña', () => {
+  it('lleva la sección y el edificio; sin edificio todavía, solo la sección', () => {
+    expect(pageTitle('Datos', 'seville-house')).toBe('Datos · seville-house · SRI');
+    expect(pageTitle('Resumen', undefined)).toBe('Resumen · SRI');
   });
 });
 

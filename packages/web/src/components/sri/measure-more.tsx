@@ -49,7 +49,7 @@ export function MeasureMore({ items, serviceHref }: MeasureMoreProps) {
                 {item.link ? (
                   <a
                     href={serviceHref(item.serviceId)}
-                    className={`${ROW} outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring`}
+                    className={`${ROW} focus-visible:outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring`}
                   >
                     {content}
                     <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

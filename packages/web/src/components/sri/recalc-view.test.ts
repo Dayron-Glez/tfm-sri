@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SECTION_IDS } from '../../routing/hash-route.ts';
-import { recalcDisabled, recalcOutcome, recalcVariant, showsScope, type RecalcContext } from './recalc-view.ts';
+import {
+  recalcBlockedReason,
+  recalcDisabled,
+  recalcOutcome,
+  recalcVariant,
+  showsScope,
+  type RecalcContext,
+} from './recalc-view.ts';
 
 const context = (overrides: Partial<RecalcContext>): RecalcContext => ({
   section: 'resumen',
@@ -61,6 +68,22 @@ describe('«Recalcular» durante un cálculo largo', () => {
   it('se puede pulsar en cualquier otra situación', () => {
     expect(recalcDisabled([])).toBe(false);
     expect(recalcDisabled(['cancelled', 'error', 'api-down', 'campaign-pending', 'no-measurements'])).toBe(false);
+  });
+});
+
+describe('por qué no se puede pulsar «Recalcular»', () => {
+  it('sin edificio, lo dice: sin conexión con el motor, cargando o ninguno', () => {
+    expect(recalcBlockedReason('loading', true, [])).toMatch(/^Sin conexión con el motor/);
+    expect(recalcBlockedReason('none', true, [])).toMatch(/^Sin conexión con el motor/);
+    expect(recalcBlockedReason('loading', false, [])).toBe('Cargando los edificios…');
+    expect(recalcBlockedReason('none', false, [])).toBe('No hay ningún edificio que recalcular');
+  });
+
+  it('con edificio, solo un cálculo largo lo impide', () => {
+    expect(recalcBlockedReason('shown', false, ['long-task'])).toMatch(/cálculo largo/);
+    expect(recalcBlockedReason('shown', false, [])).toBeUndefined();
+    // Con la API caída después de cargar, se puede pulsar: si falla, lo dice el aviso del recálculo.
+    expect(recalcBlockedReason('shown', true, ['api-down'])).toBeUndefined();
   });
 });
 

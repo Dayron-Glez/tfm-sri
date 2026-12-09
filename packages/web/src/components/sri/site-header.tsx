@@ -24,13 +24,13 @@ import { sectionInfo } from './sections';
 
 interface SiteHeaderProps {
   route: HashRoute;
-  /** El edificio que se ve; sin él (cargando o sin API) no se puede recalcular. */
+  /** El edificio que se ve; sin él (cargando o sin API) no hay miga de edificio. */
   buildingId: string | undefined;
   refreshing: boolean;
   /** default salvo que la sección enseñe su propia acción principal (recalc-view.ts). */
   recalcVariant: RecalcVariant;
-  /** Durante un cálculo largo no se puede recalcular (recalc-view.ts). */
-  recalcDisabled: boolean;
+  /** Por qué no se puede recalcular ahora, o undefined si se puede (recalc-view.ts). */
+  recalcBlocked: string | undefined;
   /** El chip del alcance de la sección; sin diario no hay campaña (recalc-view.ts). */
   showScope: boolean;
   onNavigate: (route: HashRoute) => void;
@@ -51,7 +51,7 @@ export function SiteHeader({
   buildingId,
   refreshing,
   recalcVariant,
-  recalcDisabled,
+  recalcBlocked,
   showScope,
   onNavigate,
   onRecalculate,
@@ -123,7 +123,7 @@ export function SiteHeader({
         <RecalcButton
           refreshing={refreshing}
           variant={recalcVariant}
-          disabled={buildingId === undefined || recalcDisabled}
+          blockedReason={recalcBlocked}
           onRecalculate={onRecalculate}
         />
       </div>

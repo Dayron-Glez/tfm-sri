@@ -50,9 +50,10 @@ function EmptyMedia({
   );
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
+// Un h2: el estado ocupa el sitio del contenido de la sección, bajo su h1.
+function EmptyTitle({ className, ...props }: React.ComponentProps<'h2'>) {
   return (
-    <div
+    <h2
       data-slot="empty-title"
       className={cn('font-heading text-lg font-medium tracking-tight', className)}
       {...props}

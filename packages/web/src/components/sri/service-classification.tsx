@@ -197,7 +197,7 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
           </TabsContent>
           <TabsContent value="table">
             <div
-              className="max-h-130 overflow-auto rounded-md border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="max-h-130 overflow-auto rounded-md border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               tabIndex={0}
               role="region"
               aria-label={`Tabla de los ${detail.services.length} servicios`}
@@ -257,7 +257,7 @@ interface TileProps {
 function Tile({ tile, dimmed, delay, entrance, href }: TileProps) {
   const { serviceId, name, state } = tile.service;
   const className = cn(
-    'relative grid h-9 w-18 place-items-center rounded-sm font-mono text-[11.5px] font-[510] tracking-[-0.01em] outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:animate-none',
+    'relative grid h-9 w-18 place-items-center rounded-sm font-mono text-[11.5px] font-[510] tracking-[-0.01em] focus-visible:outline-hidden transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:animate-none',
     dimmed ? DIMMED_TILE : STATE_FILL[state],
     // Lo atenuado no rebota: solo entra lo que coincide.
     !dimmed && entrance,

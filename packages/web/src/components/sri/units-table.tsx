@@ -299,7 +299,7 @@ export function SortButton({
       type="button"
       onClick={onClick}
       className={cn(
-        '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+        '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
         active ? 'text-foreground' : 'text-muted-foreground',
       )}
     >

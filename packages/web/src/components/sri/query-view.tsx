@@ -6,15 +6,17 @@
 // esperan a LONG_AFTER_MS: lo que sale de la caché no enseña el cronómetro.
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { cn } from 'cn';
 import { ApiUnavailableError } from '@/api/client';
-import { API_DOWN_RETRY_MS } from '@/api/queries';
+import { API_DOWN_RETRY_MS, useRetryApiNow } from '@/api/queries';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatElapsed } from '@/format';
+import { FOCUS_TARGET, focusWasLost } from '@/lib/focus';
+import { useAnnounce } from './live-region';
 import { ApiDownState, CancelledState, ErrorState, LongTaskState, useElapsedSeconds } from './state-view';
 
 interface QueryViewProps<Value> {
@@ -45,32 +47,63 @@ export function QueryView<Value>({
   children,
 }: QueryViewProps<Value>) {
   const retry = () => void query.refetch();
+  const [checking, startCheck] = useManualCheck(query);
+  const retryApiNow = useRetryApiNow();
   // Con la API apagada la consulta sigue pendiente y se reintenta sola (queries.ts).
-  const apiDown = query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
+  const apiDown =
+    checking || query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
   const longSince = useLongWait(onCancel !== undefined && query.isFetching && !apiDown);
+  const refreshing = query.isFetching;
+  const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
+  const kind = viewKind(query, apiDown, onCancel !== undefined && longSince !== undefined, showRecalcBar);
+  // Uno de los dos está montado: el título del estado o el contenido (esqueleto o resultado).
+  const stateTitle = useRef<HTMLHeadingElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useStateChange(kind, what, recalcWhat, stateTitle, content);
+  // Si el foco está dentro del resultado al recalcular, sigue usable: inert lo echaría al body.
+  const [focusWithin, setFocusWithin] = useState(false);
+  // Al desmontarse el resultado no llega el blur: se olvida aquí.
+  if (focusWithin && kind !== 'result' && kind !== 'recalculating') setFocusWithin(false);
 
-  if (query.isPending) {
-    // Pendiente y sin pedir: se canceló (o la consulta está desactivada).
-    if (query.fetchStatus === 'idle') return <CancelledState onRetry={retry} />;
-    if (apiDown) return <ApiDownState onRetry={retry} />;
-    if (onCancel && longSince !== undefined) {
-      return <LongTaskState what={what} description={longDescription} startedAt={longSince} onCancel={onCancel} />;
-    }
+  if (kind === 'cancelled') return <CancelledState onRetry={retry} titleRef={stateTitle} />;
+  if (kind === 'api-down') {
     return (
-      <div role="status" aria-busy="true" aria-label={`Cargando ${what}`}>
+      <ApiDownState
+        checking={checking}
+        onRetry={() => {
+          startCheck();
+          retryApiNow();
+        }}
+        titleRef={stateTitle}
+      />
+    );
+  }
+  if (kind === 'long-task' && onCancel) {
+    return (
+      <LongTaskState
+        what={what}
+        description={longDescription}
+        startedAt={longSince}
+        onCancel={onCancel}
+        titleRef={stateTitle}
+      />
+    );
+  }
+  if (kind === 'loading') {
+    return (
+      <div ref={content} tabIndex={-1} aria-busy="true" className={FOCUS_TARGET}>
+        <span className="sr-only">Cargando {what}…</span>
         {skeleton ?? <SectionSkeleton />}
       </div>
     );
   }
-
-  if (query.isError && query.data === undefined) {
-    return <ErrorState error={query.error} retrying={query.isFetching} onRetry={retry} />;
+  if (kind === 'error' && query.error) {
+    return <ErrorState error={query.error} retrying={query.isFetching} onRetry={retry} titleRef={stateTitle} />;
   }
 
-  // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado.
-  const refreshing = query.isFetching;
+  // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado e inerte para
+  // el ratón y el teclado por igual.
   const updateFailed = apiDown || (query.isError && !refreshing);
-  const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
   return (
     <div className={cn('flex flex-col', showRecalcBar ? 'gap-5' : 'gap-4')}>
       {updateFailed && (
@@ -93,13 +126,89 @@ export function QueryView<Value>({
       )}
       {showRecalcBar && <RecalcBar what={recalcWhat} startedAt={longSince} onCancel={onCancel} />}
       <div
+        ref={content}
+        tabIndex={-1}
         aria-busy={refreshing}
-        className={refreshing ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}
+        inert={refreshing && !focusWithin}
+        onFocus={() => setFocusWithin(true)}
+        onBlur={(event) => setFocusWithin(event.currentTarget.contains(event.relatedTarget))}
+        className={cn(FOCUS_TARGET, 'transition-opacity', refreshing && 'opacity-50')}
       >
         {children(query.data as Value)}
       </div>
     </div>
   );
+}
+
+/** Lo que enseña la consulta: uno de los estados comunes, o el resultado (recalculándose o no). */
+type ViewKind = 'cancelled' | 'api-down' | 'long-task' | 'loading' | 'error' | 'recalculating' | 'result';
+
+function viewKind(
+  query: UseQueryResult<unknown>,
+  apiDown: boolean,
+  longWait: boolean,
+  showRecalcBar: boolean,
+): ViewKind {
+  if (query.isPending) {
+    // Pendiente y sin pedir: se canceló (o la consulta está desactivada).
+    if (query.fetchStatus === 'idle') return 'cancelled';
+    if (apiDown) return 'api-down';
+    return longWait ? 'long-task' : 'loading';
+  }
+  if (query.isError && query.data === undefined) return 'error';
+  return showRecalcBar ? 'recalculating' : 'result';
+}
+
+/**
+ * Al pasar de un estado a otro. Si el botón pulsado («Cancelar», «Calcular de
+ * nuevo», «Reintentar»…) se ha desmontado con el estado anterior, el foco iría
+ * al body: va al título del nuevo, que el lector lee. Si no, el cambio se
+ * anuncia sin mover el foco. La API apagada la anuncia el estado del motor
+ * (App), una vez para toda la web; cargar y el resultado se ven sin aviso.
+ */
+function useStateChange(
+  kind: ViewKind,
+  what: string,
+  recalcWhat: string,
+  stateTitle: RefObject<HTMLHeadingElement | null>,
+  content: RefObject<HTMLDivElement | null>,
+) {
+  const announce = useAnnounce();
+  const shown = useRef(kind);
+  // Se lee al pintar el cambio, cuando el botón pulsado aún está en la página; en el efecto ya no.
+  const focusedBefore = document.activeElement;
+  useEffect(() => {
+    if (shown.current === kind) return;
+    shown.current = kind;
+    const target = stateTitle.current ?? content.current;
+    if (target && focusWasLost(focusedBefore)) {
+      target.focus({ preventScroll: true });
+      return;
+    }
+    const messages: Partial<Record<ViewKind, string>> = {
+      cancelled: 'Cálculo cancelado',
+      'long-task': `Calculando ${what}`,
+      error: `No se pudo cargar ${what}`,
+      recalculating: `Recalculando ${recalcWhat}`,
+    };
+    const message = messages[kind];
+    if (message !== undefined) announce(message);
+  }, [kind, what, recalcWhat, announce, stateTitle, content, focusedBefore]);
+}
+
+/**
+ * «Probar ahora» con la API apagada. El intento a mano empieza de cero y
+ * TanStack borra el motivo del fallo: sin esto, la vista pasaría a «cargando»
+ * y volvería. Dura hasta que el intento falla (llega otro motivo) o la consulta
+ * deja de pedir. isFetching no sirve: con los reintentos automáticos está
+ * siempre a true.
+ */
+function useManualCheck(query: UseQueryResult<unknown>): [checking: boolean, start: () => void] {
+  const [check, setCheck] = useState<{ failedWith: unknown } | null>(null);
+  const checking =
+    check !== null && query.isFetching && (query.failureReason === null || query.failureReason === check.failedWith);
+  if (check !== null && !checking) setCheck(null);
+  return [checking, () => setCheck({ failedWith: query.failureReason })];
 }
 
 /** Lo que espera una consulta antes de pasar de «cargando» a cálculo largo (tablero «Estado»). */
@@ -131,7 +240,7 @@ function RecalcBar({ what, startedAt, onCancel }: { what: string; startedAt: num
   return (
     <Card size="sm" className="flex-row items-center gap-2.5 px-4 py-2.5 shadow-none">
       <LoaderCircleIcon aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
-      <span role="status" className="flex-1 text-sm">
+      <span className="flex-1 text-sm">
         <span className="font-[510]">Recalculando {what}</span> {/* Sin anunciar: un número que cambia cada segundo. */}
         <span aria-hidden="true" className="text-muted-foreground tabular-nums">
           {formatElapsed(seconds)}

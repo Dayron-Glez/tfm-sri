@@ -49,6 +49,7 @@ export function AppSidebar({ route, buildings, current, engine, onNavigate }: Ap
         <BuildingSwitcher
           buildings={buildings}
           current={current}
+          offline={engine === 'down'}
           onSelect={(building) => {
             // Las unidades son de cada edificio: un servicio abierto no tiene por qué existir en el otro.
             onNavigate({ ...route, building, serviceId: undefined, unitId: undefined });

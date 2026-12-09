@@ -10,7 +10,6 @@ import {
   CircleHelpIcon,
   ClipboardListIcon,
   FlaskConicalIcon,
-  InfoIcon,
   LightbulbIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
@@ -18,6 +17,7 @@ import { cn } from 'cn';
 import { useMemo, useRef, useState } from 'react';
 import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, estimateQuery } from '../api/queries.ts';
+import { InfoTip } from '../components/sri/info-tip.tsx';
 import { CoverageBar } from '../components/sri/charts/coverage-bar.tsx';
 import { KeyFunctionalityBars } from '../components/sri/charts/key-functionality-bars.tsx';
 import { SriGauge } from '../components/sri/charts/sri-gauge.tsx';
@@ -35,7 +35,6 @@ import { Badge } from '../components/ui/badge.tsx';
 import { Button } from '../components/ui/button.tsx';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip.tsx';
 import { formatDays, shortPeriodLabel } from '../format.ts';
 import { placeNames, type Place } from './places.ts';
 import {
@@ -165,23 +164,10 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
               title={
                 <CardTitle className={cn('flex items-center gap-1.5', CARD_TITLE)}>
                   Estimación del SRI
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label="Qué es la estimación del SRI"
-                          className="self-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                        />
-                      }
-                    >
-                      <InfoIcon className="size-4" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-72">
-                      Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es
-                      una estimación: no es un certificado oficial.
-                    </TooltipContent>
-                  </Tooltip>
+                  <InfoTip label="Qué es la estimación del SRI" className="self-center" iconClassName="size-4">
+                    Calculada con el método oficial del SRI a partir de los datos del edificio y de lo declarado. Es una
+                    estimación: no es un certificado oficial.
+                  </InfoTip>
                 </CardTitle>
               }
               meta={`${shortPeriodLabel(estimate)} · ${formatDays(estimate.days, estimate.simulation)}`}
@@ -240,7 +226,7 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
                     <button
                       type="button"
                       onClick={() => runInsight(insight)}
-                      className="flex w-full items-center gap-3 rounded-md px-2.5 py-3 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full items-center gap-3 rounded-md px-2.5 py-3 text-left focus-visible:outline-hidden hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <InsightIcon kind={insight.kind} />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
