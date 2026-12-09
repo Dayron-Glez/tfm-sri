@@ -601,7 +601,16 @@ function StabilityCard({
               «Desconocido»
             </li>
           </ul>
-          <div className="overflow-x-auto pb-1">
+          {/*
+            Una región enfocable: en el móvil se desplaza y, con teclado, solo la semana 1 se podía enfocar.
+            El margen negativo con su padding deja sitio a «desconocido», que sobresale del eje por la izquierda.
+          */}
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Gráfica de estabilidad, desplazable"
+            className="-ml-3 overflow-x-auto rounded-md pb-1 pl-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          >
             <StabilityChart
               slots={slots}
               maxLevel={levelAxisMax(maxLevel, points)}
@@ -661,7 +670,7 @@ function StabilityChart({
   const hoverX = hover === null ? 0 : (centerX(hover) / WIDTH) * 100;
 
   return (
-    <div className="relative min-w-[560px]">
+    <div className="relative min-w-[440px]">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="group"
