@@ -842,7 +842,8 @@ function ConfusionCard({
               <td aria-hidden="true" className="w-16 pb-0.5 align-bottom whitespace-nowrap">
                 esperado
               </td>
-              <th colSpan={matrix.levels.length} scope="colgroup" className="pb-0.5 font-[510]">
+              {/* Sin <colgroup> no vale scope="colgroup": cada nivel dice «inferido» a los lectores de pantalla. */}
+              <th colSpan={matrix.levels.length} aria-hidden="true" className="pb-0.5 font-[510]">
                 inferido
               </th>
               {matrix.hasUnknown && (
@@ -855,6 +856,7 @@ function ConfusionCard({
               <td />
               {matrix.levels.map((level) => (
                 <th key={level} scope="col" className="pb-0.5 font-[510]">
+                  <span className="sr-only">inferido </span>
                   {level}
                 </th>
               ))}
