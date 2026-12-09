@@ -156,15 +156,16 @@ export function ErrorState({ error, retrying, onRetry }: { error: Error; retryin
   );
 }
 
-/** Segundos desde que se montó: el cálculo empieza a la vez que se muestra. */
-export function useElapsedSeconds(): number {
-  const [startedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(startedAt);
+/** Segundos desde `startedAt` (cuando empezó el cálculo); sin él, desde que se montó. */
+export function useElapsedSeconds(startedAt?: number): number {
+  const [mountedAt] = useState(() => Date.now());
+  const since = startedAt ?? mountedAt;
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  return (now - startedAt) / 1000;
+  return Math.max(0, now - since) / 1000;
 }
 
 interface LongTaskStateProps {
@@ -172,11 +173,13 @@ interface LongTaskStateProps {
   what: string;
   /** Qué hace el motor mientras tanto; sin él, que se puede seguir usando la web. */
   description?: string | undefined;
+  /** Cuándo empezó la consulta: el cronómetro cuenta desde ahí, no desde que aparece. */
+  startedAt?: number | undefined;
   onCancel: () => void;
 }
 
-export function LongTaskState({ what, description, onCancel }: LongTaskStateProps) {
-  const seconds = useElapsedSeconds();
+export function LongTaskState({ what, description, startedAt, onCancel }: LongTaskStateProps) {
+  const seconds = useElapsedSeconds(startedAt);
   return (
     <StateView
       illustration={<LongTaskIllustration />}

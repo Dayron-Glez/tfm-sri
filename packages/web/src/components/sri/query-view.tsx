@@ -2,10 +2,11 @@
 // carga, el resultado anterior atenuado mientras se recalcula, la API apagada,
 // un error con su detalle, o el cálculo largo con su cronómetro y «Cancelar».
 // Un cálculo largo que se recalcula lleva encima una barra con su cronómetro y
-// «Cancelar», que solo deja de esperar y devuelve el resultado anterior.
+// «Cancelar», que solo deja de esperar y devuelve el resultado anterior. Las dos
+// esperan a LONG_AFTER_MS: lo que sale de la caché no enseña el cronómetro.
 import type { UseQueryResult } from '@tanstack/react-query';
 import { LoaderCircleIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ApiUnavailableError } from '@/api/client';
 import { API_DOWN_RETRY_MS } from '@/api/queries';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -22,8 +23,8 @@ interface QueryViewProps<Value> {
   /** La forma de la sección mientras carga; sin ella, unas líneas genéricas. */
   skeleton?: ReactNode;
   /**
-   * Para los cálculos que tardan minutos: en lugar del esqueleto, el
-   * cronómetro y «Cancelar», que deja de esperar.
+   * Para los cálculos que tardan minutos: si la espera pasa de LONG_AFTER_MS,
+   * el cronómetro y «Cancelar», que deja de esperar, en lugar del esqueleto.
    */
   onCancel?: () => void;
   /** El texto del cálculo largo: qué hace el motor y qué pasa si se cancela. */
@@ -42,12 +43,15 @@ export function QueryView<Value>({
   const retry = () => void query.refetch();
   // Con la API apagada la consulta sigue pendiente y se reintenta sola (queries.ts).
   const apiDown = query.failureReason instanceof ApiUnavailableError || query.error instanceof ApiUnavailableError;
+  const longSince = useLongWait(onCancel !== undefined && query.isFetching && !apiDown);
 
   if (query.isPending) {
     // Pendiente y sin pedir: se canceló (o la consulta está desactivada).
     if (query.fetchStatus === 'idle') return <CancelledState onRetry={retry} />;
     if (apiDown) return <ApiDownState onRetry={retry} />;
-    if (onCancel) return <LongTaskState what={what} description={longDescription} onCancel={onCancel} />;
+    if (onCancel && longSince !== undefined) {
+      return <LongTaskState what={what} description={longDescription} startedAt={longSince} onCancel={onCancel} />;
+    }
     return (
       <div role="status" aria-busy="true" aria-label={`Cargando ${what}`}>
         {skeleton ?? <SectionSkeleton />}
@@ -82,7 +86,9 @@ export function QueryView<Value>({
           </AlertAction>
         </Alert>
       )}
-      {refreshing && onCancel && <RecalcBar what={what} onCancel={onCancel} />}
+      {refreshing && onCancel && longSince !== undefined && (
+        <RecalcBar what={what} startedAt={longSince} onCancel={onCancel} />
+      )}
       <div
         aria-busy={refreshing}
         className={refreshing ? 'pointer-events-none opacity-50 transition-opacity' : 'transition-opacity'}
@@ -93,9 +99,32 @@ export function QueryView<Value>({
   );
 }
 
+/** Lo que espera una consulta antes de pasar de «cargando» a cálculo largo (tablero «Estado»). */
+const LONG_AFTER_MS = 800;
+
+/**
+ * Desde cuándo se espera, pero solo si ya pasa de LONG_AFTER_MS; antes,
+ * undefined. Así el cronómetro cuenta desde el principio de la consulta.
+ */
+function useLongWait(waiting: boolean): number | undefined {
+  const [since, setSince] = useState<number | undefined>(() => (waiting ? Date.now() : undefined));
+  const [long, setLong] = useState(false);
+  // Se ajusta al pintar, no en un efecto: un fotograma con el estado anterior enseñaría el cronómetro de otra espera.
+  if (waiting !== (since !== undefined)) {
+    setSince(waiting ? Date.now() : undefined);
+    setLong(false);
+  }
+  useEffect(() => {
+    if (since === undefined) return;
+    const timer = setTimeout(() => setLong(true), since + LONG_AFTER_MS - Date.now());
+    return () => clearTimeout(timer);
+  }, [since]);
+  return long ? since : undefined;
+}
+
 /** Recalculando un cálculo largo: cronómetro y «Cancelar», sin tapar el resultado anterior. */
-function RecalcBar({ what, onCancel }: { what: string; onCancel: () => void }) {
-  const seconds = useElapsedSeconds();
+function RecalcBar({ what, startedAt, onCancel }: { what: string; startedAt: number; onCancel: () => void }) {
+  const seconds = useElapsedSeconds(startedAt);
   return (
     <Card size="sm" className="flex-row items-center gap-2.5 px-4 py-2.5 shadow-none">
       <LoaderCircleIcon aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
