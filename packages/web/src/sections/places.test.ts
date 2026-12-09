@@ -4,6 +4,7 @@ import { placeName, placeNames } from './places.ts';
 
 const installation = (id: string, type: BuildingDetail['installations'][number]['type'], zone: string) => ({
   id,
+  name: null,
   type,
   zone,
   serves: [],

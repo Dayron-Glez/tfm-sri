@@ -33,6 +33,7 @@ export function buildingDetail(
     })),
     installations: profile.installations.map((installation) => ({
       id: installation.id,
+      name: installation.name ?? null,
       type: installation.type,
       zone: installation.zone,
       serves: installation.serves ?? [],

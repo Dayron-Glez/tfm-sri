@@ -29,6 +29,7 @@ import {
 
 const device = (id: string, zone: string, overrides: Partial<InstallationView> = {}): InstallationView => ({
   id,
+  name: null,
   type: 'environment_sensor',
   zone,
   serves: [],

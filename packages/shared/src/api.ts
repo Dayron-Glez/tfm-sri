@@ -55,10 +55,13 @@ export const ZoneViewSchema = z
  *   simulados (instalación virtual, D-28).
  * - `declarative`: sin datos, cuenta en el cuestionario (D-24).
  * - `metrics`: lo que mide, según sus mapas; vacío si no tiene series propias.
+ * - `name`: el nombre legible del perfil («Calefactor del baño»), o null si
+ *   basta el del tipo (D-108).
  */
 export const InstallationViewSchema = z
   .object({
     id: z.string(),
+    name: z.string().nullable(),
     type: InstallationTypeSchema,
     zone: z.string(),
     serves: z.array(z.string()),

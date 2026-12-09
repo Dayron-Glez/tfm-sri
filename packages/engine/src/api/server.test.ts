@@ -117,9 +117,12 @@ describe('API: edificios', () => {
     expect(detail.ruleServices).toHaveLength(8);
     expect(detail.ruleServices).toContain('E-3');
     expect(detail.installations.find((item) => item.id === 'living_room_light')).toMatchObject({
+      name: null,
       origin: 'simulated',
       connected: true,
     });
+    // El nombre legible, del perfil (D-108).
+    expect(detail.installations.find((item) => item.id === 'bathroom_f2_heater')?.name).toBe('Calefactor del baño');
     // Lo que mide cada instalación sale de sus mapas; un equipo virtual sin adaptador no mide nada.
     expect(detail.installations.find((item) => item.id === 'office_environment')?.metrics).toEqual([
       'temperature',
