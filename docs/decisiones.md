@@ -1900,7 +1900,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 **Motivo.** WCAG 1.4.3 (texto, 4,5:1) y 1.4.11 (elementos no textuales y estados, 3:1). Subir `--border` habría bastado para los campos, pero cambiaría todas las tarjetas y rompería la estética de D-105; el borde solo es imprescindible donde identifica el control. Para chart-2, el contorno cumple sin tocar el color que fija D-98 para el nivel inferido.
 
 **Consecuencias.**
-- Los botones outline, el tooltip y el peldaño actual de la escalera de niveles, que usan `--input`, tienen en oscuro un borde algo más visible.
+- Todo lo que usa `--input` tiene un borde algo más visible: en oscuro, los botones outline y el tooltip; en los dos temas, el peldaño actual de la escalera de niveles.
 - Lo hace la web; la API y el motor no cambian.
 - No cambian las reglas, los umbrales ni `reglas-v1`.
 
