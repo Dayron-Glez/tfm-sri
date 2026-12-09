@@ -661,7 +661,7 @@ function StabilityChart({
         </AxisLabel>
       ))}
       {slots.map((slot, index) => (
-        <AxisLabel key={slot.week.key} x={centerX(index)} y={258} subtle={slot.point === null}>
+        <AxisLabel key={slot.week.key} x={centerX(index)} y={258}>
           S{slot.week.week}
         </AxisLabel>
       ))}
@@ -675,7 +675,7 @@ function StabilityChart({
         );
       })}
       {firstPending >= 0 && pendingWeeks > 0 && (
-        <AxisLabel x={(centerX(firstPending) + centerX(slots.length - 1)) / 2} y={HEIGHT * 0.517} subtle background>
+        <AxisLabel x={(centerX(firstPending) + centerX(slots.length - 1)) / 2} y={HEIGHT * 0.517} background>
           {pendingWeeks === 1 ? '1 semana pendiente' : `${pendingWeeks} semanas pendientes`}
         </AxisLabel>
       )}
@@ -742,7 +742,6 @@ function AxisLabel({
   y,
   align = 'center',
   strong = false,
-  subtle = false,
   background = false,
   children,
 }: {
@@ -750,7 +749,6 @@ function AxisLabel({
   y: number;
   align?: 'center' | 'end';
   strong?: boolean;
-  subtle?: boolean;
   background?: boolean;
   children: ReactNode;
 }) {
@@ -761,7 +759,6 @@ function AxisLabel({
         'pointer-events-none absolute leading-none whitespace-nowrap tabular-nums',
         align === 'end' ? '-translate-x-full -translate-y-1/2' : '-translate-x-1/2 -translate-y-1/2',
         strong ? 'text-xs font-[590] text-foreground' : 'text-[11px] text-muted-foreground',
-        subtle && 'text-muted-foreground/70',
         background && 'bg-card px-1.5',
       )}
       style={{ left: pct(x, WIDTH), top: pct(y, HEIGHT) }}
