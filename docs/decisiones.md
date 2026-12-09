@@ -1811,13 +1811,14 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - **Cada fila** de `/comparison` lleva `dataCoverage` (0 a 1, la de la regla en esa ventana) y `first`, el primer día de su semana.
 - **`pending`** sustituye a `pendingWeeks`: la lista de semanas que aún no han acabado en la base real, en orden, con `period`, `periodFrom`, `week`, `first`, `last` y `comparedOn`, el día en que se compara (el siguiente al último). `pendingWeeks` desaparece del contrato; `sri compare --json` lo sigue dando.
 - **El detalle del edificio** lleva `maxLevel` (el `max_level` del catálogo) en la aplicabilidad de cada servicio: la gráfica de estabilidad dibuja su eje sin pedir una ventana.
-- Una comparación tiene huecos por debajo del 90 % de los datos, la misma frontera que `sri compare` (`LOW_DATA_COVERAGE`).
+- Una comparación tiene huecos por debajo del 90 % de los datos, la misma frontera que `sri compare`: una sola constante, `LOW_DATA_COVERAGE` en `@sri/shared/api`, que importan el motor y la web para que no se separen.
 
 **Motivo.** Son datos que el motor ya tiene y que la web no debe deducir: cuándo se compara una semana lo decide el motor (la semana se compara cuando ha acabado), y la cobertura sale de las series de la regla. Pedir una ventana entera para saber el máximo de un servicio tardaría segundos solo para dibujar un eje.
 
 **Consecuencias.**
 - El contrato cambia (`ComparisonResponseSchema`, `ServiceApplicabilityViewSchema`); lo validan sus esquemas zod.
 - La web de Escenarios ya no usa nombres ni fechas fijos: todo sale de la respuesta y del perfil (D-108).
+- El servicio elegido en Escenarios sale solo de la ruta, con su unidad (`#escenarios/L-1a/bedroom_f3`), como en Servicios: «Atrás» y un enlace compartido cambian también la gráfica.
 - Las cifras de cobertura de la vivienda son las reales: hoy, el 100 % en la semana 1 de la referencia.
 
 ---
