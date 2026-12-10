@@ -116,9 +116,9 @@ export function ViewToggle({
   return (
     <ToggleGroup
       aria-label={`Ver ${title} como`}
-      variant="outline"
+      variant="segmented"
       size="sm"
-      spacing={0}
+      spacing={0.5}
       value={[view]}
       onValueChange={(value: string[]) => {
         const next = value[0];

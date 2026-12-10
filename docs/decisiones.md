@@ -1906,6 +1906,8 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - Lo hace la web; la API y el motor no cambian.
 - No cambian las reglas, los umbrales ni `reglas-v1`.
 
+*10/12/2026 (#178):* el selector gráfica/tabla y el de base pasan al segmentado del lienzo, una variante de `ToggleGroup` con los estilos de `TabsList`. Su pulsado ya no lleva el borde `foreground/70` ni el teal: lleva el de la pestaña activa (`muted-foreground`), con el mismo contraste. «Simulación» pulsado conserva el violeta en el texto.
+
 ---
 
 ## 09/12/2026 — Semántica, color no único y móvil en la web

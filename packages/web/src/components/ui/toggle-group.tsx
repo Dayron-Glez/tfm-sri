@@ -41,6 +41,8 @@ function ToggleGroup({
       style={{ '--gap': spacing } as React.CSSProperties}
       className={cn(
         'group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-md data-[spacing=0]:data-[variant=outline]:shadow-xs data-vertical:flex-col data-vertical:items-stretch',
+        // El carril del segmentado, con el alto de TabsList: 28 px en sm, 36 px por defecto.
+        'data-[variant=segmented]:bg-muted data-[variant=segmented]:p-0.5 data-[variant=segmented]:data-[size=default]:h-9 data-[variant=segmented]:data-[size=sm]:h-7 dark:data-[variant=segmented]:bg-accent',
         className,
       )}
       {...props}
@@ -73,6 +75,8 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
+        // Dentro del carril, cada segmento ocupa su alto menos el relleno.
+        'group-data-[variant=segmented]/toggle-group:h-full group-data-[variant=segmented]/toggle-group:rounded-sm',
         className,
       )}
       {...props}
