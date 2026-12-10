@@ -31,6 +31,7 @@ const installation = (overrides: Partial<Installation> & Pick<Installation, 'id'
   origin: 'measured',
   connected: true,
   declarative: false,
+  fileBackup: false,
   metrics: [],
   ...overrides,
 });
@@ -47,7 +48,7 @@ const detail: BuildingDetail = {
     { id: 'outside', kind: 'exterior', floor: null, use: null },
   ],
   installations: [
-    installation({ id: 'inverter', type: 'pv_inverter', zone: '*' }),
+    installation({ id: 'inverter', type: 'pv_inverter', zone: '*', fileBackup: true }),
     installation({ id: 'office_env', type: 'environment_sensor', zone: 'office' }),
     installation({ id: 'window', name: 'Contacto de la ventana', type: 'environment_sensor', zone: 'bathroom' }),
     installation({ id: 'living_env', type: 'environment_sensor', zone: 'living', origin: 'simulated' }),
@@ -295,6 +296,7 @@ describe('aviso de fuente caída', () => {
       cause: 'network-down',
       title: 'Inversor fotovoltaico: sin datos desde el 2 dic',
       text: 'La red del equipo no está disponible. Es un corte ajeno al sistema: la ingesta retomará las lecturas sola cuando se recupere la red. Último dato: 2 dic, entre las 02:00 y las 03:00. Afecta a E-4, que se evalúa con menos días.',
+      backup: true,
     });
   });
 
@@ -313,6 +315,14 @@ describe('aviso de fuente caída', () => {
     });
   });
 
+  it('solo ofrece importar exportaciones si la instalación caída tiene respaldo por fichero (D-97)', () => {
+    const weatherDown = rowsOf(
+      status({ series: [series({ installation: 'weather', metric: 'temperature', samples: 0, lastAt: null })] }),
+    );
+    expect(sourceAlert(weatherDown, detail, 'Europe/Madrid')?.backup).toBe(false);
+    expect(sourceAlert(rowsOf(), detail, 'Europe/Madrid')?.backup).toBe(true);
+  });
+
   it('varias instalaciones, en una sola línea; ninguna, sin aviso', () => {
     const rows = rowsOf(
       status({
@@ -326,6 +336,7 @@ describe('aviso de fuente caída', () => {
       cause: null,
       title: '2 instalaciones sin datos',
       text: 'Inversor fotovoltaico · edificio y Meteorología · Exterior.',
+      backup: false,
     });
     expect(sourceAlert(rowsOf(status({ series: [] })), detail, 'Europe/Madrid')).toBeNull();
   });

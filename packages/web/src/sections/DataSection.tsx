@@ -153,6 +153,12 @@ function DataStatus({ status, detail, timeZone, onShowSimulation, onShowServices
           <AlertTitle>{alert.title}</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-3">
             <p>{alert.text}</p>
+            {alert.backup && (
+              <p>
+                Los huecos se pueden rellenar importando sus exportaciones:{' '}
+                <code className="font-mono text-[0.9em]">pnpm import-exports</code>.
+              </p>
+            )}
             <Button variant="secondary" size="sm" onClick={showProblems}>
               <ListFilterIcon />
               Ver instalaciones con problemas

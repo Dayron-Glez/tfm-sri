@@ -36,6 +36,7 @@ const device = (id: string, zone: string, overrides: Partial<InstallationView> =
   origin: 'measured',
   connected: true,
   declarative: false,
+  fileBackup: false,
   metrics: ['temperature', 'humidity'],
   ...overrides,
 });
