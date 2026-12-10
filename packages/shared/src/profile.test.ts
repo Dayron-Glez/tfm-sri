@@ -132,6 +132,7 @@ describe('config/edificios/seville-house.yaml', () => {
 
   it('valida y tiene todos sus mapas', () => {
     expect(profile.building).toBe('seville-house');
+    expect(profile.name).toBe('Vivienda de Sevilla');
     expect(checkProfileMaps(profile, loadMaps())).toEqual([]);
   });
 

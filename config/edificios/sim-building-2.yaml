@@ -4,6 +4,7 @@
 # sus mapas y el simulador, sin tocar el motor (fase 4b, D-99). Es el único
 # perfil con batería: la regla de E-3 se valida con él (D-46).
 building: sim-building-2
+name: Edificio simulado 2 # legible, para la web (D-108)
 timezone: Europe/Madrid
 location: { lat: 37.39, lon: -5.98 }
 
