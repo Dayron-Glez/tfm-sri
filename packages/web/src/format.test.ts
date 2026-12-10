@@ -64,7 +64,7 @@ describe('formato de la web', () => {
 
 describe('título de la pestaña', () => {
   it('lleva la sección y el edificio; sin edificio todavía, solo la sección', () => {
-    expect(pageTitle('Datos', 'seville-house')).toBe('Datos · seville-house · SRI');
+    expect(pageTitle('Datos', 'Vivienda de Sevilla')).toBe('Datos · Vivienda de Sevilla · SRI');
     expect(pageTitle('Resumen', undefined)).toBe('Resumen · SRI');
   });
 });

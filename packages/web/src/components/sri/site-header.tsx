@@ -30,6 +30,8 @@ interface SiteHeaderProps {
   route: HashRoute;
   /** El edificio que se ve; sin él (cargando o sin API) no hay miga de edificio. */
   buildingId: string | undefined;
+  /** Su nombre legible, que es lo que enseña la miga (D-108). */
+  buildingName: string | undefined;
   refreshing: boolean;
   /** default salvo que la sección enseñe su propia acción principal (recalc-view.ts). */
   recalcVariant: RecalcVariant;
@@ -53,6 +55,7 @@ async function copyLink() {
 export function SiteHeader({
   route,
   buildingId,
+  buildingName,
   refreshing,
   recalcVariant,
   recalcBlocked,
@@ -79,7 +82,7 @@ export function SiteHeader({
         <BreadcrumbList className="flex-nowrap">
           {buildingId && (
             <>
-              <BreadcrumbItem className="hidden truncate md:inline-flex">{buildingId}</BreadcrumbItem>
+              <BreadcrumbItem className="hidden truncate md:inline-flex">{buildingName}</BreadcrumbItem>
               <BreadcrumbSeparator className="hidden md:block" />
             </>
           )}

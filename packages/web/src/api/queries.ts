@@ -139,14 +139,15 @@ export const dataStatusQuery = (selection: Selection) =>
  * el resultado anterior. Solo se dice «recalculada» si todas han llegado: un
  * cálculo largo cancelado vuelve a su resultado anterior sin dar error.
  */
-export function useRecalculate(building: string | undefined) {
+/** `building`: su id para la API y su nombre para el aviso (D-108). */
+export function useRecalculate(building: { id: string; name: string } | undefined) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (): Promise<RecalcOutcome> => {
       if (building === undefined) return 'done';
-      await apiPost(`/buildings/${building}/refresh`);
-      await client.invalidateQueries({ queryKey: buildingKey(building) });
-      const active = client.getQueryCache().findAll({ queryKey: buildingKey(building), type: 'active' });
+      await apiPost(`/buildings/${building.id}/refresh`);
+      await client.invalidateQueries({ queryKey: buildingKey(building.id) });
+      const active = client.getQueryCache().findAll({ queryKey: buildingKey(building.id), type: 'active' });
       return recalcOutcome(active.map((query) => query.state));
     },
     onSuccess: (outcome) => {
@@ -160,7 +161,9 @@ export function useRecalculate(building: string | undefined) {
           description: 'Alguna consulta ha fallado: se muestra su último resultado.',
         });
       } else {
-        toast.success('Estimación recalculada', { description: `Resultados de ${building} calculados de nuevo.` });
+        toast.success('Estimación recalculada', {
+          description: building && `Resultados de ${building.name} calculados de nuevo.`,
+        });
       }
     },
     onError: (error) =>

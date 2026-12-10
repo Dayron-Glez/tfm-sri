@@ -68,8 +68,8 @@ export function BuildingSwitcher({ buildings, current, offline, onSelect }: Buil
             render={
               <SidebarMenuButton
                 size="lg"
-                tooltip={current.id}
-                aria-label={`Edificio: ${current.id}. Cambiar de edificio`}
+                tooltip={current.name}
+                aria-label={`Edificio: ${current.name}. Cambiar de edificio`}
                 className="data-popup-open:bg-sidebar-accent"
               />
             }
@@ -78,7 +78,7 @@ export function BuildingSwitcher({ buildings, current, offline, onSelect }: Buil
               <Building2Icon className="size-4" />
             </span>
             <span className="grid flex-1 text-left leading-tight">
-              <span className="truncate font-semibold">{current.id}</span>
+              <span className="truncate font-semibold">{current.name}</span>
               <span className="truncate text-xs text-muted-foreground">{buildingSummary(current)}</span>
             </span>
             <ChevronsUpDownIcon className="ml-auto" />
@@ -90,7 +90,7 @@ export function BuildingSwitcher({ buildings, current, offline, onSelect }: Buil
                 {buildings.map((building) => (
                   <DropdownMenuRadioItem key={building.id} value={building.id}>
                     <span className="grid leading-tight">
-                      <span className="font-medium">{building.id}</span>
+                      <span className="font-medium">{building.name}</span>
                       <span className="text-xs text-muted-foreground">{buildingSummary(building)}</span>
                     </span>
                   </DropdownMenuRadioItem>

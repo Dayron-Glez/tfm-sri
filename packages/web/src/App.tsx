@@ -36,7 +36,7 @@ export function App() {
   const list = buildings.data?.buildings;
   // Un enlace con un edificio que ya no existe muestra el primero.
   const current = list?.find((building) => building.id === route.building) ?? list?.[0];
-  const recalculate = useRecalculate(current?.id);
+  const recalculate = useRecalculate(current);
   const apiDown = useApiDown();
   const fetching = useIsFetching() > 0;
   const engine: EngineState = apiDown ? 'down' : fetching || recalculate.isPending ? 'busy' : 'connected';
@@ -58,8 +58,8 @@ export function App() {
   }, [route.section]);
 
   useEffect(() => {
-    document.title = pageTitle(section.title, current?.id);
-  }, [section.title, current?.id]);
+    document.title = pageTitle(section.title, current?.name);
+  }, [section.title, current?.name]);
 
   return (
     <SectionSituationContext value={reportSituation}>
@@ -81,6 +81,7 @@ export function App() {
           <SiteHeader
             route={route}
             buildingId={current?.id}
+            buildingName={current?.name}
             refreshing={recalculate.isPending}
             recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
             recalcBlocked={recalcBlockedReason(
