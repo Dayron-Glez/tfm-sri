@@ -19,7 +19,7 @@ describe('cliente de la API', () => {
   });
 
   it('valida la respuesta con su esquema', async () => {
-    respond(200, { buildings: [{ id: 'casa', timezone: 'Europe/Madrid', zones: 1, installations: 2 }] });
+    respond(200, { buildings: [{ id: 'casa', name: 'Casa', timezone: 'Europe/Madrid', zones: 1, installations: 2 }] });
     const list = await apiGet('/buildings', {}, BuildingListSchema);
     expect(list.buildings[0]?.id).toBe('casa');
   });
