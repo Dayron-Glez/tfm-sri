@@ -41,6 +41,7 @@ export function buildingDetail(
       origin: installation.origin,
       connected: isConnected(installation),
       declarative: !isConnected(installation) && installation.declarative,
+      fileBackup: isConnected(installation) && installation.fileBackup !== undefined,
       metrics: [
         ...new Set(series.filter((item) => item.installation.id === installation.id).map((item) => item.metric)),
       ],

@@ -140,6 +140,8 @@ describe('API: edificios', () => {
     });
     // El nombre legible, del perfil (D-108).
     expect(detail.installations.find((item) => item.id === 'bathroom_f2_heater')?.name).toBe('Calefactor del baño');
+    // Solo el inversor tiene respaldo por fichero (D-97).
+    expect(detail.installations.filter((item) => item.fileBackup).map((item) => item.id)).toEqual(['inverter']);
     // Lo que mide cada instalación sale de sus mapas; un equipo virtual sin adaptador no mide nada.
     expect(detail.installations.find((item) => item.id === 'office_environment')?.metrics).toEqual([
       'temperature',
