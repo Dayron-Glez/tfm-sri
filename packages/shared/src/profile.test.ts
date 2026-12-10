@@ -104,6 +104,15 @@ describe('perfil: validación cruzada', () => {
     expect(parse('  ').success).toBe(false);
   });
 
+  it('el nombre del edificio es opcional y no puede estar vacío (D-108)', () => {
+    const installations = [{ id: 'x', type: 'circuit_meter', zone: 'a', declarative: true }];
+    const parse = (name?: string) => ProfileSchema.safeParse({ ...base, name, installations });
+    expect(parse().success).toBe(true);
+    expect(parse('Vivienda de prueba').data?.name).toBe('Vivienda de prueba');
+    expect(parse('').success).toBe(false);
+    expect(parse('  ').success).toBe(false);
+  });
+
   it('origin vale measured por defecto', () => {
     const profile = ProfileSchema.parse({
       ...base,
