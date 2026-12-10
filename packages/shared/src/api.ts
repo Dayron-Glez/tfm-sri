@@ -31,6 +31,8 @@ export const BuildingListSchema = z
       z
         .object({
           id: z.string(),
+          /** Nombre legible; el id si el perfil no lo tiene (D-108). */
+          name: z.string(),
           timezone: z.string(),
           zones: z.number().int(),
           installations: z.number().int(),

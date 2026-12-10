@@ -121,7 +121,9 @@ describe('API: edificios', () => {
     const response = await get('/api/buildings');
     expect(response.statusCode).toBe(200);
     const { buildings } = BuildingListSchema.parse(response.json());
-    expect(buildings).toEqual([expect.objectContaining({ id: BUILDING, timezone: 'Europe/Madrid' })]);
+    expect(buildings).toEqual([
+      expect.objectContaining({ id: BUILDING, name: 'Vivienda de Sevilla', timezone: 'Europe/Madrid' }),
+    ]);
   });
 
   it('GET /api/buildings/:id da zonas, instalaciones con su origen y los 54 servicios', async () => {

@@ -119,6 +119,8 @@ export function isConnected(installation: Installation): installation is Connect
 const ProfileObjectSchema = z
   .object({
     building: IdSchema,
+    /** Nombre legible para la web; sin él se muestra el id (D-108). */
+    name: z.string().trim().min(1).optional(),
     timezone: z.string().min(1),
     location: z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }).strict(),
     zones: z.array(ZoneSchema).min(1),

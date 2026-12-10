@@ -8,6 +8,7 @@ import { RULE_CAPABILITIES, asList } from '../capabilities.ts';
 export function buildingSummary(profile: Profile): BuildingList['buildings'][number] {
   return {
     id: profile.building,
+    name: profile.name ?? profile.building,
     timezone: profile.timezone,
     zones: profile.zones.length,
     installations: profile.installations.length,

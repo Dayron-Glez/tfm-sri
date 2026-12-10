@@ -5,6 +5,7 @@
 # Sin batería, solo el inversor: el almacenamiento de electricidad (E-3) sale
 # «no presente» en el triaje y no se puntúa (D-46).
 building: seville-house
+name: Vivienda de Sevilla # legible, para la web (D-108)
 timezone: Europe/Madrid
 location: { lat: 37.39, lon: -5.98 } # aproximada; para Open-Meteo
 
