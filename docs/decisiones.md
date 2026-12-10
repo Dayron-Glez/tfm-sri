@@ -1786,6 +1786,8 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - La sección Edificio sigue nombrando las instalaciones por su tipo, como en los tableros.
 - Los nombres cortos son una traducción propia, no oficial, como los demás textos en castellano del catálogo. No cambian las reglas, los umbrales ni `reglas-v1`.
 
+*10/12/2026 (#180):* el edificio también tiene nombre. `name` es opcional en el perfil («Vivienda de Sevilla», «Edificio simulado 2», los del lienzo) y `/api/buildings` lo da siempre, con el id si el perfil no lo tiene. La web lo usa en el selector de edificio, la miga de pan, el título de la pestaña y el aviso de recálculo; el id queda para las URL y la API.
+
 ---
 
 ## 09/12/2026 — Escenarios: diario por base y contrato de la comparación
