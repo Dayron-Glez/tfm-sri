@@ -34,7 +34,7 @@ Construir un sistema que:
 2. **Describa el edificio como datos:** zonas, plantas, instalaciones, qué zonas sirve cada equipo y puntos de medida, en un fichero de perfil.
 3. **Determine automáticamente qué servicios del catálogo de 54 son aplicables** y cuáles se pueden inferir con los datos disponibles, indicando qué faltaría instalar para los demás.
 4. **Almacene** las mediciones con histórico y con su **origen** (medido o simulado) en todo el recorrido.
-5. **Infiera el nivel de funcionalidad** de los servicios con regla implementada (8), con confianza (bootstrap) y evidencia por servicio.
+5. **Infiera el nivel de funcionalidad** de los servicios con regla implementada (8), con confianza (submuestras de días, D-85) y evidencia por servicio.
 6. **Calcule una estimación del SRI** con el método oficial (impactos y ponderaciones de la metodología) y la cobertura de servicios evaluados. El resultado se llama siempre **«estimación del SRI»**: no es una puntuación ni un certificado oficial (D-36, D-47).
 7. **Lo muestre en una web sencilla** (React).
 8. **Se pueda desarrollar y probar entero con datos simulados**, incluido un segundo edificio simulado para demostrar la generalidad, y permita un **modo híbrido** con sensores virtuales identificados junto a los reales (D-28).
@@ -465,7 +465,7 @@ Comprobar los números de nivel contra el catálogo antes de la campaña. Cada p
 | `dataset` | Remuestreo a 5 min, huecos (distinguiendo fallo de un dispositivo y caída general; cortes de luz por `load_power ≈ 0`, D-13), zona horaria, segmentación por día/semana/franja |
 | `kpi` | Funciones puras sobre series. 100 % testeadas |
 | `rules` | Una regla por servicio: KPIs → nivel y evidencia |
-| `confidence` | Bootstrap por días: % de remuestreos con el mismo nivel (D-14) |
+| `confidence` | Submuestras de días sin reposición: % de submuestras con el mismo nivel (D-14, D-85) |
 | `scoring` | Niveles (inferidos + declarativos) → estimación del SRI con el método oficial y su cobertura |
 | `compare` | Inferencia frente al diario de escenarios; excluye servicios con datos simulados |
 | `api` | Expone resultados a la web |
@@ -496,7 +496,7 @@ interface RuleResult {
   zone: string | '*';
   level: number | 'desconocido';
   confidence: Confidence;       // la calcula `confidence`, no la regla
-  bootstrapAgreement: number;   // 0..1
+  agreement: number;            // 0..1 (D-85)
   usesSimulatedData: boolean;   // true si alguna serie tiene origin: simulated
   evidence: Evidence[];
 }
@@ -504,12 +504,12 @@ interface RuleResult {
 interface ServiceRule {
   serviceId: ServiceId;
   requires: Capability[];
-  evaluate(ds: Dataset, window: { from: Date; to: Date }): Omit<RuleResult, 'confidence' | 'bootstrapAgreement'>;
+  evaluate(ds: Dataset, window: { from: Date; to: Date }): Omit<RuleResult, 'confidence' | 'agreement'>;
 }
 ```
 
 - Si falta una capacidad obligatoria, la regla no se ejecuta y el servicio aparece como «no evaluable por falta de datos», indicando qué faltaría instalar.
-- `evaluate` es una **función pura**: el módulo `confidence` la vuelve a ejecutar sobre remuestreos de días (p. ej. 200) y la confianza es el % de veces que coincide el nivel (alta ≥ 90 %, media ≥ 70 %; cortes en `umbrales.yaml`).
+- `evaluate` es una **función pura**: el módulo `confidence` la vuelve a ejecutar sobre submuestras de días (200, cada una con el 80 % de los días, sin repetir ninguno y con semilla fija, D-85) y la confianza es el % de submuestras en que coincide el nivel (alta ≥ 90 %, media ≥ 70 %; cortes en `umbrales.yaml`).
 
 ### 9.3 Reglas iniciales (umbrales en `config/umbrales.yaml`)
 
@@ -609,7 +609,7 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - **Aceptación:** `sri applicability --building seville-house` clasifica los 54 servicios e indica qué falta para H-1a, V-1a y L-2 en real; cobertura de `kpi` ≥ 90 %; los KPIs distinguen `basic_house` de `smart_house`.
 
 ### Fase 4 — Motor: reglas, confianza, cálculo y comparación
-- Las 8 reglas con capacidades, umbrales en configuración, confianza por bootstrap, `scoring` oficial con cobertura, `compare`, CLI.
+- Las 8 reglas con capacidades, umbrales en configuración, confianza por submuestras de días (D-85), `scoring` oficial con cobertura, `compare`, CLI.
 - **Aceptación:** `basic_house`/`smart_house` correctos (prueba de que funciona); escenarios difíciles y **curvas de sensibilidad** generadas; con `journal`, los cambios de nivel de la campaña detectados en la semana correcta. Tag **`reglas-v1`** antes del 08/12/2026.
 
 ### Fase 4b — Prueba de generalidad (recortable)
@@ -709,7 +709,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Infraestructura | Todo en Docker, USB mapeado | Z2M nativo en Windows; Mosquitto y TimescaleDB en Docker (D-07, D-09) |
 | Plataforma | OpenRemote (fase 7) | Eliminada; Orion como trabajo futuro (D-10) |
 | Base de datos | Una, sin decidir | TimescaleDB con `sri_real` y `sri_sim`; `raw_messages` (D-11, D-12) |
-| Confianza | Sin definir | Bootstrap por días (D-14) |
+| Confianza | Sin definir | Bootstrap por días (D-14); después, submuestras sin reposición (D-85) |
 | Cálculo SRI | Simplificado primero | Oficial desde la fase 1 (D-15) |
 | Exterior y luz natural | Sensor exterior; `pv_power` | Open-Meteo con `http-poll` (D-26) |
 | Inversor | Modbus TCP del instalador | AP Wi-Fi propio o FusionSolar; sin batería; con medidor (D-23, D-25) |

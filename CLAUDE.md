@@ -10,7 +10,7 @@
 - Nunca reescribas el pasado: no se modifican mediciones guardadas; los cambios de origen crean puntos nuevos; los umbrales se congelan con el tag `reglas-v1`.
 - Bases de datos: `sri_real` (vivienda, con sus instalaciones virtuales) y `sri_sim` (backfills y edificios simulados). Un backfill nunca escribe en `sri_real`.
 - TypeScript estricto, sin `any`. Esquemas zod para todo dato externo y toda configuración.
-- KPIs y `rule.evaluate` = funciones puras con tests (Vitest); la confianza la calcula el módulo `confidence` por bootstrap. Umbrales en `config/umbrales.yaml`.
+- KPIs y `rule.evaluate` = funciones puras con tests (Vitest); la confianza la calcula el módulo `confidence` con submuestras de días sin reposición (D-85). Umbrales en `config/umbrales.yaml`.
 - El simulador habla protocolos nativos (Zigbee2MQTT, Modbus TCP, HTTP), no el formato canónico, y lee el perfil para saber qué simular.
 - **FIWARE es opcional: nada del núcleo depende de él.** La exportación NGSI-LD (paquete `ngsi-ld-export`, perfil `fiware` de Compose) es solo una salida; el motor y el almacenamiento nunca leen del broker y ningún otro paquete la importa. Sin plataformas IoT de terceros (D-44).
 - Zigbee2MQTT corre nativo en Windows (no en Docker). Su `configuration.yaml` real no se versiona (lleva la clave de red).
