@@ -167,10 +167,10 @@ Sin plataforma IoT de terceros (D-44): la visualización en vivo y los resultado
 ### 5.3 Flujo de datos
 
 ```
-Zigbee2MQTT ──(zigbee2mqtt/#)──▶ adaptador mqtt-z2m ──────┐
-Inversor ─────(Modbus TCP AP)──▶ adaptador modbus-tcp ─────┤
-Open-Meteo ───(HTTP)───────────▶ adaptador http-poll ──────┼──▶ topics canónicos ──▶ Mosquitto ──▶ Collector ──▶ TimescaleDB
-FusionSolar ──(CSV, a posteriori)▶ adaptador file-import ──┘   sri/{building}/{zone}/{installation}/{metric}        │
+Zigbee2MQTT ──(zigbee2mqtt/#)──▶ adaptador mqtt-z2m ───────┐
+Inversor ─────(Modbus TCP AP)──▶ adaptador modbus-tcp ─────┼──▶ topics canónicos ──▶ Mosquitto ──▶ Collector ──▶ TimescaleDB
+Open-Meteo ───(HTTP)───────────▶ adaptador http-poll ──────┘   sri/{building}/{zone}/{installation}/{metric}        │
+FusionSolar ──(XLSX, a posteriori)▶ pnpm import-exports ──▶ TimescaleDB, solo en los huecos del inversor (D-97)     │
 Simulador (instalaciones origin: simulated) ──▶ zigbee2mqtt/#                                                       │
                                    Perfil del edificio (YAML) ──▶ Motor SRI (DataSource) ◀──────────────────────────┘
                                                                          │
@@ -235,7 +235,7 @@ tfm-sri/
 │     └─ sim-building-2.yaml       segundo edificio simulado (prueba de generalidad)
 ├─ packages/
 │  ├─ shared/        modelo canónico, esquemas zod, carga de configuración
-│  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll, file-import; interfaz bacnet
+│  ├─ connectors/    núcleo de adaptadores + mqtt-z2m, modbus-tcp, http-poll; lector de exportaciones (file-import); interfaz bacnet
 │  ├─ simulator/     edificios e instalaciones simuladas en protocolos nativos
 │  ├─ collector/     ingesta (adaptadores → base de datos + topics canónicos), migraciones, backfill e informe de huecos
 │  ├─ engine/        aplicabilidad, dataset, KPIs, reglas, confianza, cálculo, comparación, API, CLI
@@ -384,7 +384,7 @@ interface Connector {
 - **mqtt-z2m:** se suscribe a `zigbee2mqtt/{device}` y traduce campos con el mapa del modelo; marca `quality: 'suspect'` con `linkquality` muy bajo.
 - **modbus-tcp:** sondea registros cada N s según el mapa (dirección, tipo, escala, unidad).
 - **http-poll:** consulta una URL cada N s y extrae valores con rutas JSON. Caso real: Open-Meteo.
-- **file-import:** importa ficheros exportados (FusionSolar) con marca de tiempo propia.
+- **file-import:** no lee en directo. Traduce las exportaciones de una plataforma (FusionSolar) con su mapa de ficheros, y `pnpm import-exports` las escribe solo en los huecos de la fuente en directo de la misma instalación (respaldo por ficheros, D-97).
 - **bacnet:** solo la interfaz y su documentación (sin implementación).
 
 ### 8.4 Formatos nativos (Zigbee2MQTT) del caso de uso
