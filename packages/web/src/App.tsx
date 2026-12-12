@@ -5,6 +5,7 @@
 // resumen se llega a la evidencia de cada servicio (criterio de la fase 5).
 import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
+import { Building2Icon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { Selection } from './api/client.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
@@ -18,6 +19,7 @@ import { SectionSituationContext, useSectionSituations } from './components/sri/
 import { sectionInfo } from './components/sri/sections.ts';
 import { SimulationBanner } from './components/sri/simulation-banner.tsx';
 import { SiteHeader } from './components/sri/site-header.tsx';
+import { StateView } from './components/sri/state-view.tsx';
 import { ScrollArea } from './components/ui/scroll-area.tsx';
 import { SidebarInset, SidebarProvider } from './components/ui/sidebar.tsx';
 import { pageTitle } from './format.ts';
@@ -152,7 +154,11 @@ export function App() {
                 <QueryView query={buildings} what="la lista de edificios">
                   {() =>
                     current === undefined ? (
-                      <p className="text-sm text-muted-foreground">No hay ningún edificio en config/edificios.</p>
+                      <StateView
+                        illustration={<Building2Icon className="size-16 text-muted-foreground" aria-hidden="true" />}
+                        title="No hay ningún edificio"
+                        description="La web enseña los edificios de config/edificios, y ahora no hay ninguno."
+                      />
                     ) : (
                       // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
                       <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>
