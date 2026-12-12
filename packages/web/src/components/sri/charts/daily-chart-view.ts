@@ -202,3 +202,21 @@ export function coverageText(row: DailyChartRow, names: readonly string[]): stri
   }
   return names.map((name, index) => `${name} ${formatShare(row.coverages[index] ?? 0)}`).join(' · ');
 }
+
+export interface SeriesHeading {
+  /** «Contacto de la ventana». */
+  installation: string;
+  /** «Baño, planta 2»; null si el nombre no lo lleva. */
+  place: string | null;
+}
+
+/**
+ * El nombre de una serie partido en dos líneas para la cabecera de la tabla:
+ * la instalación arriba y el lugar debajo. Se parte por el último « · », porque
+ * el nombre del perfil de la instalación puede llevar uno y el lugar no.
+ */
+export function seriesHeading(name: string): SeriesHeading {
+  const separator = name.lastIndexOf(' · ');
+  if (separator <= 0) return { installation: name, place: null };
+  return { installation: name.slice(0, separator), place: name.slice(separator + 3) };
+}

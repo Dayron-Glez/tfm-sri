@@ -30,6 +30,7 @@ import {
   isPartialDay,
   missingRanges,
   seriesGaps,
+  seriesHeading,
   valueAxis,
   type DailyChartGroup,
   type DailyChartRow,
@@ -190,11 +191,22 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
       <TableHeader>
         <TableRow>
           <TableHead>Día</TableHead>
-          {group.series.map((series) => (
-            <TableHead key={series.key} className="text-right">
-              {series.name} ({group.unit})
-            </TableHead>
-          ))}
+          {group.series.map((series) => {
+            const heading = seriesHeading(series.name);
+            const fullName = `${series.name} (${group.unit})`;
+            return (
+              // En una línea, el nombre entero ensancharía la columna hasta sacar el scroll horizontal.
+              <TableHead key={series.key} className="text-right whitespace-normal" title={fullName}>
+                <span className="sr-only">{fullName}</span>
+                <span aria-hidden="true" className="flex flex-col items-end py-1.5 leading-tight">
+                  <span>{heading.installation}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {heading.place ? `${heading.place} (${group.unit})` : `(${group.unit})`}
+                  </span>
+                </span>
+              </TableHead>
+            );
+          })}
           <TableHead className="text-right">Datos del día</TableHead>
         </TableRow>
       </TableHeader>

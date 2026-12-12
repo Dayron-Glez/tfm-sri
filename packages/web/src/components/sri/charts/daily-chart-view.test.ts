@@ -7,6 +7,7 @@ import {
   isPartialDay,
   missingRanges,
   seriesGaps,
+  seriesHeading,
   valueAxis,
 } from './daily-chart-view.ts';
 
@@ -192,5 +193,25 @@ describe('eje de valores', () => {
 
   it('sin datos, un eje vacío', () => {
     expect(valueAxis(rows([null, null]), 'line')).toEqual({ domain: [0, 1], ticks: [0, 1], tickDecimals: 0 });
+  });
+});
+
+describe('cabecera de una serie', () => {
+  it('la instalación arriba y el lugar debajo', () => {
+    expect(seriesHeading('Contacto de la ventana · Baño, planta 2')).toEqual({
+      installation: 'Contacto de la ventana',
+      place: 'Baño, planta 2',
+    });
+  });
+
+  it('parte por el último separador y deja el id de un nombre repetido con el lugar', () => {
+    expect(seriesHeading('Sensor · techo · Salón, planta baja (salon_2)')).toEqual({
+      installation: 'Sensor · techo',
+      place: 'Salón, planta baja (salon_2)',
+    });
+  });
+
+  it('sin lugar, todo arriba', () => {
+    expect(seriesHeading('bathroom_f2_heater')).toEqual({ installation: 'bathroom_f2_heater', place: null });
   });
 });
