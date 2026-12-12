@@ -1958,6 +1958,52 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+### D-117 · El sistema se despliega de forma reproducible con Docker Compose
+
+**Contexto.** 12/12/2026, issue #199. El TFM exige un manual de despliegue, y el sistema se plantea como un modelo general: quien haga un fork debe poder reproducirlo, con datos simulados o con los de su edificio. Hasta ahora todo corría en el portátil del autor (D-08) y solo ahí:
+- El arranque 24/7 depende de Windows: tareas programadas, inicio de sesión automático y bloqueo (D-61 a D-64), y Zigbee2MQTT nativo (D-07).
+- La ingesta, la API y las automatizaciones corren con el Node del sistema; en Docker solo están Mosquitto y TimescaleDB.
+- La web solo existe en el servidor de desarrollo de Vite, que pasa `/api` a la API (D-96).
+- Las imágenes no tienen versión fija (`timescaledb:latest-pg17`, `mosquitto:2`).
+- El repositorio es privado y no tiene licencia.
+
+En cambio, la arquitectura ya sirve: los edificios se descubren en `config/edificios/`, el esquema lo crea el collector y el simulador es determinista con semilla (D-38).
+
+**Decisión.** Se añade una capa de despliegue, sin cambiar la arquitectura. Es la fase 8 (`PLAN.md` §12).
+- **Un `docker-compose.yml` de despliegue**, aparte de `docker-compose.dev.yml`, que no cambia. Usa otro nombre de proyecto, para que nunca pueda reutilizar ni borrar el volumen de la campaña.
+- **Una sola imagen del proyecto, en dos etapas.** La primera compila la web con `vite build`; la segunda ejecuta los `.ts` con Node, sin compilar. Cada servicio (`api`, `ingest`, `automations`, `demo-seed`) es la misma imagen con otro comando.
+- **La API sirve la web compilada** en su mismo puerto. La web ya llama a `/api` en su mismo origen, así que no hace falta CORS.
+- **`config/` y `.env` se montan como volumen:** cambiar de edificio es editar configuración, no reconstruir la imagen.
+- **Perfiles de Compose:**
+  - el núcleo (`mosquitto`, `timescaledb`, `api`) siempre;
+  - `demo`: rellena `sri_sim` con la campaña simulada (`journal`) y una semilla fija, y termina;
+  - `edificio`: `ingest` y `automations`, con reinicio automático;
+  - `zigbee`: Zigbee2MQTT con el receptor USB, solo en Linux;
+  - `fiware`: como hasta ahora (D-49).
+- **Versiones fijadas** en todas las imágenes, y la CI construye la imagen en cada PR.
+- **Puertos en `127.0.0.1` por defecto.** Abrirlos a la red local es una variable explícita. No hay autenticación: el manual recomienda una VPN para el acceso remoto.
+- **Sistemas:** Windows, macOS y Linux con Docker. La única excepción es el receptor Zigbee: Docker solo puede usar un USB en Linux, así que en Windows y macOS Zigbee2MQTT se instala aparte, como en la vivienda.
+- **Equipo de referencia para medir un edificio:** Linux siempre encendido, como un mini PC o una Raspberry Pi de 64 bits. Ahí Docker es un servicio del sistema y no necesita sesión abierta. El portátil Windows del autor queda como variante documentada, con sus tareas programadas.
+- **Dos manuales:** `docs/despliegue.md` y `docs/arquitectura.md`. Los diagramas se generan con la skill archify de Claude Code como HTML autónomos en `docs/arquitectura/`, y se contrastan con el código antes de darlos por buenos.
+
+Se descartan alojar el sistema en la nube con datos en vivo (expondría la base de datos y la red de la vivienda, en contra de D-33, y los datos de ocupación), Kubernetes, Ansible o un instalador propio (demasiadas piezas para un solo equipo) y añadir usuarios a la web (no lo exige el TFM). Una demo pública con una instantánea estática queda, como mucho, para después y es opcional.
+
+**Motivo.** El modo demo hace que cualquiera, el tribunal incluido, vea el sistema funcionando sin hardware, y con la misma semilla obtenga las mismas cifras simuladas que la memoria. Docker hace que el sistema arranque igual en los tres sistemas, con las mismas versiones. Montar la configuración como volumen lleva al despliegue el principio del proyecto: un edificio nuevo es configuración, no código.
+
+**Consecuencias.**
+- **El portátil de la campaña no cambia hasta el 09/01/2027.** Nada de la fase 8 se prueba en él mientras dure el escenario 2, y los dos Compose no se levantan a la vez porque comparten puertos.
+- Matiza tres decisiones:
+  - D-29: la web se compila para el despliegue; Node sigue sin paso de compilación.
+  - D-33: los puertos siguen en `127.0.0.1` salvo que se pida lo contrario.
+  - D-96: en el despliegue no hay proxy de Vite; la API sirve la web.
+- **Lo que se reproduce es el sistema y el método, no la campaña real:** sus datos son de la vivienda. Publicar un volcado de `sri_real` sería una decisión aparte, por la privacidad.
+- **Hacer público el repositorio lo decide el autor** (#206). Antes hay que consultar a soporte del SRI por los valores de la hoja v4.6 en `config/catalogo.json`, poner una licencia y citar la hoja como fuente. Si no se publica, el manual vale igual con la copia que se entrega.
+- La importación de ficheros solo tiene mapa para las exportaciones de FusionSolar. Otro formato necesita su mapa y, si es muy distinto, código: el manual lo dice como límite.
+- Entregables: #200 (imagen y Compose), #201 (la API sirve la web), #202 (perfil `demo`), #203 (perfil `zigbee`), #204 (manual de despliegue), #205 (manual de arquitectura) y #206 (licencia y publicación).
+- No cambian el motor, las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## 12/12/2026 — Ajustes de uso de la web
 
 ### D-118 · El oscuro sube sus capas y marca lo seleccionado con el teal de la marca (`--brand`)
