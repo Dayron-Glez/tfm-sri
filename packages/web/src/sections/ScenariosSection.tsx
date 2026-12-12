@@ -45,6 +45,7 @@ import {
   accuracyItems,
   accuracyWeekResults,
   campaignHeader,
+  campaignInProgress,
   campaignRows,
   campaignStats,
   campaignSummary,
@@ -121,7 +122,7 @@ interface ScenariosProps extends Omit<ScenariosSectionProps, 'selection'> {
 function Scenarios({ comparison, onShowSimulation, onShowHouse, ...props }: ScenariosProps) {
   const state = scenariosState(comparison);
   // Mientras la campaña real no acaba, la acción de la vista es ver la simulada: «Recalcular» no es la principal.
-  useReportSectionSituation(!comparison.simulation && comparison.pending.length > 0 ? 'campaign-pending' : undefined);
+  useReportSectionSituation(campaignInProgress(comparison) ? 'campaign-pending' : undefined);
 
   if (state === 'no-diary') {
     return (
@@ -150,7 +151,7 @@ function Scenarios({ comparison, onShowSimulation, onShowHouse, ...props }: Scen
         description={`La primera semana se compara el ${day(first.comparedOn)}. Mientras tanto, la campaña simulada muestra el método completo.`}
         actions={
           comparison.simulation ? undefined : (
-            <Button variant="secondary" onClick={onShowSimulation}>
+            <Button onClick={onShowSimulation}>
               <FlaskConicalIcon />
               Ver la campaña simulada
             </Button>
@@ -279,7 +280,8 @@ function CampaignCard({
   onShowSimulation: () => void;
 }) {
   const header = campaignHeader(comparison, weeks);
-  const showStrip = !comparison.simulation && comparison.pending.length > 0;
+  // Mientras sigue, la tira enseña las semanas y «Ver la campaña simulada» es la acción principal.
+  const inProgress = campaignInProgress(comparison);
   return (
     <Card className="gap-0 rounded-xl py-0" role="region" aria-labelledby="campaign-title">
       <CardHead
@@ -295,7 +297,12 @@ function CampaignCard({
                 <ActivityIcon aria-hidden="true" />
                 medido
               </Badge>
-              <Button variant="secondary" size="sm" className="@max-xl:flex-1" onClick={onShowSimulation}>
+              <Button
+                variant={inProgress ? 'default' : 'secondary'}
+                size="sm"
+                className="@max-xl:flex-1"
+                onClick={onShowSimulation}
+              >
                 <FlaskConicalIcon />
                 Ver la campaña simulada
               </Button>
@@ -303,7 +310,7 @@ function CampaignCard({
           )
         }
       />
-      {showStrip && <WeekStrip weeks={weeks} />}
+      {inProgress && <WeekStrip weeks={weeks} />}
       {/* Cada cifra ocupa tres filas de la rejilla (subgrid): rótulo, valor y pie alineados entre celdas aunque uno se parta. */}
       <dl className="m-0 mt-4 grid auto-rows-auto grid-cols-2 border-t @3xl:grid-cols-4">
         {stats.map((stat, index) => (

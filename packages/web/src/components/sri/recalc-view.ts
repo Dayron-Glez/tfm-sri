@@ -18,7 +18,7 @@ export type SectionSituation =
   | 'cancelled'
   /** Un cálculo largo en marcha, con su «Cancelar». */
   | 'long-task'
-  /** La campaña de la vivienda aún no ha empezado: no hay semanas que comparar. */
+  /** La campaña de la vivienda sigue en marcha: la acción es ver la simulada («Ver la campaña simulada»). */
   | 'campaign-pending'
   /** El periodo no tiene mediciones: la acción es cambiar de periodo. */
   | 'no-measurements'

@@ -5,6 +5,7 @@ import {
   accuracyItems,
   accuracyWeekResults,
   campaignHeader,
+  campaignInProgress,
   campaignRows,
   campaignStats,
   campaignSummary,
@@ -202,6 +203,13 @@ describe('qué se enseña', () => {
     expect(scenariosState(empty)).toBe('no-diary');
     expect(scenariosState({ ...REAL, rows: [], pending: REAL.pending })).toBe('pending');
     expect(scenariosState(REAL)).toBe('ready');
+  });
+
+  it('la campaña real sigue en marcha mientras le quedan semanas; la simulada, nunca', () => {
+    expect(campaignInProgress(REAL)).toBe(true);
+    expect(campaignInProgress({ ...REAL, rows: [] })).toBe(true);
+    expect(campaignInProgress({ ...REAL, pending: [] })).toBe(false);
+    expect(campaignInProgress({ ...SIM, pending: REAL.pending })).toBe(false);
   });
 
   it('en la base real, las filas con datos simulados no entran en la campaña (D-28)', () => {
