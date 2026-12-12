@@ -1725,7 +1725,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
   - *09/12/2026:* `legacy.css` ya está borrado (#170); no queda nada en 700.
 - Un test (`theme-contrast.test.ts`) lee `styles.css` y comprueba en los dos temas que cada par de texto pasa AA y que el foco, el carril apagado del interruptor y el borde de los seleccionados oscuros (mezclados con su opacidad) llegan a 3:1.
 - Los estados de una sección que llevan su propia acción principal lo dicen con `situation` en `StateView`. Las secciones que se rediseñen con los estados de la campaña pendiente o del periodo sin mediciones tienen que pasarlo para que Recalcular ceda.
-- *12/12/2026 (#191):* **revisada por la D-117.** La escala de superficies sube un escalón, y lo seleccionado, los enlaces, los iconos, las insignias primary, los controles encendidos y la navegación activa dejan los neutros por el teal `--brand`. El lima sigue solo en la acción principal, ahora también fuera de la raya de la navegación.
+- *12/12/2026 (#191):* **revisada por la D-118.** La escala de superficies sube un escalón, y lo seleccionado, los enlaces, los iconos, las insignias primary, los controles encendidos y la navegación activa dejan los neutros por el teal `--brand`. El lima sigue solo en la acción principal, ahora también fuera de la raya de la navegación.
 
 ---
 
@@ -1913,7 +1913,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 *10/12/2026 (#178):* el selector gráfica/tabla y el de base pasan al segmentado del lienzo, una variante de `ToggleGroup` con los estilos de `TabsList`. Su pulsado ya no lleva el borde `foreground/70` ni el teal: lleva el de la pestaña activa (`muted-foreground`), con el mismo contraste. «Simulación» pulsado conserva el violeta en el texto.
 
-*12/12/2026 (#191), revisada por la D-117:* `--border` sube en oscuro (#2e3036) y es el borde que separa la card del lienzo; deja de valer que «un botón se identifica por su texto»: el secundario lleva borde. Los chips pulsados van en teal `--brand` también en oscuro, en lugar del borde `foreground/70` sobre muted. La pestaña activa y el segmento pulsado conservan el borde `muted-foreground` y llevan el texto en `--brand`. El recuento del chip pulsado no cambia aquí: lo trata la #192.
+*12/12/2026 (#191), revisada por la D-118:* `--border` sube en oscuro (#2e3036) y es el borde que separa la card del lienzo; deja de valer que «un botón se identifica por su texto»: el secundario lleva borde. Los chips pulsados van en teal `--brand` también en oscuro, en lugar del borde `foreground/70` sobre muted. La pestaña activa y el segmento pulsado conservan el borde `muted-foreground` y llevan el texto en `--brand`. El recuento del chip pulsado no cambia aquí: lo trata la #192.
 
 ---
 
@@ -1960,7 +1960,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ## 12/12/2026 — Ajustes de uso de la web
 
-### D-117 · El oscuro sube sus capas y marca lo seleccionado con el teal de la marca (`--brand`)
+### D-118 · El oscuro sube sus capas y marca lo seleccionado con el teal de la marca (`--brand`)
 
 **Contexto.** 12/12/2026, issue #191. En la revisión de uso en un monitor de 1920 px, el Resumen y Escenarios en oscuro no tenían jerarquía. Las capas se quedaban en dos grises casi iguales: card frente al lienzo 1,05:1, el anillo de la card 1,24:1 (se pinta sobre el lienzo), botón secundario frente a la card 1,24:1, carril del segmentado 1,06:1. Además, la D-105 había llevado a neutros todo lo que en claro marca el teal (selección, navegación, enlaces, iconos), sin poner nada en su lugar. En Escenarios, con la campaña real en marcha, Recalcular cedía la acción principal a «Ver la campaña simulada», que también era secondary, así que la vista no tenía acción principal. Además, la situación `campaign-pending` dura toda la campaña, no solo antes de empezar, como decía su comentario. Y las barras «acierta» iban en blanco puro, lo más brillante de la vista.
 
