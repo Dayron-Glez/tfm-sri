@@ -521,10 +521,12 @@ function SidebarMenuButton({
     };
   }
 
+  // Desactivado y no solo oculto: oculto se abría igual con el foco y se quedaba
+  // el primer Escape, que en el móvil tenía que cerrar la barra (#188).
   return (
-    <Tooltip>
+    <Tooltip disabled={state !== 'collapsed' || isMobile}>
       {comp}
-      <TooltipContent side="right" align="center" hidden={state !== 'collapsed' || isMobile} {...tooltip} />
+      <TooltipContent side="right" align="center" {...tooltip} />
     </Tooltip>
   );
 }
