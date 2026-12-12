@@ -34,7 +34,8 @@ const STATE_LABELS: Record<ApplicabilityState, string> = {
   absent_scored_zero: 'ausente (cuenta 0)',
   declarative: 'declarativo',
   rule: 'con regla',
-  missing_data: 'faltan datos',
+  // El mismo término que la web (D-115).
+  missing_data: 'sin datos',
   inferable_no_rule: 'inferible sin regla',
   partial: 'parcial',
 };
