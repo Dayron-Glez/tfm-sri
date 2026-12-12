@@ -2080,6 +2080,7 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 **Decisión.**
 - **La cadena flex llega hasta el estado, sin alturas en vh:** `ScrollArea.Content` es `flex min-h-full flex-col` (el `ScrollArea` acepta `contentClassName`), y el `<main>`, el envoltorio de la sección y las dos cajas del resultado de `QueryView` son `flex flex-1 flex-col`. El estado (`StateView`, sobre `Empty`) ocupa el hueco bajo el título hasta el padding inferior del `<main>`, con su contenido centrado. El esqueleto de carga no crece.
 - **Lo mismo en el panel lateral de evidencia:** su zona con scroll pasa a `flex flex-col`.
+- **Los vacíos que no usaban `StateView` pasan a usarlo** (revisión del 12/12/2026): «Ningún servicio con regla tiene unidades en este periodo», en Servicios, era una `Card` propia que medía lo que su contenido y dejaba media página vacía, y «No hay ningún edificio» era un párrafo suelto. Ahora ocupan el hueco y centran su contenido como los demás.
 - **El texto de ayuda del cálculo largo va centrado.** La fila «Tiempo transcurrido / 0:03» sigue con los extremos de la barra.
 - **En el error, «Detalle técnico» va centrado,** y el detalle desplegado ocupa todo el ancho del contenido del estado (`CollapsibleContent` con `w-full self-stretch`), alineado a la izquierda para leerlo.
 
