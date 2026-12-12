@@ -1725,6 +1725,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
   - *09/12/2026:* `legacy.css` ya está borrado (#170); no queda nada en 700.
 - Un test (`theme-contrast.test.ts`) lee `styles.css` y comprueba en los dos temas que cada par de texto pasa AA y que el foco, el carril apagado del interruptor y el borde de los seleccionados oscuros (mezclados con su opacidad) llegan a 3:1.
 - Los estados de una sección que llevan su propia acción principal lo dicen con `situation` en `StateView`. Las secciones que se rediseñen con los estados de la campaña pendiente o del periodo sin mediciones tienen que pasarlo para que Recalcular ceda.
+- *12/12/2026 (#191):* **revisada por la D-118.** La escala de superficies sube un escalón, y lo seleccionado, los enlaces, los iconos, las insignias primary, los controles encendidos y la navegación activa dejan los neutros por el teal `--brand`. El lima sigue solo en la acción principal, ahora también fuera de la raya de la navegación.
 
 ---
 
@@ -1912,6 +1913,8 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 *10/12/2026 (#178):* el selector gráfica/tabla y el de base pasan al segmentado del lienzo, una variante de `ToggleGroup` con los estilos de `TabsList`. Su pulsado ya no lleva el borde `foreground/70` ni el teal: lleva el de la pestaña activa (`muted-foreground`), con el mismo contraste. «Simulación» pulsado conserva el violeta en el texto.
 
+*12/12/2026 (#191), revisada por la D-118:* `--border` sube en oscuro (#2e3036) y es el borde que separa la card del lienzo; deja de valer que «un botón se identifica por su texto»: el secundario lleva borde. Los chips pulsados van en teal `--brand` también en oscuro, en lugar del borde `foreground/70` sobre muted. La pestaña activa y el segmento pulsado conservan el borde `muted-foreground` y llevan el texto en `--brand`. El recuento del chip pulsado no cambia aquí: lo trata la #192.
+
 ---
 
 ## 09/12/2026 — Semántica, color no único y móvil en la web
@@ -1998,6 +2001,33 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - La importación de ficheros solo tiene mapa para las exportaciones de FusionSolar. Otro formato necesita su mapa y, si es muy distinto, código: el manual lo dice como límite.
 - Entregables: #200 (imagen y Compose), #201 (la API sirve la web), #202 (perfil `demo`), #203 (perfil `zigbee`), #204 (manual de despliegue), #205 (manual de arquitectura) y #206 (licencia y publicación).
 - No cambian el motor, las reglas, los umbrales ni `reglas-v1`.
+
+---
+
+## 12/12/2026 — Ajustes de uso de la web
+
+### D-118 · El oscuro sube sus capas y marca lo seleccionado con el teal de la marca (`--brand`)
+
+**Contexto.** 12/12/2026, issue #191. En la revisión de uso en un monitor de 1920 px, el Resumen y Escenarios en oscuro no tenían jerarquía. Las capas se quedaban en dos grises casi iguales: card frente al lienzo 1,05:1, el anillo de la card 1,24:1 (se pinta sobre el lienzo), botón secundario frente a la card 1,24:1, carril del segmentado 1,06:1. Además, la D-105 había llevado a neutros todo lo que en claro marca el teal (selección, navegación, enlaces, iconos), sin poner nada en su lugar. En Escenarios, con la campaña real en marcha, Recalcular cedía la acción principal a «Ver la campaña simulada», que también era secondary, así que la vista no tenía acción principal. Además, la situación `campaign-pending` dura toda la campaña, no solo antes de empezar, como decía su comentario. Y las barras «acierta» iban en blanco puro, lo más brillante de la vista.
+
+**Decisión.** Capas más acento teal, elegidas por el usuario.
+- **Capas del oscuro:** card #141517 (por encima del lienzo #08090a y de la cabecera y la barra #0f1011), popover, accent y sidebar-accent #1c1d20, muted #26282d, secondary #2a2c31, border y sidebar-border #2e3036. `muted-foreground` sube a #93989f para seguir en AA sobre secondary y sobre el relleno de un campo en el popover. `--input` no cambia.
+- **La card se separa del lienzo con un borde `--border`** (`dark:ring-border`), no con `foreground/12`. El botón secundario lleva borde `--border` en los dos temas, y el ghost en oscuro pasa por encima a `bg-muted`.
+- **El hueco del foco dentro de una card va en el color de la card:** `Card` y la tarjeta de `StateView` redefinen `--background` a `--card`, como el popover y el panel lateral (D-103).
+- **Token `--brand`:** #0f6e6a en claro (el mismo teal que primary) y #45c2b6 en oscuro, con `--brand-foreground` (#ffffff y #08090a). Va en lo seleccionado (chips pulsados, texto de la pestaña activa y del segmento pulsado, ítem activo de la barra con su raya de 2 px, raya de la fila elegida en Escenarios y Servicios), los enlaces, los iconos (caja del icono de la página, avisos, ilustraciones de estado), el badge primary y default, la caja del edificio, los controles encendidos (checkbox, radio, switch), la barra de progreso y la selección de texto del select nativo.
+- **El lima (primary) queda solo para la acción principal de cada vista,** también fuera de la navegación.
+- **Escenarios tiene siempre una acción principal:** mientras la campaña real tiene semanas pendientes (`campaignInProgress`, función pura con tests), «Ver la campaña simulada» es la acción principal (variant default) y Recalcular le cede el sitio. Se corrige el comentario de `campaign-pending`: la situación dura mientras la campaña sigue.
+- **Datos de Escenarios:** las barras «acierta» van en `success`, como su badge en la tabla; «falla» se sigue distinguiendo por la trama. La tira de semanas va en `--brand` (`brand/70` la semana en curso). La rejilla y la franja «desconocido» de Estabilidad siguen en `--border` y `--muted`, que ahora se ven más.
+- **Cambios visibles en claro** (el resto no cambia, porque allí `--brand` es el teal de siempre): el texto de la pestaña activa y del segmento pulsado pasa a teal; la raya de la fila elegida y la tira de semanas pasan del azul marino al teal; las barras «acierta», del azul marino al verde `success`; «Ver la campaña simulada» es el botón teal sólido mientras sigue la campaña; y el botón secundario lleva un borde suave.
+- `theme-contrast.test.ts` mide `--brand` como texto sobre las superficies y sobre su tinte, `success` frente a la card y la fila elegida, y la separación entre capas en oscuro: escalón OKLCH de la card sobre el lienzo (≥ 0,05) y del popover sobre la card (≥ 0,03), y contraste del borde y del secundario (≥ 1,5 frente al lienzo y ≥ 1,3 frente a la card y la cabecera). No es un criterio WCAG, pero sin él el colapso pasaba la CI.
+
+**Motivo.** En claro la jerarquía la dan la sombra y el teal; en oscuro la sombra no se ve, y la D-105 quitó el teal sin sustituirlo. El mismo tono de marca en los dos temas hace que la web se lea igual al cambiar de tema. El lima conserva lo que pedía la D-105: escasea, y por eso el ojo va a la única acción. Esta decisión revierte en un punto el contexto de la D-105, que rechazaba el teal aclarado en filtros, pestañas, enlaces e iconos. Ese teal lo repartía por toda la interfaz; este se limita a lo seleccionado y a lo que en claro ya era teal.
+
+**Consecuencias.**
+- Revisa la D-105 (escala de superficies, neutros de la selección, lima en la navegación) y la D-114 (`--border` suave, chips pulsados en `foreground/70` en oscuro). Las dos llevan una nota.
+- El recuento del chip pulsado no cambia aquí: lo resuelve la #192 sobre `--brand`.
+- El kit de Figma (tokens DTCG) queda desfasado en el oscuro y en el token nuevo.
+- Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
 ---
 

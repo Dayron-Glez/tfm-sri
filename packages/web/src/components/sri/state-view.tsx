@@ -50,8 +50,9 @@ export function StateView({
 }: StateViewProps) {
   useReportSectionSituation(situation);
   // Sin región viva propia: los cambios de estado los anuncia QueryView en la de la web (live-region.tsx).
+  // Como en Card: el hueco del foco de sus botones va en el color de la card (D-118).
   return (
-    <Empty className="rounded-xl border border-solid bg-card px-6 py-10">
+    <Empty className="rounded-xl border border-solid bg-card px-6 py-10 [--background:var(--card)]">
       <EmptyHeader className="max-w-md">
         <EmptyMedia>{illustration}</EmptyMedia>
         <EmptyTitle ref={titleRef} tabIndex={-1} className={FOCUS_TARGET}>
@@ -229,7 +230,7 @@ export function LongTaskState({ what, description, startedAt, onCancel, titleRef
           aria-label={`Calculando ${what}`}
           className="relative h-2 w-full overflow-hidden rounded-full bg-muted"
         >
-          <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary dark:bg-muted-foreground motion-safe:animate-indeterminate motion-reduce:w-full motion-reduce:opacity-40" />
+          <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-brand motion-safe:animate-indeterminate motion-reduce:w-full motion-reduce:opacity-40" />
         </div>
         <span className="text-left text-xs text-muted-foreground">
           La primera vez puede tardar unos minutos; después sale de la caché al instante.

@@ -220,7 +220,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
                     )}
                   >
                     {current && (
-                      <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-foreground" />
+                      <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand" />
                     )}
                     <span
                       className={cn(

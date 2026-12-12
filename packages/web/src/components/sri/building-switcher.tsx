@@ -74,7 +74,7 @@ export function BuildingSwitcher({ buildings, current, offline, onSelect }: Buil
               />
             }
           >
-            <span className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-primary-foreground dark:bg-muted dark:text-foreground dark:ring-1 dark:ring-muted-foreground/70 dark:ring-inset">
+            <span className="flex aspect-square size-8 items-center justify-center rounded-md bg-brand text-brand-foreground">
               <Building2Icon className="size-4" />
             </span>
             <span className="grid flex-1 text-left leading-tight">

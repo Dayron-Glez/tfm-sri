@@ -45,6 +45,7 @@ import {
   accuracyItems,
   accuracyWeekResults,
   campaignHeader,
+  campaignInProgress,
   campaignRows,
   campaignStats,
   campaignSummary,
@@ -121,7 +122,7 @@ interface ScenariosProps extends Omit<ScenariosSectionProps, 'selection'> {
 function Scenarios({ comparison, onShowSimulation, onShowHouse, ...props }: ScenariosProps) {
   const state = scenariosState(comparison);
   // Mientras la campaña real no acaba, la acción de la vista es ver la simulada: «Recalcular» no es la principal.
-  useReportSectionSituation(!comparison.simulation && comparison.pending.length > 0 ? 'campaign-pending' : undefined);
+  useReportSectionSituation(campaignInProgress(comparison) ? 'campaign-pending' : undefined);
 
   if (state === 'no-diary') {
     return (
@@ -150,7 +151,7 @@ function Scenarios({ comparison, onShowSimulation, onShowHouse, ...props }: Scen
         description={`La primera semana se compara el ${day(first.comparedOn)}. Mientras tanto, la campaña simulada muestra el método completo.`}
         actions={
           comparison.simulation ? undefined : (
-            <Button variant="secondary" onClick={onShowSimulation}>
+            <Button onClick={onShowSimulation}>
               <FlaskConicalIcon />
               Ver la campaña simulada
             </Button>
@@ -279,7 +280,8 @@ function CampaignCard({
   onShowSimulation: () => void;
 }) {
   const header = campaignHeader(comparison, weeks);
-  const showStrip = !comparison.simulation && comparison.pending.length > 0;
+  // Mientras sigue, la tira enseña las semanas y «Ver la campaña simulada» es la acción principal.
+  const inProgress = campaignInProgress(comparison);
   return (
     <Card className="gap-0 rounded-xl py-0" role="region" aria-labelledby="campaign-title">
       <CardHead
@@ -295,7 +297,12 @@ function CampaignCard({
                 <ActivityIcon aria-hidden="true" />
                 medido
               </Badge>
-              <Button variant="secondary" size="sm" className="@max-xl:flex-1" onClick={onShowSimulation}>
+              <Button
+                variant={inProgress ? 'default' : 'secondary'}
+                size="sm"
+                className="@max-xl:flex-1"
+                onClick={onShowSimulation}
+              >
                 <FlaskConicalIcon />
                 Ver la campaña simulada
               </Button>
@@ -303,7 +310,7 @@ function CampaignCard({
           )
         }
       />
-      {showStrip && <WeekStrip weeks={weeks} />}
+      {inProgress && <WeekStrip weeks={weeks} />}
       {/* Cada cifra ocupa tres filas de la rejilla (subgrid): rótulo, valor y pie alineados entre celdas aunque uno se parta. */}
       <dl className="m-0 mt-4 grid auto-rows-auto grid-cols-2 border-t @3xl:grid-cols-4">
         {stats.map((stat, index) => (
@@ -343,8 +350,9 @@ function WeekStrip({ weeks }: { weeks: readonly CampaignWeek[] }) {
               <div key={week.key} className="flex min-w-0 flex-col gap-1">
                 <span aria-hidden="true" className="mb-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span
-                    // La semana en curso, en el neutro secundario del tablero: a medias, no apagada como la pista vacía.
-                    className={cn('block h-full', week.current ? 'bg-foreground/80' : 'bg-foreground')}
+                    // En el teal de la marca, no en blanco: es el avance de la campaña, no un dato. La semana en
+                    // curso, más tenue: a medias, no apagada como la pista vacía (D-118).
+                    className={cn('block h-full', week.current ? 'bg-brand/70' : 'bg-brand')}
                     style={{ width: `${Math.round(week.progress * 100)}%` }}
                   />
                 </span>
@@ -366,7 +374,8 @@ function WeekStrip({ weeks }: { weeks: readonly CampaignWeek[] }) {
 // ── Acierto por servicio ──────────────────────────────────────────────────────
 
 const SEGMENT_CLASSES: Record<WeekResult, string> = {
-  hit: 'bg-foreground',
+  // En success, como el badge de la tabla: en blanco era lo más brillante de la vista y se leía como interfaz (D-118).
+  hit: 'bg-success',
   // Rayado con contorno: frente a «acierta», sólido, no se distingue solo por el color.
   miss: 'bg-stripes-miss shadow-[inset_0_0_0_1px_var(--destructive-mark)]',
   unjudged: 'shadow-[inset_0_0_0_1px_var(--muted-foreground)]',
@@ -497,9 +506,7 @@ function AccuracyList({
               current && 'bg-muted hover:bg-muted',
             )}
           >
-            {current && (
-              <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-foreground" />
-            )}
+            {current && <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-brand" />}
             <span className="flex min-w-0 items-center gap-2">
               <ServiceTag size="sm">{item.serviceId}</ServiceTag>
               <span className={cn('truncate text-[13px]', current ? 'font-[590]' : 'font-[510]')}>

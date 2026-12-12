@@ -70,9 +70,9 @@ export function AppSidebar({ route, buildings, current, engine, onNavigate }: Ap
                       <SidebarMenuButton
                         isActive={active}
                         tooltip={section.title}
-                        // Una raya de 2 px, porque el tinte solo no llega a 3:1: teal en claro; en oscuro, sobre
-                        // fondo neutro, lima, el único fuera de la acción principal (D-105).
-                        className="relative data-active:bg-primary/10 data-active:text-primary data-active:before:absolute data-active:before:inset-y-2 data-active:before:left-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-sidebar-primary dark:data-active:bg-muted dark:data-active:text-foreground"
+                        // Una raya de 2 px, porque el tinte solo no llega a 3:1; en el teal de la marca en los dos
+                        // temas: el lima queda para la acción principal (D-118).
+                        className="relative data-active:bg-brand/10 data-active:text-brand data-active:before:absolute data-active:before:inset-y-2 data-active:before:left-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-brand"
                         render={
                           <a
                             href={sectionHref(section.id)}

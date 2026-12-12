@@ -1,6 +1,5 @@
-// Un chip de filtro con su recuento: pulsado, rebota y queda en primario (en
-// oscuro, en neutros: el lima solo marca la acción principal, D-105). Lo usan
-// la tabla de unidades del resumen y los filtros del edificio.
+// Un chip de filtro con su recuento: pulsado, rebota y queda en el teal de la
+// marca (D-118). Lo usan la tabla de unidades del resumen y los filtros del edificio.
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from 'cn';
@@ -21,8 +20,7 @@ export function FilterChip({ pressed, count, onClick, children }: FilterChipProp
       aria-pressed={pressed}
       className={cn(
         'motion-safe:aria-pressed:animate-chip-pop',
-        pressed &&
-          'border-primary bg-primary/10 text-primary hover:bg-primary/15 dark:border-foreground/70 dark:bg-muted dark:text-foreground dark:hover:bg-muted',
+        pressed && 'border-brand bg-brand/10 text-brand hover:bg-brand/15',
       )}
       onClick={onClick}
     >

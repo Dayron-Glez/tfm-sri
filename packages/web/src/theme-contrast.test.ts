@@ -116,6 +116,9 @@ const SURFACES = [
 const TEXT_PAIRS: readonly Pair[] = [
   ...SURFACES.map((surface) => ['foreground', surface] as const),
   ...SURFACES.map((surface) => ['muted-foreground', surface] as const),
+  // El teal de la marca: lo seleccionado, los enlaces y los iconos (D-118).
+  ...['background', 'card', 'popover', 'canvas', 'muted', 'sidebar'].map((surface) => ['brand', surface] as const),
+  ['brand-foreground', 'brand'],
   // Los estados y lo simulado van como texto sobre las superficies de contenido.
   ...['destructive', 'success', 'warning', 'info', 'simulated'].flatMap((state) =>
     ['background', 'card', 'popover', 'canvas', 'muted'].map((surface) => [state, surface] as const),
@@ -153,17 +156,20 @@ const FOCUS_PAIRS: readonly Pair[] = [
   ['muted-foreground', 'muted'],
   // El borde de campos y toggles, que identifica el control.
   ...['background', 'card', 'popover', 'canvas', 'sidebar'].map((surface) => ['input', surface] as const),
-  // El borde de lo seleccionado: la pestaña activa (muted-foreground, sobre muted), los toggles y
-  // los chips pulsados en claro (primary y simulated) y la raya del ítem activo de la barra lateral.
-  ['primary', 'background'],
-  ['primary', 'sidebar'],
+  // El borde de lo seleccionado: los chips pulsados y la raya de la fila elegida (brand), la raya del
+  // ítem activo de la barra lateral (brand) y el segmento «Simulación» pulsado (simulated).
+  ['brand', 'background'],
+  ['brand', 'card'],
+  ['brand', 'sidebar'],
   ['simulated', 'sidebar'],
-  ['sidebar-primary', 'muted', 'oscuro'],
   // Los contornos de las casillas «inferible» y «sin datos» sobre la card.
   ['cls', 'card'],
   // El icono del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
   ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),
-  // El contorno y las rayas de «falla» en el acierto por servicio, sobre la card y la fila elegida.
+  // «Acierta» (sólido) y el contorno y las rayas de «falla» en el acierto por servicio, sobre la card y
+  // la fila elegida.
+  ['success', 'card'],
+  ['success', 'muted'],
   ['destructive-mark', 'card'],
   ['destructive-mark', 'muted'],
   // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
@@ -205,6 +211,18 @@ const MIXED_TEXT_PAIRS: ReadonlyArray<
     over: surface,
     theme: 'oscuro' as const,
   })),
+  // Lo seleccionado en teal: el chip pulsado (y su hover), el ítem activo de la barra y el badge primary.
+  ...[
+    { alpha: 0.1, over: 'card' },
+    { alpha: 0.15, over: 'card' },
+    { alpha: 0.1, over: 'sidebar' },
+  ].map(({ alpha, over }) => ({
+    name: `brand sobre su tinte al ${Math.round(alpha * 100)} % en ${over}`,
+    text: 'brand',
+    mark: 'brand',
+    alpha,
+    over,
+  })),
   {
     name: 'texto del botón outline al pasar por encima',
     text: 'foreground',
@@ -236,8 +254,8 @@ const STATE_PAIRS: readonly StatePair[] = [
     over: surface,
     against: surface,
   })),
-  // En oscuro, el borde muted-foreground/70 de los seleccionados (tabs, field,
-  // badge primary) sobre su fondo muted, frente a lo que lo rodea.
+  // En oscuro, el borde muted-foreground/70 de los seleccionados (pestañas y segmentados)
+  // sobre su fondo muted, frente a lo que lo rodea.
   ...['accent', 'card', 'popover'].map((surface) => ({
     name: `borde del seleccionado frente a ${surface}`,
     mark: 'muted-foreground',
@@ -246,8 +264,8 @@ const STATE_PAIRS: readonly StatePair[] = [
     against: surface,
     theme: 'oscuro' as const,
   })),
-  // El borde foreground/70 de los toggles pulsados y, en oscuro, de los chips pulsados, que se
-  // pinta sobre su relleno muted, frente a la card y la barra lateral donde van.
+  // El borde foreground/70 de los toggles outline pulsados, que se pinta sobre su relleno muted,
+  // frente a la card y la barra lateral donde van.
   ...['card', 'sidebar'].map((surface) => ({
     name: `borde del toggle o chip pulsado frente a ${surface}`,
     mark: 'foreground',
@@ -266,14 +284,52 @@ const STATE_PAIRS: readonly StatePair[] = [
     theme: 'oscuro' as const,
   })),
   {
-    name: 'raya del ítem activo de la barra lateral frente a su tinte primary/10',
-    mark: 'primary',
+    name: 'raya del ítem activo de la barra lateral frente a su tinte brand/10',
+    mark: 'brand',
     alpha: 0.1,
     over: 'sidebar',
-    against: 'sidebar-primary',
-    theme: 'claro',
+    against: 'brand',
   },
 ];
+
+/**
+ * Separación entre capas en oscuro, donde la sombra no se ve (D-118): no es un criterio WCAG,
+ * pero sin él las capas vuelven a quedarse en dos grises casi iguales y pasan la CI.
+ */
+const DARK_LAYERS: ReadonlyArray<{
+  readonly name: string;
+  readonly upper: string;
+  readonly lower: string;
+  readonly minimumLightnessStep?: number;
+  readonly minimumRatio?: number;
+}> = [
+  // Lo que más se ve de una capa es su luminosidad: OKLCH la mide como la percibe el ojo.
+  { name: 'la card sobre el lienzo', upper: 'card', lower: 'canvas', minimumLightnessStep: 0.05 },
+  { name: 'el popover sobre la card', upper: 'popover', lower: 'card', minimumLightnessStep: 0.03 },
+  // El borde de la card se pinta por fuera, sobre el lienzo, y también separa las filas dentro de ella.
+  { name: 'el borde de la card frente al lienzo', upper: 'border', lower: 'canvas', minimumRatio: 1.5 },
+  { name: 'el borde frente a la card', upper: 'border', lower: 'card', minimumRatio: 1.3 },
+  { name: 'el botón secundario frente a la card', upper: 'secondary', lower: 'card', minimumRatio: 1.3 },
+  { name: 'el botón secundario frente a la cabecera', upper: 'secondary', lower: 'background', minimumRatio: 1.3 },
+];
+
+describe('capas del tema oscuro', () => {
+  const tokens = new Map([...readTokens(':root'), ...readTokens('.dark')]);
+  const color = (token: string) => {
+    const value = tokens.get(token);
+    if (value === undefined) throw new Error(`falta --${token} en .dark`);
+    return value;
+  };
+
+  it.each(DARK_LAYERS)('$name se distingue', ({ upper, lower, minimumLightnessStep, minimumRatio }) => {
+    if (minimumLightnessStep !== undefined) {
+      expect(hexToOklch(color(upper))[0] - hexToOklch(color(lower))[0]).toBeGreaterThanOrEqual(minimumLightnessStep);
+    }
+    if (minimumRatio !== undefined) {
+      expect(contrastRatio(color(upper), color(lower))).toBeGreaterThanOrEqual(minimumRatio);
+    }
+  });
+});
 
 describe.each<[Theme, string]>([
   ['claro', ':root'],

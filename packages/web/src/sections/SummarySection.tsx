@@ -274,8 +274,8 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
 function InsightIcon({ kind }: { kind: Insight['kind'] }) {
   const { Icon, className } =
     kind === 'best'
-      ? // En oscuro, neutro como el ico-box del lienzo: el primario queda para la acción principal.
-        { Icon: LightbulbIcon, className: 'bg-primary/10 text-primary dark:bg-muted dark:text-foreground' }
+      ? // En el teal de la marca, como la caja del icono de la página: el lima queda para la acción principal (D-118).
+        { Icon: LightbulbIcon, className: 'bg-brand/10 text-brand' }
       : kind === 'unknown'
         ? { Icon: CircleHelpIcon, className: 'bg-muted text-muted-foreground' }
         : { Icon: FlaskConicalIcon, className: 'bg-simulated/10 text-simulated' };

@@ -98,7 +98,7 @@ export function App() {
           )}
           <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
             <div className="flex items-center gap-3">
-              <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-primary sm:flex dark:border-muted-foreground/70 dark:bg-muted dark:text-foreground">
+              <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-brand sm:flex">
                 <section.icon className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">

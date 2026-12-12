@@ -71,6 +71,14 @@ export function scenariosState(comparison: ComparisonResponse): ScenariosState {
   return comparison.pending.length > 0 ? 'pending' : 'no-diary';
 }
 
+/**
+ * La campaña de la base real sigue en marcha: le quedan semanas por cerrar. Mientras tanto, la
+ * acción principal de la vista es ver la campaña simulada y «Recalcular» le cede el sitio (D-105, D-118).
+ */
+export function campaignInProgress(comparison: ComparisonResponse): boolean {
+  return !comparison.simulation && comparison.pending.length > 0;
+}
+
 /** Las filas de la campaña de esta base: en la real, sin las que usan datos simulados (D-28). */
 export function campaignRows(comparison: ComparisonResponse): Row[] {
   return comparison.simulation ? comparison.rows : comparison.rows.filter((row) => !row.simulated);
