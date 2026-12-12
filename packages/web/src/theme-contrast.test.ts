@@ -153,7 +153,8 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
   ['muted-foreground', 'muted'],
-  // El borde de campos y toggles, que identifica el control.
+  // El borde de campos y toggles, que identifica el control. input sobre canvas es también el thumb de
+  // la barra de scroll de la página (D-120).
   ...['background', 'card', 'popover', 'canvas', 'sidebar'].map((surface) => ['input', surface] as const),
   // El borde de lo seleccionado: los chips pulsados y la raya de la fila elegida (brand), la raya del
   // ítem activo de la barra lateral (brand) y el segmento «Simulación» pulsado (simulated).
