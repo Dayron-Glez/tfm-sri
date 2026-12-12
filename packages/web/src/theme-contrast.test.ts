@@ -219,11 +219,14 @@ const MIXED_TEXT_PAIRS: ReadonlyArray<
     over: surface,
     theme: 'oscuro' as const,
   })),
-  // Lo seleccionado en teal: el chip pulsado (y su hover), el ítem activo de la barra y el badge primary.
+  // Lo seleccionado en teal: el chip pulsado (y su hover), el ítem activo de la barra, el badge primary y
+  // el periodo rápido vigente del selector de la ventana (y su hover), que va en el popover.
   ...[
     { alpha: 0.1, over: 'card' },
     { alpha: 0.15, over: 'card' },
     { alpha: 0.1, over: 'sidebar' },
+    { alpha: 0.1, over: 'popover' },
+    { alpha: 0.15, over: 'popover' },
   ].map(({ alpha, over }) => ({
     name: `brand sobre su tinte al ${Math.round(alpha * 100)} % en ${over}`,
     text: 'brand',

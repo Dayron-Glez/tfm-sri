@@ -32,6 +32,8 @@ interface SiteHeaderProps {
   buildingId: string | undefined;
   /** Su nombre legible, que es lo que enseña la miga (D-108). */
   buildingName: string | undefined;
+  /** Su zona horaria: «hoy» y los periodos rápidos del selector van en la hora del edificio. */
+  timeZone: string | undefined;
   refreshing: boolean;
   /** default salvo que la sección enseñe su propia acción principal (recalc-view.ts). */
   recalcVariant: RecalcVariant;
@@ -56,6 +58,7 @@ export function SiteHeader({
   route,
   buildingId,
   buildingName,
+  timeZone,
   refreshing,
   recalcVariant,
   recalcBlocked,
@@ -112,6 +115,8 @@ export function SiteHeader({
         {section.scope === undefined ? (
           <PeriodPicker
             period={{ from: route.from, to: route.to }}
+            database={route.database}
+            timeZone={timeZone}
             onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
           />
         ) : (

@@ -107,6 +107,7 @@ export function App() {
             route={route}
             buildingId={current?.id}
             buildingName={current?.name}
+            timeZone={current?.timezone}
             refreshing={recalculate.isPending}
             recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
             recalcBlocked={recalcBlockedReason(

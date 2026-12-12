@@ -6,6 +6,7 @@ import {
   lastSelectableDay,
   latestPickableDay,
   matchingPreset,
+  monthsCaption,
   nextRange,
   periodPresets,
   periodToRange,
@@ -149,5 +150,13 @@ describe('rango del calendario', () => {
       expect(date.getHours()).toBe(0);
       expect(dateToDay(date)).toBe(day);
     }
+  });
+});
+
+describe('meses del calendario', () => {
+  it('dice los meses que se ven, con el año', () => {
+    expect(monthsCaption(new Date(2026, 10, 1), 2)).toBe('noviembre y diciembre de 2026');
+    expect(monthsCaption(new Date(2026, 11, 1), 2)).toBe('diciembre de 2026 y enero de 2027');
+    expect(monthsCaption(new Date(2026, 11, 1), 1)).toBe('diciembre de 2026');
   });
 });

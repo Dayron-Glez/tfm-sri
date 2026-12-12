@@ -157,3 +157,12 @@ export function dateToDay(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/** «noviembre y diciembre de 2026», lo que se anuncia al cambiar de mes. */
+export function monthsCaption(first: Date, months: number): string {
+  const format = (date: Date, options: Intl.DateTimeFormatOptions) => date.toLocaleString('es-ES', options);
+  if (months === 1) return format(first, { month: 'long', year: 'numeric' });
+  const second = new Date(first.getFullYear(), first.getMonth() + 1, 1);
+  const sameYear = first.getFullYear() === second.getFullYear();
+  return `${format(first, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' })} y ${format(second, { month: 'long', year: 'numeric' })}`;
+}
