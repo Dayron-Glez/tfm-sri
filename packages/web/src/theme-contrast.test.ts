@@ -118,6 +118,7 @@ const TEXT_PAIRS: readonly Pair[] = [
   ...SURFACES.map((surface) => ['muted-foreground', surface] as const),
   // El teal de la marca: lo seleccionado, los enlaces y los iconos (D-118).
   ...['background', 'card', 'popover', 'canvas', 'muted', 'sidebar'].map((surface) => ['brand', surface] as const),
+  // También el recuento de un chip pulsado, una insignia bg-brand (#192).
   ['brand-foreground', 'brand'],
   // Los estados y lo simulado van como texto sobre las superficies de contenido.
   ...['destructive', 'success', 'warning', 'info', 'simulated'].flatMap((state) =>
@@ -138,8 +139,6 @@ const TEXT_PAIRS: readonly Pair[] = [
   ['chart-2-ink', 'chart-2'],
   // La casilla «con regla» de la clasificación.
   ['cls-foreground', 'cls'],
-  // El recuento de un chip pulsado en oscuro.
-  ['foreground', 'input', 'oscuro'],
 ];
 
 /** [marca, fondo] de lo que no es texto pero tiene que verse (3:1). */
@@ -191,9 +190,14 @@ interface StatePair {
 /**
  * Texto sobre una mezcla: `text` sobre `mark`/`alpha` pintada encima de `over`
  * (las casillas de la clasificación: el tinte del 55 % y las dos rayas del parcial).
+ * Si el control tiene un relleno translúcido, `fill` va entre `over` y la marca.
  */
 const MIXED_TEXT_PAIRS: ReadonlyArray<
-  { readonly name: string; readonly text: string } & Omit<StatePair, 'name' | 'against'>
+  {
+    readonly name: string;
+    readonly text: string;
+    readonly fill?: { readonly mark: string; readonly alpha: number };
+  } & Omit<StatePair, 'name' | 'against'>
 > = [
   ...[0.55, 0.42, 0.14].map((alpha) => ({
     name: `foreground sobre cls al ${Math.round(alpha * 100)} % en la card`,
@@ -222,6 +226,22 @@ const MIXED_TEXT_PAIRS: ReadonlyArray<
     mark: 'brand',
     alpha,
     over,
+  })),
+  // El recuento de un chip sin pulsar, en su insignia foreground/10 sobre el chip outline (#192): en
+  // claro, background y muted al pasar por encima; en oscuro, input/20 e input/30 sobre la card.
+  ...[
+    { over: 'background', theme: 'claro' as const },
+    { over: 'muted', theme: 'claro' as const },
+    { over: 'card', fill: { mark: 'input', alpha: 0.2 }, theme: 'oscuro' as const },
+    { over: 'card', fill: { mark: 'input', alpha: 0.3 }, theme: 'oscuro' as const },
+  ].map(({ over, fill, theme }) => ({
+    name: `recuento de chip sobre ${fill === undefined ? over : `${fill.mark}/${Math.round(fill.alpha * 100)}`}`,
+    text: 'foreground',
+    mark: 'foreground',
+    alpha: 0.1,
+    over,
+    fill,
+    theme,
   })),
   {
     name: 'texto del botón outline al pasar por encima',
@@ -356,8 +376,9 @@ describe.each<[Theme, string]>([
 
   it.each(MIXED_TEXT_PAIRS.filter((pair) => inTheme(pair.theme)))(
     '$name pasa AA (4,5:1)',
-    ({ text, mark, alpha, over }) => {
-      expect(contrastRatio(color(text), mix(color(mark), color(over), alpha))).toBeGreaterThanOrEqual(4.5);
+    ({ text, mark, alpha, over, fill }) => {
+      const base = fill === undefined ? color(over) : mix(color(fill.mark), color(over), fill.alpha);
+      expect(contrastRatio(color(text), mix(color(mark), base, alpha))).toBeGreaterThanOrEqual(4.5);
     },
   );
 
