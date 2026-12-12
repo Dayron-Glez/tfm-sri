@@ -6,15 +6,19 @@ function ScrollArea({
   className,
   children,
   viewportRef,
+  viewportClassName,
   ...props
-}: ScrollAreaPrimitive.Root.Props & { viewportRef?: React.Ref<HTMLDivElement> }) {
+}: ScrollAreaPrimitive.Root.Props & { viewportRef?: React.Ref<HTMLDivElement>; viewportClassName?: string }) {
   return (
     <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn('relative', className)} {...props}>
       <ScrollAreaPrimitive.Viewport
         ref={viewportRef}
         data-slot="scroll-area-viewport"
         // Del SRI: el anillo de foco sólido de D-103, hacia dentro, porque el viewport llega al borde.
-        className="size-full rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
+        className={cn(
+          'size-full rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset',
+          viewportClassName,
+        )}
       >
         {/* Content observa el alto de los hijos: sin él, el thumb y el tabIndex se quedan como al
             montar hasta el primer scroll. Su min-width: fit-content dejaría que una tabla ancha

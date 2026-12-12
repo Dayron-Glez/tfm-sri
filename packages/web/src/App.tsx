@@ -96,10 +96,11 @@ export function App() {
       >
         Saltar al contenido
       </a>
-      {/* El documento no se desplaza: la cabecera queda fija y lo que se desplaza es el contenido de debajo (D-120). */}
-      <SidebarProvider className="h-dvh overflow-hidden">
+      {/* El documento no se desplaza: la cabecera queda fija y lo que se desplaza es el contenido de debajo
+          (D-120). Al imprimir se suelta todo, para que salga la página entera y no solo lo que se ve. */}
+      <SidebarProvider className="h-dvh overflow-hidden print:h-auto print:overflow-visible">
         <AppSidebar route={route} buildings={list} current={current} engine={engine} onNavigate={navigate} />
-        <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-canvas">
+        <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-canvas print:overflow-visible">
           <SiteHeader
             route={route}
             buildingId={current?.id}
@@ -115,7 +116,12 @@ export function App() {
             onNavigate={navigate}
             onRecalculate={() => recalculate.mutate()}
           />
-          <ScrollArea viewportRef={pageScroller} className="min-h-0 flex-1">
+          <ScrollArea
+            viewportRef={pageScroller}
+            className="min-h-0 flex-1"
+            // Base UI pone overflow: scroll en línea en el viewport: solo lo vence un !important.
+            viewportClassName="print:overflow-visible!"
+          >
             {route.database === 'sri_sim' && (
               <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
             )}
