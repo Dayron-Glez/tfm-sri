@@ -18,6 +18,7 @@ import { SectionSituationContext, useSectionSituations } from './components/sri/
 import { sectionInfo } from './components/sri/sections.ts';
 import { SimulationBanner } from './components/sri/simulation-banner.tsx';
 import { SiteHeader } from './components/sri/site-header.tsx';
+import { ScrollArea } from './components/ui/scroll-area.tsx';
 import { SidebarInset, SidebarProvider } from './components/ui/sidebar.tsx';
 import { pageTitle } from './format.ts';
 import { FOCUS_TARGET } from './lib/focus.ts';
@@ -45,15 +46,17 @@ export function App() {
   // Lo que enseñan los estados de la sección decide si «Recalcular» es la acción principal.
   const [situations, reportSituation] = useSectionSituations();
 
-  // Cada sección es una página: empieza arriba, no donde se quedó la anterior, y
-  // el foco va a su título. Si el enlace pulsado estaba en el contenido, se ha
-  // desmontado y el foco caería en el body. Al cargar la página no se mueve.
+  // Cada sección es una página: su contenido empieza arriba, no donde se quedó la
+  // anterior, y el foco va a su título. Si el enlace pulsado estaba en el
+  // contenido, se ha desmontado y el foco caería en el body. Al cargar la página
+  // no se mueve.
   const heading = useRef<HTMLHeadingElement>(null);
+  const pageScroller = useRef<HTMLDivElement>(null);
   const shownSection = useRef(route.section);
   useEffect(() => {
     if (shownSection.current === route.section) return;
     shownSection.current = route.section;
-    window.scrollTo({ top: 0 });
+    pageScroller.current?.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }, [route.section]);
 
@@ -75,9 +78,10 @@ export function App() {
       >
         Saltar al contenido
       </a>
-      <SidebarProvider>
+      {/* El documento no se desplaza: la cabecera queda fija y lo que se desplaza es el contenido de debajo (D-120). */}
+      <SidebarProvider className="h-dvh overflow-hidden">
         <AppSidebar route={route} buildings={list} current={current} engine={engine} onNavigate={navigate} />
-        <SidebarInset className="min-w-0 bg-canvas">
+        <SidebarInset className="min-h-0 min-w-0 overflow-hidden bg-canvas">
           <SiteHeader
             route={route}
             buildingId={current?.id}
@@ -93,52 +97,58 @@ export function App() {
             onNavigate={navigate}
             onRecalculate={() => recalculate.mutate()}
           />
-          {route.database === 'sri_sim' && (
-            <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
-          )}
-          <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
-            <div className="flex items-center gap-3">
-              <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-brand sm:flex">
-                <section.icon className="size-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <h1
-                  id={MAIN_HEADING_ID}
-                  ref={heading}
-                  tabIndex={-1}
-                  className={cn('text-2xl font-semibold tracking-tight', FOCUS_TARGET)}
-                >
-                  {section.title}
-                </h1>
-                <p className="text-sm text-muted-foreground">{section.description}</p>
+          <ScrollArea viewportRef={pageScroller} className="min-h-0 flex-1">
+            {route.database === 'sri_sim' && (
+              <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
+            )}
+            <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+              <div className="flex items-center gap-3">
+                <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-brand sm:flex">
+                  <section.icon className="size-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <h1
+                    id={MAIN_HEADING_ID}
+                    ref={heading}
+                    tabIndex={-1}
+                    className={cn('text-2xl font-semibold tracking-tight', FOCUS_TARGET)}
+                  >
+                    {section.title}
+                  </h1>
+                  <p className="text-sm text-muted-foreground">{section.description}</p>
+                </div>
               </div>
-            </div>
-            <div key={route.section} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
-              <QueryView query={buildings} what="la lista de edificios">
-                {() =>
-                  current === undefined ? (
-                    <p className="text-sm text-muted-foreground">No hay ningún edificio en config/edificios.</p>
-                  ) : (
-                    // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
-                    <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>
-                      <SectionContent
-                        route={route}
-                        selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
-                        timeZone={current.timezone}
-                        // El edificio por defecto es el primero de la lista: ninguno está fijado en el código.
-                        onShowDefaultBuilding={
-                          list?.[0] === undefined || list[0].id === current.id
-                            ? undefined
-                            : () => navigate({ ...route, building: undefined, serviceId: undefined, unitId: undefined })
-                        }
-                        onNavigate={navigate}
-                      />
-                    </SectionBoundary>
-                  )
-                }
-              </QueryView>
-            </div>
-          </main>
+              <div
+                key={route.section}
+                className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+              >
+                <QueryView query={buildings} what="la lista de edificios">
+                  {() =>
+                    current === undefined ? (
+                      <p className="text-sm text-muted-foreground">No hay ningún edificio en config/edificios.</p>
+                    ) : (
+                      // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
+                      <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>
+                        <SectionContent
+                          route={route}
+                          selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
+                          timeZone={current.timezone}
+                          // El edificio por defecto es el primero de la lista: ninguno está fijado en el código.
+                          onShowDefaultBuilding={
+                            list?.[0] === undefined || list[0].id === current.id
+                              ? undefined
+                              : () =>
+                                  navigate({ ...route, building: undefined, serviceId: undefined, unitId: undefined })
+                          }
+                          onNavigate={navigate}
+                        />
+                      </SectionBoundary>
+                    )
+                  }
+                </QueryView>
+              </div>
+            </main>
+          </ScrollArea>
         </SidebarInset>
       </SidebarProvider>
     </SectionSituationContext>

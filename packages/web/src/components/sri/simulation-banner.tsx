@@ -1,5 +1,7 @@
 // Con la base de simulación, toda la página es simulada: una banda bajo la
-// cabecera lo dice siempre, además de la etiqueta en cada dato (D-28).
+// cabecera lo dice siempre, además de la etiqueta en cada dato (D-28). Va al
+// principio del contenido y se va con el scroll: fija, en el móvil robaría
+// unos 100 px de alto (D-120).
 import { FlaskConicalIcon } from 'lucide-react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
