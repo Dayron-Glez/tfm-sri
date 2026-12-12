@@ -169,7 +169,8 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) gap-0 bg-sidebar p-0 text-sidebar-foreground"
+          // Se pinta con --sidebar, no con el --popover del Sheet: el hueco del foco lo sigue (D-103).
+          className="w-(--sidebar-width) gap-0 bg-sidebar p-0 text-sidebar-foreground [--background:var(--sidebar)]"
           style={
             {
               '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
