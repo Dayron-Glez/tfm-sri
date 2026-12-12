@@ -16,7 +16,6 @@ import {
   confusionMatrix,
   selectedAccuracyItem,
   levelAxisMax,
-  localDay,
   noChangesText,
   scenariosState,
   simulatedRowsInReal,
@@ -252,11 +251,6 @@ describe('semanas de la campaña', () => {
     ]);
     expect(plain(strip[2]!.items[1]!.sub)).toBe('se compara el 9 ene');
     expect(plain(strip[0]!.items[1]!.aria)).toBe('Referencia, semana 2: en curso, se compara el 12 dic');
-  });
-
-  it('el día de hoy sale en la zona del edificio', () => {
-    expect(localDay(new Date('2026-12-08T23:30:00Z'), 'Europe/Madrid')).toBe('2026-12-09');
-    expect(localDay(new Date('2026-12-08T22:30:00Z'), 'Europe/Madrid')).toBe('2026-12-08');
   });
 });
 

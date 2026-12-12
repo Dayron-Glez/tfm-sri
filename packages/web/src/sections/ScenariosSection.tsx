@@ -38,7 +38,7 @@ import { Card } from '../components/ui/card.tsx';
 import { Skeleton } from '../components/ui/skeleton.tsx';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table.tsx';
 import { useOverflowsX } from '../hooks/use-overflows-x.ts';
-import { CONFIDENCE_LABELS, formatShare } from '../format.ts';
+import { CONFIDENCE_LABELS, formatShare, localDay } from '../format.ts';
 import { placeNames, type Place } from './places.ts';
 import {
   RESULT_LABELS,
@@ -57,7 +57,6 @@ import {
   day,
   groupByPeriod,
   levelAxisMax,
-  localDay,
   noChangesText,
   scenariosState,
   selectedAccuracyItem,
