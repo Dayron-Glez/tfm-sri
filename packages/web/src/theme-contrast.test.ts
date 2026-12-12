@@ -255,6 +255,16 @@ const STATE_PAIRS: readonly StatePair[] = [
     over: 'muted',
     against: surface,
   })),
+  // El foco de un campo es un contorno pegado (borde ring más ring-1, sin hueco): por fuera lo
+  // cubren ring sobre background, card y popover; por dentro, en oscuro, linda con el relleno input/20.
+  ...['card', 'popover'].map((surface) => ({
+    name: `contorno del foco frente al relleno input/20 de un campo en ${surface}`,
+    mark: 'input',
+    alpha: 0.2,
+    over: surface,
+    against: 'ring',
+    theme: 'oscuro' as const,
+  })),
   {
     name: 'raya del ítem activo de la barra lateral frente a su tinte primary/10',
     mark: 'primary',
