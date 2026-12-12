@@ -147,6 +147,8 @@ function CalendarDayButton({
 
   return (
     <Button
+      // Sin la ref, las flechas movían el día enfocado de DayPicker, pero no el foco.
+      ref={ref}
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}
