@@ -18,7 +18,7 @@ export interface CreatedConnectors {
 }
 
 const NOT_IMPLEMENTED: Partial<Record<ConnectorType, string>> = {
-  'file-import': 'el adaptador file-import llega en la fase 6 (D-39)',
+  'file-import': 'file-import no lee en directo: sus exportaciones se importan con pnpm import-exports (D-97)',
   bacnet: 'BACnet solo tiene interfaz, sin implementación (PLAN §3.2)',
 };
 
