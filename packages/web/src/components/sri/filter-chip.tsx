@@ -26,10 +26,13 @@ export function FilterChip({ pressed, count, onClick, children }: FilterChipProp
     >
       {children}
       {count !== undefined && (
+        // Una insignia con relleno propio: en muted, la píldora no se distinguía del chip y el número,
+        // gris junto a una etiqueta en foreground, apenas se leía (#192). foreground/10 es translúcido
+        // para que siga separándose del chip también sobre su hover.
         <span
           className={cn(
-            'rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums',
-            pressed && 'dark:bg-input dark:text-foreground',
+            'rounded-full px-1.5 text-xs tabular-nums',
+            pressed ? 'bg-brand text-brand-foreground' : 'bg-foreground/10 text-foreground',
           )}
         >
           {count}
