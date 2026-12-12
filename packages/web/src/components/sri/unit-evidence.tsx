@@ -39,7 +39,7 @@ export interface Period {
 interface UnitEvidenceProps {
   evidence: ServiceEvidence;
   unitId: string;
-  /** En la página, a dos columnas y con las figuras sin card; en el panel, en una y como cards. */
+  /** En la página, «Por qué» y la escalera lado a lado y las figuras sin card; en el panel, en una columna y como cards. */
   variant: 'page' | 'panel';
   /** Los nombres del perfil, para las series y la nota de datos. */
   places: ReadonlyMap<string, Place>;
@@ -99,51 +99,57 @@ export function UnitEvidence({ evidence, unitId, variant, places, onWiden }: Uni
         </section>
       )}
 
-      <div className={page ? 'grid items-start gap-6 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : 'contents'}>
-        <div className={cn('flex min-w-0 flex-col gap-5', enter(2).className)} style={enter(2).style}>
-          <Why unit={unit} />
-          <Ladder evidence={evidence} level={level} />
-        </div>
-
-        <section
-          className={cn('flex min-w-0 flex-col gap-3.5', enter(3).className)}
-          style={enter(3).style}
-          aria-labelledby={`daily-${unitId}`}
-        >
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <h3 id={`daily-${unitId}`} className={HEADING}>
-              Evidencia por días
-            </h3>
-            <span className={META}>
-              {shortPeriodLabel(evidence)} · {formatDays(evidence.days, evidence.simulation)}
-            </span>
-          </div>
-          {groups.length === 0 ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-              <InboxIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              Esta unidad no tiene series propias que dibujar.
-            </div>
-          ) : (
-            <div
-              className={
-                page
-                  ? 'flex flex-col divide-y [&>*]:py-3.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
-                  : 'flex flex-col gap-3'
-              }
-            >
-              {groups.map((group) => (
-                <DailyChart
-                  key={group.key}
-                  group={group}
-                  databaseIsSimulation={evidence.simulation}
-                  unitOrigin={origin}
-                  framed={!page}
-                />
-              ))}
-            </div>
-          )}
-        </section>
+      {/* En la página, la evidencia por días va debajo, a todo el ancho: a su lado, su tabla no cabía (D-119). */}
+      <div
+        className={cn(
+          page ? 'grid items-start gap-6 @2xl:grid-cols-2' : 'flex flex-col gap-5',
+          '[&>*]:min-w-0',
+          enter(2).className,
+        )}
+        style={enter(2).style}
+      >
+        <Why unit={unit} />
+        <Ladder evidence={evidence} level={level} />
       </div>
+
+      <section
+        className={cn('flex min-w-0 flex-col gap-3.5', enter(3).className)}
+        style={enter(3).style}
+        aria-labelledby={`daily-${unitId}`}
+      >
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <h3 id={`daily-${unitId}`} className={HEADING}>
+            Evidencia por días
+          </h3>
+          <span className={META}>
+            {shortPeriodLabel(evidence)} · {formatDays(evidence.days, evidence.simulation)}
+          </span>
+        </div>
+        {groups.length === 0 ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+            <InboxIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            Esta unidad no tiene series propias que dibujar.
+          </div>
+        ) : (
+          <div
+            className={
+              page
+                ? 'flex flex-col divide-y [&>*]:py-3.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
+                : 'flex flex-col gap-3'
+            }
+          >
+            {groups.map((group) => (
+              <DailyChart
+                key={group.key}
+                group={group}
+                databaseIsSimulation={evidence.simulation}
+                unitOrigin={origin}
+                framed={!page}
+              />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -365,26 +371,57 @@ function Ladder({ evidence, level }: { evidence: ServiceEvidence; level: number 
   );
 }
 
-/** La forma de la evidencia mientras carga. */
-export function EvidenceSkeleton() {
+/**
+ * La forma de la evidencia mientras carga, la misma que la cargada para que no
+ * salte: la franja de cifras, «Por qué» y la escalera (lado a lado en la
+ * página) y la gráfica por días a todo el ancho.
+ */
+export function EvidenceSkeleton({ variant }: { variant: 'page' | 'panel' }) {
+  const page = variant === 'page';
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
-        <Skeleton className="h-14 w-21 rounded-md" />
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-3.5 w-3/5" />
-          <Skeleton className="h-3.5 w-1/3" />
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-3 border-y">
+        {[0, 1, 2].map((index) => (
+          <div
+            key={index}
+            className={cn('flex flex-col gap-2 py-3.5', index > 0 && 'border-l pl-4', index < 2 && 'pr-4')}
+          >
+            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="h-6 w-1/2" />
+          </div>
+        ))}
+      </div>
+      <div className={page ? 'grid items-start gap-6 @2xl:grid-cols-2' : 'flex flex-col gap-5'}>
+        <div className="flex flex-col gap-2.5">
+          <Skeleton className="h-4 w-16" />
+          <div className="flex flex-col divide-y rounded-xl border">
+            {[0, 1].map((index) => (
+              <div key={index} className="flex flex-col gap-2 px-4 py-3">
+                <Skeleton className="h-3.5 w-3/5" />
+                <Skeleton className="h-3 w-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <Skeleton className="h-4 w-36" />
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="flex items-center gap-3 px-2 py-1">
+              <Skeleton className="size-6 rounded-full" />
+              <Skeleton className="h-3.5 flex-1" />
+            </div>
+          ))}
         </div>
       </div>
-      <Skeleton className="h-10 w-full rounded-lg" />
-      <Skeleton className="h-10 w-11/12 rounded-lg" />
-      <Skeleton className="h-10 w-5/6 rounded-lg" />
-      <div className="flex flex-col gap-3 rounded-xl border p-4">
-        <Skeleton className="h-3.5 w-2/5" />
-        <div className="flex h-36 items-end gap-2.5 border-b">
-          {[45, 70, 55, 85, 40, 60, 75].map((height) => (
-            <Skeleton key={height} className="flex-1" style={{ height: `${height}%` }} />
-          ))}
+      <div className="flex flex-col gap-3.5">
+        <Skeleton className="h-4 w-2/5" />
+        <div className={cn('flex flex-col gap-3', !page && 'rounded-xl border p-4')}>
+          <Skeleton className="h-3.5 w-1/3" />
+          <div className="flex h-56 items-end gap-2.5 border-b">
+            {[45, 70, 55, 85, 40, 60, 75].map((height) => (
+              <Skeleton key={height} className="flex-1" style={{ height: `${height}%` }} />
+            ))}
+          </div>
         </div>
       </div>
     </div>

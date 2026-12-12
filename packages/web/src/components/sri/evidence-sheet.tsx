@@ -117,7 +117,11 @@ function SheetEvidence({
 }) {
   const evidence = useQuery(serviceEvidenceQuery(selection, row.serviceId));
   return (
-    <QueryView query={evidence} what={`la evidencia de ${row.serviceId}`} skeleton={<EvidenceSkeleton />}>
+    <QueryView
+      query={evidence}
+      what={`la evidencia de ${row.serviceId}`}
+      skeleton={<EvidenceSkeleton variant="panel" />}
+    >
       {(value) => (
         <UnitEvidence evidence={value} unitId={row.unitId} variant="panel" places={places} onWiden={onWiden} />
       )}
