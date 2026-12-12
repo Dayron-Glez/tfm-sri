@@ -21,7 +21,8 @@ import { SiteHeader } from './components/sri/site-header.tsx';
 import { ScrollArea } from './components/ui/scroll-area.tsx';
 import { SidebarInset, SidebarProvider } from './components/ui/sidebar.tsx';
 import { pageTitle } from './format.ts';
-import { FOCUS_TARGET } from './lib/focus.ts';
+import { FOCUS_TARGET, scrollBehavior } from './lib/focus.ts';
+import { scrollTopForKey } from './lib/page-scroll.ts';
 import { formatHash, useHashRoute, type HashRoute } from './routing/hash-route.ts';
 import { BuildingSection } from './sections/BuildingSection.tsx';
 import { DataSection } from './sections/DataSection.tsx';
@@ -59,6 +60,23 @@ export function App() {
     pageScroller.current?.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }, [route.section]);
+
+  // El documento ya no tiene scroll: con el foco en el body (al cargar, o tras un clic en la cabecera),
+  // AvPág, las flechas y Espacio no moverían nada. La primera de esas teclas desplaza el contenido y le
+  // pasa el foco, y las siguientes ya las atiende el navegador (D-120). Al cargar el foco no se mueve.
+  useEffect(() => {
+    function scrollContentFromBody(event: KeyboardEvent) {
+      const viewport = pageScroller.current;
+      if (viewport === null || event.defaultPrevented || event.target !== document.body) return;
+      const top = scrollTopForKey(event, viewport);
+      if (top === undefined) return;
+      event.preventDefault();
+      viewport.focus({ preventScroll: true });
+      viewport.scrollTo({ top, behavior: scrollBehavior() });
+    }
+    document.addEventListener('keydown', scrollContentFromBody);
+    return () => document.removeEventListener('keydown', scrollContentFromBody);
+  }, []);
 
   useEffect(() => {
     document.title = pageTitle(section.title, current?.name);
