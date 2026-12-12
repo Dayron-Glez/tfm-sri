@@ -1929,6 +1929,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 **Consecuencias.**
 - La CLI del motor sigue diciendo «faltan datos» en su listado de aplicabilidad: es otra superficie y no la cambia esta issue.
+  - *12/12/2026 (#186):* la CLI también dice «sin datos».
 - Lo hace la web; la API y el motor no cambian.
 - No cambian las reglas, los umbrales ni `reglas-v1`.
 
