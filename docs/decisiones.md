@@ -1535,6 +1535,8 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - La hora que se repite al atrasar el reloj llega dos veces en la exportación; la segunda vez de un mismo equipo se lee con el desfase de invierno.
 - El nombre del script no puede ser `pnpm import`: es un comando propio de pnpm y borra el lockfile.
 
+*10/12/2026 (#182):* la API dice qué instalaciones tienen respaldo (`fileBackup` en la vista de instalación del edificio). Si la única instalación caída lo tiene, el aviso de Datos añade «Los huecos se pueden rellenar importando sus exportaciones: `pnpm import-exports`». El texto no nombra FusionSolar: la web no conoce marcas, y el respaldo lo decide el perfil.
+
 ---
 
 ## 05/12/2026 — Herramientas de resultados de la fase 7

@@ -59,6 +59,8 @@ export const ZoneViewSchema = z
  * - `metrics`: lo que mide, según sus mapas; vacío si no tiene series propias.
  * - `name`: el nombre legible del perfil («Calefactor del baño»), o null si
  *   basta el del tipo (D-108).
+ * - `fileBackup`: sus huecos se pueden rellenar importando exportaciones con
+ *   `pnpm import-exports` (D-97).
  */
 export const InstallationViewSchema = z
   .object({
@@ -70,6 +72,7 @@ export const InstallationViewSchema = z
     origin: OriginSchema,
     connected: z.boolean(),
     declarative: z.boolean(),
+    fileBackup: z.boolean(),
     metrics: z.array(MetricSchema),
   })
   .strict();

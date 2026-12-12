@@ -412,6 +412,8 @@ export interface SourceAlert {
   cause: DownCause | null;
   title: string;
   text: string;
+  /** Sus huecos se pueden rellenar importando exportaciones (D-97); solo con una instalación caída. */
+  backup: boolean;
 }
 
 const CAUSE_TEXTS: Record<DownCause, string> = {
@@ -459,6 +461,7 @@ export function sourceAlert(
       cause: causes.size === 1 ? (cause ?? null) : null,
       title: `${down.length} instalaciones sin datos`,
       text: `${listPhrase(down.map((item) => item.place.label))}.`,
+      backup: false,
     };
   }
   const empty = row.series.filter((item) => item.samples === 0).length;
@@ -482,6 +485,7 @@ export function sourceAlert(
         ? `${row.name}: sin ningún dato`
         : `${row.name}: sin datos desde el ${formatInstantDay(row.newestAt, timeZone)}`,
     text: `${why} ${lastDataText(row, timeZone)}${affects}`,
+    backup: detail.installations.some((installation) => installation.id === row.id && installation.fileBackup),
   };
 }
 

@@ -16,6 +16,7 @@ const installation = (
   origin: 'measured' as const,
   connected: true,
   declarative: false,
+  fileBackup: false,
   metrics: [],
 });
 
