@@ -60,6 +60,9 @@ export function PeriodPicker({ period, database, timeZone, onChange }: PeriodPic
   const [open, setOpen] = useState(false);
   // El rango que se está marcando; se reinicia al abrir con el periodo vigente.
   const [draft, setDraft] = useState<DayRange | undefined>();
+  // Cada apertura monta el calendario de nuevo (con su mes y su foco iniciales); al cerrar no, porque su
+  // autoFocus le quitaría el foco al disparador mientras el panel se va.
+  const [openings, setOpenings] = useState(0);
   const activePreset = useRef<HTMLButtonElement>(null);
 
   const today = localDay(new Date(), timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -98,7 +101,9 @@ export function PeriodPicker({ period, database, timeZone, onChange }: PeriodPic
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setDraft(periodToRange(period, today));
+        if (!next) return;
+        setDraft(periodToRange(period, today));
+        setOpenings((count) => count + 1);
       }}
     >
       {/* En el móvil, solo el icono: el periodo lo dicen la etiqueta del botón y el panel al abrirlo. */}
@@ -156,7 +161,7 @@ export function PeriodPicker({ period, database, timeZone, onChange }: PeriodPic
           <form onSubmit={apply} className="flex flex-col">
             {draft !== undefined && (
               <Calendar
-                key={open ? 'open' : 'closed'}
+                key={openings}
                 mode="range"
                 locale={es}
                 weekStartsOn={1}
