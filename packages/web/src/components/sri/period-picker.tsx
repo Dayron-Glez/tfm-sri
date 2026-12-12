@@ -17,11 +17,12 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { addDays, localDay, shortPeriodLabel } from '@/format';
+import { addDays, shortPeriodLabel } from '@/format';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from 'cn';
 import { useAnnounce } from './live-region';
 import {
+  buildingToday,
   dateToDay,
   dayToDate,
   lastSelectableDay,
@@ -65,7 +66,7 @@ export function PeriodPicker({ period, database, timeZone, onChange }: PeriodPic
   const [openings, setOpenings] = useState(0);
   const activePreset = useRef<HTMLButtonElement>(null);
 
-  const today = localDay(new Date(), timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const today = buildingToday(new Date(), timeZone);
   const presets = periodPresets(today);
   const active = matchingPreset(period, today);
   const label = periodTriggerLabel(period, today);

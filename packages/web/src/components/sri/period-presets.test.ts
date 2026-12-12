@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_WINDOW_DAYS,
+  buildingToday,
   dateToDay,
   dayToDate,
   lastSelectableDay,
@@ -66,6 +67,13 @@ describe('periodos rápidos', () => {
         expect(rangeProblem(periodToRange(window, today), 'sri_real', today)).toBeUndefined();
       }
     }
+  });
+});
+
+describe('hoy', () => {
+  it('en la zona del edificio, no en la del navegador', () => {
+    expect(buildingToday(new Date('2026-12-08T23:30:00Z'), 'Europe/Madrid')).toBe('2026-12-09');
+    expect(buildingToday(new Date('2026-12-09T04:30:00Z'), 'America/New_York')).toBe('2026-12-08');
   });
 });
 

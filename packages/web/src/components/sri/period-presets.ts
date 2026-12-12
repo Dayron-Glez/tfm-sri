@@ -4,7 +4,7 @@
 // calendario los días que la API rechazaría, en vez de dejar elegirlos y
 // enseñar el error después.
 import type { ApiDatabase } from '@sri/shared/api';
-import { addDays, formatDays, periodLabel, shortPeriodLabel } from '../../format.ts';
+import { addDays, formatDays, localDay, periodLabel, shortPeriodLabel } from '../../format.ts';
 
 /** Lo que va en el hash; sin fechas, los últimos 7 días, que se mueven cada día. */
 export interface Period {
@@ -31,6 +31,11 @@ export interface PeriodPreset {
   /** Lo que se guarda en el hash: fechas fijas, salvo el de por defecto. */
   period: Period;
   window: DayWindow;
+}
+
+/** Hoy en la zona del edificio; sin ella (la lista de edificios aún carga), en la del navegador. */
+export function buildingToday(now: Date, timeZone: string | undefined): string {
+  return localDay(now, timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
 
 const DEFAULT_WINDOW_DAYS = 7;
