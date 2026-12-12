@@ -275,6 +275,45 @@ const STATE_PAIRS: readonly StatePair[] = [
   },
 ];
 
+/**
+ * Separación entre capas en oscuro, donde la sombra no se ve (D-117): no es un criterio WCAG,
+ * pero sin él las capas vuelven a quedarse en dos grises casi iguales y pasan la CI.
+ */
+const DARK_LAYERS: ReadonlyArray<{
+  readonly name: string;
+  readonly upper: string;
+  readonly lower: string;
+  readonly minimumLightnessStep?: number;
+  readonly minimumRatio?: number;
+}> = [
+  // Lo que más se ve de una capa es su luminosidad: OKLCH la mide como la percibe el ojo.
+  { name: 'la card sobre el lienzo', upper: 'card', lower: 'canvas', minimumLightnessStep: 0.05 },
+  { name: 'el popover sobre la card', upper: 'popover', lower: 'card', minimumLightnessStep: 0.03 },
+  // El borde de la card se pinta por fuera, sobre el lienzo, y también separa las filas dentro de ella.
+  { name: 'el borde de la card frente al lienzo', upper: 'border', lower: 'canvas', minimumRatio: 1.5 },
+  { name: 'el borde frente a la card', upper: 'border', lower: 'card', minimumRatio: 1.3 },
+  { name: 'el botón secundario frente a la card', upper: 'secondary', lower: 'card', minimumRatio: 1.3 },
+  { name: 'el botón secundario frente a la cabecera', upper: 'secondary', lower: 'background', minimumRatio: 1.3 },
+];
+
+describe('capas del tema oscuro', () => {
+  const tokens = new Map([...readTokens(':root'), ...readTokens('.dark')]);
+  const color = (token: string) => {
+    const value = tokens.get(token);
+    if (value === undefined) throw new Error(`falta --${token} en .dark`);
+    return value;
+  };
+
+  it.each(DARK_LAYERS)('$name se distingue', ({ upper, lower, minimumLightnessStep, minimumRatio }) => {
+    if (minimumLightnessStep !== undefined) {
+      expect(hexToOklch(color(upper))[0] - hexToOklch(color(lower))[0]).toBeGreaterThanOrEqual(minimumLightnessStep);
+    }
+    if (minimumRatio !== undefined) {
+      expect(contrastRatio(color(upper), color(lower))).toBeGreaterThanOrEqual(minimumRatio);
+    }
+  });
+});
+
 describe.each<[Theme, string]>([
   ['claro', ':root'],
   ['oscuro', '.dark'],
