@@ -2031,6 +2031,23 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - El kit de Figma (tokens DTCG) queda desfasado en el oscuro y en el token nuevo.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
+
+### D-119 · En Servicios, la evidencia por días va a todo el ancho, debajo de «Por qué» y la escalera
+
+**Contexto.** 12/12/2026, issue #194 (punto 5b de la revisión de uso). La página de Servicios repartía la card de la unidad en dos columnas (5fr/7fr) desde `@2xl`, con «Por qué» y la escalera a la izquierda y la evidencia por días a la derecha. Como el `main` está limitado a `max-w-6xl`, de 1440 a 1920 px la evidencia se quedaba en unos 407 px, y su tabla pedía de 511 a 880 px. Hacía falta desplazarla hacia el lado. Había dos causas. La cabecera de cada serie era el nombre entero en una línea (`whitespace-nowrap`), por ejemplo «Contacto de la ventana · Baño, planta 2 (h)». Y «Datos del día» se partía en dos líneas en los días incompletos, así que las filas no medían lo mismo (41 y 61 px). Con varias series, además, repetía el nombre largo de cada una.
+
+**Decisión.** Evidencia debajo (opción A), elegida por el usuario.
+- **En la página,** «Por qué» y la escalera van lado a lado arriba (dos columnas iguales desde `@2xl`; en una por debajo), y la evidencia por días ocupa todo el ancho de la card debajo. El panel del resumen sigue en una columna.
+- **La cabecera de cada serie se parte en dos líneas:** la instalación arriba y el lugar con la unidad debajo, en pequeño. Se parte por el último « · » del nombre (`seriesHeading`, función pura con tests). El nombre entero queda en el `title` y, para el lector de pantalla, en un texto oculto; las dos líneas visibles van con `aria-hidden`.
+- **«Datos del día» es corto y no se parte:** con una serie, «86 % · incompleto», como antes; con varias, una cifra por serie en el orden de las columnas («100 % · 98 %»), sin los nombres. La cabecera se lo dice al lector de pantalla.
+- **El esqueleto de carga tiene la forma de la vista cargada:** la franja de cifras, «Por qué» y la escalera (lado a lado en la página) y la gráfica a todo el ancho. `EvidenceSkeleton` recibe la variante (`page` o `panel`).
+
+**Motivo.** Es la opción de menos piezas: no toca el ancho del `main` ni las demás secciones, y gana unos 300 px. Medido con todas las unidades, en las dos bases, sin scroll horizontal en ninguna tabla. A 1280 px, la evidencia mide 579 px. De 1440 a 1920 px, mide 722 px. La tabla más ancha (H-1a, dos temperaturas) pasa de 880 px a 461. Todas las filas miden 41 px. En el panel del resumen (576 px) también cabe. En el móvil la página sigue apilando, y una tabla de varias series puede desplazarse de lado dentro de su región enfocable (D-115). Se descartó ensanchar el `main` y mantener las tres columnas (opción B): a 1440 px la evidencia seguía en unos 426 px, y cambiaba el ancho de lectura de todas las secciones. También se descartó trasponer la tabla: con 14 días medía más del doble.
+
+**Consecuencias.**
+- La página es algo más larga, porque la evidencia baja. A cambio, la gráfica se ve más grande.
+- Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
+
 ---
 
 ## Pendiente de verificar
