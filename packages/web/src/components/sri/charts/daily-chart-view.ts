@@ -6,7 +6,7 @@
 // real; y los días sin datos de ninguna serie se sombrean. Puro, con tests:
 // los componentes solo dibujan.
 import type { DailySeries } from '@sri/shared/api';
-import { EMPTY_DAY_COVERAGE, PARTIAL_DAY_COVERAGE, dailyHeading, formatShare } from '../../../format.ts';
+import { EMPTY_DAY_COVERAGE, PARTIAL_DAY_COVERAGE, dailyHeading, formatNumber, formatShare } from '../../../format.ts';
 
 /** Las medias van en línea; las sumas del día (horas, energía), en columnas. */
 export type DailyChartKind = 'line' | 'columns';
@@ -192,13 +192,34 @@ export function seriesGaps(rows: readonly DailyChartRow[]): { date: string; seri
 }
 
 /**
- * La cobertura de un día en la tabla: «98 % · incompleto» con una serie;
- * «Salón 100 % · Cocina 45 %» con varias.
+ * La cobertura de un día en la tabla, corta para que quepa en una línea:
+ * «98 % · incompleto» con una serie; con varias, una cifra por serie en el
+ * orden de las columnas y con el % una sola vez («100 · 45 %»), sin repetir
+ * sus nombres largos. Repetir el % ensanchaba la columna hasta desbordar la
+ * tabla con tres series a 1280 px (D-119).
  */
-export function coverageText(row: DailyChartRow, names: readonly string[]): string {
-  if (names.length === 1) {
+export function coverageText(row: DailyChartRow): string {
+  if (row.coverages.length === 1) {
     const coverage = row.coverages[0] ?? 0;
     return `${formatShare(coverage)}${coverage < PARTIAL_DAY_COVERAGE ? ' · incompleto' : ''}`;
   }
-  return names.map((name, index) => `${name} ${formatShare(row.coverages[index] ?? 0)}`).join(' · ');
+  return `${row.coverages.map((coverage) => formatNumber(coverage * 100, 0)).join(' · ')} %`;
+}
+
+export interface SeriesHeading {
+  /** «Contacto de la ventana». */
+  installation: string;
+  /** «Baño, planta 2»; null si el nombre no lo lleva. */
+  place: string | null;
+}
+
+/**
+ * El nombre de una serie partido en dos líneas para la cabecera de la tabla:
+ * la instalación arriba y el lugar debajo. Se parte por el último « · », porque
+ * el nombre del perfil de la instalación puede llevar uno y el lugar no.
+ */
+export function seriesHeading(name: string): SeriesHeading {
+  const separator = name.lastIndexOf(' · ');
+  if (separator <= 0) return { installation: name, place: null };
+  return { installation: name.slice(0, separator), place: name.slice(separator + 3) };
 }

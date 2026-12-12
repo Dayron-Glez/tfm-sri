@@ -30,6 +30,7 @@ import {
   isPartialDay,
   missingRanges,
   seriesGaps,
+  seriesHeading,
   valueAxis,
   type DailyChartGroup,
   type DailyChartRow,
@@ -57,7 +58,6 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
   const axis = useMemo(() => valueAxis(rows, group.kind, group.hoursOfDay), [rows, group]);
   const simulated = group.series.some((series) => isSimulated(databaseIsSimulation, series.source.origin));
   const colors = group.series.map((_, index) => SERIES_COLORS[index] ?? 'var(--series-5)');
-  const names = group.series.map((series) => series.name);
   const config: ChartConfig = Object.fromEntries(
     group.series.map((series, index) => [series.key, { label: series.name, color: colors[index] }]),
   );
@@ -186,16 +186,31 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
   );
 
   const table = (
+    // Celdas con px-3: con tres series, el px-4 de las tablas desbordaba la evidencia a 1280 px (D-119).
     <Table label={`Tabla de ${group.title}`}>
       <TableHeader>
         <TableRow>
-          <TableHead>Día</TableHead>
-          {group.series.map((series) => (
-            <TableHead key={series.key} className="text-right">
-              {series.name} ({group.unit})
-            </TableHead>
-          ))}
-          <TableHead className="text-right">Datos del día</TableHead>
+          <TableHead className="px-3">Día</TableHead>
+          {group.series.map((series) => {
+            const heading = seriesHeading(series.name);
+            const fullName = `${series.name} (${group.unit})`;
+            return (
+              // En una línea, el nombre entero ensancharía la columna hasta sacar el scroll horizontal.
+              <TableHead key={series.key} className="px-3 text-right whitespace-normal" title={fullName}>
+                <span className="sr-only">{fullName}</span>
+                <span aria-hidden="true" className="flex flex-col items-end py-1.5 leading-tight">
+                  <span>{heading.installation}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {heading.place ? `${heading.place} (${group.unit})` : `(${group.unit})`}
+                  </span>
+                </span>
+              </TableHead>
+            );
+          })}
+          <TableHead className="px-3 text-right">
+            Datos del día
+            {group.series.length > 1 && <span className="sr-only">, de cada serie en el orden de las columnas</span>}
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -205,13 +220,13 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
             className="animate-row-in motion-reduce:animate-none"
             style={{ animationDelay: `${Math.min(index, 8) * 20}ms` }}
           >
-            <TableCell>{formatDayLong(row.date)}</TableCell>
+            <TableCell className="px-3">{formatDayLong(row.date)}</TableCell>
             {row.values.map((number, seriesIndex) => (
-              <TableCell key={group.series[seriesIndex]!.key} className="text-right tabular-nums">
+              <TableCell key={group.series[seriesIndex]!.key} className="px-3 text-right tabular-nums">
                 {number === null ? 'sin datos' : formatNumber(number, group.decimals)}
               </TableCell>
             ))}
-            <TableCell className="text-right whitespace-normal tabular-nums">{coverageText(row, names)}</TableCell>
+            <TableCell className="px-3 text-right tabular-nums">{coverageText(row)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

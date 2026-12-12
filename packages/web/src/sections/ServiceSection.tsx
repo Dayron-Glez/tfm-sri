@@ -290,7 +290,11 @@ function SelectedEvidence({
 }) {
   const evidence = useQuery(serviceEvidenceQuery(selection, row.serviceId));
   return (
-    <QueryView query={evidence} what={`la evidencia de ${row.serviceId}`} skeleton={<EvidenceSkeleton />}>
+    <QueryView
+      query={evidence}
+      what={`la evidencia de ${row.serviceId}`}
+      skeleton={<EvidenceSkeleton variant="page" />}
+    >
       {(value) => (
         <UnitEvidence evidence={value} unitId={row.unitId} variant="page" places={places} onWiden={onWiden} />
       )}
@@ -347,10 +351,10 @@ function ServicesSkeleton() {
             </div>
           ))}
         </div>
-        <div className="flex flex-col gap-5 rounded-xl border bg-card p-6">
+        <div className="@container flex flex-col gap-5 rounded-xl border bg-card p-6">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-1/2" />
-          <EvidenceSkeleton />
+          <EvidenceSkeleton variant="page" />
         </div>
       </div>
     </div>
