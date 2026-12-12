@@ -33,6 +33,8 @@ function Calendar({
       locale={locale}
       formatters={{
         formatMonthDropdown: (date) => date.toLocaleString(locale?.code, { month: 'short' }),
+        // Intl da «diciembre de 2026»; el formato de date-fns que trae DayPicker, «diciembre 2026».
+        formatCaption: (date) => date.toLocaleString(locale?.code, { month: 'long', year: 'numeric' }),
         ...formatters,
       }}
       classNames={{
@@ -83,25 +85,33 @@ function Calendar({
             : '[&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius)',
           defaultClassNames.day,
         ),
+        // El tramo es una banda muted con un filo brand arriba y abajo: no se distingue solo por el relleno,
+        // que en oscuro apenas se separa del popover (D-115). En los extremos, la media banda hacia dentro;
+        // un rango de un día no la lleva.
         range_start: cn(
-          'relative isolate z-0 rounded-l-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-muted',
+          String.raw`relative isolate z-0 after:absolute after:inset-y-0 after:right-0 after:-z-10 after:w-1/2 after:bg-muted after:shadow-[inset_0_1px_0_var(--color-brand),inset_0_-1px_0_var(--color-brand)] [&.rdp-range\_end]:after:hidden`,
           defaultClassNames.range_start,
         ),
-        range_middle: cn('rounded-none', defaultClassNames.range_middle),
+        range_middle: cn(
+          'rounded-none bg-muted shadow-[inset_0_1px_0_var(--color-brand),inset_0_-1px_0_var(--color-brand)]',
+          defaultClassNames.range_middle,
+        ),
         range_end: cn(
-          'relative isolate z-0 rounded-r-(--cell-radius) bg-muted after:absolute after:inset-y-0 after:left-0 after:w-4 after:bg-muted',
+          String.raw`relative isolate z-0 after:absolute after:inset-y-0 after:left-0 after:-z-10 after:w-1/2 after:bg-muted after:shadow-[inset_0_1px_0_var(--color-brand),inset_0_-1px_0_var(--color-brand)] [&.rdp-range\_start]:after:hidden`,
           defaultClassNames.range_end,
         ),
-        today: cn(
-          'rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none',
-          defaultClassNames.today,
-        ),
+        // Hoy, subrayado: con relleno se confundía con el tramo.
+        today: cn('text-foreground', defaultClassNames.today),
         outside: cn('text-muted-foreground aria-selected:text-muted-foreground', defaultClassNames.outside),
-        disabled: cn('text-muted-foreground opacity-50', defaultClassNames.disabled),
+        // Tachados y sin opacidad sobre el texto (D-114): un día que no se puede elegir no va solo por el color.
+        disabled: cn('text-muted-foreground line-through', defaultClassNames.disabled),
         hidden: cn('invisible', defaultClassNames.hidden),
         ...classNames,
       }}
       components={{
+        // Sin su propia región viva: la web tiene una sola (D-113) y el cambio de mes lo anuncia quien
+        // usa el calendario.
+        CaptionLabel: ({ role: _role, 'aria-live': _live, ...props }) => <span {...props} />,
         Root: ({ className, rootRef, ...props }) => {
           return <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />;
         },
@@ -159,7 +169,17 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70',
+        'relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal tabular-nums',
+        // El foco, un solo contorno pegado, como el de los campos (enmienda de la D-103); por dentro, para
+        // que no lo tape el día de al lado. Sobre un extremo, del color del texto del extremo.
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 focus-visible:ring-inset',
+        'disabled:opacity-100 aria-disabled:opacity-100',
+        'group-data-[today=true]/day:underline group-data-[today=true]/day:decoration-2 group-data-[today=true]/day:underline-offset-4',
+        // Lo seleccionado, en el teal de la marca y nunca en lima, que es solo de la acción principal (D-118).
+        'data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:bg-brand data-[range-end=true]:text-brand-foreground data-[range-end=true]:hover:bg-brand data-[range-end=true]:hover:text-brand-foreground data-[range-end=true]:focus-visible:ring-brand-foreground',
+        'data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:bg-brand data-[range-start=true]:text-brand-foreground data-[range-start=true]:hover:bg-brand data-[range-start=true]:hover:text-brand-foreground data-[range-start=true]:focus-visible:ring-brand-foreground',
+        'data-[selected-single=true]:bg-brand data-[selected-single=true]:text-brand-foreground data-[selected-single=true]:hover:bg-brand data-[selected-single=true]:hover:text-brand-foreground data-[selected-single=true]:focus-visible:ring-brand-foreground',
+        'data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-transparent data-[range-middle=true]:text-foreground',
         defaultClassNames.day,
         className,
       )}

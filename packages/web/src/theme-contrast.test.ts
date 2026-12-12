@@ -149,6 +149,9 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // El ítem enfocado de un menú: en oscuro accent y popover son el mismo color, el anillo es lo que se ve.
   ['ring', 'popover'],
   ['ring', 'accent'],
+  // El foco de un día del calendario dentro del tramo de un rango, que es una banda muted (#197). Sobre un
+  // extremo, el contorno es brand-foreground sobre brand, que ya pasa como texto.
+  ['ring', 'muted'],
   ['sidebar-ring', 'sidebar'],
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
