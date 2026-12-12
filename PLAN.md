@@ -150,6 +150,10 @@ Escalón «núcleo» (D-27), **comprado el 08/11/2026 por 120,95 €** (D-51), e
 - **Durante la campaña (D-08):** el portátil siempre encendido; suspensión desactivada, cerrar la tapa no hace nada, ahorro de energía selectivo de USB desactivado; **Windows Update pausado 5 semanas desde el 05/12/2026**. La batería del portátil hace de SAI.
 - **Zigbee (D-06):** canal elegido lejos del Wi-Fi antes de emparejar; emparejar primero los dispositivos enchufados y después los de pilas en su sitio.
 
+### 5.1b Despliegue reproducible (fase 8, D-117)
+
+Fuera de la vivienda, el sistema se despliega con un `docker-compose.yml` propio, en Windows, macOS o Linux: una sola imagen del proyecto, la API sirviendo la web compilada, `config/` montada como volumen y perfiles `demo` (edificio simulado con semilla fija), `edificio` (ingesta y automatizaciones) y `zigbee` (solo Linux). El equipo de referencia para medir un edificio es un Linux siempre encendido; el portátil del autor queda como variante Windows. Detalle en `docs/despliegue.md` y `docs/arquitectura.md`.
+
 ### 5.2 Capas
 
 | Capa | Qué hace | Paquete |
@@ -643,6 +647,18 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 - Calibración (21–27/11) y seis semanas de campaña (D-45): referencia (28/11–11/12), escenario 1 (12/12–25/12) y escenario 2 (26/12–08/01), anotado en `docs/escenarios.csv`.
 - **Aceptación:** tabla de aciertos por servicio y semana, detección de cada cambio de nivel (subida y, en MC-3 y E-4, bajada), gráfica de estabilidad, tabla de cobertura y curvas de sensibilidad.
 
+### Fase 8 — Despliegue reproducible
+- Empieza **después de la campaña** (09/01/2027): hasta entonces no se toca el portátil de la vivienda (D-117).
+- Imagen del proyecto y `docker-compose.yml` de despliegue con versiones fijadas, otro nombre de proyecto que el de desarrollo y la CI construyendo la imagen (#200).
+- La API sirve la web compilada en su mismo puerto (#201).
+- Perfil `demo`: campaña simulada (`journal`) con semilla fija en `sri_sim` (#202).
+- Perfil `zigbee`: Zigbee2MQTT en contenedor, solo en Linux (#203).
+- **Manual de despliegue** `docs/despliegue.md` (#204): requisitos, modo demo, edificio propio (sensores o datos ya medidos), seguridad, operación y copias, variante Windows, problemas frecuentes y lista de comprobación.
+- **Manual de arquitectura** `docs/arquitectura.md` (#205), con diagramas de archify en `docs/arquitectura/`: capas, flujo de datos con `origin`, secuencia del motor, modelo de datos y despliegue. Sirven también como figuras de la memoria.
+- Licencia y publicación del repositorio, si el autor lo decide (#206).
+- Orden: #200 → #201 → #202; #203 tras #200; los manuales al final, cuando lo que describen ya existe. #206 va aparte.
+- **Aceptación:** desde un clon limpio, en una máquina que nunca ha visto el proyecto (Windows y Linux; macOS si hay acceso), una persona sin contexto llega a la web del modo demo siguiendo solo el manual; dos ejecuciones desde cero de la demo dan la misma estimación del SRI; ninguna imagen sin versión fija; los diagramas coinciden con el código.
+
 ### Calendario (fines de semana) (D-22)
 
 | Fin de semana | Qué |
@@ -656,10 +672,11 @@ Cada fase termina con criterios de aceptación verificables. Una fase por sesió
 | 8 (19/12) | Margen / fase 4b |
 | 9 (26/12) | **Escenario 2** |
 | 10 (02/01) | Fase 5b (recortable) |
-| 11 (09/01) | Fin de la campaña; `sri compare` |
-| 12–15 | Memoria |
+| 11 (09/01) | Fin de la campaña; `sri compare`; empieza la fase 8 |
+| 12 (16/01) | Fase 8: imagen, Compose, demo y manuales (hito el 24/01) |
+| 12–15 | Memoria (la semana 12, junto a la fase 8) |
 
-Orden de recorte si hay retrasos: fase 5b → fase 4b → partes de la web.
+Orden de recorte si hay retrasos: fase 5b → fase 4b → partes de la web → perfil `zigbee` de la fase 8. El modo demo y los dos manuales no se recortan: el manual de despliegue lo exige el TFM.
 
 ---
 
@@ -678,6 +695,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Automatización de la luz en el escenario 2 (apagar el enchufe de la lámpara) | Regla mínima propia / automatización de Zigbee2MQTT | Fase 6 |
 | Ampliación a la planta baja | Seguir virtual / comprar (unos 120 €) | Cuando haya presupuesto |
 | Histórico en el broker NGSI-LD | Solo último estado / API temporal con Mintaka | Tras la fase 5b, si hay tiempo (D-49) |
+| Publicar el repositorio | Público con licencia (tras consultar a soporte del SRI por el catálogo) / privado, con la copia entregada | Fase 8 (#206, D-117) |
 
 ---
 
@@ -694,6 +712,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Corte de cobertura Zigbee | Todo en la planta 3; alargador USB; canal elegido; `linkquality` vigilado |
 | El portátil se reinicia o suspende | Suspensión, tapa y USB configurados; Windows Update pausado; servicios con arranque automático; huecos visibles |
 | Dependencia accidental de FIWARE | Paquete aparte del que no depende ningún paquete del núcleo; perfil de Compose aparte; prueba de integración que se salta sin el broker (D-48) |
+| El despliegue rompe la campaña o sus datos | La fase 8 empieza el 09/01/2027; el Compose de despliegue usa otro nombre de proyecto y no puede tocar el volumen de la campaña; no se levantan los dos a la vez (D-117) |
 | Falta de tiempo | Recortar por este orden: fase 5b, fase 4b, partes de la web. El núcleo es simulador + adaptadores + collector + motor |
 
 ---
