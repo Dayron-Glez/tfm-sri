@@ -192,15 +192,16 @@ export function seriesGaps(rows: readonly DailyChartRow[]): { date: string; seri
 }
 
 /**
- * La cobertura de un día en la tabla: «98 % · incompleto» con una serie;
- * «Salón 100 % · Cocina 45 %» con varias.
+ * La cobertura de un día en la tabla, corta para que quepa en una línea:
+ * «98 % · incompleto» con una serie; con varias, una cifra por serie en el
+ * orden de las columnas («100 % · 45 %»), sin repetir sus nombres largos.
  */
-export function coverageText(row: DailyChartRow, names: readonly string[]): string {
-  if (names.length === 1) {
+export function coverageText(row: DailyChartRow): string {
+  if (row.coverages.length === 1) {
     const coverage = row.coverages[0] ?? 0;
     return `${formatShare(coverage)}${coverage < PARTIAL_DAY_COVERAGE ? ' · incompleto' : ''}`;
   }
-  return names.map((name, index) => `${name} ${formatShare(row.coverages[index] ?? 0)}`).join(' · ');
+  return row.coverages.map((coverage) => formatShare(coverage)).join(' · ');
 }
 
 export interface SeriesHeading {

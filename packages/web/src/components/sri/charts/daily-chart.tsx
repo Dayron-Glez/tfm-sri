@@ -58,7 +58,6 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
   const axis = useMemo(() => valueAxis(rows, group.kind, group.hoursOfDay), [rows, group]);
   const simulated = group.series.some((series) => isSimulated(databaseIsSimulation, series.source.origin));
   const colors = group.series.map((_, index) => SERIES_COLORS[index] ?? 'var(--series-5)');
-  const names = group.series.map((series) => series.name);
   const config: ChartConfig = Object.fromEntries(
     group.series.map((series, index) => [series.key, { label: series.name, color: colors[index] }]),
   );
@@ -207,7 +206,10 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
               </TableHead>
             );
           })}
-          <TableHead className="text-right">Datos del día</TableHead>
+          <TableHead className="text-right">
+            Datos del día
+            {group.series.length > 1 && <span className="sr-only">, de cada serie en el orden de las columnas</span>}
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -223,7 +225,7 @@ export function DailyChart({ group, databaseIsSimulation, unitOrigin, framed = t
                 {number === null ? 'sin datos' : formatNumber(number, group.decimals)}
               </TableCell>
             ))}
-            <TableCell className="text-right whitespace-normal tabular-nums">{coverageText(row, names)}</TableCell>
+            <TableCell className="text-right tabular-nums">{coverageText(row)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

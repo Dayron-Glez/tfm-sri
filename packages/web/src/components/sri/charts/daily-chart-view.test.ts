@@ -137,12 +137,12 @@ describe('huecos de una serie y cobertura en la tabla', () => {
   });
 
   it('con una serie, su cobertura y si el día está incompleto', () => {
-    expect(coverageText(dailyChartRows([heater])[0]!, ['Calefactor'])).toBe('100 %');
-    expect(coverageText(dailyChartRows([heater])[1]!, ['Calefactor'])).toBe('70 % · incompleto');
+    expect(coverageText(dailyChartRows([heater])[0]!)).toBe('100 %');
+    expect(coverageText(dailyChartRows([heater])[1]!)).toBe('70 % · incompleto');
   });
 
-  it('con varias, la de cada una', () => {
-    expect(coverageText(rows[1]!, ['Salón', 'Cocina'])).toBe('Salón 0 % · Cocina 100 %');
+  it('con varias, la de cada una en el orden de las columnas y sin sus nombres', () => {
+    expect(coverageText(rows[1]!)).toBe('0 % · 100 %');
   });
 });
 
