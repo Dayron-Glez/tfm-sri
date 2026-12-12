@@ -1932,6 +1932,24 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 
 ---
 
+### D-116 · El cuestionario declarativo se responde sin el sistema del TFM
+
+**Contexto.** 11/12/2026, issue #184. Los servicios declarativos puntúan con las respuestas del cuestionario guardadas en `declarative:` del perfil (D-91). Las de la vivienda se dieron el 30/11/2026, y el perfil dice que describen la vivienda «tal como está, sin la plataforma», pero ninguna decisión lo recogía. Al contrastar el capítulo 6 de la memoria con el código, la regla no tenía una entrada que citar.
+
+**Decisión.**
+- **Cada respuesta del cuestionario describe el edificio sin el sistema del TFM:** ni sus sensores, ni sus automatizaciones, ni su web cuentan para subir un nivel declarado. Se responde con lo que el edificio ya tiene y hace por sí mismo.
+- **Las respuestas no se toman de lo que infiere el motor.** Un servicio declarativo se responde mirando el edificio, no la estimación ni sus evidencias.
+- Las respuestas van en `declarative:` del perfil, con la fecha del cuestionario en un comentario.
+
+**Motivo.** La estimación de referencia es la de la vivienda tal como estaba (D-91). Si el cuestionario contara la plataforma instalada para el TFM o se respondiera con los resultados del sistema, la estimación se apoyaría en sí misma y la referencia saldría inflada.
+
+**Consecuencias.**
+- No cambian las respuestas de la vivienda del 30/11/2026: ya se dieron así.
+- La memoria puede citar esta regla al describir los servicios declarativos.
+- No cambian el código, las reglas, los umbrales ni `reglas-v1`.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
