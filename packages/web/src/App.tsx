@@ -121,11 +121,14 @@ export function App() {
             className="min-h-0 flex-1"
             // Base UI pone overflow: scroll en línea en el viewport: solo lo vence un !important.
             viewportClassName="print:overflow-visible!"
+            // Del alto del viewport hacia abajo todo es flex-1: un estado sin resultado ocupa el hueco bajo el
+            // título y centra su contenido, sin alturas en vh.
+            contentClassName="flex min-h-full flex-col"
           >
             {route.database === 'sri_sim' && (
               <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
             )}
-            <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
               <div className="flex items-center gap-3">
                 <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-brand sm:flex">
                   <section.icon className="size-5" aria-hidden="true" />
@@ -144,7 +147,7 @@ export function App() {
               </div>
               <div
                 key={route.section}
-                className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+                className="flex flex-1 flex-col motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
               >
                 <QueryView query={buildings} what="la lista de edificios">
                   {() =>
