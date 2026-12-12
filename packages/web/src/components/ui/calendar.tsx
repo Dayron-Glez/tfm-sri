@@ -13,12 +13,15 @@ function Calendar({
   buttonVariant = 'ghost',
   locale,
   formatters,
+  labels,
   components,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>['variant'];
 }) {
   const defaultClassNames = getDefaultClassNames();
+  // Intl da «diciembre de 2026»; el formato de date-fns que trae DayPicker, «diciembre 2026».
+  const formatMonthYear = (date: Date) => date.toLocaleString(locale?.code, { month: 'long', year: 'numeric' });
 
   return (
     <DayPicker
@@ -33,9 +36,13 @@ function Calendar({
       locale={locale}
       formatters={{
         formatMonthDropdown: (date) => date.toLocaleString(locale?.code, { month: 'short' }),
-        // Intl da «diciembre de 2026»; el formato de date-fns que trae DayPicker, «diciembre 2026».
-        formatCaption: (date) => date.toLocaleString(locale?.code, { month: 'long', year: 'numeric' }),
+        formatCaption: formatMonthYear,
         ...formatters,
+      }}
+      // La cuadrícula del mes se anuncia igual que su cabecera.
+      labels={{
+        labelGrid: formatMonthYear,
+        ...labels,
       }}
       classNames={{
         root: cn('w-fit', defaultClassNames.root),
