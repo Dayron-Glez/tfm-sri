@@ -2031,7 +2031,6 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - El kit de Figma (tokens DTCG) queda desfasado en el oscuro y en el token nuevo.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
-
 ### D-119 · En Servicios, la evidencia por días va a todo el ancho, debajo de «Por qué» y la escalera
 
 **Contexto.** 12/12/2026, issue #194 (punto 5b de la revisión de uso). La página de Servicios repartía la card de la unidad en dos columnas (5fr/7fr) desde `@2xl`, con «Por qué» y la escalera a la izquierda y la evidencia por días a la derecha. Como el `main` está limitado a `max-w-6xl`, de 1440 a 1920 px la evidencia se quedaba en unos 407 px, y sus tablas pedían de 488 a 880 px. Hacía falta desplazarla hacia el lado. Había dos causas. La cabecera de cada serie era el nombre entero en una línea (`whitespace-nowrap`), por ejemplo «Contacto de la ventana · Baño, planta 2 (h)». Y «Datos del día» se partía en dos líneas en los días incompletos, así que las filas no medían lo mismo (41 y 61 px). Con varias series, además, repetía el nombre largo de cada una.
