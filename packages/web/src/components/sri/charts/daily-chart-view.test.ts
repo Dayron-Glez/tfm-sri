@@ -141,8 +141,8 @@ describe('huecos de una serie y cobertura en la tabla', () => {
     expect(coverageText(dailyChartRows([heater])[1]!)).toBe('70 % · incompleto');
   });
 
-  it('con varias, la de cada una en el orden de las columnas y sin sus nombres', () => {
-    expect(coverageText(rows[1]!)).toBe('0 % · 100 %');
+  it('con varias, la de cada una en el orden de las columnas, sin sus nombres y con el % una vez', () => {
+    expect(coverageText(rows[1]!)).toBe('0 · 100 %');
   });
 });
 

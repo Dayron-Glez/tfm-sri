@@ -6,7 +6,7 @@
 // real; y los días sin datos de ninguna serie se sombrean. Puro, con tests:
 // los componentes solo dibujan.
 import type { DailySeries } from '@sri/shared/api';
-import { EMPTY_DAY_COVERAGE, PARTIAL_DAY_COVERAGE, dailyHeading, formatShare } from '../../../format.ts';
+import { EMPTY_DAY_COVERAGE, PARTIAL_DAY_COVERAGE, dailyHeading, formatNumber, formatShare } from '../../../format.ts';
 
 /** Las medias van en línea; las sumas del día (horas, energía), en columnas. */
 export type DailyChartKind = 'line' | 'columns';
@@ -194,14 +194,16 @@ export function seriesGaps(rows: readonly DailyChartRow[]): { date: string; seri
 /**
  * La cobertura de un día en la tabla, corta para que quepa en una línea:
  * «98 % · incompleto» con una serie; con varias, una cifra por serie en el
- * orden de las columnas («100 % · 45 %»), sin repetir sus nombres largos.
+ * orden de las columnas y con el % una sola vez («100 · 45 %»), sin repetir
+ * sus nombres largos. Repetir el % ensanchaba la columna hasta desbordar la
+ * tabla con tres series a 1280 px (D-119).
  */
 export function coverageText(row: DailyChartRow): string {
   if (row.coverages.length === 1) {
     const coverage = row.coverages[0] ?? 0;
     return `${formatShare(coverage)}${coverage < PARTIAL_DAY_COVERAGE ? ' · incompleto' : ''}`;
   }
-  return row.coverages.map((coverage) => formatShare(coverage)).join(' · ');
+  return `${row.coverages.map((coverage) => formatNumber(coverage * 100, 0)).join(' · ')} %`;
 }
 
 export interface SeriesHeading {
