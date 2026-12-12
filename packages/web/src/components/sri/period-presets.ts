@@ -145,6 +145,21 @@ export function rangeProblem(range: DayRange | undefined, database: ApiDatabase,
   return undefined;
 }
 
+/**
+ * El periodo al pasar a otra base: el mismo si la API lo acepta allí y, si no, el de por defecto. La
+ * simulada acepta días futuros y la real no, así que una ventana de la campaña simulada daría un error en
+ * la real. Va con las dos claves para que, al extenderlo sobre la ruta, borre las fechas.
+ */
+export function periodForDatabase(
+  period: Period,
+  database: ApiDatabase,
+  today: string,
+): { from: string | undefined; to: string | undefined } {
+  return rangeProblem(periodToRange(period, today), database, today) === undefined
+    ? { from: period.from, to: period.to }
+    : { from: undefined, to: undefined };
+}
+
 /** «28 nov – 11 dic · 14 días». */
 export function rangeSummary(range: Required<DayRange>): string {
   const to = addDays(range.to, 1);

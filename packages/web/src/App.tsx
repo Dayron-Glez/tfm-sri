@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react';
 import type { Selection } from './api/client.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
+import { buildingToday, periodForDatabase } from './components/sri/period-presets.ts';
 import type { EngineState } from './components/sri/engine-status.tsx';
 import { useAnnounce } from './components/sri/live-region.tsx';
 import { QueryView } from './components/sri/query-view.tsx';
@@ -35,12 +36,23 @@ import { SummarySection } from './sections/SummarySection.tsx';
 const MAIN_HEADING_ID = 'main-heading';
 
 export function App() {
-  const [route, navigate] = useHashRoute();
+  const [route, navigateTo] = useHashRoute();
   const buildings = useQuery(buildingsQuery());
   const list = buildings.data?.buildings;
   // Un enlace con un edificio que ya no existe muestra el primero.
   const current = list?.find((building) => building.id === route.building) ?? list?.[0];
   const recalculate = useRecalculate(current);
+  // Al cambiar de base, una ventana que la nueva no acepta (días futuros de la simulada en la real) vuelve
+  // a la de por defecto: la sección enseñaría el error de la API (D-122).
+  const navigate = (next: HashRoute) =>
+    navigateTo(
+      next.database === route.database
+        ? next
+        : {
+            ...next,
+            ...periodForDatabase(next, next.database, buildingToday(new Date(), current?.timezone)),
+          },
+    );
   const apiDown = useApiDown();
   const fetching = useIsFetching() > 0;
   const engine: EngineState = apiDown ? 'down' : fetching || recalculate.isPending ? 'busy' : 'connected';

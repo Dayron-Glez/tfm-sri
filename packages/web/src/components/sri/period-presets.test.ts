@@ -9,6 +9,7 @@ import {
   matchingPreset,
   monthsCaption,
   nextRange,
+  periodForDatabase,
   periodPresets,
   periodToRange,
   periodTriggerLabel,
@@ -145,6 +146,19 @@ describe('rango del calendario', () => {
     expect(rangeProblem({ from: '2026-09-01', to: '2026-11-02' }, 'sri_real', TODAY)).toBe(
       'La ventana no puede pasar de 62 días.',
     );
+  });
+
+  it('al pasar a la base real, una ventana con días de hoy en adelante vuelve a la de por defecto', () => {
+    const future = { from: '2026-12-20', to: '2027-01-03' };
+    expect(periodForDatabase(future, 'sri_real', TODAY)).toEqual({ from: undefined, to: undefined });
+    expect(periodForDatabase(future, 'sri_sim', TODAY)).toEqual(future);
+    expect(periodForDatabase({ from: '2026-12-05', to: '2026-12-13' }, 'sri_real', TODAY)).toEqual({
+      from: undefined,
+      to: undefined,
+    });
+    const lastWeek = { from: '2026-11-30', to: '2026-12-07' };
+    expect(periodForDatabase(lastWeek, 'sri_real', TODAY)).toEqual(lastWeek);
+    expect(periodForDatabase({}, 'sri_real', TODAY)).toEqual({ from: undefined, to: undefined });
   });
 
   it('resume el rango con sus días', () => {
