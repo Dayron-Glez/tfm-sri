@@ -15,6 +15,7 @@ import { EvidenceHeader } from '../components/sri/evidence-header.tsx';
 import { OriginMark } from '../components/sri/origin-mark.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
+import { StateView } from '../components/sri/state-view.tsx';
 import { EvidenceSkeleton, UnitEvidence, type Period } from '../components/sri/unit-evidence.tsx';
 import { Button, buttonVariants } from '../components/ui/button.tsx';
 import { Card } from '../components/ui/card.tsx';
@@ -82,19 +83,19 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
 
   if (rows.length === 0) {
     return (
-      <Card className="items-center gap-3 px-6 py-10 text-center">
-        <CalendarX2Icon aria-hidden="true" className="size-8 text-muted-foreground" />
-        <p className="m-0 font-medium">Ningún servicio con regla tiene unidades en este periodo</p>
-        <p className="m-0 max-w-md text-sm text-muted-foreground">
-          Sin datos en la ventana, las reglas no se pueden ejecutar: no hay evidencia que enseñar.
-        </p>
-        {customPeriod && (
-          <Button variant="outline" size="sm" onClick={() => onSelectPeriod({})}>
-            <CalendarIcon />
-            Ver los últimos 7 días
-          </Button>
-        )}
-      </Card>
+      <StateView
+        illustration={<CalendarX2Icon aria-hidden="true" className="size-16 text-muted-foreground" />}
+        title="Ningún servicio con regla tiene unidades en este periodo"
+        description="Sin datos en la ventana, las reglas no se pueden ejecutar: no hay evidencia que enseñar."
+        actions={
+          customPeriod ? (
+            <Button variant="secondary" onClick={() => onSelectPeriod({})}>
+              <CalendarIcon />
+              Ver los últimos 7 días
+            </Button>
+          ) : undefined
+        }
+      />
     );
   }
 
