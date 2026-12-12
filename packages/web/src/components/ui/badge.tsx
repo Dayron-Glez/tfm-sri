@@ -8,17 +8,16 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          'bg-primary text-primary-foreground dark:bg-foreground dark:text-background [a]:hover:bg-primary/80 dark:[a]:hover:bg-foreground/80',
+        default: 'bg-brand text-brand-foreground [a]:hover:bg-brand/80',
         secondary: 'bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80',
         destructive:
           'bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20',
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
-        link: 'text-primary underline-offset-4 hover:underline dark:text-foreground',
-        // Del SRI: siempre con icono y palabra, nunca solo el color (D-103). En
-        // oscuro, primary va en neutros: el lima no decora (D-105).
-        primary: 'bg-primary/10 text-primary dark:border-muted-foreground/70 dark:bg-muted dark:text-foreground',
+        link: 'text-brand underline-offset-4 hover:underline',
+        // Del SRI: siempre con icono y palabra, nunca solo el color (D-103). primary va en el teal
+        // de la marca, no en el lima: el lima no decora (D-117).
+        primary: 'bg-brand/10 text-brand',
         simulated: 'border-simulated/40 border-dashed bg-simulated/10 text-simulated',
         success: 'bg-success/10 text-success',
         warning: 'bg-warning/10 text-warning',

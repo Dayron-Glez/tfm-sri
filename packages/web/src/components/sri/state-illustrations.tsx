@@ -21,20 +21,15 @@ export function ApiDownIllustration() {
       <rect x="115" y="57" width="36" height="8" rx="4" className="fill-muted" />
       <circle cx="121" cy="86" r="6" className="fill-destructive/15" />
       <circle cx="121" cy="86" r="3" className="fill-destructive-mark" />
-      <rect x="96" y="70" width="10" height="22" rx="3" className="fill-primary dark:fill-muted-foreground" />
+      <rect x="96" y="70" width="10" height="22" rx="3" className="fill-brand" />
       <path
         d="M8 100 C 30 100, 28 81, 48 81"
-        className="fill-none stroke-primary dark:stroke-muted-foreground"
+        className="fill-none stroke-brand"
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <rect x="46" y="70" width="24" height="22" rx="6" className="fill-primary dark:fill-muted-foreground" />
-      <path
-        d="M70 76h9 M70 86h9"
-        className="fill-none stroke-primary dark:stroke-muted-foreground"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
+      <rect x="46" y="70" width="24" height="22" rx="6" className="fill-brand" />
+      <path d="M70 76h9 M70 86h9" className="fill-none stroke-brand" strokeWidth="3" strokeLinecap="round" />
       <path
         d="M85 64l3 5 M92 62l-1 6 M87 98l4-4"
         className="fill-none stroke-destructive"
@@ -103,13 +98,8 @@ export function LongTaskIllustration() {
         strokeWidth="2.5"
         strokeDasharray="3 3"
       />
-      <circle cx="146" cy="30" r="20" className="fill-primary/10 dark:fill-muted" />
-      <path
-        d="M146 18v12l8 4"
-        className="fill-none stroke-primary dark:stroke-muted-foreground"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
+      <circle cx="146" cy="30" r="20" className="fill-brand/10" />
+      <path d="M146 18v12l8 4" className="fill-none stroke-brand" strokeWidth="3.5" strokeLinecap="round" />
     </Illustration>
   );
 }

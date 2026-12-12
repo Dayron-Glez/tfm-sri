@@ -4,8 +4,8 @@
    AA en cada par de texto (theme-contrast.test.ts). chart-1 y chart-2 son la
    paleta validada para daltonismo de D-98: nivel esperado e inferido.
    El claro va en teal; el oscuro, en la escala de Linear, y su lima (primary)
-   solo marca la acción principal de cada vista y la navegación activa: los
-   componentes llevan sus seleccionados a neutros con `dark:`. */
+   solo marca la acción principal de cada vista. Lo seleccionado, los enlaces y
+   los iconos van en `brand`, el teal de la marca en los dos temas (D-117). */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -69,8 +69,10 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Propios del SRI: bg-canvas, text-simulated, fill-ordinal-1, bg-heat-2… */
+  /* Propios del SRI: bg-canvas, text-brand, text-simulated, fill-ordinal-1, bg-heat-2… */
   --color-canvas: var(--canvas);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-simulated: var(--simulated);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -212,6 +214,10 @@
      info, solo para estados y siempre con icono. Los *-mark son los rellenos de
      los iconos de estado. */
   --canvas: #f7f8fa;
+  /* La marca: lo seleccionado, los enlaces, los iconos y los controles encendidos.
+     En claro es el mismo teal que la acción principal. */
+  --brand: #0f6e6a;
+  --brand-foreground: #ffffff;
   --simulated: #5b3cc4;
   --success: #0a7d24;
   --warning: #8a5a00;
@@ -282,6 +288,9 @@
   --sidebar-ring: #d0d6e0;
 
   --canvas: #08090a;
+  /* El teal del claro aclarado para el negro: el lima queda solo para la acción principal. */
+  --brand: #45c2b6;
+  --brand-foreground: #08090a;
   --simulated: #b9a6ff;
   --success: #57d47a;
   --warning: #f4bd50;

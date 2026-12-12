@@ -275,7 +275,7 @@ function InsightIcon({ kind }: { kind: Insight['kind'] }) {
   const { Icon, className } =
     kind === 'best'
       ? // En oscuro, neutro como el ico-box del lienzo: el primario queda para la acción principal.
-        { Icon: LightbulbIcon, className: 'bg-primary/10 text-primary dark:bg-muted dark:text-foreground' }
+        { Icon: LightbulbIcon, className: 'bg-brand/10 text-brand' }
       : kind === 'unknown'
         ? { Icon: CircleHelpIcon, className: 'bg-muted text-muted-foreground' }
         : { Icon: FlaskConicalIcon, className: 'bg-simulated/10 text-simulated' };

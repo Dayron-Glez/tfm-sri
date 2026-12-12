@@ -10,9 +10,10 @@ const toggleVariants = cva(
         default: 'bg-transparent',
         outline:
           'border border-input bg-transparent shadow-xs hover:bg-muted aria-pressed:border-foreground/70 aria-pressed:text-foreground',
-        // El segmentado del lienzo: lo pulsado se ve como la pestaña activa de TabsList, con su contraste (D-114).
+        // El segmentado del lienzo: lo pulsado se ve como la pestaña activa de TabsList, con su
+        // contraste (D-114) y su texto en el teal de la marca (D-117).
         segmented:
-          'border border-transparent bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:border-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground dark:aria-pressed:border-muted-foreground/70 dark:aria-pressed:bg-muted',
+          'border border-transparent bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:border-muted-foreground aria-pressed:bg-background aria-pressed:text-brand dark:aria-pressed:border-muted-foreground/70 dark:aria-pressed:bg-muted',
       },
       size: {
         default: 'h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',

@@ -116,6 +116,9 @@ const SURFACES = [
 const TEXT_PAIRS: readonly Pair[] = [
   ...SURFACES.map((surface) => ['foreground', surface] as const),
   ...SURFACES.map((surface) => ['muted-foreground', surface] as const),
+  // El teal de la marca: lo seleccionado, los enlaces y los iconos (D-117).
+  ...['background', 'card', 'popover', 'canvas', 'muted', 'sidebar'].map((surface) => ['brand', surface] as const),
+  ['brand-foreground', 'brand'],
   // Los estados y lo simulado van como texto sobre las superficies de contenido.
   ...['destructive', 'success', 'warning', 'info', 'simulated'].flatMap((state) =>
     ['background', 'card', 'popover', 'canvas', 'muted'].map((surface) => [state, surface] as const),
@@ -153,12 +156,12 @@ const FOCUS_PAIRS: readonly Pair[] = [
   ['muted-foreground', 'muted'],
   // El borde de campos y toggles, que identifica el control.
   ...['background', 'card', 'popover', 'canvas', 'sidebar'].map((surface) => ['input', surface] as const),
-  // El borde de lo seleccionado: la pestaña activa (muted-foreground, sobre muted), los toggles y
-  // los chips pulsados en claro (primary y simulated) y la raya del ítem activo de la barra lateral.
-  ['primary', 'background'],
-  ['primary', 'sidebar'],
+  // El borde de lo seleccionado: los chips pulsados y la raya de la fila elegida (brand), la raya del
+  // ítem activo de la barra lateral (brand) y el segmento «Simulación» pulsado (simulated).
+  ['brand', 'background'],
+  ['brand', 'card'],
+  ['brand', 'sidebar'],
   ['simulated', 'sidebar'],
-  ['sidebar-primary', 'muted', 'oscuro'],
   // Los contornos de las casillas «inferible» y «sin datos» sobre la card.
   ['cls', 'card'],
   // El icono del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
@@ -205,6 +208,18 @@ const MIXED_TEXT_PAIRS: ReadonlyArray<
     over: surface,
     theme: 'oscuro' as const,
   })),
+  // Lo seleccionado en teal: el chip pulsado (y su hover), el ítem activo de la barra y el badge primary.
+  ...[
+    { alpha: 0.1, over: 'card' },
+    { alpha: 0.15, over: 'card' },
+    { alpha: 0.1, over: 'sidebar' },
+  ].map(({ alpha, over }) => ({
+    name: `brand sobre su tinte al ${Math.round(alpha * 100)} % en ${over}`,
+    text: 'brand',
+    mark: 'brand',
+    alpha,
+    over,
+  })),
   {
     name: 'texto del botón outline al pasar por encima',
     text: 'foreground',
@@ -236,8 +251,8 @@ const STATE_PAIRS: readonly StatePair[] = [
     over: surface,
     against: surface,
   })),
-  // En oscuro, el borde muted-foreground/70 de los seleccionados (tabs, field,
-  // badge primary) sobre su fondo muted, frente a lo que lo rodea.
+  // En oscuro, el borde muted-foreground/70 de los seleccionados (pestañas y segmentados)
+  // sobre su fondo muted, frente a lo que lo rodea.
   ...['accent', 'card', 'popover'].map((surface) => ({
     name: `borde del seleccionado frente a ${surface}`,
     mark: 'muted-foreground',
@@ -246,8 +261,8 @@ const STATE_PAIRS: readonly StatePair[] = [
     against: surface,
     theme: 'oscuro' as const,
   })),
-  // El borde foreground/70 de los toggles pulsados y, en oscuro, de los chips pulsados, que se
-  // pinta sobre su relleno muted, frente a la card y la barra lateral donde van.
+  // El borde foreground/70 de los toggles outline pulsados, que se pinta sobre su relleno muted,
+  // frente a la card y la barra lateral donde van.
   ...['card', 'sidebar'].map((surface) => ({
     name: `borde del toggle o chip pulsado frente a ${surface}`,
     mark: 'foreground',
@@ -266,12 +281,11 @@ const STATE_PAIRS: readonly StatePair[] = [
     theme: 'oscuro' as const,
   })),
   {
-    name: 'raya del ítem activo de la barra lateral frente a su tinte primary/10',
-    mark: 'primary',
+    name: 'raya del ítem activo de la barra lateral frente a su tinte brand/10',
+    mark: 'brand',
     alpha: 0.1,
     over: 'sidebar',
-    against: 'sidebar-primary',
-    theme: 'claro',
+    against: 'brand',
   },
 ];
 

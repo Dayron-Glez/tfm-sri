@@ -497,9 +497,7 @@ function AccuracyList({
               current && 'bg-muted hover:bg-muted',
             )}
           >
-            {current && (
-              <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-foreground" />
-            )}
+            {current && <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-brand" />}
             <span className="flex min-w-0 items-center gap-2">
               <ServiceTag size="sm">{item.serviceId}</ServiceTag>
               <span className={cn('truncate text-[13px]', current ? 'font-[590]' : 'font-[510]')}>
