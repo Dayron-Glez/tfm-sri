@@ -11,7 +11,7 @@ const toggleVariants = cva(
         outline:
           'border border-input bg-transparent shadow-xs hover:bg-muted aria-pressed:border-foreground/70 aria-pressed:text-foreground',
         // El segmentado del lienzo: lo pulsado se ve como la pestaña activa de TabsList, con su
-        // contraste (D-114) y su texto en el teal de la marca (D-117).
+        // contraste (D-114) y su texto en el teal de la marca (D-118).
         segmented:
           'border border-transparent bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:border-muted-foreground aria-pressed:bg-background aria-pressed:text-brand dark:aria-pressed:border-muted-foreground/70 dark:aria-pressed:bg-muted',
       },

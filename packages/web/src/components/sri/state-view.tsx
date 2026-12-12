@@ -50,7 +50,7 @@ export function StateView({
 }: StateViewProps) {
   useReportSectionSituation(situation);
   // Sin región viva propia: los cambios de estado los anuncia QueryView en la de la web (live-region.tsx).
-  // Como en Card: el hueco del foco de sus botones va en el color de la card (D-117).
+  // Como en Card: el hueco del foco de sus botones va en el color de la card (D-118).
   return (
     <Empty className="rounded-xl border border-solid bg-card px-6 py-10 [--background:var(--card)]">
       <EmptyHeader className="max-w-md">

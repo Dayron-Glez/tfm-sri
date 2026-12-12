@@ -5,7 +5,7 @@
    paleta validada para daltonismo de D-98: nivel esperado e inferido.
    El claro va en teal; el oscuro, en la escala de Linear, y su lima (primary)
    solo marca la acción principal de cada vista. Lo seleccionado, los enlaces y
-   los iconos van en `brand`, el teal de la marca en los dos temas (D-117). */
+   los iconos van en `brand`, el teal de la marca en los dos temas (D-118). */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';

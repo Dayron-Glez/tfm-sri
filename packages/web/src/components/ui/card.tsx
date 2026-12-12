@@ -3,7 +3,7 @@ import { cn } from 'cn';
 
 // En oscuro la card se separa del lienzo con un borde --border: el ring foreground/10 se pinta sobre
 // el lienzo y no se veía. Dentro, «fondo» es la card, para que el hueco del foco no pinte un marco
-// del color de la página (D-117).
+// del color de la página (D-118).
 function Card({ className, size = 'default', ...props }: React.ComponentProps<'div'> & { size?: 'default' | 'sm' }) {
   return (
     <div

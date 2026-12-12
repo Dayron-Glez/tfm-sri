@@ -1,5 +1,5 @@
 // Un chip de filtro con su recuento: pulsado, rebota y queda en el teal de la
-// marca (D-117). Lo usan la tabla de unidades del resumen y los filtros del edificio.
+// marca (D-118). Lo usan la tabla de unidades del resumen y los filtros del edificio.
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from 'cn';

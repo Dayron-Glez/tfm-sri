@@ -351,7 +351,7 @@ function WeekStrip({ weeks }: { weeks: readonly CampaignWeek[] }) {
                 <span aria-hidden="true" className="mb-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span
                     // En el teal de la marca, no en blanco: es el avance de la campaña, no un dato. La semana en
-                    // curso, más tenue: a medias, no apagada como la pista vacía (D-117).
+                    // curso, más tenue: a medias, no apagada como la pista vacía (D-118).
                     className={cn('block h-full', week.current ? 'bg-brand/70' : 'bg-brand')}
                     style={{ width: `${Math.round(week.progress * 100)}%` }}
                   />
@@ -374,7 +374,7 @@ function WeekStrip({ weeks }: { weeks: readonly CampaignWeek[] }) {
 // ── Acierto por servicio ──────────────────────────────────────────────────────
 
 const SEGMENT_CLASSES: Record<WeekResult, string> = {
-  // En success, como el badge de la tabla: en blanco era lo más brillante de la vista y se leía como interfaz (D-117).
+  // En success, como el badge de la tabla: en blanco era lo más brillante de la vista y se leía como interfaz (D-118).
   hit: 'bg-success',
   // Rayado con contorno: frente a «acierta», sólido, no se distingue solo por el color.
   miss: 'bg-stripes-miss shadow-[inset_0_0_0_1px_var(--destructive-mark)]',

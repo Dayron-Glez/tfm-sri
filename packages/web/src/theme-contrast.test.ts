@@ -116,7 +116,7 @@ const SURFACES = [
 const TEXT_PAIRS: readonly Pair[] = [
   ...SURFACES.map((surface) => ['foreground', surface] as const),
   ...SURFACES.map((surface) => ['muted-foreground', surface] as const),
-  // El teal de la marca: lo seleccionado, los enlaces y los iconos (D-117).
+  // El teal de la marca: lo seleccionado, los enlaces y los iconos (D-118).
   ...['background', 'card', 'popover', 'canvas', 'muted', 'sidebar'].map((surface) => ['brand', surface] as const),
   ['brand-foreground', 'brand'],
   // Los estados y lo simulado van como texto sobre las superficies de contenido.
@@ -293,7 +293,7 @@ const STATE_PAIRS: readonly StatePair[] = [
 ];
 
 /**
- * Separación entre capas en oscuro, donde la sombra no se ve (D-117): no es un criterio WCAG,
+ * Separación entre capas en oscuro, donde la sombra no se ve (D-118): no es un criterio WCAG,
  * pero sin él las capas vuelven a quedarse en dos grises casi iguales y pasan la CI.
  */
 const DARK_LAYERS: ReadonlyArray<{

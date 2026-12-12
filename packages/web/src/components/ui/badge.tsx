@@ -16,7 +16,7 @@ const badgeVariants = cva(
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-brand underline-offset-4 hover:underline',
         // Del SRI: siempre con icono y palabra, nunca solo el color (D-103). primary va en el teal
-        // de la marca, no en el lima: el lima no decora (D-117).
+        // de la marca, no en el lima: el lima no decora (D-118).
         primary: 'bg-brand/10 text-brand',
         simulated: 'border-simulated/40 border-dashed bg-simulated/10 text-simulated',
         success: 'bg-success/10 text-success',
