@@ -166,7 +166,10 @@ const FOCUS_PAIRS: readonly Pair[] = [
   ['cls', 'card'],
   // El icono del estado del motor, que con la barra plegada va solo (su texto, en el tooltip).
   ...['success-mark', 'warning-mark', 'destructive-mark'].map((mark) => [mark, 'sidebar'] as const),
-  // El contorno y las rayas de «falla» en el acierto por servicio, sobre la card y la fila elegida.
+  // «Acierta» (sólido) y el contorno y las rayas de «falla» en el acierto por servicio, sobre la card y
+  // la fila elegida.
+  ['success', 'card'],
+  ['success', 'muted'],
   ['destructive-mark', 'card'],
   ['destructive-mark', 'muted'],
   // Los puntos del nivel inferido en la gráfica de estabilidad, sobre la card y la franja de «desconocido».
