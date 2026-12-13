@@ -54,31 +54,16 @@ export function resolvePeriod(period: Period, today: string): DayWindow {
   return { from: period.from ?? addDays(to, -DEFAULT_WINDOW_DAYS), to };
 }
 
-/** El lunes de la semana del día (la semana empieza en lunes). */
-function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  return addDays(day, -((weekday + 6) % 7));
-}
-
-const firstOfMonth = (day: string) => `${day.slice(0, 8)}01`;
-
-/** Los periodos rápidos para hoy, todos de días completos ya cerrados. */
+/**
+ * Los periodos rápidos para hoy: los últimos días completos, hasta ayer. Solo esta familia, la del periodo por
+ * defecto; la semana y el mes naturales daban otras fechas para casi lo mismo y confundían (D-125).
+ */
 export function periodPresets(today: string): PeriodPreset[] {
   const lastDays = (days: number, id: string): PeriodPreset => {
     const window = { from: addDays(today, -days), to: today };
     return { id, label: `Últimos ${days} días`, period: window, window };
   };
-  const thisMonday = mondayOf(today);
-  const lastWeek = { from: addDays(thisMonday, -7), to: thisMonday };
-  const thisMonth = firstOfMonth(today);
-  const lastMonth = { from: firstOfMonth(addDays(thisMonth, -1)), to: thisMonth };
-  return [
-    { ...lastDays(DEFAULT_WINDOW_DAYS, 'last-7'), period: {} },
-    lastDays(14, 'last-14'),
-    lastDays(30, 'last-30'),
-    { id: 'last-week', label: 'Semana pasada', period: lastWeek, window: lastWeek },
-    { id: 'last-month', label: 'Mes pasado', period: lastMonth, window: lastMonth },
-  ];
+  return [{ ...lastDays(DEFAULT_WINDOW_DAYS, 'last-7'), period: {} }, lastDays(14, 'last-14'), lastDays(30, 'last-30')];
 }
 
 /** El periodo rápido que da la misma ventana, si lo hay. */
@@ -225,4 +210,30 @@ export function calendarBounds(
   const firstMonth = firstYear * 12;
   const lastMonth = lastDay === undefined ? lastYear * 12 + 11 : monthIndex(dayToDate(lastDay));
   return { firstYear, lastYear, firstMonth, lastFirstMonth: Math.max(firstMonth, lastMonth - (months - 1)) };
+}
+
+/**
+ * El rango que se pinta: el marcado o, mientras falta el último día, el que saldría con el día bajo el
+ * ratón o el foco (la vista previa de cauce). Sin vista previa si ese día empezaría otro rango (anterior
+ * al primero) o no se puede marcar.
+ */
+export function shownRange(
+  range: DayRange | undefined,
+  hovered: string | undefined,
+  latest: string | undefined,
+): DayRange | undefined {
+  if (range === undefined || range.to !== undefined || hovered === undefined) return range;
+  if (hovered < range.from || (latest !== undefined && hovered > latest)) return range;
+  return { from: range.from, to: hovered };
+}
+
+/** Cómo se pinta un día: extremo de un rango, un rango de un solo día o un día de en medio. */
+export type DayMark = 'single' | 'start' | 'end' | 'middle';
+
+export function dayMark(day: string, range: DayRange | undefined): DayMark | undefined {
+  if (range === undefined) return undefined;
+  const last = range.to ?? range.from;
+  if (day === range.from) return day === last ? 'single' : 'start';
+  if (day === last) return 'end';
+  return day > range.from && day < last ? 'middle' : undefined;
 }
