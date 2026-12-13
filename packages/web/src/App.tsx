@@ -8,6 +8,7 @@ import { cn } from 'cn';
 import { Building2Icon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { Selection } from './api/client.ts';
+import { isEngineCalculation } from './api/calculations.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
 import { buildingToday, periodForDatabase } from './components/sri/period-presets.ts';
@@ -55,6 +56,8 @@ export function App() {
     );
   const apiDown = useApiDown();
   const fetching = useIsFetching() > 0;
+  // El motor calcula algo (al cargar, al cambiar de ventana o tras «Recalcular»): el botón gira (#231).
+  const calculating = useIsFetching({ predicate: (query) => isEngineCalculation(query.queryKey) }) > 0;
   const engine: EngineState = apiDown ? 'down' : fetching || recalculate.isPending ? 'busy' : 'connected';
   useAnnounceEngine(engine);
   const section = sectionInfo(route.section);
@@ -121,6 +124,7 @@ export function App() {
             buildingName={current?.name}
             timeZone={current?.timezone}
             refreshing={recalculate.isPending}
+            calculating={calculating}
             recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
             recalcBlocked={recalcBlockedReason(
               current !== undefined ? 'shown' : buildings.isPending ? 'loading' : 'none',
