@@ -4,6 +4,7 @@ import {
   buildingToday,
   calendarBounds,
   dateToDay,
+  dayMark,
   dayToDate,
   lastSelectableDay,
   latestPickableDay,
@@ -19,6 +20,7 @@ import {
   rangeProblem,
   rangeSummary,
   resolvePeriod,
+  shownRange,
   windowDays,
 } from './period-presets.ts';
 
@@ -223,5 +225,47 @@ describe('límites del calendario', () => {
     expect(old.firstYear).toBe(2023);
     const future = calendarBounds({ from: '2029-03-01' }, TODAY, undefined, 2);
     expect(future.lastYear).toBe(2029);
+  });
+});
+
+describe('vista previa del rango', () => {
+  const half = { from: '2026-12-03' };
+
+  it('mientras falta el último día, el rango llega hasta el día bajo el ratón', () => {
+    expect(shownRange(half, '2026-12-08', '2026-12-11')).toEqual({ from: '2026-12-03', to: '2026-12-08' });
+  });
+
+  it('sin vista previa si el día empezaría otro rango o no se puede marcar', () => {
+    expect(shownRange(half, '2026-12-01', '2026-12-11')).toBe(half);
+    expect(shownRange(half, '2026-12-12', '2026-12-11')).toBe(half);
+    expect(shownRange(half, undefined, '2026-12-11')).toBe(half);
+  });
+
+  it('con el rango completo, el ratón no cambia nada', () => {
+    const full = { from: '2026-12-03', to: '2026-12-05' };
+    expect(shownRange(full, '2026-12-09', undefined)).toBe(full);
+    expect(shownRange(undefined, '2026-12-09', undefined)).toBeUndefined();
+  });
+});
+
+describe('marca de cada día', () => {
+  const range = { from: '2026-12-03', to: '2026-12-05' };
+
+  it('extremos, días de en medio y fuera del rango', () => {
+    expect(dayMark('2026-12-03', range)).toBe('start');
+    expect(dayMark('2026-12-04', range)).toBe('middle');
+    expect(dayMark('2026-12-05', range)).toBe('end');
+    expect(dayMark('2026-12-02', range)).toBeUndefined();
+    expect(dayMark('2026-12-06', range)).toBeUndefined();
+  });
+
+  it('un rango de un día, o a medias, es un solo día', () => {
+    expect(dayMark('2026-12-03', { from: '2026-12-03', to: '2026-12-03' })).toBe('single');
+    expect(dayMark('2026-12-03', { from: '2026-12-03' })).toBe('single');
+    expect(dayMark('2026-12-04', { from: '2026-12-03' })).toBeUndefined();
+  });
+
+  it('sin rango, nada', () => {
+    expect(dayMark('2026-12-03', undefined)).toBeUndefined();
   });
 });

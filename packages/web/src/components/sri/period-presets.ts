@@ -226,3 +226,29 @@ export function calendarBounds(
   const lastMonth = lastDay === undefined ? lastYear * 12 + 11 : monthIndex(dayToDate(lastDay));
   return { firstYear, lastYear, firstMonth, lastFirstMonth: Math.max(firstMonth, lastMonth - (months - 1)) };
 }
+
+/**
+ * El rango que se pinta: el marcado o, mientras falta el último día, el que saldría con el día bajo el
+ * ratón o el foco (la vista previa de cauce). Sin vista previa si ese día empezaría otro rango (anterior
+ * al primero) o no se puede marcar.
+ */
+export function shownRange(
+  range: DayRange | undefined,
+  hovered: string | undefined,
+  latest: string | undefined,
+): DayRange | undefined {
+  if (range === undefined || range.to !== undefined || hovered === undefined) return range;
+  if (hovered < range.from || (latest !== undefined && hovered > latest)) return range;
+  return { from: range.from, to: hovered };
+}
+
+/** Cómo se pinta un día: extremo de un rango, un rango de un solo día o un día de en medio. */
+export type DayMark = 'single' | 'start' | 'end' | 'middle';
+
+export function dayMark(day: string, range: DayRange | undefined): DayMark | undefined {
+  if (range === undefined) return undefined;
+  const last = range.to ?? range.from;
+  if (day === range.from) return day === last ? 'single' : 'start';
+  if (day === last) return 'end';
+  return day > range.from && day < last ? 'middle' : undefined;
+}
