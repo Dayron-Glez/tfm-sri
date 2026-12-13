@@ -186,3 +186,43 @@ export function monthsCaption(first: Date, months: number): string {
   const sameYear = first.getFullYear() === second.getFullYear();
   return `${format(first, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' })} y ${format(second, { month: 'long', year: 'numeric' })}`;
 }
+
+/** Los meses como un número seguido (año × 12 + mes), para comparar y moverse entre ellos. */
+export function monthIndex(date: Date): number {
+  return date.getFullYear() * 12 + date.getMonth();
+}
+
+/** El primer día de un mes dado por su número seguido. */
+export function monthFromIndex(index: number): Date {
+  return new Date(Math.floor(index / 12), index % 12, 1);
+}
+
+/** Hasta dónde se puede llevar el calendario: los años de los selectores y el primer mes que se enseña. */
+export interface CalendarBounds {
+  firstYear: number;
+  lastYear: number;
+  /** El primer mes al que se puede ir. */
+  firstMonth: number;
+  /** El último mes que puede ser el primero de los que se enseñan: con dos, el anterior al último elegible. */
+  lastFirstMonth: number;
+}
+
+/**
+ * Los límites del calendario. Hacia atrás, el año anterior al de hoy (la web no tiene mediciones de antes);
+ * hacia delante, el último día que la API acepta, y sin tope (la simulada), hasta el año que viene. El
+ * rango marcado siempre cabe, aunque venga de un enlace con fechas fuera de esos años.
+ */
+export function calendarBounds(
+  range: DayRange,
+  today: string,
+  lastDay: string | undefined,
+  months: number,
+): CalendarBounds {
+  const yearOf = (day: string) => dayToDate(day).getFullYear();
+  const marked = [yearOf(range.from), ...(range.to === undefined ? [] : [yearOf(range.to)])];
+  const firstYear = Math.min(yearOf(today) - 1, ...marked);
+  const lastYear = lastDay === undefined ? Math.max(yearOf(today) + 1, ...marked) : yearOf(lastDay);
+  const firstMonth = firstYear * 12;
+  const lastMonth = lastDay === undefined ? lastYear * 12 + 11 : monthIndex(dayToDate(lastDay));
+  return { firstYear, lastYear, firstMonth, lastFirstMonth: Math.max(firstMonth, lastMonth - (months - 1)) };
+}
