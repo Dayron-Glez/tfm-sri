@@ -4,7 +4,11 @@
 // respuesta pasa por su esquema de `@sri/shared/api` antes de salir: el
 // contrato se cumple o la ruta falla, nunca se envía otra forma. Los errores
 // también siguen el contrato (`ApiErrorSchema`), y un error interno no enseña
-// sus detalles (D-96).
+// sus detalles (D-96). En el despliegue sirve además la web compilada en su
+// mismo puerto (D-117, #201): todo lo que no es /api es la web.
+import { existsSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
+import fastifyStatic from '@fastify/static';
 import { expectedSeries } from '@sri/collector';
 import type { Profile } from '@sri/shared';
 import {
@@ -32,7 +36,16 @@ export interface ApiContext {
   config: SetupConfig;
   sources: ResultSources;
   now?: () => number;
+  /**
+   * La carpeta de la web compilada (`vite build`). Sin ella, la API solo atiende /api, como en desarrollo,
+   * donde la web la sirve Vite (D-96).
+   */
+  webRoot?: string | undefined;
 }
+
+/** Los recursos de Vite llevan el hash en el nombre: no cambian nunca. index.html sí, con cada versión. */
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+const REVALIDATE = 'no-cache';
 
 const BuildingParamsSchema = z.object({ id: z.string() });
 const ServiceParamsSchema = z.object({ id: z.string(), serviceId: z.string() });
@@ -72,7 +85,28 @@ export function createApiServer(context: ApiContext, options: FastifyServerOptio
     return context.loadProfile(id);
   };
 
-  server.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'No existe esa ruta' }));
+  const webRoot = context.webRoot === undefined ? undefined : resolve(context.webRoot);
+  if (webRoot !== undefined) {
+    // Mejor no arrancar que servir una web en blanco: suele ser que falta el `vite build`.
+    if (!existsSync(join(webRoot, 'index.html'))) {
+      throw new Error(`La carpeta de la web no tiene index.html (¿falta compilarla?): ${webRoot}`);
+    }
+    void server.register(fastifyStatic, {
+      root: webRoot,
+      setHeaders: (response, path) =>
+        response.header('cache-control', path.includes(`${sep}assets${sep}`) ? IMMUTABLE : REVALIDATE),
+    });
+  }
+
+  // Una ruta de /api que no existe responde con la forma del contrato. Con la web, cualquier otra
+  // página devuelve index.html: la navegación va en el hash, así que basta con la entrada.
+  server.setNotFoundHandler((request, reply) => {
+    const page = request.method === 'GET' || request.method === 'HEAD';
+    if (webRoot !== undefined && page && !request.url.startsWith('/api')) {
+      return reply.header('cache-control', REVALIDATE).sendFile('index.html');
+    }
+    return reply.code(404).send({ error: 'No existe esa ruta' });
+  });
   server.setErrorHandler((error, request, reply) => {
     const clientError = ClientErrorSchema.safeParse(error);
     if (clientError.success) {

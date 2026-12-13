@@ -2,7 +2,9 @@
 //
 //   pnpm api        (http://127.0.0.1:3001; API_PORT y API_HOST lo cambian)
 //
-// Solo escucha en la propia máquina: la web la usa a través del proxy de Vite.
+// Solo escucha en la propia máquina. En desarrollo, la web la usa a través del
+// proxy de Vite; en el despliegue, WEB_DIST apunta a la web compilada y la API
+// la sirve en su mismo puerto (D-117, #201).
 // Abre una conexión por base (sri_real, sri_sim) la primera vez que se pide.
 import { openDatabase, seriesStatus, type Database } from '@sri/collector';
 import { listProfileIds, loadDiaries, loadProfile } from '@sri/shared';
@@ -32,6 +34,7 @@ const server = createApiServer(
     buildingIds: () => listProfileIds(),
     loadProfile,
     config: loadSetupConfig(),
+    webRoot: process.env['WEB_DIST'],
     sources: {
       dataSource: (name) => new CollectorSource(databaseOf(name)),
       seriesStatus: (name, query) => seriesStatus(databaseOf(name), query),
