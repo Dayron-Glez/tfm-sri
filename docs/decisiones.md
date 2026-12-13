@@ -2115,6 +2115,24 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - Un periodo rápido puede caer en días sin datos (p. ej. «Mes pasado» antes de la calibración): sale la estimación solo con lo declarado, como cualquier otra ventana.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
+### D-124 · La ventana de cálculo enseña el calendario solo con «Personalizado», con la cabecera del selector de cauce
+
+**Contexto.** 13/12/2026, issue #216 (punto 2 de la segunda revisión de uso). La D-122 enseñaba siempre el calendario junto a la lista, y se veía raro: cada mes con su título y las flechas a los lados. Además desbordaba texto: «Últimos 14 días 29 nov – 12 dic» no cabía en una fila de 224 px.
+
+**Decisión.**
+- **«Personalizado» entra en la lista de periodos rápidos** y el calendario solo sale al pulsarlo. También sale al abrir la ventana si el periodo vigente no es uno de los rápidos, para verlo y corregirlo. Con el calendario abierto, la opción marcada es «Personalizado» y los periodos rápidos dejan de llevar la marca. «Personalizado» no se desmarca: para volver a la lista se elige un periodo rápido o se cierra la ventana.
+- **La cabecera del calendario es la del selector de fechas de cauce:** en una sola fila, el mes anterior, los selectores de mes y año sobre el primer mes, el nombre del segundo mes centrado sobre el suyo y el mes siguiente. Debajo van los meses sin título propio (queda oculto, para quien lee la pantalla). Los selectores son el `NativeSelect` de la web, no el Select de Base UI de cauce: dan teclado y selector del móvil sin más piezas.
+- **Límites** (`calendarBounds`, con tests): hacia atrás, el año anterior al de hoy y siempre el del rango marcado; hacia delante, el mes del último día que la API acepta (ayer en la real; hasta el año que viene en la simulada). Con dos meses, el primero no puede ser el último elegible. Los meses fuera de límites salen desactivados en el selector.
+- **Sin desbordes:** cada periodo lleva el nombre y, debajo, sus fechas; las celdas miden 36 px con dos meses y 40 con uno, que es lo que necesita la fila de flechas y selectores (unos 271 px). A partir de 1024 px, la lista queda a la izquierda del calendario; antes, encima, en dos columnas si caben.
+- **Enmienda de la D-122:** el panel solo se ensancha con «Personalizado»; antes lo hacía siempre.
+
+**Motivo.** Lo habitual son los periodos rápidos, y una ventana corta los deja a un vistazo; el calendario es la excepción y se pide con un clic. La cabecera de cauce junta la navegación en una fila y deja los meses limpios.
+
+**Consecuencias.**
+- Fijar fechas propias cuesta un clic más que en la D-122.
+- La fila de la cabecera de cada columna mide lo mismo que su mes: si se cambia el tamaño de celda, hay que revisar que la fila de selectores siga cabiendo (en el móvil, 40 px).
+- Lo hace la web; la API y el motor no cambian.
+
 ---
 
 ## Pendiente de verificar
