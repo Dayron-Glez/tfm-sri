@@ -1,0 +1,128 @@
+# Despliegue del SRI (D-117, #200). El de desarrollo es docker-compose.dev.yml,
+# que no cambia; los dos no se levantan a la vez porque comparten puertos.
+#
+#   cp .env.example .env         # y poner una contraseña propia en PGPASSWORD
+#   docker compose up -d         # el núcleo: base, broker y la API con la web
+#   docker compose --profile edificio up -d   # además, ingesta y automatizaciones
+#
+# La web queda en http://127.0.0.1:8080 (SRI_PORT). Para abrirla a la red local,
+# SRI_BIND=0.0.0.0: no hay autenticación, así que para el acceso remoto, mejor
+# una VPN (D-117).
+#
+# Perfiles:
+#   edificio  ingesta (SRI_BUILDING) y automatizaciones, con reinicio automático
+#   fiware    Orion-LD y su MongoDB, como en desarrollo (D-49)
+# Zigbee2MQTT no va aquí: en Windows y macOS Docker no puede usar el USB, así
+# que se instala aparte y se conecta al broker por el puerto publicado.
+
+# Otro nombre que el de desarrollo (tfm-sri): nunca reutiliza ni borra el
+# volumen de la campaña.
+name: sri
+
+x-sri: &sri
+  image: ${SRI_IMAGE:-sri:local}
+  build: .
+  restart: unless-stopped
+  environment: &sri-environment
+    PGHOST: timescaledb
+    PGPORT: '5432'
+    PGUSER: ${PGUSER:-sri}
+    PGPASSWORD: ${PGPASSWORD:?Copia .env.example en .env y pon una contraseña propia en PGPASSWORD}
+    MQTT_URL: mqtt://mosquitto:1883
+  # La configuración del edificio, de solo lectura: cambiarla no exige reconstruir la imagen.
+  volumes:
+    - ./config:/app/config:ro
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.1.2-alpine
+    restart: unless-stopped
+    # Publicado para Zigbee2MQTT, que en Windows y macOS corre fuera de Docker.
+    ports:
+      - '${SRI_BIND:-127.0.0.1}:${MQTT_PORT:-1883}:1883'
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+
+  timescaledb:
+    image: timescale/timescaledb:2.31.0-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:-sri}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Copia .env.example en .env y pon una contraseña propia en PGPASSWORD}
+      # Base de mantenimiento; las de datos (sri_real, sri_sim) las crea el script de init.
+      POSTGRES_DB: postgres
+      # Sin envío de estadísticas de uso a Timescale.
+      TIMESCALEDB_TELEMETRY: 'off'
+    # Sin puerto publicado: las copias se hacen con `docker compose exec timescaledb pg_dump`.
+    volumes:
+      # El fichero, no la carpeta: la imagen ya trae sus scripts en /docker-entrypoint-initdb.d.
+      - ./infra/timescaledb/init/10-sri-databases.sql:/docker-entrypoint-initdb.d/10-sri-databases.sql:ro
+      - timescaledb-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # La API del motor, que sirve también la web compilada en su mismo puerto (#201).
+  api:
+    <<: *sri
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    ports:
+      - '${SRI_BIND:-127.0.0.1}:${SRI_PORT:-8080}:3001'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/buildings').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Perfil edificio ──────────────────────────────────────────────────────────
+  ingest:
+    <<: *sri
+    profiles: [edificio]
+    command: ['node', 'packages/collector/src/ingest.ts', '--building', '${SRI_BUILDING:-}']
+    environment:
+      <<: *sri-environment
+      # Las mediciones reales van a sri_real; los backfills, siempre a sri_sim (D-11).
+      PGDATABASE: sri_real
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+
+  automations:
+    <<: *sri
+    profiles: [edificio]
+    command: ['node', 'packages/automations/src/run.ts']
+    depends_on:
+      mosquitto:
+        condition: service_started
+
+  # ── Perfil fiware (opcional, D-49) ───────────────────────────────────────────
+  # Sin «restart»: es una pieza de demostración.
+  orion-ld:
+    image: quay.io/fiware/orion-ld:1.12.0
+    profiles: [fiware]
+    depends_on: [orion-mongo]
+    command: -dbhost orion-mongo -logLevel WARN -mongocOnly
+    ports:
+      - '${SRI_BIND:-127.0.0.1}:${ORION_LD_PORT:-1026}:1026'
+
+  orion-mongo:
+    image: mongo:6.0.28
+    profiles: [fiware]
+    volumes:
+      - orion-mongo-data:/data/db
+
+volumes:
+  mosquitto-data:
+  timescaledb-data:
+  orion-mongo-data:
