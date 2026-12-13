@@ -2,7 +2,10 @@
 //
 //   pnpm backfill -- --building seville-house --scenario basic_house --from 2026-10-01 --days 42
 //
-// Se niega a escribir en otra base que no sea sri_sim, lo diga o no PGDATABASE.
+// Un escenario que sigue el diario usa docs/escenarios.csv; --diary da otro, como
+// el de la campaña simulada de la memoria (D-101). Se niega a escribir en otra
+// base que no sea sri_sim, lo diga o no PGDATABASE.
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { backfillIntoDatabase } from './backfill-job.ts';
 import { openDatabase } from './db.ts';
@@ -19,6 +22,7 @@ const { values: options } = parseArgs({
     'step-seconds': { type: 'string', default: '5' },
     seed: { type: 'string' },
     raw: { type: 'boolean', default: false },
+    diary: { type: 'string' },
   },
 });
 
@@ -41,6 +45,8 @@ const counts = await backfillIntoDatabase(database, {
   stepSeconds: Number(options['step-seconds']),
   seed: options.seed === undefined ? undefined : Number(options.seed),
   includeRaw: options.raw,
+  // Desde donde se lanzó pnpm, no desde el paquete.
+  diaryPath: options.diary === undefined ? undefined : resolve(process.env.INIT_CWD ?? process.cwd(), options.diary),
 });
 await database.end();
 console.log(

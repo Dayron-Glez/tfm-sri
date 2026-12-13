@@ -1,6 +1,6 @@
 // Un backfill completo en sri_sim (D-11), de la configuración a la base: lo que hacen la CLI
-// (`pnpm backfill`). Carga el perfil, los mapas, el escenario y, si lo sigue, su diario; crea el
-// esquema si hace falta y escribe las lecturas por lotes.
+// (`pnpm backfill`) y la demo del despliegue (D-117). Carga el perfil, los mapas, el escenario y, si lo
+// sigue, su diario; crea el esquema si hace falta y escribe las lecturas por lotes.
 import {
   checkProfileMaps,
   loadIngestSettings,
@@ -23,6 +23,8 @@ export interface BackfillJob {
   seed?: number | undefined;
   /** Guardar también los mensajes nativos (por defecto no: ocupan y no aportan en simulación). */
   includeRaw?: boolean | undefined;
+  /** El diario de un escenario que lo sigue; sin él, docs/escenarios.csv. */
+  diaryPath?: string | undefined;
 }
 
 export interface BackfillCounts {
@@ -45,7 +47,7 @@ export async function backfillIntoDatabase(database: Database, job: BackfillJob)
     {
       profile,
       scenario,
-      ...(scenario.diary ? { diary: loadScenarioDiary() } : {}),
+      ...(scenario.diary ? { diary: loadScenarioDiary(job.diaryPath) } : {}),
       maps,
       settings: loadIngestSettings(),
       from: job.from,
