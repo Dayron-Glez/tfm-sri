@@ -8,11 +8,14 @@ function ScrollArea({
   viewportRef,
   viewportClassName,
   contentClassName,
+  horizontal = false,
   ...props
 }: ScrollAreaPrimitive.Root.Props & {
   viewportRef?: React.Ref<HTMLDivElement>;
   viewportClassName?: string;
   contentClassName?: string;
+  /** Con contenido más ancho que el área (una tabla), también la barra horizontal. */
+  horizontal?: boolean;
 }) {
   return (
     <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn('relative', className)} {...props}>
@@ -37,6 +40,7 @@ function ScrollArea({
         </ScrollAreaPrimitive.Content>
       </ScrollAreaPrimitive.Viewport>
       <ScrollBar />
+      {horizontal && <ScrollBar orientation="horizontal" />}
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
   );
