@@ -80,7 +80,8 @@ export function SiteHeader({
   return (
     <header className="flex min-h-14 shrink-0 items-center gap-2 border-b bg-background px-4 py-2">
       <SidebarTrigger size="icon" className="-ml-1" aria-label="Plegar o desplegar la barra lateral (Ctrl+B)" />
-      <Separator orientation="vertical" className="mr-1 data-vertical:h-4" />
+      {/* Con alto fijo, el self-stretch del Separator lo deja pegado arriba: se centra con el botón y la miga. */}
+      <Separator orientation="vertical" className="mr-1 data-vertical:h-4 data-vertical:self-center" />
       <Breadcrumb className="min-w-0 flex-1">
         <BreadcrumbList className="flex-nowrap">
           {buildingId && (
