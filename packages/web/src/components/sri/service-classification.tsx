@@ -46,8 +46,10 @@ const STATE_FILL: Record<ApplicabilityState, string> = {
   missing_data: 'text-foreground outline-[1.5px] -outline-offset-[1.5px] outline-cls outline-dashed',
   absent_scored_zero: 'bg-muted text-foreground shadow-[inset_0_0_0_1px_var(--muted-foreground)]',
   not_present: 'bg-muted text-muted-foreground',
+  // El filo en input, a 3:1 sobre la tarjeta: en border (#2e3036 en oscuro) la casilla desaparecía. Sin relleno y
+  // tachada, no se confunde con «ausente» ni con «no presente», que van sobre muted.
   not_applicable:
-    'text-muted-foreground line-through decoration-muted-foreground/60 shadow-[inset_0_0_0_1px_var(--border)]',
+    'text-muted-foreground line-through decoration-muted-foreground/60 shadow-[inset_0_0_0_1px_var(--input)]',
 };
 
 /** Lo que no coincide con el chip: sin relleno, con borde fino y el texto en gris, que sigue pasando AA. */
