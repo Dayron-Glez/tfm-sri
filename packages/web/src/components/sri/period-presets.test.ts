@@ -35,15 +35,11 @@ describe('periodos rápidos', () => {
       'Últimos 7 días',
       'Últimos 14 días',
       'Últimos 30 días',
-      'Semana pasada',
-      'Mes pasado',
     ]);
     expect(windows(TODAY)).toEqual({
       'last-7': { from: '2026-12-05', to: '2026-12-12' },
       'last-14': { from: '2026-11-28', to: '2026-12-12' },
       'last-30': { from: '2026-11-12', to: '2026-12-12' },
-      'last-week': { from: '2026-11-30', to: '2026-12-07' },
-      'last-month': { from: '2026-11-01', to: '2026-12-01' },
     });
   });
 
@@ -53,14 +49,9 @@ describe('periodos rápidos', () => {
     for (const preset of rest) expect(preset.period).toEqual(preset.window);
   });
 
-  it('la semana pasada va de lunes a domingo, también un lunes y un domingo', () => {
-    expect(windows('2026-12-14')['last-week']).toEqual({ from: '2026-12-07', to: '2026-12-14' });
-    expect(windows('2026-12-13')['last-week']).toEqual({ from: '2026-11-30', to: '2026-12-07' });
-  });
-
-  it('el mes pasado cruza el año', () => {
-    expect(windows('2027-01-01')['last-month']).toEqual({ from: '2026-12-01', to: '2027-01-01' });
-    expect(windows('2027-03-31')['last-month']).toEqual({ from: '2027-02-01', to: '2027-03-01' });
+  it('los últimos días cruzan el mes y el año', () => {
+    expect(windows('2027-01-03')['last-7']).toEqual({ from: '2026-12-27', to: '2027-01-03' });
+    expect(windows('2027-03-01')['last-30']).toEqual({ from: '2027-01-30', to: '2027-03-01' });
   });
 
   it('ninguno pasa de 62 días ni acaba después de hoy', () => {
@@ -95,7 +86,8 @@ describe('periodo del hash', () => {
     // Lo que deja «Ampliar a 14 días» con la ventana por defecto.
     expect(periodTriggerLabel({ from: '2026-11-28', to: '2026-12-12' }, TODAY)).toBe('Últimos 14 días');
     expect(periodTriggerLabel({ from: '2026-12-05', to: '2026-12-12' }, TODAY)).toBe('Últimos 7 días');
-    expect(periodTriggerLabel({ from: '2026-11-30', to: '2026-12-07' }, TODAY)).toBe('Semana pasada');
+    // La semana natural pasada ya no es un periodo rápido: enseña sus fechas.
+    expect(periodTriggerLabel({ from: '2026-11-30', to: '2026-12-07' }, TODAY)).toBe('30/11/2026 – 6/12/2026');
     expect(periodTriggerLabel({ from: '2026-11-29', to: '2026-12-06' }, TODAY)).toBe('29/11/2026 – 5/12/2026');
     // Un enlace de otro día deja de coincidir y enseña sus fechas.
     expect(periodTriggerLabel({ from: '2026-11-28', to: '2026-12-12' }, '2026-12-13')).toBe('28/11/2026 – 11/12/2026');

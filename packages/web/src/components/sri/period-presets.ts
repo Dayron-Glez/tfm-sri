@@ -54,31 +54,16 @@ export function resolvePeriod(period: Period, today: string): DayWindow {
   return { from: period.from ?? addDays(to, -DEFAULT_WINDOW_DAYS), to };
 }
 
-/** El lunes de la semana del día (la semana empieza en lunes). */
-function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  return addDays(day, -((weekday + 6) % 7));
-}
-
-const firstOfMonth = (day: string) => `${day.slice(0, 8)}01`;
-
-/** Los periodos rápidos para hoy, todos de días completos ya cerrados. */
+/**
+ * Los periodos rápidos para hoy: los últimos días completos, hasta ayer. Solo esta familia, la del periodo por
+ * defecto; la semana y el mes naturales daban otras fechas para casi lo mismo y confundían (D-125).
+ */
 export function periodPresets(today: string): PeriodPreset[] {
   const lastDays = (days: number, id: string): PeriodPreset => {
     const window = { from: addDays(today, -days), to: today };
     return { id, label: `Últimos ${days} días`, period: window, window };
   };
-  const thisMonday = mondayOf(today);
-  const lastWeek = { from: addDays(thisMonday, -7), to: thisMonday };
-  const thisMonth = firstOfMonth(today);
-  const lastMonth = { from: firstOfMonth(addDays(thisMonth, -1)), to: thisMonth };
-  return [
-    { ...lastDays(DEFAULT_WINDOW_DAYS, 'last-7'), period: {} },
-    lastDays(14, 'last-14'),
-    lastDays(30, 'last-30'),
-    { id: 'last-week', label: 'Semana pasada', period: lastWeek, window: lastWeek },
-    { id: 'last-month', label: 'Mes pasado', period: lastMonth, window: lastMonth },
-  ];
+  return [{ ...lastDays(DEFAULT_WINDOW_DAYS, 'last-7'), period: {} }, lastDays(14, 'last-14'), lastDays(30, 'last-30')];
 }
 
 /** El periodo rápido que da la misma ventana, si lo hay. */
