@@ -92,3 +92,46 @@ jobs:
       - name: Parar y borrar los volúmenes de la prueba
         if: always()
         run: docker compose down --volumes
+
+  # La demo es reproducible (D-117, #202): dos ejecuciones desde cero, con la semilla de config/demo.yaml,
+  # dan la misma estimación del SRI. Cada una genera la campaña entera, así que tarda.
+  demo:
+    name: Demo reproducible
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PGPASSWORD: ci_only
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Imagen del proyecto
+        run: docker compose build api
+
+      - name: Dos demos desde cero, con la misma estimación del SRI
+        run: |
+          building=$(sed -n 's/^building: *//p' config/demo.yaml)
+          first=$(sed -n 's/^from: *//p' config/demo.yaml)
+          # Una semana del escenario 1 de la campaña simulada.
+          from=$(date -u -d "$first + 15 days" +%F)
+          to=$(date -u -d "$from + 7 days" +%F)
+          url="http://127.0.0.1:8080/api/buildings/$building/estimate?database=sri_sim&from=$from&to=$to"
+          for run in 1 2; do
+            docker compose up -d --wait timescaledb mosquitto api
+            SECONDS=0
+            docker compose --profile demo run --rm demo-seed
+            echo "Demo $run generada en $SECONDS s"
+            # La segunda vez no hace nada: la campaña ya está entera.
+            docker compose --profile demo run --rm demo-seed | grep -q 'no se genera de nuevo'
+            curl --fail --silent --show-error --max-time 900 "$url" > "estimate-$run.json"
+            docker compose --profile demo down --volumes
+          done
+          grep -q '"total":[0-9]' estimate-1.json
+          cmp estimate-1.json estimate-2.json
+
+      - name: Registros, si algo ha fallado
+        if: failure()
+        run: docker compose --profile demo logs --no-color
+
+      - name: Parar y borrar los volúmenes de la prueba
+        if: always()
+        run: docker compose --profile demo down --volumes
