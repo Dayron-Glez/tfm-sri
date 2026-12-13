@@ -5,6 +5,7 @@
 // resumen se llega a la evidencia de cada servicio (criterio de la fase 5).
 import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
+import { Building2Icon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { Selection } from './api/client.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
@@ -18,6 +19,7 @@ import { SectionSituationContext, useSectionSituations } from './components/sri/
 import { sectionInfo } from './components/sri/sections.ts';
 import { SimulationBanner } from './components/sri/simulation-banner.tsx';
 import { SiteHeader } from './components/sri/site-header.tsx';
+import { StateView } from './components/sri/state-view.tsx';
 import { ScrollArea } from './components/ui/scroll-area.tsx';
 import { SidebarInset, SidebarProvider } from './components/ui/sidebar.tsx';
 import { pageTitle } from './format.ts';
@@ -121,11 +123,14 @@ export function App() {
             className="min-h-0 flex-1"
             // Base UI pone overflow: scroll en línea en el viewport: solo lo vence un !important.
             viewportClassName="print:overflow-visible!"
+            // Del alto del viewport hacia abajo todo es flex-1: un estado sin resultado ocupa el hueco bajo el
+            // título y centra su contenido, sin alturas en vh.
+            contentClassName="flex min-h-full flex-col"
           >
             {route.database === 'sri_sim' && (
               <SimulationBanner onLeave={() => navigate({ ...route, database: 'sri_real' })} />
             )}
-            <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+            <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
               <div className="flex items-center gap-3">
                 <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg border bg-background text-brand sm:flex">
                   <section.icon className="size-5" aria-hidden="true" />
@@ -144,12 +149,16 @@ export function App() {
               </div>
               <div
                 key={route.section}
-                className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+                className="flex flex-1 flex-col motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
               >
                 <QueryView query={buildings} what="la lista de edificios">
                   {() =>
                     current === undefined ? (
-                      <p className="text-sm text-muted-foreground">No hay ningún edificio en config/edificios.</p>
+                      <StateView
+                        illustration={<Building2Icon className="size-16 text-muted-foreground" aria-hidden="true" />}
+                        title="No hay ningún edificio"
+                        description="La web enseña los edificios de config/edificios, y ahora no hay ninguno."
+                      />
                     ) : (
                       // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
                       <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>

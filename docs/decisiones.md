@@ -2073,6 +2073,24 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - `h-dvh` necesita Chrome 108 o Safari 15.4 en adelante. En WebKit, Base UI no registra sus variables de desbordamiento con `inherits: false`, y cada scroll recalcula estilos del contenido.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
+### D-121 · Los estados de una sección ocupan el hueco bajo su título y centran su contenido
+
+**Contexto.** 12/12/2026, issue #196 (punto 6 de la revisión de uso). En Escenarios, «Calculando la comparación de la campaña» medía lo que su contenido y dejaba unos 240 px vacíos debajo. `Empty` ya traía `flex-1` y `justify-center`, pero la cadena flex se rompía antes de llegar a él: en el `ScrollArea.Content` (D-120), en el envoltorio con la clave de la sección y en las dos cajas del resultado de `QueryView`, que se anidan en Escenarios y en Datos. Además, la ayuda del cálculo largo («La primera vez puede tardar…») iba alineada a la izquierda y «Detalle técnico» quedaba a la izquierda bajo un título y un texto centrados.
+
+**Decisión.**
+- **La cadena flex llega hasta el estado, sin alturas en vh:** `ScrollArea.Content` es `flex min-h-full flex-col` (el `ScrollArea` acepta `contentClassName`), y el `<main>`, el envoltorio de la sección y las dos cajas del resultado de `QueryView` son `flex flex-1 flex-col`. El estado (`StateView`, sobre `Empty`) ocupa el hueco bajo el título hasta el padding inferior del `<main>`, con su contenido centrado. El esqueleto de carga no crece.
+- **Lo mismo en el panel lateral de evidencia:** su zona con scroll pasa a `flex flex-col`.
+- **Los vacíos que no usaban `StateView` pasan a usarlo** (revisión del 12/12/2026): «Ningún servicio con regla tiene unidades en este periodo», en Servicios, era una `Card` propia que medía lo que su contenido y dejaba media página vacía, y «No hay ningún edificio» era un párrafo suelto. Ahora ocupan el hueco y centran su contenido como los demás.
+- **El texto de ayuda del cálculo largo va centrado.** La fila «Tiempo transcurrido / 0:03» sigue con los extremos de la barra.
+- **En el error, «Detalle técnico» va centrado,** y el detalle desplegado ocupa todo el ancho del contenido del estado (`CollapsibleContent` con `w-full self-stretch`), alineado a la izquierda para leerlo.
+
+**Motivo.** La tarjeta a todo el alto es lo que ya hacía `Empty` por diseño; bastaba con no romper la cadena. Se descartó un alto mínimo calculado con `100svh` y las alturas de la cabecera y la banda, que se rompe con el `ScrollArea` y con la banda de simulación, y centrar con `:has()` desde el `<main>`, que depende de la estructura. Medido a 1600×900, en claro y en oscuro: el estado llega a 24 px del borde inferior (el `p-6` del `<main>`), su contenido queda centrado (±1 px) y no aparece scroll. En el móvil, si el estado es más alto que el hueco, mide lo que su contenido y se desplaza. Los resultados de las cinco secciones, en las dos bases, miden lo mismo que antes.
+
+**Consecuencias.**
+- El contorno de foco del contenido de `QueryView` (cuando recibe el foco desde el código) ocupa todo el hueco y no solo el resultado.
+- En Resumen, «Este periodo no tiene estimación» sigue compacto, porque va seguido de la barra de cobertura.
+- Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
+
 ---
 
 ## Pendiente de verificar

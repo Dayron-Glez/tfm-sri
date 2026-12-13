@@ -102,10 +102,11 @@ export function QueryView<Value>({
   }
 
   // Con resultado. Si se está recalculando, se sigue viendo el anterior, atenuado e inerte para
-  // el ratón y el teclado por igual.
+  // el ratón y el teclado por igual. Las dos cajas crecen para que un estado de una consulta anidada
+  // (un vacío de la sección, el cálculo largo de Escenarios) llegue hasta abajo; el esqueleto no.
   const updateFailed = apiDown || (query.isError && !refreshing);
   return (
-    <div className={cn('flex flex-col', showRecalcBar ? 'gap-5' : 'gap-4')}>
+    <div className={cn('flex flex-1 flex-col', showRecalcBar ? 'gap-5' : 'gap-4')}>
       {updateFailed && (
         <Alert variant="warning">
           <TriangleAlertIcon />
@@ -132,7 +133,7 @@ export function QueryView<Value>({
         inert={refreshing && !focusWithin}
         onFocus={() => setFocusWithin(true)}
         onBlur={(event) => setFocusWithin(event.currentTarget.contains(event.relatedTarget))}
-        className={cn(FOCUS_TARGET, 'transition-opacity', refreshing && 'opacity-50')}
+        className={cn(FOCUS_TARGET, 'flex flex-1 flex-col transition-opacity', refreshing && 'opacity-50')}
       >
         {children(query.data as Value)}
       </div>

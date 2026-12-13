@@ -7,8 +7,13 @@ function ScrollArea({
   children,
   viewportRef,
   viewportClassName,
+  contentClassName,
   ...props
-}: ScrollAreaPrimitive.Root.Props & { viewportRef?: React.Ref<HTMLDivElement>; viewportClassName?: string }) {
+}: ScrollAreaPrimitive.Root.Props & {
+  viewportRef?: React.Ref<HTMLDivElement>;
+  viewportClassName?: string;
+  contentClassName?: string;
+}) {
   return (
     <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn('relative', className)} {...props}>
       <ScrollAreaPrimitive.Viewport
@@ -23,7 +28,11 @@ function ScrollArea({
         {/* Content observa el alto de los hijos: sin él, el thumb y el tabIndex se quedan como al
             montar hasta el primer scroll. Su min-width: fit-content dejaría que una tabla ancha
             ensanchara todo el contenido, y por eso se anula. */}
-        <ScrollAreaPrimitive.Content data-slot="scroll-area-content" style={{ minWidth: 0 }}>
+        <ScrollAreaPrimitive.Content
+          data-slot="scroll-area-content"
+          className={contentClassName}
+          style={{ minWidth: 0 }}
+        >
           {children}
         </ScrollAreaPrimitive.Content>
       </ScrollAreaPrimitive.Viewport>

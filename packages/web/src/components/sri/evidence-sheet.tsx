@@ -86,7 +86,7 @@ export function EvidenceSheet({ selection, row, places, onClose, fullHref, onWid
                 Evidencia de {row.serviceId} en {row.place.label}
               </SheetDescription>
             </SheetHeader>
-            <div className="flex-1 overflow-x-hidden overflow-y-auto p-4">
+            <div className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto p-4">
               <SheetEvidence
                 selection={selection}
                 row={row}

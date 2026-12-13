@@ -167,13 +167,14 @@ export function ErrorState({
       description="El resto de la web sigue funcionando. Vuelve a intentarlo; si se repite, el detalle técnico ayuda a localizar el fallo."
       actions={<RetryButton retrying={retrying} onRetry={onRetry} />}
     >
-      <Collapsible className="w-full text-left">
+      {/* Centrado como el resto del estado; el detalle, a todo el ancho y alineado a la izquierda para leerlo. */}
+      <Collapsible className="flex w-full flex-col items-center">
         <CollapsibleTrigger className="group/detail flex items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground focus-visible:outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronRightIcon className="size-4 transition-transform group-aria-expanded/detail:rotate-90" />
           Detalle técnico
         </CollapsibleTrigger>
-        <CollapsibleContent>
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap text-foreground">
+        <CollapsibleContent className="w-full self-stretch">
+          <pre className="mt-2 overflow-x-auto text-left rounded-lg bg-muted px-3 py-2 font-mono text-xs whitespace-pre-wrap text-foreground">
             {technicalDetail(error)}
           </pre>
         </CollapsibleContent>
@@ -232,7 +233,7 @@ export function LongTaskState({ what, description, startedAt, onCancel, titleRef
         >
           <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-brand motion-safe:animate-indeterminate motion-reduce:w-full motion-reduce:opacity-40" />
         </div>
-        <span className="text-left text-xs text-muted-foreground">
+        <span className="text-center text-xs text-muted-foreground">
           La primera vez puede tardar unos minutos; después sale de la caché al instante.
         </span>
       </div>
