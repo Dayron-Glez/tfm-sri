@@ -2181,6 +2181,27 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - Para elegir fechas propias hace falta un clic más que en la D-122, el de «Personalizado…».
 - Lo hace la web; la API y el motor no cambian.
 
+### D-126 · Mientras se calcula otra ventana, se ve el resultado anterior con un aviso en la página
+
+**Contexto.** 13/12/2026, issue #228. Al cambiar la ventana de cálculo, la página pasaba entera a un esqueleto y el único aviso era «Calculando…» en la esquina de la barra lateral. Una ventana nueva puede tardar mucho (61 días, 76 s la primera vez; su rendimiento va aparte, en la #229). Se perdía lo que se estaba viendo, el aviso quedaba lejos de donde se actuó y no se sabía cuánto faltaba ni se podía cancelar.
+
+**Decisión** (con el usuario).
+- **Se sigue viendo el resultado anterior, atenuado e inerte,** mientras llega el de la ventana nueva. Son la estimación (Resumen y Servicios) y la evidencia de un servicio, con `placeholderData`. Solo si la consulta es la misma salvo la ventana (`sameButWindow`, con tests): con otro edificio o con otra base sería de otra cosa, y sale el esqueleto. El esqueleto queda para la primera carga.
+- **Una barra encima del contenido,** la de `QueryView` (que ya tenía el recálculo de Escenarios):
+  - dice qué se calcula y de qué ventana («Calculando la estimación del SRI · 20 oct – 9 dic · 51 días»), con un cronómetro;
+  - avisa de que mientras tanto se ve el resultado anterior;
+  - a los 5 s añade que una ventana nueva puede tardar hasta un minuto la primera vez.
+  Sale a los 0,8 s, como el resto de cálculos largos, así que lo guardado no parpadea. Se anuncia una vez; el cronómetro no.
+- **«Cancelar» vuelve al periodo anterior.** `App` lo recuerda al cambiar la ruta, venga el cambio del selector, de un enlace de la web o de Atrás del navegador. Al recalcular la misma ventana, «Cancelar» deja de esperar y se queda con el resultado de antes, como hasta ahora. En la primera carga, sin nada que enseñar, sale el cálculo largo con su cronómetro y «Cancelar».
+- **El botón del periodo enseña un spinner** mientras se calcula una consulta que depende de la ventana (`dependsOnWindow`), y su etiqueta lo dice. El aviso está así también donde se actuó. El indicador de la barra lateral sigue como estado general del motor.
+
+**Motivo.** Un esqueleto de un minuto parece un fallo. El resultado anterior da contexto y deja comparar. El aviso dice qué ventana se espera y cuánto se lleva, y «Cancelar» devuelve el control.
+
+**Consecuencias.**
+- Durante el cálculo, los números a la vista son de la ventana anterior: por eso van atenuados e inertes y la barra lo dice.
+- El progreso real por fases exigiría que la API lo emitiera por streaming; no se hace.
+- Lo hace la web; la API y el motor no cambian.
+
 ---
 
 ## Pendiente de verificar
