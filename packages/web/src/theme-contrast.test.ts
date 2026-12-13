@@ -149,6 +149,9 @@ const FOCUS_PAIRS: readonly Pair[] = [
   // El ítem enfocado de un menú: en oscuro accent y popover son el mismo color, el anillo es lo que se ve.
   ['ring', 'popover'],
   ['ring', 'accent'],
+  // El foco de un día del calendario dentro del tramo de un rango, que es una banda muted (#197). Sobre un
+  // extremo, el contorno es brand-foreground sobre brand, que ya pasa como texto.
+  ['ring', 'muted'],
   ['sidebar-ring', 'sidebar'],
   // Las series de las gráficas por días, sobre la card y el fondo de la página; y la marca del hueco.
   ...[1, 2, 3, 4, 5].flatMap((step) => ['card', 'background'].map((surface) => [`series-${step}`, surface] as const)),
@@ -216,11 +219,14 @@ const MIXED_TEXT_PAIRS: ReadonlyArray<
     over: surface,
     theme: 'oscuro' as const,
   })),
-  // Lo seleccionado en teal: el chip pulsado (y su hover), el ítem activo de la barra y el badge primary.
+  // Lo seleccionado en teal: el chip pulsado (y su hover), el ítem activo de la barra, el badge primary y
+  // el periodo rápido vigente del selector de la ventana (y su hover), que va en el popover.
   ...[
     { alpha: 0.1, over: 'card' },
     { alpha: 0.15, over: 'card' },
     { alpha: 0.1, over: 'sidebar' },
+    { alpha: 0.1, over: 'popover' },
+    { alpha: 0.15, over: 'popover' },
   ].map(({ alpha, over }) => ({
     name: `brand sobre su tinte al ${Math.round(alpha * 100)} % en ${over}`,
     text: 'brand',

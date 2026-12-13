@@ -239,6 +239,11 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.UTC(year!, month! - 1, day! + days)).toISOString().slice(0, 10);
 }
 
+/** El día de hoy, «AAAA-MM-DD», en la zona del edificio. */
+export function localDay(now: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 /**
  * El periodo elegido, con el último día incluido: «29/11/2026 – 5/12/2026».
  * `to` es el día siguiente al último, como lo pide la API.

@@ -1883,6 +1883,7 @@ MC-3 y E-4, los dos servicios reales con eventos suficientes, dan la referencia 
 - **Contraste alto:** `outline-hidden` y no `outline-none`, siempre con `focus-visible:` (`focus:` en los ítems de menú). Sin prefijo, el contorno transparente se pintaría en todos los elementos a la vez en ese modo.
 - **Explicaciones de términos** (la «i») como Popover y no Tooltip: se abren al pulsar, también en táctil.
 - **El periodo** se aplica con «Aplicar» o Intro, no en cada cambio de un campo de fecha.
+  - *12/12/2026 (#197), enmienda:* con el calendario de rango (D-122), el borrador es el rango marcado y solo «Aplicar» navega; Intro sobre un día lo marca. Los periodos rápidos se aplican al pulsarlos, porque cada uno es una sola elección. Se anuncia el rango al cerrarlo y el cambio de mes con `useAnnounce`; la cabecera del mes de DayPicker deja de ser una región viva propia.
 
 **Motivo.** WCAG 2.4.3 (orden del foco), 2.4.7 (foco visible), 2.4.2 (título de página) y 4.1.3 (mensajes de estado). Una región que aparece ya llena no se anuncia en muchos lectores; una persistente sí. Mover el foco solo cuando se ha perdido evita quitárselo a quien está en otra parte de la página.
 
@@ -2089,6 +2090,29 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 **Consecuencias.**
 - El contorno de foco del contenido de `QueryView` (cuando recibe el foco desde el código) ocupa todo el hueco y no solo el resultado.
 - En Resumen, «Este periodo no tiene estimación» sigue compacto, porque va seguido de la barra de cobertura.
+- Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
+
+### D-122 · La ventana de cálculo se elige con periodos rápidos genéricos y un calendario de rango
+
+**Contexto.** 12/12/2026, issue #197 (punto 1 de la revisión de uso). El selector «Ventana de cálculo» solo ofrecía «Últimos 7 días» y dos campos de fecha nativos («dd/mm/aaaa», con el icono del sistema y mal en oscuro). Además dejaba elegir ventanas que la API rechaza: hoy o días futuros en `sri_real` y más de 62 días (`resolveWindow`, error 400).
+
+**Decisión.**
+- **Solo periodos rápidos genéricos**, relativos a hoy en la zona del edificio y sin tocar la API: «Últimos 7 días» (el de por defecto, sin fechas en el enlace), «Últimos 14 días», «Últimos 30 días», «Semana pasada» (de lunes a domingo) y «Mes pasado». Todos son de días completos ya cerrados. Nada de periodos de la campaña (calibración, referencia, escenarios): lo descartó el usuario.
+- **El enlace guarda fechas fijas** (`desde`/`hasta`, con `hasta` sin incluir), salvo el de por defecto. Un enlace compartido enseña siempre lo mismo.
+- **«Hoy» sale de la zona del edificio actual de la lista** (`current.timezone`), que ya está antes de cargar el detalle; mientras carga, la del navegador. `localDay` pasa a `format.ts` junto a `addDays`.
+- **Fechas personalizadas con el Calendar de shadcn** (react-day-picker v9 y date-fns), en modo rango, en castellano (`es` de `react-day-picker/locale`, con sus etiquetas traducidas), con la semana desde el lunes y la cabecera «diciembre de 2026», que es también como se anuncia la cuadrícula del mes (Intl; el formato de date-fns dice «diciembre 2026»). El primer clic marca el principio y el segundo el final; un día anterior al principio, o un clic con el rango completo, empieza otro (`nextRange`).
+- **Los días que la API rechazaría no se pueden marcar:** en `sri_real`, de hoy en adelante; mientras se elige el final, los que pasarían de 62 días. En `sri_sim` no hay tope, porque el backfill escribe también días futuros (D-93). Las reglas se repiten en funciones puras con tests (`period-presets.ts`) y «Aplicar» se desactiva con el motivo a la vista si el rango no vale.
+- **Al cambiar de base** (el selector de la barra o la banda de simulación), la ventana se conserva si la API la acepta en la nueva y, si no, vuelve a la de por defecto. En la simulada se pueden marcar días futuros, y con ellos la real respondía con el error 400 (`periodForDatabase`). Un enlace pegado con una ventana que la API rechaza sigue enseñando el error: no se corrige en silencio.
+- **El disparador dice el nombre del periodo rápido** cuando las fechas coinciden con uno; si no, las fechas. Así queda coherente con las otras entradas que cambian el periodo: «Ver los últimos 7 días» vuelve al de por defecto y «Ampliar a 14 días» desde la ventana por defecto se ve como «Últimos 14 días».
+- **Estilo.** Los extremos del rango y el periodo rápido vigente van en el teal `--brand` (D-118), nunca en lima. El tramo intermedio es una banda `muted` con un filo `--brand` arriba y abajo, y el periodo vigente lleva una marca de verificación: ninguno va solo por el color (D-115). Hoy va subrayado y los días que no se pueden marcar, tachados y sin opacidad sobre el texto (D-114). El foco del día es un solo contorno pegado (enmienda de la D-103), por dentro, y sobre un extremo del color de su texto. El panel se ensancha (presets a la izquierda, dos meses a la derecha) y en el móvil apila los presets en dos columnas sobre un solo mes.
+- **El Calendar de shadcn se instala sin sobrescribir el `button.tsx` propio**, y se corrige que no pasaba la ref al botón del día: las flechas cambiaban el día enfocado de DayPicker, pero no el foco.
+
+**Motivo.** Los periodos de la campaña exigían un endpoint nuevo o depender de la consulta de comparación, y el usuario prefirió no tocar la API. Desactivar en el calendario lo que la API rechaza es mejor que dejarlo elegir y enseñar un error. Fechas fijas en el enlace es lo más simple y lo que promete «Copiar el enlace». Se descartaron los inputs nativos con límites (siguen viéndose distintos en cada navegador) y un calendario propio sobre Base UI (D-103: usar lo que shadcn ya trae accesible).
+
+**Consecuencias.**
+- La web suma dos dependencias, react-day-picker (v9) y date-fns, que ya admitía Base UI como opcional.
+- Un periodo rápido con fechas fijas cuenta como periodo elegido: si no tiene mediciones, la vista ofrece «Ver los últimos 7 días» (D-105).
+- Un periodo rápido puede caer en días sin datos (p. ej. «Mes pasado» antes de la calibración): sale la estimación solo con lo declarado, como cualquier otra ventana.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
 ---

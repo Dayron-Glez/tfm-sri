@@ -17,6 +17,7 @@ import {
   formatDuration,
   formatInstantDay,
   formatSince,
+  localDay,
   floorLabel,
   formatElapsed,
   formatLevel,
@@ -84,6 +85,11 @@ describe('periodo', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
     expect(addDays('2027-01-01', -1)).toBe('2026-12-31');
     expect(addDays('2026-10-25', 1)).toBe('2026-10-26');
+  });
+
+  it('el día de hoy sale en la zona del edificio', () => {
+    expect(localDay(new Date('2026-12-08T23:30:00Z'), 'Europe/Madrid')).toBe('2026-12-09');
+    expect(localDay(new Date('2026-12-08T22:30:00Z'), 'Europe/Madrid')).toBe('2026-12-08');
   });
 
   it('el último día incluido, aunque la API pida el siguiente', () => {
