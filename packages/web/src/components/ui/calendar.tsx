@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { cn } from 'cn';
-import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from 'react-day-picker';
+import { DayPicker, getDefaultClassNames, useDayPicker, type CustomComponents, type DayButton } from 'react-day-picker';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from 'lucide-react';
@@ -115,32 +115,15 @@ function Calendar({
         hidden: cn('invisible', defaultClassNames.hidden),
         ...classNames,
       }}
+      // Del SRI: componentes de módulo y no funciones en línea. Una en línea es otro tipo en cada render, y
+      // React remonta el calendario entero: si el render llega entre el mousedown y el mouseup (el foco que
+      // pinta la vista previa del rango), el clic cae en un botón ya desmontado y no marca el día.
       components={{
-        // Sin su propia región viva: la web tiene una sola (D-113) y el cambio de mes lo anuncia quien
-        // usa el calendario.
-        CaptionLabel: ({ role: _role, 'aria-live': _live, ...props }) => <span {...props} />,
-        Root: ({ className, rootRef, ...props }) => {
-          return <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />;
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === 'left') {
-            return <ChevronLeftIcon className={cn('size-4', className)} {...props} />;
-          }
-
-          if (orientation === 'right') {
-            return <ChevronRightIcon className={cn('size-4', className)} {...props} />;
-          }
-
-          return <ChevronDownIcon className={cn('size-4', className)} {...props} />;
-        },
-        DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex size-(--cell-size) items-center justify-center text-center">{children}</div>
-            </td>
-          );
-        },
+        CaptionLabel: CalendarCaptionLabel,
+        Root: CalendarRoot,
+        Chevron: CalendarChevron,
+        DayButton: CalendarDayButton,
+        WeekNumber: CalendarWeekNumber,
         ...components,
       }}
       {...props}
@@ -148,14 +131,37 @@ function Calendar({
   );
 }
 
-function CalendarDayButton({
-  className,
-  day,
-  modifiers,
-  locale,
+// Sin su propia región viva: la web tiene una sola (D-113) y el cambio de mes lo anuncia quien usa el calendario.
+function CalendarCaptionLabel({
+  role: _role,
+  'aria-live': _live,
   ...props
-}: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
+}: React.ComponentProps<CustomComponents['CaptionLabel']>) {
+  return <span {...props} />;
+}
+
+function CalendarRoot({ className, rootRef, ...props }: React.ComponentProps<CustomComponents['Root']>) {
+  return <div data-slot="calendar" ref={rootRef} className={cn(className)} {...props} />;
+}
+
+function CalendarChevron({ className, orientation, ...props }: React.ComponentProps<CustomComponents['Chevron']>) {
+  if (orientation === 'left') return <ChevronLeftIcon className={cn('size-4', className)} {...props} />;
+  if (orientation === 'right') return <ChevronRightIcon className={cn('size-4', className)} {...props} />;
+  return <ChevronDownIcon className={cn('size-4', className)} {...props} />;
+}
+
+function CalendarWeekNumber({ children, ...props }: React.ComponentProps<CustomComponents['WeekNumber']>) {
+  return (
+    <td {...props}>
+      <div className="flex size-(--cell-size) items-center justify-center text-center">{children}</div>
+    </td>
+  );
+}
+
+function CalendarDayButton({ className, day, modifiers, ...props }: React.ComponentProps<typeof DayButton>) {
   const defaultClassNames = getDefaultClassNames();
+  // El idioma, del contexto de DayPicker: pasarlo por un cierre obligaba a crear el componente en cada render.
+  const { locale } = useDayPicker().dayPickerProps;
 
   const ref = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
