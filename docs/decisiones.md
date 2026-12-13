@@ -2115,6 +2115,24 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - Un periodo rápido puede caer en días sin datos (p. ej. «Mes pasado» antes de la calibración): sale la estimación solo con lo declarado, como cualquier otra ventana.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
+### D-123 · La tabla de servicios del Resumen tiene siempre el alto de 5 filas, con desplazamiento dentro y paginación
+
+**Contexto.** 13/12/2026, issue #215 (punto 1 de la segunda revisión de uso). La tabla «Servicios evaluados con regla» enseñaba tantas filas como unidades tuviera la pestaña, así que la página cambiaba de alto al pasar de un chip a otro, y con muchas unidades crecía sin tope.
+
+**Decisión.**
+- **Alto fijo de 5 filas** para todas las pestañas (Todas, Con nivel, Desconocidas, Con datos simulados), también con la búsqueda sin resultados: el aviso «Ninguna unidad coincide» ocupa el mismo marco. Son 5 filas de 3,75 rem más la cabecera de 2,5 rem: 21,25 rem.
+- **Filas de alto fijo.** Lo que no cabe en la fila se recorta (el servicio, a una línea; el lugar, a dos) y el texto entero va en el `title`. El filo entre filas es una sombra interior y no un borde: con bordes colapsados cada fila suma décimas de píxel y las 5 ya no cabían sin scroll.
+- **Hasta 20 unidades por pestaña dentro del área de desplazamiento** (el `ScrollArea` de la D-120, ahora con barra horizontal opcional para pantallas estrechas), con la cabecera fija. **Con más de 20, el componente Pagination de shadcn**, con páginas de 20; el contador dice «Mostrando 21–25 de 25 unidades».
+- **Pagination con botones, no con enlaces:** la web enruta por el hash y un `<a href="#">` cambiaría de sección. Anterior y Siguiente se desactivan en los extremos sin perder el foco (`focusableWhenDisabled`).
+- **La página vuelve a la primera** al filtrar, buscar u ordenar. Se guarda junto con lo que la dejó, sin un efecto que la reinicie. La tabla vuelve arriba al cambiar de página, sin remontar el área, para no quitarle el foco al botón de orden.
+
+**Motivo.** Una tabla de alto estable evita los saltos de la página al cambiar de pestaña (la queja de la revisión) y deja ver de un vistazo qué hay debajo. Con 9 unidades hoy la paginación no sale, pero un edificio con más servicios la necesitará: es configuración, no código (la tabla no sabe cuántas unidades hay).
+
+**Consecuencias.**
+- Con menos de 5 unidades la tabla deja espacio vacío debajo: es el precio de que no cambie de alto.
+- La paginación mueve el alto de la tarjeta unas decenas de píxeles cuando aparece (solo con más de 20 unidades); la tabla no.
+- Lo hace la web; la API y el motor no cambian.
+
 ---
 
 ## Pendiente de verificar
