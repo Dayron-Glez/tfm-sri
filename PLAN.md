@@ -188,7 +188,7 @@ Opcional (perfil `fiware`, fase 5b): `topics canónicos sri/#` + `API del motor`
 
 ### 5.4 Principios clave
 
-1. **El simulador habla los protocolos nativos**, no el formato canónico: publica como Zigbee2MQTT, expone un servidor Modbus TCP con los registros del inversor y una API HTTP. Así los adaptadores se prueban de verdad.
+1. **El simulador habla los protocolos nativos**, no el formato canónico: publica como Zigbee2MQTT y expone un servidor Modbus TCP con los registros del inversor. Las respuestas HTTP (la meteorología, o la bomba de calor del edificio simulado 2) solo se simulan dentro del backfill, en memoria; en vivo, la meteorología es la de Open-Meteo. Así los adaptadores se prueban de verdad.
 2. **El simulador lee el perfil:** en un edificio simulado simula todo; en la vivienda real simula **solo las instalaciones con `origin: simulated`**. Al pasar una instalación a `measured`, deja de simularla sin tocar código (D-28).
 3. **Añadir una instalación nueva = editar configuración**, no código: una entrada en el perfil y, si el protocolo ya existe, un mapa de campos o registros.
 4. **El motor solo conoce el modelo canónico y las capacidades.**
