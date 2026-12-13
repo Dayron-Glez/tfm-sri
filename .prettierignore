@@ -2,3 +2,6 @@ pnpm-lock.yaml
 packages/web/dist/
 # Los documentos se editan a mano: Prettier reescribiría sus tablas.
 *.md
+# Los diagramas de archify y sus candidatos: archify comprueba los HTML por sus
+# bytes y los regenera desde estos JSON (docs/arquitectura.md).
+docs/arquitectura/
