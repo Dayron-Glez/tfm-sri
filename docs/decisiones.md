@@ -2151,6 +2151,35 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - La fila de la cabecera de cada columna mide lo mismo que su mes: si se cambia el tamaño de celda, hay que revisar que la fila de selectores siga cabiendo (en el móvil, 40 px).
 - Lo hace la web; la API y el motor no cambian.
 
+### D-125 · El selector de fechas de la ventana de cálculo copia el de cauce, y la ventana abre como un menú
+
+**Contexto.** 13/12/2026, issue #224. Tras la D-124, el usuario comparó el calendario con el selector de fechas de cauce (su `PlanCalendar`). Los días marcados se veían mal: una banda `muted` con un filo de color arriba y abajo, los extremos montados encima y los días no elegibles tachados. Además, la primera apertura era una columna estrecha y alta, con cada periodo en dos líneas.
+
+**Decisión.**
+- **El calendario pinta los días como cauce,** con el teal `--brand` de la web en lugar de su `primary` (D-118):
+  - Los extremos son un cuadrado relleno, con un margen de 2 px y bordes redondeados.
+  - El tramo es una banda `brand/15` continua y sin filos. En los extremos llega solo hasta la mitad, para que la banda no se corte.
+  - Hoy lleva una raya debajo y los fines de semana van en gris.
+  - Los días que no se pueden marcar van atenuados (opacidad 30 %) y sin puntero.
+  - Botón de día y modificadores propios (`dayMark`). Las celdas llenan el mes.
+- **Vista previa:** mientras falta el último día, el tramo se dibuja hasta el día bajo el ratón o el foco, antes de pulsar (`shownRange`, con tests).
+- **Selectores de mes y año con el `Select` de shadcn (base-vega),** como en cauce. Su foco sigue la enmienda de la D-103: borde y `ring-1`, sin hueco.
+- **Dos vistas en la ventana** (enmienda de la D-124):
+  - Al abrir, un menú de 18 rem: una línea por periodo, con el nombre y sus fechas a la derecha en gris, como el atajo de un menú; debajo, un separador y «Personalizado…».
+  - «Personalizado…» lleva al calendario, con «Volver», «Cancelar» y «Aplicar» (como el pie del selector de cauce). «Volver» deja el foco en «Personalizado…».
+  - Un periodo vigente que no es rápido abre directamente en el calendario.
+- **Enmienda de la D-114:** los días no elegibles dejan de ir tachados. Un control desactivado está exento del contraste mínimo (WCAG 1.4.3), y además lleva `aria-disabled` y no responde al puntero.
+- **Enmienda de la D-115:** la banda del tramo es un tinte de la marca y no `muted` con filo. En oscuro, `brand/15` sí se separa del popover; con `muted` era donde no se veía.
+- **El `Calendar` de shadcn deja de crear sus subcomponentes en línea** (Root, DayButton, Chevron…). Una función en línea es otro tipo en cada render, y React remontaba el calendario entero. Con la vista previa, el foco del mousedown provoca un render, y el clic caía en un botón ya desmontado y no marcaba el día. Cauce lo había resuelto igual con su `PlanRoot`.
+- **El foco del día es un contorno de 2 px** en los 2 px que rodean el cuadrado, no un anillo interior que el extremo taparía. En un extremo se ve como un marco.
+
+**Motivo.** El usuario tomó el selector de cauce como referencia: su banda tintada sin filos y sus extremos rellenos se leen de un vistazo, y el tachado ensuciaba la cuadrícula. El menú de una línea por periodo es la forma habitual de un selector de periodos y deja el calendario para cuando hace falta.
+
+**Consecuencias.**
+- La web suma el `Select` de base-vega; el `NativeSelect` sigue para los formularios.
+- Para elegir fechas propias hace falta un clic más que en la D-122, el de «Personalizado…».
+- Lo hace la web; la API y el motor no cambian.
+
 ---
 
 ## Pendiente de verificar
