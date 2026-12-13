@@ -1,0 +1,668 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Despliegue del SRI con Docker Compose",
+    "locale": "es",
+    "output": "docs/arquitectura/despliegue.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Dayron-Glez/tfm-sri.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Navegador",
+      "sublabel": "127.0.0.1:8080",
+      "explanation": "Abre la web y la API en el mismo origen. Con SRI_BIND=0.0.0.0 la web se abre a la red local; no hay autenticación, así que para el acceso remoto el despliegue recomienda una VPN (D-117).",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 9,
+          "end_line": 11,
+          "label": "web en SRI_PORT"
+        }
+      ],
+      "pos": [
+        70,
+        720
+      ]
+    },
+    {
+      "id": "zigbee2mqtt",
+      "type": "external",
+      "label": "Zigbee2MQTT",
+      "sublabel": "fuera de Docker",
+      "explanation": "En Windows y macOS Docker no puede usar el USB, así que Zigbee2MQTT se instala aparte y se conecta al broker por el puerto publicado. D-117 prevé un perfil zigbee solo para Linux (#203), que aún no está en docker-compose.yml.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 19,
+          "end_line": 20,
+          "label": "fuera del Compose"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 44,
+          "end_line": 46,
+          "label": "puerto del broker"
+        },
+        {
+          "path": "docs/decisiones.md",
+          "line": 1983,
+          "label": "perfil zigbee previsto"
+        }
+      ],
+      "pos": [
+        775,
+        590
+      ]
+    },
+    {
+      "id": "inverter",
+      "type": "external",
+      "label": "Inversor",
+      "sublabel": "Modbus TCP, red local",
+      "explanation": "El adaptador modbus-tcp de la ingesta abre la conexión TCP al host y puerto de cada instalación del perfil y sondea sus registros.",
+      "sources": [
+        {
+          "path": "packages/connectors/src/modbus-tcp.ts",
+          "line": 1,
+          "end_line": 4,
+          "label": "adaptador modbus-tcp"
+        },
+        {
+          "path": "packages/connectors/src/modbus-tcp.ts",
+          "line": 112,
+          "end_line": 120,
+          "label": "connectTCP"
+        }
+      ],
+      "pos": [
+        1010,
+        190
+      ]
+    },
+    {
+      "id": "open_meteo",
+      "type": "cloud",
+      "label": "Open-Meteo",
+      "sublabel": "HTTP, Internet",
+      "explanation": "El adaptador http-poll consulta la URL del proveedor cada `every`; los perfiles de edificio declaran open-meteo como fuente meteorológica.",
+      "sources": [
+        {
+          "path": "packages/connectors/src/http-poll.ts",
+          "line": 1,
+          "end_line": 4,
+          "label": "adaptador http-poll"
+        },
+        {
+          "path": "config/edificios/sim-building-2.yaml",
+          "line": 97,
+          "label": "provider: open-meteo"
+        }
+      ],
+      "pos": [
+        1020,
+        460
+      ]
+    },
+    {
+      "id": "stage_web",
+      "type": "frontend",
+      "label": "Etapa web",
+      "sublabel": "vite build de @sri/web",
+      "sources": [
+        {
+          "path": "Dockerfile",
+          "line": 10,
+          "end_line": 16,
+          "label": "base node:22.18.0"
+        },
+        {
+          "path": "Dockerfile",
+          "line": 18,
+          "end_line": 24,
+          "label": "etapa web"
+        }
+      ],
+      "pos": [
+        57,
+        60
+      ]
+    },
+    {
+      "id": "stage_runtime",
+      "type": "backend",
+      "label": "Etapa runtime",
+      "sublabel": "Node ejecuta los .ts",
+      "explanation": "Solo dependencias de producción y sin el paquete web, que llega ya compilado a /app/web. Node ejecuta los .ts sin compilar (D-29). Escucha en 0.0.0.0:3001 dentro del contenedor; el comando por defecto es la API.",
+      "sources": [
+        {
+          "path": "Dockerfile",
+          "line": 26,
+          "end_line": 41,
+          "label": "etapa runtime"
+        }
+      ],
+      "pos": [
+        539,
+        60
+      ]
+    },
+    {
+      "id": "host_config",
+      "type": "database",
+      "label": "config/",
+      "sublabel": "del anfitrión, solo lectura",
+      "explanation": "La configuración va en la imagen solo como valor por defecto; el Compose monta encima la del usuario, de solo lectura, así que cambiar de edificio no exige reconstruir la imagen.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 36,
+          "end_line": 38,
+          "label": "./config:/app/config:ro"
+        },
+        {
+          "path": "Dockerfile",
+          "line": 7,
+          "end_line": 8,
+          "label": "config por defecto"
+        }
+      ],
+      "pos": [
+        773,
+        60
+      ]
+    },
+    {
+      "id": "sri_template",
+      "type": "backend",
+      "label": "x-sri",
+      "sublabel": "misma imagen, otro comando",
+      "explanation": "Ancla YAML que heredan api, demo-seed, ingest y automations: la misma imagen (sri:local por defecto), restart unless-stopped, PGHOST=timescaledb, MQTT_URL=mqtt://mosquitto:1883, PGPASSWORD obligatoria y el montaje de config/.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 26,
+          "end_line": 38,
+          "label": "x-sri"
+        }
+      ],
+      "pos": [
+        524,
+        190
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "api + web",
+      "sublabel": "SRI_PORT 8080 → 3001",
+      "explanation": "La API del motor sirve también la web compilada (WEB_DIST) en su mismo puerto con @fastify/static. Abre una conexión por base (sri_real, sri_sim) la primera vez que se pide. Arranca cuando timescaledb está sana; su healthcheck pide /api/buildings.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 72,
+          "end_line": 88,
+          "label": "servicio api"
+        },
+        {
+          "path": "packages/engine/src/api/main.ts",
+          "line": 16,
+          "end_line": 37,
+          "label": "una conexión por base"
+        },
+        {
+          "path": "packages/engine/src/api/server.ts",
+          "line": 88,
+          "end_line": 108,
+          "label": "sirve WEB_DIST"
+        }
+      ],
+      "pos": [
+        63,
+        460
+      ]
+    },
+    {
+      "id": "timescaledb",
+      "type": "database",
+      "label": "timescaledb",
+      "sublabel": "sri_real · sri_sim",
+      "explanation": "TimescaleDB 2.31.0-pg17. El script de init crea sri_real y sri_sim la primera vez que el volumen está vacío (D-11). No publica puerto: las copias se hacen con docker compose exec timescaledb pg_dump.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 51,
+          "end_line": 70,
+          "label": "servicio timescaledb"
+        },
+        {
+          "path": "infra/timescaledb/init/10-sri-databases.sql",
+          "line": 18,
+          "end_line": 25,
+          "label": "sri_real y sri_sim"
+        }
+      ],
+      "pos": [
+        306,
+        460
+      ]
+    },
+    {
+      "id": "mosquitto",
+      "type": "messagebus",
+      "label": "mosquitto",
+      "sublabel": "MQTT_PORT 1883 → 1883",
+      "explanation": "Mosquitto 2.1.2-alpine, con persistencia y sin autenticación. Se publica para Zigbee2MQTT, que en Windows y macOS corre fuera de Docker.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 41,
+          "end_line": 49,
+          "label": "servicio mosquitto"
+        },
+        {
+          "path": "infra/mosquitto/mosquitto.conf",
+          "line": 5,
+          "end_line": 12,
+          "label": "persistencia y listener"
+        }
+      ],
+      "pos": [
+        540,
+        460
+      ]
+    },
+    {
+      "id": "demo_seed",
+      "type": "backend",
+      "label": "demo-seed",
+      "sublabel": "una sola ejecución",
+      "explanation": "Genera una vez en sri_sim la campaña simulada de config/demo.yaml (journal, semilla 42, 44 días) y termina. Si la campaña ya está entera no hace nada; si se cortó, la completa sin duplicar medidas.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 90,
+          "end_line": 99,
+          "label": "servicio demo-seed"
+        },
+        {
+          "path": "packages/collector/src/demo-seed.ts",
+          "line": 25,
+          "end_line": 50,
+          "label": "backfill a sri_sim"
+        },
+        {
+          "path": "config/demo.yaml",
+          "line": 6,
+          "end_line": 14,
+          "label": "campaña de la demo"
+        }
+      ],
+      "pos": [
+        310,
+        320
+      ]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "ingest",
+      "sublabel": "SRI_BUILDING → sri_real",
+      "explanation": "Arranca los adaptadores del perfil del edificio (mqtt-z2m, modbus-tcp, http-poll), escribe las lecturas en sri_real y publica cada lectura canónica en el broker. Los backfills van siempre a sri_sim (D-11).",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 101,
+          "end_line": 114,
+          "label": "servicio ingest"
+        },
+        {
+          "path": "packages/collector/src/ingest.ts",
+          "line": 43,
+          "end_line": 76,
+          "label": "escribe y publica"
+        },
+        {
+          "path": "packages/connectors/src/factory.ts",
+          "line": 41,
+          "end_line": 45,
+          "label": "adaptadores por protocolo"
+        }
+      ],
+      "pos": [
+        774,
+        320
+      ]
+    },
+    {
+      "id": "automations",
+      "type": "backend",
+      "label": "automations",
+      "sublabel": "reglas sobre Z2M",
+      "explanation": "Escucha en el broker los dispositivos de las reglas activas y publica zigbee2mqtt/<dispositivo>/set para encender o apagar enchufes. No usa la base de datos.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 116,
+          "end_line": 122,
+          "label": "servicio automations"
+        },
+        {
+          "path": "packages/automations/src/run.ts",
+          "line": 49,
+          "end_line": 70,
+          "label": "publica …/set"
+        }
+      ],
+      "pos": [
+        546,
+        320
+      ]
+    },
+    {
+      "id": "orion_ld",
+      "type": "cloud",
+      "label": "orion-ld",
+      "sublabel": "ORION_LD_PORT 1026",
+      "explanation": "Orion-LD 1.12.0, pieza de demostración sin restart (D-49). Ningún servicio del Compose lo lee ni escribe en él: el exportador NGSI-LD (pnpm ngsi-ld) no es un servicio del despliegue.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 124,
+          "end_line": 132,
+          "label": "servicio orion-ld"
+        },
+        {
+          "path": "package.json",
+          "line": 15,
+          "label": "exportador aparte"
+        }
+      ],
+      "pos": [
+        309,
+        720
+      ]
+    },
+    {
+      "id": "orion_mongo",
+      "type": "database",
+      "label": "orion-mongo",
+      "sublabel": "mongo:6.0.28",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 134,
+          "end_line": 138,
+          "label": "servicio orion-mongo"
+        }
+      ],
+      "pos": [
+        546,
+        720
+      ]
+    },
+    {
+      "id": "vol_timescaledb",
+      "type": "database",
+      "label": "timescaledb-data",
+      "sublabel": "volumen",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 65,
+          "label": "montaje"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 140,
+          "end_line": 143,
+          "label": "volúmenes"
+        }
+      ],
+      "pos": [
+        288,
+        590
+      ]
+    },
+    {
+      "id": "vol_mosquitto",
+      "type": "database",
+      "label": "mosquitto-data",
+      "sublabel": "volumen",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 49,
+          "label": "montaje"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 140,
+          "end_line": 143,
+          "label": "volúmenes"
+        }
+      ],
+      "pos": [
+        536,
+        590
+      ]
+    },
+    {
+      "id": "vol_orion_mongo",
+      "type": "database",
+      "label": "orion-mongo-data",
+      "sublabel": "volumen",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 138,
+          "label": "montaje"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 140,
+          "end_line": 143,
+          "label": "volúmenes"
+        }
+      ],
+      "pos": [
+        768,
+        720
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Imagen del proyecto (Dockerfile, dos etapas)",
+      "wraps": [
+        "stage_web",
+        "stage_runtime"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Núcleo · siempre",
+      "wraps": [
+        "api",
+        "timescaledb",
+        "mosquitto",
+        "vol_timescaledb",
+        "vol_mosquitto"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Perfil demo",
+      "wraps": [
+        "demo_seed"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Perfil edificio",
+      "wraps": [
+        "ingest",
+        "automations"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Perfil fiware",
+      "wraps": [
+        "orion_ld",
+        "orion_mongo",
+        "vol_orion_mongo"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "api",
+      "label": "HTTP :8080",
+      "variant": "emphasis"
+    },
+    {
+      "from": "stage_web",
+      "to": "stage_runtime",
+      "label": "dist → /app/web"
+    },
+    {
+      "from": "stage_runtime",
+      "to": "sri_template",
+      "label": "image sri:local"
+    },
+    {
+      "from": "host_config",
+      "to": "sri_template",
+      "label": "/app/config:ro",
+      "variant": "dashed"
+    },
+    {
+      "from": "sri_template",
+      "to": "api",
+      "label": "CMD de la imagen"
+    },
+    {
+      "from": "sri_template",
+      "to": "demo_seed",
+      "label": "demo-seed.ts"
+    },
+    {
+      "from": "sri_template",
+      "to": "ingest",
+      "label": "ingest.ts"
+    },
+    {
+      "from": "sri_template",
+      "to": "automations",
+      "label": "run.ts"
+    },
+    {
+      "from": "api",
+      "to": "timescaledb",
+      "label": "SQL sri_real/sri_sim",
+      "variant": "emphasis"
+    },
+    {
+      "from": "demo_seed",
+      "to": "timescaledb",
+      "label": "escribe sri_sim"
+    },
+    {
+      "from": "ingest",
+      "to": "timescaledb",
+      "label": "escribe sri_real"
+    },
+    {
+      "from": "zigbee2mqtt",
+      "to": "mosquitto",
+      "label": "MQTT :1883"
+    },
+    {
+      "from": "ingest",
+      "to": "mosquitto",
+      "label": "MQTT sub/pub"
+    },
+    {
+      "from": "automations",
+      "to": "mosquitto",
+      "label": "MQTT …/set"
+    },
+    {
+      "from": "ingest",
+      "to": "inverter",
+      "label": "Modbus TCP"
+    },
+    {
+      "from": "ingest",
+      "to": "open_meteo",
+      "label": "HTTP"
+    },
+    {
+      "from": "orion_ld",
+      "to": "orion_mongo",
+      "label": "-dbhost"
+    },
+    {
+      "from": "timescaledb",
+      "to": "vol_timescaledb",
+      "variant": "dashed"
+    },
+    {
+      "from": "mosquitto",
+      "to": "vol_mosquitto",
+      "variant": "dashed"
+    },
+    {
+      "from": "orion_mongo",
+      "to": "vol_orion_mongo",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Perfiles",
+      "items": [
+        "Núcleo: docker compose up -d levanta timescaledb, mosquitto y api",
+        "demo: demo-seed rellena una vez sri_sim con config/demo.yaml y termina",
+        "edificio: ingest (SRI_BUILDING → sri_real) y automations, restart unless-stopped",
+        "fiware: orion-ld y orion-mongo, sin restart (D-49)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Puertos en SRI_BIND (127.0.0.1 por defecto)",
+      "items": [
+        "Web y API: SRI_PORT (8080) → 3001 del contenedor api",
+        "Broker: MQTT_PORT (1883) → 1883, para Zigbee2MQTT",
+        "Orion-LD (perfil fiware): ORION_LD_PORT (1026) → 1026",
+        "timescaledb y orion-mongo no publican puerto",
+        "SRI_BIND=0.0.0.0 abre a la red local, sin autenticación: mejor VPN (D-117)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Fuera de este Compose",
+      "items": [
+        "Zigbee2MQTT con el receptor USB corre fuera de Docker en Windows y macOS",
+        "Perfil zigbee (solo Linux, #203): previsto en D-117, aún no en docker-compose.yml",
+        "docker-compose.dev.yml (proyecto tfm-sri) es el de desarrollo: no se levantan a la vez",
+        "PGPASSWORD es obligatoria: sin .env el Compose no arranca"
+      ]
+    }
+  ]
+}
