@@ -12,6 +12,7 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  LoaderCircleIcon,
 } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent, type Ref } from 'react';
 import { flushSync } from 'react-dom';
@@ -50,13 +51,15 @@ interface PeriodPickerProps {
   database: ApiDatabase;
   /** La zona del edificio; sin ella (la lista aún carga), la del navegador. */
   timeZone: string | undefined;
+  /** Se está calculando la ventana: el icono pasa a un spinner, donde se actuó (D-126). */
+  busy: boolean;
   onChange: (period: Period) => void;
 }
 
 /** El menú de periodos o el calendario de «Personalizado…». */
 type View = 'presets' | 'calendar';
 
-export function PeriodPicker({ period, database, timeZone, onChange }: PeriodPickerProps) {
+export function PeriodPicker({ period, database, timeZone, busy, onChange }: PeriodPickerProps) {
   const presetsLabelId = useId();
   const announce = useAnnounce();
   const months = useIsMobile() ? 1 : 2;
@@ -119,8 +122,14 @@ export function PeriodPicker({ period, database, timeZone, onChange }: PeriodPic
       }}
     >
       {/* En el móvil, solo el icono: el periodo lo dicen la etiqueta del botón y el panel al abrirlo. */}
-      <PopoverTrigger render={<Button variant="secondary" aria-label={`Periodo: ${label}. Cambiar`} />}>
-        <CalendarIcon />
+      <PopoverTrigger
+        render={<Button variant="secondary" aria-label={`Periodo: ${label}.${busy ? ' Calculando.' : ''} Cambiar`} />}
+      >
+        {busy ? (
+          <LoaderCircleIcon aria-hidden="true" className="motion-safe:animate-spin" />
+        ) : (
+          <CalendarIcon aria-hidden="true" />
+        )}
         <span className="max-md:hidden">{label}</span>
         <ChevronDownIcon className="text-muted-foreground max-md:hidden" />
       </PopoverTrigger>

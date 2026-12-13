@@ -13,6 +13,7 @@ import type { Selection } from '../api/client.ts';
 import { buildingDetailQuery, estimateQuery, serviceEvidenceQuery } from '../api/queries.ts';
 import { EvidenceHeader } from '../components/sri/evidence-header.tsx';
 import { OriginMark } from '../components/sri/origin-mark.tsx';
+import { LONG_WINDOW_DESCRIPTION, useWindowCalculation } from '../components/sri/period-calculation.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
 import { StateView } from '../components/sri/state-view.tsx';
@@ -47,11 +48,20 @@ interface ServiceSectionProps {
 }
 
 export function ServiceSection(props: ServiceSectionProps) {
-  const estimate = useQuery(estimateQuery(props.selection));
+  const options = estimateQuery(props.selection);
+  const estimate = useQuery(options);
+  const calculation = useWindowCalculation(estimate, options.queryKey);
   // Los nombres de lugares y dominios salen del perfil; si aún no ha llegado, se ven los ids.
   const detail = useQuery(buildingDetailQuery(props.selection.building));
   return (
-    <QueryView query={estimate} what="los servicios con regla" skeleton={<ServicesSkeleton />}>
+    <QueryView
+      query={estimate}
+      what="los servicios con regla"
+      skeleton={<ServicesSkeleton />}
+      onCancel={calculation.onCancel}
+      windowLabel={calculation.windowLabel}
+      longDescription={LONG_WINDOW_DESCRIPTION}
+    >
       {(value) => <Services {...props} estimate={value} detail={detail.data} />}
     </QueryView>
   );
@@ -289,12 +299,17 @@ function SelectedEvidence({
   places: ReadonlyMap<string, Place>;
   onWiden: (period: Period) => void;
 }) {
-  const evidence = useQuery(serviceEvidenceQuery(selection, row.serviceId));
+  const options = serviceEvidenceQuery(selection, row.serviceId);
+  const evidence = useQuery(options);
+  const calculation = useWindowCalculation(evidence, options.queryKey);
   return (
     <QueryView
       query={evidence}
       what={`la evidencia de ${row.serviceId}`}
       skeleton={<EvidenceSkeleton variant="page" />}
+      onCancel={calculation.onCancel}
+      windowLabel={calculation.windowLabel}
+      longDescription={LONG_WINDOW_DESCRIPTION}
     >
       {(value) => (
         <UnitEvidence evidence={value} unitId={row.unitId} variant="page" places={places} onWiden={onWiden} />

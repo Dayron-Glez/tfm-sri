@@ -6,11 +6,19 @@
 import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Building2Icon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Selection } from './api/client.ts';
 import { buildingsQuery, useApiDown, useRecalculate } from './api/queries.ts';
+import { dependsOnWindow } from './api/window-queries.ts';
 import { AppSidebar } from './components/sri/app-sidebar.tsx';
-import { buildingToday, periodForDatabase } from './components/sri/period-presets.ts';
+import { PeriodCalculationContext, type PeriodCalculation } from './components/sri/period-calculation.tsx';
+import {
+  buildingToday,
+  periodForDatabase,
+  periodToRange,
+  rangeSummary,
+  type Period,
+} from './components/sri/period-presets.ts';
 import type { EngineState } from './components/sri/engine-status.tsx';
 import { useAnnounce } from './components/sri/live-region.tsx';
 import { QueryView } from './components/sri/query-view.tsx';
@@ -55,6 +63,9 @@ export function App() {
     );
   const apiDown = useApiDown();
   const fetching = useIsFetching() > 0;
+  // Una consulta que depende de la ventana se está calculando: el botón del periodo lo dice (D-126).
+  const calculatingWindow = useIsFetching({ predicate: (query) => dependsOnWindow(query.queryKey) }) > 0;
+  const periodCalculation = usePeriodCalculation(route, current?.timezone, navigateTo);
   const engine: EngineState = apiDown ? 'down' : fetching || recalculate.isPending ? 'busy' : 'connected';
   useAnnounceEngine(engine);
   const section = sectionInfo(route.section);
@@ -121,6 +132,7 @@ export function App() {
             buildingName={current?.name}
             timeZone={current?.timezone}
             refreshing={recalculate.isPending}
+            calculating={calculatingWindow}
             recalcVariant={recalcVariant({ section: route.section, database: route.database, apiDown, situations })}
             recalcBlocked={recalcBlockedReason(
               current !== undefined ? 'shown' : buildings.isPending ? 'loading' : 'none',
@@ -175,19 +187,26 @@ export function App() {
                     ) : (
                       // Un fallo al pintar una sección no se lleva por delante la barra ni la cabecera.
                       <SectionBoundary resetKey={`${route.section}|${current.id}|${route.database}`}>
-                        <SectionContent
-                          route={route}
-                          selection={{ building: current.id, database: route.database, from: route.from, to: route.to }}
-                          timeZone={current.timezone}
-                          // El edificio por defecto es el primero de la lista: ninguno está fijado en el código.
-                          onShowDefaultBuilding={
-                            list?.[0] === undefined || list[0].id === current.id
-                              ? undefined
-                              : () =>
-                                  navigate({ ...route, building: undefined, serviceId: undefined, unitId: undefined })
-                          }
-                          onNavigate={navigate}
-                        />
+                        <PeriodCalculationContext value={periodCalculation}>
+                          <SectionContent
+                            route={route}
+                            selection={{
+                              building: current.id,
+                              database: route.database,
+                              from: route.from,
+                              to: route.to,
+                            }}
+                            timeZone={current.timezone}
+                            // El edificio por defecto es el primero de la lista: ninguno está fijado en el código.
+                            onShowDefaultBuilding={
+                              list?.[0] === undefined || list[0].id === current.id
+                                ? undefined
+                                : () =>
+                                    navigate({ ...route, building: undefined, serviceId: undefined, unitId: undefined })
+                            }
+                            onNavigate={navigate}
+                          />
+                        </PeriodCalculationContext>
                       </SectionBoundary>
                     )
                   }
@@ -280,4 +299,32 @@ function SectionContent({ route, selection, timeZone, onShowDefaultBuilding, onN
         />
       );
   }
+}
+
+const samePeriod = (first: Period, second: Period) => first.from === second.from && first.to === second.to;
+
+/**
+ * La ventana que se calcula, para la franja de aviso, y la vuelta a la anterior que hace «Cancelar» (D-126).
+ * El periodo anterior se recuerda al cambiar la ruta, venga el cambio del selector, de un enlace de la propia
+ * web o de Atrás del navegador.
+ */
+function usePeriodCalculation(
+  route: HashRoute,
+  timeZone: string | undefined,
+  navigateTo: (route: HashRoute) => void,
+): PeriodCalculation {
+  const shown: Period = { from: route.from, to: route.to };
+  const [periods, setPeriods] = useState<{ current: Period; previous: Period | undefined }>({
+    current: shown,
+    previous: undefined,
+  });
+  // Se ajusta al pintar, no en un efecto: «Cancelar» tiene que saber ya a qué ventana volver.
+  if (!samePeriod(periods.current, shown)) setPeriods({ current: shown, previous: periods.current });
+  const range = periodToRange(shown, buildingToday(new Date(), timeZone));
+  const previous = periods.previous;
+  return {
+    windowLabel: rangeSummary({ from: range.from, to: range.to ?? range.from }),
+    backToPrevious:
+      previous === undefined ? undefined : () => navigateTo({ ...route, from: previous.from, to: previous.to }),
+  };
 }

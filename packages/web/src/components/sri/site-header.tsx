@@ -35,6 +35,8 @@ interface SiteHeaderProps {
   /** Su zona horaria: «hoy» y los periodos rápidos del selector van en la hora del edificio. */
   timeZone: string | undefined;
   refreshing: boolean;
+  /** Se calcula una consulta que depende de la ventana: el botón del periodo enseña un spinner (D-126). */
+  calculating: boolean;
   /** default salvo que la sección enseñe su propia acción principal (recalc-view.ts). */
   recalcVariant: RecalcVariant;
   /** Por qué no se puede recalcular ahora, o undefined si se puede (recalc-view.ts). */
@@ -60,6 +62,7 @@ export function SiteHeader({
   buildingName,
   timeZone,
   refreshing,
+  calculating,
   recalcVariant,
   recalcBlocked,
   showScope,
@@ -118,6 +121,7 @@ export function SiteHeader({
             period={{ from: route.from, to: route.to }}
             database={route.database}
             timeZone={timeZone}
+            busy={calculating}
             onChange={(period) => onNavigate({ ...route, from: period.from, to: period.to })}
           />
         ) : (

@@ -34,6 +34,11 @@ interface QueryViewProps<Value> {
   longDescription?: string;
   /** Lo que dice la barra del recálculo, más corto que `what` porque va en una línea: «la comparación». */
   recalcWhat?: string;
+  /**
+   * La ventana que se calcula, si la consulta depende de ella: mientras llega, se ve el resultado de la
+   * anterior y la barra dice cuál se calcula (D-126).
+   */
+  windowLabel?: string | undefined;
   children: (value: Value) => ReactNode;
 }
 
@@ -44,6 +49,7 @@ export function QueryView<Value>({
   onCancel,
   longDescription,
   recalcWhat = what,
+  windowLabel,
   children,
 }: QueryViewProps<Value>) {
   const retry = () => void query.refetch();
@@ -56,10 +62,15 @@ export function QueryView<Value>({
   const refreshing = query.isFetching;
   const showRecalcBar = refreshing && onCancel !== undefined && longSince !== undefined;
   const kind = viewKind(query, apiDown, onCancel !== undefined && longSince !== undefined, showRecalcBar);
+  // Con el resultado de otra ventana a la vista no se recalcula: se calcula la nueva.
+  const otherWindow = query.isPlaceholderData;
+  const recalcMessage = otherWindow
+    ? `Calculando ${recalcWhat}${windowLabel === undefined ? '' : ` de ${windowLabel}`}`
+    : `Recalculando ${recalcWhat}`;
   // Uno de los dos está montado: el título del estado o el contenido (esqueleto o resultado).
   const stateTitle = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  useStateChange(kind, what, recalcWhat, stateTitle, content);
+  useStateChange(kind, what, recalcMessage, stateTitle, content);
   // Si el foco está dentro del resultado al recalcular, sigue usable: inert lo echaría al body.
   const [focusWithin, setFocusWithin] = useState(false);
   // Al desmontarse el resultado no llega el blur: se olvida aquí.
@@ -125,7 +136,15 @@ export function QueryView<Value>({
           </AlertAction>
         </Alert>
       )}
-      {showRecalcBar && <RecalcBar what={recalcWhat} startedAt={longSince} onCancel={onCancel} />}
+      {showRecalcBar && (
+        <RecalcBar
+          what={recalcWhat}
+          windowLabel={otherWindow ? windowLabel : undefined}
+          otherWindow={otherWindow}
+          startedAt={longSince}
+          onCancel={onCancel}
+        />
+      )}
       <div
         ref={content}
         tabIndex={-1}
@@ -170,7 +189,7 @@ function viewKind(
 function useStateChange(
   kind: ViewKind,
   what: string,
-  recalcWhat: string,
+  recalcMessage: string,
   stateTitle: RefObject<HTMLHeadingElement | null>,
   content: RefObject<HTMLDivElement | null>,
 ) {
@@ -190,11 +209,11 @@ function useStateChange(
       cancelled: 'Cálculo cancelado',
       'long-task': `Calculando ${what}`,
       error: `No se pudo cargar ${what}`,
-      recalculating: `Recalculando ${recalcWhat}`,
+      recalculating: recalcMessage,
     };
     const message = messages[kind];
     if (message !== undefined) announce(message);
-  }, [kind, what, recalcWhat, announce, stateTitle, content, focusedBefore]);
+  }, [kind, what, recalcMessage, announce, stateTitle, content, focusedBefore]);
 }
 
 /**
@@ -235,19 +254,50 @@ function useLongWait(waiting: boolean): number | undefined {
   return long ? since : undefined;
 }
 
-/** Recalculando un cálculo largo: cronómetro y «Cancelar», sin tapar el resultado anterior. */
-function RecalcBar({ what, startedAt, onCancel }: { what: string; startedAt: number; onCancel: () => void }) {
+/** A partir de aquí, la barra de una ventana nueva explica por qué tarda. */
+const SLOW_HINT_SECONDS = 5;
+
+/**
+ * Un cálculo largo: cronómetro y «Cancelar», sin tapar el resultado anterior. Con el de otra ventana a la
+ * vista, dice cuál se calcula y que lo que se ve es el anterior (D-126).
+ */
+function RecalcBar({
+  what,
+  windowLabel,
+  otherWindow,
+  startedAt,
+  onCancel,
+}: {
+  what: string;
+  windowLabel: string | undefined;
+  otherWindow: boolean;
+  startedAt: number;
+  onCancel: () => void;
+}) {
   const seconds = useElapsedSeconds(startedAt);
   return (
     <Card size="sm" className="flex-row items-center gap-2.5 px-4 py-2.5 shadow-none">
       <LoaderCircleIcon aria-hidden="true" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
-      <span className="flex-1 text-sm">
-        <span className="font-[510]">Recalculando {what}</span> {/* Sin anunciar: un número que cambia cada segundo. */}
-        <span aria-hidden="true" className="text-muted-foreground tabular-nums">
-          {formatElapsed(seconds)}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+        <span>
+          <span className="font-[510]">
+            {otherWindow ? 'Calculando' : 'Recalculando'} {what}
+          </span>
+          {windowLabel !== undefined && <span className="tabular-nums"> · {windowLabel}</span>}{' '}
+          {/* Sin anunciar: un número que cambia cada segundo. */}
+          <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+            {formatElapsed(seconds)}
+          </span>
         </span>
+        {otherWindow && (
+          <span className="text-xs text-muted-foreground">
+            Mientras tanto se ve el resultado anterior.
+            {seconds >= SLOW_HINT_SECONDS &&
+              ' Una ventana nueva puede tardar hasta un minuto la primera vez; después queda guardada.'}
+          </span>
+        )}
       </span>
-      <Button variant="secondary" size="sm" onClick={onCancel}>
+      <Button variant="secondary" size="sm" className="shrink-0" onClick={onCancel}>
         Cancelar
       </Button>
     </Card>

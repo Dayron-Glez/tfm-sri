@@ -24,6 +24,7 @@ import { ViewToggle, type View } from '../components/sri/charts/chart-frame.tsx'
 import { SriClassTable, SriGauge } from '../components/sri/charts/sri-gauge.tsx';
 import { CARD_TITLE, CardHeading } from '../components/sri/card-heading.tsx';
 import { EvidenceSheet } from '../components/sri/evidence-sheet.tsx';
+import { LONG_WINDOW_DESCRIPTION, useWindowCalculation } from '../components/sri/period-calculation.tsx';
 import { QueryView } from '../components/sri/query-view.tsx';
 import { useReportSectionSituation } from '../components/sri/section-situation.tsx';
 import { ServiceTag } from '../components/sri/service-tag.tsx';
@@ -62,11 +63,20 @@ interface SummarySectionProps {
 }
 
 export function SummarySection({ selection, serviceHref, onResetPeriod, onWiden }: SummarySectionProps) {
-  const estimate = useQuery(estimateQuery(selection));
+  const options = estimateQuery(selection);
+  const estimate = useQuery(options);
+  const calculation = useWindowCalculation(estimate, options.queryKey);
   // Los nombres de lugares y dominios salen del perfil; si aún no ha llegado, se ven los ids.
   const detail = useQuery(buildingDetailQuery(selection.building));
   return (
-    <QueryView query={estimate} what="la estimación del SRI" skeleton={<SummarySkeleton />}>
+    <QueryView
+      query={estimate}
+      what="la estimación del SRI"
+      skeleton={<SummarySkeleton />}
+      onCancel={calculation.onCancel}
+      windowLabel={calculation.windowLabel}
+      longDescription={LONG_WINDOW_DESCRIPTION}
+    >
       {(value) => (
         <Summary
           estimate={value}
