@@ -413,7 +413,7 @@ function InstallationsCard({
   ];
 
   return (
-    <Card ref={ref} role="region" aria-labelledby={INSTALLATIONS_HEADING_ID} className="scroll-mt-20 gap-0 py-0">
+    <Card ref={ref} role="region" aria-labelledby={INSTALLATIONS_HEADING_ID} className="scroll-mt-6 gap-0 py-0">
       <div className="flex flex-wrap items-center justify-between gap-3 px-[22px] pt-5">
         <CardHeading
           className="flex-[1_1_160px]"

@@ -2048,6 +2048,31 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - La página es algo más larga, porque la evidencia baja. A cambio, la gráfica se ve más grande.
 - Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
 
+### D-120 · La página se desplaza en un ScrollArea bajo la cabecera fija, con la barra visible solo al usarla
+
+**Contexto.** 12/12/2026, issue #195 (punto 3 de la revisión de uso). Lo que se desplazaba era el documento entero. El envoltorio de la barra lateral solo tenía altura mínima (`min-h-svh`), así que el contenido lo estiraba. La barra nativa de Windows iba del borde superior de la ventana al inferior, por delante de la cabecera, que era `sticky` con desenfoque. Los destinos del foco (`scroll-mt-20`) y la lista pegajosa de Servicios (`top-20`, `100svh-6rem`) se medían contra la ventana.
+
+**Decisión.**
+- **El documento no se desplaza.** El envoltorio ocupa justo la pantalla (`h-dvh overflow-hidden`) y `SidebarInset` no desborda (`min-h-0 overflow-hidden`). La cabecera queda fija arriba, fuera del scroll, y deja de ser `sticky` y de llevar desenfoque, porque ya no pasa nada por debajo. Debajo, un `ScrollArea` envuelve la banda de simulación y el `<main>`.
+- **Componente `ui/scroll-area.tsx`:** la plantilla base-vega de shadcn sobre Base UI, revisada contra su diff (D-103), con tres ajustes del SRI:
+  - `ScrollArea.Content` envuelve a los hijos. Es quien observa su alto: sin él, el tamaño del thumb y el `tabIndex` del viewport se quedan como al montar (el esqueleto, corto) hasta el primer scroll. Su `min-width: fit-content` se anula con `minWidth: 0` en línea, porque si no una tabla ancha ensancharía todo el contenido.
+  - El viewport es enfocable con el teclado cuando desborda (Base UI le da `tabIndex=0`) y lleva el anillo de foco sólido hacia dentro (`ring-inset`), como las tablas, porque llega al borde de la pantalla.
+  - **La barra solo se ve al pasar el ratón por el contenido o mientras se desplaza** (`data-hovering` y `data-scrolling`, con un fundido de opacidad), como en Linear. El thumb va en `--input`, que llega a 3:1 sobre el lienzo en los dos temas (3,30:1 en claro y 3,78:1 en oscuro, D-114); `bg-border`, el de la plantilla, se quedaba en 1,15 y 1,3:1. El par `input` sobre `canvas` de `theme-contrast.test.ts` lo cubre.
+- **El scroll desde el código va contra el viewport:** al cambiar de sección, App vuelve arriba con una ref al viewport (antes `window.scrollTo`), y el foco sigue yendo al `h1` con `preventScroll`. `revealAndFocus` no cambia: `scrollIntoView` desplaza el ancestro con scroll, que ahora es el viewport. Como la cabecera ya no tapa nada, los destinos pasan de `scroll-mt-20` a `scroll-mt-6` (24 px de aire), y la lista pegajosa de Servicios se pega a 24 px del borde del viewport, con un tope de `100dvh` menos la cabecera y 3 rem.
+- **La banda de simulación se va con el scroll.** Va al principio del contenido, como antes, y sigue diciendo siempre que la página es simulada al llegar a ella (D-28); cada dato lleva además su etiqueta. Fija bajo la cabecera, en el móvil robaría unos 100 px de alto.
+
+**Motivo.** Lo pidió el usuario, y la barra visible solo al usarla también es decisión suya. La barra ya no pasa por delante de la cabecera, y la cabecera no necesita fondo translúcido ni desenfoque. Se descartó la barra siempre visible y también el contenedor con la barra nativa (`overflow-y-auto` con `scrollbar-color`), que no se puede ocultar hasta pasar el ratón y en Windows resta unos 15 px de ancho.
+
+**Consecuencias.**
+- Con el teclado, AvPág, las flechas y Espacio desplazan la página cuando el foco está en el viewport o dentro del contenido, como tras un clic, un cambio de sección o «Saltar al contenido».
+- Con el foco en el body (al cargar la página o tras un clic en la cabecera), el navegador no tendría a quién mandar esas teclas, porque el documento ya no tiene scroll. App escucha entonces AvPág, RePág, las flechas, Espacio, Inicio y Fin: la primera desplaza el viewport con los pasos de Chrome (40 px por flecha, el 87,5 % de lo visible por página; función pura `scrollTopForKey`, con tests) y le pasa el foco, y las siguientes ya las atiende el navegador. Al cargar no se enfoca nada, para no mover el foco (D-113).
+- Al imprimir, el envoltorio recupera su alto y el viewport se desborda (`print:overflow-visible!`, porque Base UI pone `overflow: scroll` en línea). Sin eso solo salía la primera pantalla.
+- Un clic en una zona no enfocable del contenido deja el foco en el viewport (sin anillo, porque es `focus-visible`).
+- El navegador ya no restaura la posición al ir atrás o adelante dentro de una sección; al cambiar de sección ya se volvía arriba a propósito.
+- En claro, la parte del thumb que pasa por encima de la banda de simulación (tinte `simulated/10`) se queda en 2,83:1. Solo ocurre con la base de simulación y con el scroll arriba; el resto del thumb va sobre el lienzo.
+- `h-dvh` necesita Chrome 108 o Safari 15.4 en adelante. En WebKit, Base UI no registra sus variables de desbordamiento con `inherits: false`, y cada scroll recalcula estilos del contenido.
+- Lo hace la web; la API y el motor no cambian. No cambian las reglas, los umbrales ni `reglas-v1`.
+
 ---
 
 ## Pendiente de verificar

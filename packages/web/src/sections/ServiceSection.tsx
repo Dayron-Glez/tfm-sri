@@ -119,7 +119,7 @@ function Services({ selection, serviceId, unitId, unitHref, onSelectPeriod, esti
           unitHref={unitHref}
           onPick={revealEvidence}
         />
-        <Card ref={evidenceCard} className="@container min-w-0 scroll-mt-20 gap-5 p-6">
+        <Card ref={evidenceCard} className="@container min-w-0 scroll-mt-6 gap-5 p-6">
           {!selected && serviceId !== undefined && (
             <MissingService serviceId={serviceId} firstHref={unitHref(rows[0]!.serviceId, rows[0]!.unitId)} />
           )}
@@ -181,7 +181,7 @@ function ServiceList({ groups, meta, selectedKey, unitHref, onPick }: ServiceLis
   return (
     <nav
       aria-labelledby="services-title"
-      className="min-w-0 @4xl:sticky @4xl:top-20 @4xl:max-h-[calc(100svh-6rem)] @4xl:overflow-y-auto @4xl:rounded-xl"
+      className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:max-h-[calc(100dvh-3.5rem-3rem)] @4xl:overflow-y-auto @4xl:rounded-xl"
     >
       <Card className="gap-0 py-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-3.5 pt-4 pb-1.5">
