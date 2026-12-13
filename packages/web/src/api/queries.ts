@@ -12,11 +12,12 @@ import {
   EstimateResponseSchema,
   ServiceEvidenceSchema,
 } from '@sri/shared/api';
-import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, queryOptions, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { recalcOutcome, type RecalcOutcome } from '../components/sri/recalc-view.ts';
 import { ApiUnavailableError, apiGet, apiPost, windowParams, type Selection } from './client.ts';
+import { sameButWindow } from './window-queries.ts';
 
 /** Cada cuánto se vuelve a probar una consulta que falló porque la API no estaba en marcha. */
 export const API_DOWN_RETRY_MS = 10_000;
@@ -81,23 +82,36 @@ export const buildingDetailQuery = (building: string) =>
     queryFn: ({ signal }) => apiGet(`/buildings/${building}`, {}, BuildingDetailSchema, signal),
   });
 
-export const estimateQuery = (selection: Selection) =>
-  queryOptions({
-    queryKey: [...buildingKey(selection.building), 'estimate', selection.database, selection.from, selection.to],
+/**
+ * Mientras se calcula otra ventana, se sigue viendo el resultado de la anterior, atenuado (D-126): solo si es
+ * la misma consulta salvo la ventana. Con otro edificio o con otra base sería de otra cosa: esqueleto.
+ */
+const keepPreviousWindow =
+  (key: QueryKey) =>
+  <Data>(previous: Data | undefined, previousQuery: { queryKey: QueryKey } | undefined): Data | undefined =>
+    previousQuery !== undefined && sameButWindow(previousQuery.queryKey, key) ? previous : undefined;
+
+export const estimateQuery = (selection: Selection) => {
+  const queryKey = [...buildingKey(selection.building), 'estimate', selection.database, selection.from, selection.to];
+  return queryOptions({
+    queryKey,
     queryFn: ({ signal }) =>
       apiGet(`/buildings/${selection.building}/estimate`, windowParams(selection), EstimateResponseSchema, signal),
+    placeholderData: keepPreviousWindow(queryKey),
   });
+};
 
-export const serviceEvidenceQuery = (selection: Selection, serviceId: string) =>
-  queryOptions({
-    queryKey: [
-      ...buildingKey(selection.building),
-      'service',
-      serviceId,
-      selection.database,
-      selection.from,
-      selection.to,
-    ],
+export const serviceEvidenceQuery = (selection: Selection, serviceId: string) => {
+  const queryKey = [
+    ...buildingKey(selection.building),
+    'service',
+    serviceId,
+    selection.database,
+    selection.from,
+    selection.to,
+  ];
+  return queryOptions({
+    queryKey,
     queryFn: ({ signal }) =>
       apiGet(
         `/buildings/${selection.building}/services/${serviceId}`,
@@ -105,7 +119,9 @@ export const serviceEvidenceQuery = (selection: Selection, serviceId: string) =>
         ServiceEvidenceSchema,
         signal,
       ),
+    placeholderData: keepPreviousWindow(queryKey),
   });
+};
 
 /** Toda la campaña: no depende de la ventana. La primera vez tarda un par de minutos. */
 export const comparisonQuery = (selection: Selection) =>
