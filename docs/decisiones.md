@@ -2007,6 +2007,7 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
   - `config/` va en la imagen como valor por defecto y el Compose monta encima la del usuario, de solo lectura.
   - La base no publica ningún puerto: las copias se hacen con `docker compose exec timescaledb pg_dump`. La web y la API salen en `SRI_PORT` (8080). El broker sale en `MQTT_PORT`, para el Zigbee2MQTT que corre fuera de Docker. Todo en `SRI_BIND` (127.0.0.1).
   - `PGPASSWORD` es obligatoria: sin ella, el Compose no arranca y dice qué hacer.
+  - `.env` no se monta en los contenedores, como decía la decisión: el Compose lo lee solo para sustituir las variables del fichero, y a cada servicio le pasa las suyas.
   - Un job de la CI construye la imagen, valida el Compose con todos los perfiles y levanta el núcleo en el runner de GitHub, comprobando que la API responde y sirve la web. Es la máquina que nunca ha visto el proyecto, nunca el portátil de la campaña.
 - La importación de ficheros solo tiene mapa para las exportaciones de FusionSolar. Otro formato necesita su mapa y, si es muy distinto, código: el manual lo dice como límite.
 - Entregables: #200 (imagen y Compose), #201 (la API sirve la web), #202 (perfil `demo`), #203 (perfil `zigbee`), #204 (manual de despliegue), #205 (manual de arquitectura) y #206 (licencia y publicación).
