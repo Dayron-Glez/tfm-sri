@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_WINDOW_DAYS,
   buildingToday,
+  calendarBounds,
   dateToDay,
   dayToDate,
   lastSelectableDay,
   latestPickableDay,
   matchingPreset,
+  monthFromIndex,
+  monthIndex,
   monthsCaption,
   nextRange,
   periodForDatabase,
@@ -180,5 +183,45 @@ describe('meses del calendario', () => {
     expect(monthsCaption(new Date(2026, 10, 1), 2)).toBe('noviembre y diciembre de 2026');
     expect(monthsCaption(new Date(2026, 11, 1), 2)).toBe('diciembre de 2026 y enero de 2027');
     expect(monthsCaption(new Date(2026, 11, 1), 1)).toBe('diciembre de 2026');
+  });
+});
+
+describe('meses del calendario', () => {
+  it('el número seguido ida y vuelta, también al cruzar el año', () => {
+    expect(monthIndex(new Date(2026, 11, 31))).toBe(2026 * 12 + 11);
+    expect(monthFromIndex(2026 * 12 + 11)).toEqual(new Date(2026, 11, 1));
+    expect(monthFromIndex(monthIndex(new Date(2027, 0, 15)))).toEqual(new Date(2027, 0, 1));
+  });
+});
+
+describe('límites del calendario', () => {
+  const range = { from: '2026-12-05', to: '2026-12-11' };
+
+  it('en la base real, hasta el mes de ayer, y con dos meses el primero es el anterior', () => {
+    // Hoy es el 12/12: ayer, el 11/12.
+    const bounds = calendarBounds(range, TODAY, '2026-12-11', 2);
+    expect(bounds).toEqual({
+      firstYear: 2025,
+      lastYear: 2026,
+      firstMonth: 2025 * 12,
+      lastFirstMonth: 2026 * 12 + 10,
+    });
+  });
+
+  it('con un solo mes, el primero puede ser el último', () => {
+    expect(calendarBounds(range, TODAY, '2026-12-11', 1).lastFirstMonth).toBe(2026 * 12 + 11);
+  });
+
+  it('sin tope (la simulada), hasta el año que viene', () => {
+    const bounds = calendarBounds(range, TODAY, undefined, 2);
+    expect(bounds.lastYear).toBe(2027);
+    expect(bounds.lastFirstMonth).toBe(2027 * 12 + 10);
+  });
+
+  it('el rango marcado siempre cabe, aunque sea de otro año', () => {
+    const old = calendarBounds({ from: '2023-03-01', to: '2023-03-09' }, TODAY, '2026-12-11', 2);
+    expect(old.firstYear).toBe(2023);
+    const future = calendarBounds({ from: '2029-03-01' }, TODAY, undefined, 2);
+    expect(future.lastYear).toBe(2029);
   });
 });
