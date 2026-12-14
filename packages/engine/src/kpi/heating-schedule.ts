@@ -71,7 +71,7 @@ function startRuns(
   dataset: Dataset,
   input: HeatingScheduleInput,
   settings: KpiThresholds,
-): { source: StartSource | null; runs: Run[] } {
+): { source: StartSource | null; runs: readonly Run[] } {
   const equipment = equipmentSeries(input.equipment ?? []);
   if (equipment) {
     return {
