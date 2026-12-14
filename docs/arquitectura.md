@@ -1,14 +1,14 @@
 # Arquitectura del sistema
 
-Cómo está hecho el sistema que mide un edificio y calcula la **estimación del SRI** (nunca una puntuación ni un certificado oficial, D-47). Cada sección explica una vista y enlaza su diagrama, generado con la skill archify (D-117). Los diagramas son HTML autónomos: se abren en el navegador, sin servidor ni conexión, y sirven también como figuras de la memoria.
+Cómo está hecho el sistema que mide un edificio y calcula la **estimación del SRI** (nunca una puntuación ni un certificado oficial, D-47). Cada sección explica una vista y enlaza su diagrama, generado con la skill archify (D-117). Los diagramas son HTML autónomos: los enlaces los abren en GitHub Pages, y descargados se abren en el navegador sin conexión. Sirven también como figuras de la memoria.
 
 | Vista | Diagrama | Qué responde |
 |---|---|---|
-| [Capas](#capas) | [capas.html](arquitectura/capas.html) | Qué piezas hay y quién habla con quién |
-| [Flujo de datos](#flujo-de-datos) | [flujo-datos.html](arquitectura/flujo-datos.html) | Cómo llega una lectura hasta la web, con su `origin` |
-| [El motor](#el-motor) | [motor.html](arquitectura/motor.html) | Qué pasa al pedir una estimación del SRI |
-| [Modelo de datos](#modelo-de-datos) | [datos.html](arquitectura/datos.html) | Qué se guarda y en qué base |
-| [Despliegue](#despliegue) | [despliegue.html](arquitectura/despliegue.html) | Qué corre en Docker, qué fuera y qué se publica |
+| [Capas](#capas) | [capas.html](https://dayron-glez.github.io/tfm-sri/arquitectura/capas.html) | Qué piezas hay y quién habla con quién |
+| [Flujo de datos](#flujo-de-datos) | [flujo-datos.html](https://dayron-glez.github.io/tfm-sri/arquitectura/flujo-datos.html) | Cómo llega una lectura hasta la web, con su `origin` |
+| [El motor](#el-motor) | [motor.html](https://dayron-glez.github.io/tfm-sri/arquitectura/motor.html) | Qué pasa al pedir una estimación del SRI |
+| [Modelo de datos](#modelo-de-datos) | [datos.html](https://dayron-glez.github.io/tfm-sri/arquitectura/datos.html) | Qué se guarda y en qué base |
+| [Despliegue](#despliegue) | [despliegue.html](https://dayron-glez.github.io/tfm-sri/arquitectura/despliegue.html) | Qué corre en Docker, qué fuera y qué se publica |
 
 El porqué de cada decisión está en [`decisiones.md`](decisiones.md), con su número (D-nn). El plan completo, en [`PLAN.md`](../PLAN.md).
 
@@ -24,7 +24,7 @@ Cinco reglas atraviesan todas las vistas (PLAN §5.4):
 
 ## Capas
 
-[Ver el diagrama](arquitectura/capas.html)
+[Ver el diagrama](https://dayron-glez.github.io/tfm-sri/arquitectura/capas.html)
 
 | Capa | Qué hace | Paquete | Decisiones |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Mosquitto aparece dos veces en el recorrido: antes de los adaptadores, con los t
 
 ## Flujo de datos
 
-[Ver el diagrama](arquitectura/flujo-datos.html)
+[Ver el diagrama](https://dayron-glez.github.io/tfm-sri/arquitectura/flujo-datos.html)
 
 Una lectura nace en su protocolo nativo: un mensaje de Zigbee2MQTT, un registro Modbus del inversor o una respuesta de Open-Meteo. El adaptador de su protocolo la traduce, con el mapa de esa instalación, a un `Reading` canónico que lleva el `origin` de la instalación en el perfil. La ingesta la publica en su topic canónico y la escribe en TimescaleDB. La serie se identifica en `points` por edificio, zona, instalación, métrica y `origin`, y cada valor va a `measurements`.
 
@@ -53,7 +53,7 @@ El motor lee las series por su `DataSource` y prepara el dataset: remuestreo y h
 
 ## El motor
 
-[Ver el diagrama](arquitectura/motor.html)
+[Ver el diagrama](https://dayron-glez.github.io/tfm-sri/arquitectura/motor.html)
 
 La web pide la estimación de un edificio para una ventana de días (1 a 62; en `sri_real`, hasta ayer). La API la calcula al pedirla y la guarda: la misma ventana no se recalcula hasta que se pulsa «Recalcular» (D-96).
 
@@ -69,13 +69,13 @@ La respuesta pasa por su esquema zod antes de salir: el contrato se cumple o la 
 
 ## Modelo de datos
 
-[Ver el diagrama](arquitectura/datos.html)
+[Ver el diagrama](https://dayron-glez.github.io/tfm-sri/arquitectura/datos.html)
 
 Las dos bases (D-11) tienen el mismo esquema, que crea el collector con sus migraciones (`packages/collector/migrations/`). `points` identifica cada serie, con `origin` en su clave única. `measurements` guarda los valores en el tiempo. `raw_messages` guarda los mensajes nativos tal como llegaron, y `source_states` el estado de cada fuente (leyendo, sin red, sin dispositivo). Nunca se reescribe el pasado: un cambio de origen crea una serie nueva.
 
 ## Despliegue
 
-[Ver el diagrama](arquitectura/despliegue.html)
+[Ver el diagrama](https://dayron-glez.github.io/tfm-sri/arquitectura/despliegue.html)
 
 Fuera de la vivienda, el sistema se despliega con `docker-compose.yml` (D-117), en Windows, macOS o Linux. Es una sola imagen del proyecto, en dos etapas: compila la web y ejecuta los `.ts` con Node, sin compilar (D-29). Cada servicio es esa imagen con otro comando.
 

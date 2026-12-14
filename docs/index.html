@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TFM SRI · Documentación</title>
+    <meta
+      name="description"
+      content="Estimación automatizada del Smart Readiness Indicator con datos IoT: guía de despliegue, diagramas de arquitectura y manuales."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f8fa;
+        --card: #ffffff;
+        --text: #16181d;
+        --muted: #5b616e;
+        --border: #dde1e7;
+        --brand: #0f766e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e0f12;
+          --card: #17191e;
+          --text: #e8eaee;
+          --muted: #9aa0ab;
+          --border: #2c2f36;
+          --brand: #2dd4bf;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 48px 20px 64px;
+      }
+      h1 {
+        font-size: 1.9rem;
+        line-height: 1.2;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin: 40px 0 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      .lead {
+        color: var(--muted);
+        max-width: 62ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 12px;
+      }
+      a.card {
+        display: block;
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        color: inherit;
+        text-decoration: none;
+      }
+      a.card:hover,
+      a.card:focus-visible {
+        border-color: var(--brand);
+        outline: none;
+      }
+      a.card.primary {
+        border-color: var(--brand);
+        border-width: 2px;
+      }
+      .card strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .card span {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      footer {
+        margin-top: 48px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+      footer a {
+        color: var(--brand);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Evaluación automatizada del Smart Readiness Indicator con datos IoT</h1>
+      <p class="lead">
+        Trabajo de Fin de Máster. El sistema mide un edificio con sensores e infiere el nivel de los servicios del SRI
+        europeo, y con el método oficial calcula una <strong>estimación del SRI</strong>: no es una puntuación ni un
+        certificado oficial.
+      </p>
+
+      <h2>Ponerlo en marcha</h2>
+      <div class="grid">
+        <a class="card primary" href="despliegue-guia.html">
+          <strong>Guía paso a paso del despliegue</strong>
+          <span>De instalar Docker a abrir la web: comandos para copiar, enlaces y lo que debes ver en cada paso.</span>
+        </a>
+        <a class="card" href="https://github.com/Dayron-Glez/tfm-sri/blob/main/docs/despliegue.md">
+          <strong>Manual de despliegue</strong>
+          <span>La referencia completa: edificio propio, seguridad, copias y problemas frecuentes.</span>
+        </a>
+      </div>
+
+      <h2>Cómo está hecho</h2>
+      <div class="grid">
+        <a class="card" href="arquitectura/capas.html">
+          <strong>Capas</strong>
+          <span>Qué piezas hay y quién habla con quién.</span>
+        </a>
+        <a class="card" href="arquitectura/flujo-datos.html">
+          <strong>Flujo de datos</strong>
+          <span>Cómo llega una lectura hasta la web, con su origen medido o simulado.</span>
+        </a>
+        <a class="card" href="arquitectura/motor.html">
+          <strong>El motor</strong>
+          <span>Qué pasa al pedir una estimación del SRI.</span>
+        </a>
+        <a class="card" href="arquitectura/datos.html">
+          <strong>Modelo de datos</strong>
+          <span>Qué se guarda y en qué base.</span>
+        </a>
+        <a class="card" href="arquitectura/despliegue.html">
+          <strong>Despliegue</strong>
+          <span>Qué corre en Docker, qué fuera y qué se publica.</span>
+        </a>
+        <a class="card" href="https://github.com/Dayron-Glez/tfm-sri/blob/main/docs/arquitectura.md">
+          <strong>Manual de arquitectura</strong>
+          <span>Las cinco vistas explicadas, con las decisiones que las justifican.</span>
+        </a>
+      </div>
+
+      <footer>
+        <p>
+          Código en <a href="https://github.com/Dayron-Glez/tfm-sri">GitHub</a>, con licencia MIT. Los datos del
+          catálogo del SRI proceden de la hoja oficial v4.6 de la Comisión Europea y no están bajo esa licencia. El
+          porqué de cada decisión está en
+          <a href="https://github.com/Dayron-Glez/tfm-sri/blob/main/docs/decisiones.md">decisiones.md</a>.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>

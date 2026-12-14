@@ -12,9 +12,9 @@ Lo que se obtiene es una **estimación del SRI**, calculada con el método ofici
 | Copias, actualizaciones y registros | [Operación](#5-operación) |
 | Algo no funciona | [Problemas frecuentes](#7-problemas-frecuentes) |
 
-**¿Primera vez?** Empieza por la [guía paso a paso](despliegue-guia.html): una página con el camino dibujado y, en cada paso, los comandos listos para copiar, los enlaces oficiales y lo que debes ver si ha ido bien. Se abre en el navegador, sin conexión. Este manual es la referencia completa.
+**¿Primera vez?** Empieza por la [guía paso a paso](https://dayron-glez.github.io/tfm-sri/despliegue-guia.html): una página con el camino dibujado y, en cada paso, los comandos listos para copiar, los enlaces oficiales y lo que debes ver si ha ido bien. También se puede descargar `docs/despliegue-guia.html` y abrirla sin conexión. Este manual es la referencia completa.
 
-Qué corre en cada contenedor y qué se publica está en el [diagrama de arquitectura del despliegue](arquitectura/despliegue.html) y en el [manual de arquitectura](arquitectura.md#despliegue).
+Qué corre en cada contenedor y qué se publica está en el [diagrama de arquitectura del despliegue](https://dayron-glez.github.io/tfm-sri/arquitectura/despliegue.html) y en el [manual de arquitectura](arquitectura.md#despliegue).
 
 ## 1. Qué hace falta
 
