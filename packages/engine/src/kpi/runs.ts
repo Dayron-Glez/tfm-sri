@@ -18,6 +18,8 @@ export interface Run extends Interval {
 /**
  * Tramos activos de una serie. Dos tramos separados por un reposo más corto que
  * `mergeBelowMs` son el mismo (los ciclos del termostato dentro de una marcha).
+ * Las muestras van en orden de tiempo, como las da el dataset: copiarlas para
+ * ordenarlas en cada llamada era lo más caro con una serie cada pocos segundos.
  */
 export function activeRuns(
   samples: readonly Sample[],
@@ -25,7 +27,6 @@ export function activeRuns(
   mergeBelowMs: number,
   gaps: readonly Interval[],
 ): Run[] {
-  const sorted = [...samples].sort((first, second) => first.ts - second.ts);
   const gapLookup = intervalLookup(gaps);
   const runs: Run[] = [];
   let current: Run | null = null;
@@ -33,7 +34,7 @@ export function activeRuns(
   let restAfterRun = false;
   let previous: Sample | undefined;
 
-  for (const sample of sorted) {
+  for (const sample of samples) {
     const before = previous;
     if (before && gapLookup.overlaps({ from: before.ts, to: sample.ts })) {
       if (current) runs.push({ ...current, to: before.ts, ended: false });
