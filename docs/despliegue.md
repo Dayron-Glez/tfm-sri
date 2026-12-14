@@ -16,10 +16,11 @@ Qué corre en cada contenedor y qué se publica está en el [diagrama de desplie
 
 ## 1. Qué hace falta
 
-- **Docker con Compose v2** (`docker compose version` debe responder):
-  - Windows y macOS: Docker Desktop. En Windows, con WSL 2.
-  - Linux: Docker Engine y el plugin de Compose.
-- **Git**, para obtener el proyecto. Si el repositorio no es accesible, vale igual la copia entregada con el TFM.
+- **Docker con Compose v2:**
+  - Windows y macOS: [Docker Desktop](https://docs.docker.com/desktop/). En Windows, con WSL 2, que el instalador propone activar. Docker Desktop tiene que estar abierto para usar `docker`.
+  - Linux: [Docker Engine](https://docs.docker.com/engine/install/) con el plugin de Compose. Para usar `docker` sin `sudo`, añade tu usuario al grupo `docker` (`sudo usermod -aG docker $USER`) y vuelve a entrar en la sesión. Si no, antepón `sudo` a cada comando.
+  - Para comprobarlo, `docker compose version` tiene que responder con la v2.
+- **[Git](https://git-scm.com/downloads)**, para obtener el proyecto. También vale la copia entregada con el TFM: en ese caso, el paso 1 de la demo es descomprimirla y entrar en su carpeta.
 - **Equipo:** cualquiera de 64 bits que mueva Docker (Docker Desktop pide al menos 4 GB de RAM), con unos GB libres para las imágenes. La demo ocupa unos 330 MB en la base.
 - **Para medir un edificio de forma continua,** un equipo Linux siempre encendido: un mini PC o una Raspberry Pi de 64 bits. Ahí Docker es un servicio del sistema y arranca sin abrir sesión, y el receptor Zigbee puede ir dentro de Docker (perfil `zigbee`). Un portátil Windows también sirve, con más piezas: es la [variante del autor](#6-variante-windows-del-autor).
 - **Hardware, solo para medir:** un receptor Zigbee compatible con Zigbee2MQTT y los sensores y enchufes del edificio. La lista que se usó, con precios y el porqué de cada modelo, está en [`compras.md`](compras.md). Para la demo no hace falta nada.
@@ -142,6 +143,10 @@ docker compose --profile edificio --profile zigbee up -d # en Linux, con el rece
 
 `ingest` lee las fuentes del perfil, escribe en `sri_real` y crea el esquema la primera vez. `automations` ejecuta las reglas de [`config/automatizaciones.yaml`](../config/automatizaciones.yaml) que tengan `enabled: true`. Las que trae nombran dispositivos de la vivienda: en otro edificio, desactívalas o escribe las suyas. Los dos servicios se reinician solos.
 
+Para que la medición siga tras un reinicio del equipo, Docker tiene que arrancar con él. Los contenedores vuelven solos (`restart: unless-stopped`).
+- En Linux: `sudo systemctl enable docker`, una sola vez.
+- En Windows y macOS, Docker Desktop solo arranca al iniciar sesión: activa «Start Docker Desktop when you sign in» en sus ajustes. Para medir sin sesión abierta, ver la [variante del autor](#6-variante-windows-del-autor).
+
 En la web, la sección «Datos» enseña el estado de cada fuente en las últimas 24 h. La estimación del SRI se calcula sobre una ventana de 1 a 62 días: cuantos más días con datos, más fiable es cada nivel (D-85).
 
 ### 3.5 Datos ya medidos
@@ -246,7 +251,7 @@ Sirve para medir con un portátil, pero tiene más piezas que el Compose y depen
 
 **Demo**
 
-- [ ] `docker compose version` responde
+- [ ] `docker compose version` responde con la v2 (en Linux, sin `sudo` o con él en cada comando)
 - [ ] `.env` existe y tiene una `PGPASSWORD` propia
 - [ ] `docker compose ps` enseña `timescaledb`, `mosquitto` y `api` en marcha, y la base y la API `healthy`
 - [ ] `docker compose logs demo-seed` termina con `[demo] … medidas nuevas`
@@ -261,4 +266,5 @@ Sirve para medir con un portátil, pero tiene más piezas que el Compose y depen
 - [ ] La sección «Datos» de la web enseña lecturas de las últimas 24 h
 - [ ] Hay una copia de la carpeta de Zigbee2MQTT fuera del equipo
 - [ ] Tras un día, el informe de huecos no da huecos inesperados
+- [ ] Docker arranca con el equipo (`systemctl enable docker` en Linux)
 - [ ] Hay una copia de seguridad programada de `sri_real`
