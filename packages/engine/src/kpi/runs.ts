@@ -3,7 +3,8 @@
 // rejilla de 5 min (D-75). Un hueco corta el tramo: no se inventa qué pasó en él.
 import type { KpiThresholds, Metric } from '@sri/shared';
 import type { DatasetSeries } from '../dataset/dataset.ts';
-import { overlap, type Interval, type Sample } from '../dataset/resample.ts';
+import { intervalLookup } from '../dataset/interval-lookup.ts';
+import type { Interval, Sample } from '../dataset/resample.ts';
 
 export interface Run extends Interval {
   /** Reposo conocido justo antes de empezar, en ms; `null` si la serie empieza activa o sigue a un hueco. */
@@ -25,6 +26,7 @@ export function activeRuns(
   gaps: readonly Interval[],
 ): Run[] {
   const sorted = [...samples].sort((first, second) => first.ts - second.ts);
+  const gapLookup = intervalLookup(gaps);
   const runs: Run[] = [];
   let current: Run | null = null;
   let restSince: number | null = null;
@@ -33,7 +35,7 @@ export function activeRuns(
 
   for (const sample of sorted) {
     const before = previous;
-    if (before && gaps.some((gap) => overlap(gap, { from: before.ts, to: sample.ts }) > 0)) {
+    if (before && gapLookup.overlaps({ from: before.ts, to: sample.ts })) {
       if (current) runs.push({ ...current, to: before.ts, ended: false });
       current = null;
       restSince = null;

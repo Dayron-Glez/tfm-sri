@@ -5,7 +5,8 @@
 // lugar de unir dos días que no son seguidos.
 import type { Dataset, DatasetSeries } from './dataset.ts';
 import type { SeriesGap } from './gaps.ts';
-import type { Interval } from './resample.ts';
+import { intervalLookup } from './interval-lookup.ts';
+import type { Interval, Sample } from './resample.ts';
 
 /** Las fechas locales de la rejilla, en orden y sin repetir. */
 export function datasetDays(dataset: Dataset): string[] {
@@ -16,7 +17,8 @@ export function datasetDays(dataset: Dataset): string[] {
 export function selectDays(dataset: Dataset, keep: ReadonlySet<string>): Dataset {
   const excluded = excludedIntervals(dataset, keep);
   if (excluded.length === 0) return dataset;
-  const isExcluded = (ts: number) => excluded.some((interval) => interval.from <= ts && ts < interval.to);
+  const excludedLookup = intervalLookup(excluded);
+  const isExcluded = (ts: number) => excludedLookup.contains(ts);
   const excludedGaps: SeriesGap[] = excluded.map((interval) => ({
     ...interval,
     seconds: (interval.to - interval.from) / 1000,
@@ -27,13 +29,42 @@ export function selectDays(dataset: Dataset, keep: ReadonlySet<string>): Dataset
     ...dataset,
     series: dataset.series.map((series): DatasetSeries => ({
       ...series,
-      samples: series.samples.filter((sample) => !isExcluded(sample.ts)),
+      samples: samplesOutside(series.samples, excluded),
       gaps: [...series.gaps, ...excludedGaps].sort((first, second) => first.from - second.from),
       buckets: series.buckets.map((bucket) =>
         isExcluded(bucket.start) ? { ...bucket, value: null, samples: 0, suspect: false, gap: 'excluded' } : bucket,
       ),
     })),
   };
+}
+
+/**
+ * Las muestras que no caen en `excluded` (en orden y sin solaparse). Las muestras
+ * del dataset van ordenadas, así que cada tramo quita un bloque seguido: sus
+ * bordes se buscan por bisección y el resto se copia a trozos, en lugar de
+ * mirar las muestras una a una en cada submuestra (#229).
+ */
+function samplesOutside(samples: readonly Sample[], excluded: readonly Interval[]): Sample[] {
+  const kept: (readonly Sample[])[] = [];
+  let start = 0;
+  for (const interval of excluded) {
+    const first = firstAtOrAfter(samples, interval.from, start);
+    kept.push(samples.slice(start, first));
+    start = firstAtOrAfter(samples, interval.to, first);
+  }
+  kept.push(samples.slice(start));
+  return kept.flat();
+}
+
+/** El índice de la primera muestra con `ts >= limit` a partir de `low`, o `samples.length`. */
+function firstAtOrAfter(samples: readonly Sample[], limit: number, low: number): number {
+  let high = samples.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if ((samples[middle]?.ts ?? Infinity) >= limit) high = middle;
+    else low = middle + 1;
+  }
+  return low;
 }
 
 /** Los tramos de la rejilla cuyos días no están en `keep`, con los días seguidos unidos. */
