@@ -63,6 +63,15 @@ describe('selectDays', () => {
     ]);
   });
 
+  it('quita justo las muestras de los días excluidos, también del primero y del último', () => {
+    const onlyMiddle = selectDays(full, new Set([DAYS[1] ?? '']));
+    const samples = full.series[0]?.samples ?? [];
+    expect(onlyMiddle.series[0]?.samples).toEqual(
+      samples.filter((sample) => sample.ts >= at(DAY) && sample.ts < at(2 * DAY)),
+    );
+    expect(series?.samples).toEqual(samples.filter((sample) => sample.ts < at(DAY) || sample.ts >= at(2 * DAY)));
+  });
+
   it('con todos los días, devuelve el mismo dataset', () => {
     expect(selectDays(full, new Set(DAYS))).toBe(full);
   });
