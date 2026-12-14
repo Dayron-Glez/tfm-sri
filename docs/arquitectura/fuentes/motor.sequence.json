@@ -1,0 +1,581 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Motor: estimación del SRI de una ventana (GET /estimate)",
+    "locale": "es",
+    "output": "docs/arquitectura/motor.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Dayron-Glez/tfm-sri.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+    }
+  },
+  "participants": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web",
+      "sublabel": "api/queries.ts",
+      "explanation": "estimateQuery pide la estimación con TanStack Query (staleTime: Infinity) y la valida otra vez con EstimateResponseSchema al recibirla. useRecalculate hace el POST /refresh y luego invalida las consultas del edificio.",
+      "sources": [
+        {
+          "path": "packages/web/src/api/queries.ts",
+          "line": 84,
+          "end_line": 89,
+          "label": "estimateQuery"
+        },
+        {
+          "path": "packages/web/src/api/client.ts",
+          "line": 54,
+          "end_line": 84,
+          "label": "request: safeParse"
+        },
+        {
+          "path": "packages/web/src/api/queries.ts",
+          "line": 143,
+          "end_line": 152,
+          "label": "useRecalculate"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API Fastify",
+      "sublabel": "api/server.ts",
+      "explanation": "Valida los parámetros (profileOf → 404, WindowQuerySchema → 400), delega en el ResultStore y pasa la respuesta por EstimateResponseSchema antes de enviarla (D-96).",
+      "sources": [
+        {
+          "path": "packages/engine/src/api/server.ts",
+          "line": 133,
+          "end_line": 137,
+          "label": "GET /estimate"
+        },
+        {
+          "path": "packages/engine/src/api/server.ts",
+          "line": 163,
+          "end_line": 167,
+          "label": "POST /refresh"
+        },
+        {
+          "path": "packages/engine/src/api/server.ts",
+          "line": 76,
+          "end_line": 86,
+          "label": "ResultStore y profileOf"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "backend",
+      "label": "ResultStore",
+      "sublabel": "api/results.ts",
+      "explanation": "Resuelve la ventana (7 días por defecto, máximo 62) y guarda en memoria la promesa de cada ventana con la clave edificio|base|from|to. clear(building) vacía lo calculado del edificio.",
+      "sources": [
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 219,
+          "end_line": 269,
+          "label": "windowResult y resolveWindow"
+        },
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 279,
+          "end_line": 297,
+          "label": "cached"
+        },
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 83,
+          "end_line": 113,
+          "label": "clear y estimate"
+        }
+      ]
+    },
+    {
+      "id": "applicability",
+      "type": "backend",
+      "label": "Aplicabilidad",
+      "sublabel": "applicability.ts",
+      "explanation": "Función pura: con el perfil, el catálogo y las series que producen sus instalaciones (expectedSeries, de los mapas), da un estado a cada servicio del catálogo y, a los que tienen regla, sus unidades (D-74).",
+      "sources": [
+        {
+          "path": "packages/engine/src/window.ts",
+          "line": 45,
+          "end_line": 54,
+          "label": "inferenceSetup"
+        },
+        {
+          "path": "packages/engine/src/applicability.ts",
+          "line": 105,
+          "end_line": 128,
+          "label": "classifyServices"
+        }
+      ]
+    },
+    {
+      "id": "datasource",
+      "type": "backend",
+      "label": "DataSource",
+      "sublabel": "TimescaleDB",
+      "explanation": "loadDataset busca los puntos por capacidad (las de RULES más load_power, para los cortes de luz), lee sus series y los estados de las fuentes con CollectorSource, la única implementación (D-44): SQL a las tablas points, measurements y source_states de sri_real o sri_sim, con cada fila validada con zod. Después monta el dataset.",
+      "sources": [
+        {
+          "path": "packages/engine/src/window.ts",
+          "line": 72,
+          "end_line": 90,
+          "label": "loadWindowDataset"
+        },
+        {
+          "path": "packages/engine/src/datasource/load-dataset.ts",
+          "line": 58,
+          "end_line": 81,
+          "label": "loadDataset"
+        },
+        {
+          "path": "packages/engine/src/datasource/collector-source.ts",
+          "line": 33,
+          "end_line": 80,
+          "label": "CollectorSource: SQL"
+        }
+      ]
+    },
+    {
+      "id": "dataset",
+      "type": "backend",
+      "label": "Dataset",
+      "sublabel": "dataset/",
+      "explanation": "Función pura (D-75): rejilla fija, remuestreo de cada serie, huecos con su causa, cortes de luz por load_power y calendario con el diario.",
+      "sources": [
+        {
+          "path": "packages/engine/src/dataset/dataset.ts",
+          "line": 69,
+          "end_line": 108,
+          "label": "buildDataset"
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "type": "backend",
+      "label": "Reglas",
+      "sublabel": "infer.ts · rules/",
+      "explanation": "inferLevels ejecuta cada una de las 8 reglas de RULES en cada unidad de su servicio: rule.evaluate da nivel y evidencia con los umbrales de config/umbrales.yaml; la confianza la añade levelConfidence.",
+      "sources": [
+        {
+          "path": "packages/engine/src/infer.ts",
+          "line": 42,
+          "end_line": 78,
+          "label": "inferLevels"
+        },
+        {
+          "path": "packages/engine/src/rules/rules.ts",
+          "line": 13,
+          "end_line": 26,
+          "label": "RULES"
+        },
+        {
+          "path": "packages/engine/src/rules/ventilation.ts",
+          "line": 9,
+          "end_line": 20,
+          "label": "ejemplo: regla V-1a"
+        }
+      ]
+    },
+    {
+      "id": "kpi",
+      "type": "backend",
+      "label": "KPIs",
+      "sublabel": "kpi/",
+      "explanation": "Funciones puras sobre las series de la unidad, una por servicio (por ejemplo ventilationKpis para V-1a). Devuelven valores agregados, nunca horarios.",
+      "sources": [
+        {
+          "path": "packages/engine/src/kpi/ventilation.ts",
+          "line": 31,
+          "end_line": 35,
+          "label": "ventilationKpis"
+        }
+      ]
+    },
+    {
+      "id": "confidence",
+      "type": "backend",
+      "label": "Confianza",
+      "sublabel": "confidence/",
+      "explanation": "Vuelve a ejecutar rule.evaluate en submuestras de días sin reposición y con semilla; agreement es la parte que da el mismo nivel, y sus cortes dan alta, media o baja (D-85).",
+      "sources": [
+        {
+          "path": "packages/engine/src/confidence/confidence.ts",
+          "line": 53,
+          "end_line": 78,
+          "label": "levelConfidence"
+        }
+      ]
+    },
+    {
+      "id": "scoring",
+      "type": "backend",
+      "label": "Cálculo",
+      "sublabel": "scoring/",
+      "explanation": "Método oficial con los impactos y las ponderaciones del catálogo (D-15): servicios → dominios → criterios → funcionalidades clave → total, con su clase y su cobertura. Es una estimación del SRI (D-47).",
+      "sources": [
+        {
+          "path": "packages/engine/src/scoring/estimate.ts",
+          "line": 70,
+          "end_line": 111,
+          "label": "estimateSri"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 165,
+      "to": 285,
+      "label": "Petición"
+    },
+    {
+      "from": 295,
+      "to": 375,
+      "label": "Ventana ya calculada"
+    },
+    {
+      "from": 385,
+      "to": 670,
+      "label": "Si no: datos de la ventana"
+    },
+    {
+      "from": 680,
+      "to": 1140,
+      "label": "Inferencia por regla y unidad"
+    },
+    {
+      "from": 1150,
+      "to": 1285,
+      "label": "Estimación del SRI"
+    },
+    {
+      "from": 1295,
+      "to": 1400,
+      "label": "Respuesta"
+    },
+    {
+      "from": 1415,
+      "to": 1600,
+      "label": "Recalcular"
+    }
+  ],
+  "messages": [
+    {
+      "id": "estimate-request",
+      "from": "web",
+      "to": "api",
+      "y": 180,
+      "label": "GET /api/buildings/:id/estimate",
+      "variant": "emphasis",
+      "note": "?database&from&to"
+    },
+    {
+      "id": "store-estimate",
+      "from": "api",
+      "to": "store",
+      "y": 250,
+      "label": "results.estimate(profile, query)",
+      "note": "antes: 404 y WindowQuerySchema"
+    },
+    {
+      "id": "cache-hit",
+      "from": "store",
+      "to": "api",
+      "y": 320,
+      "label": "misma clave: la promesa guardada",
+      "variant": "dashed",
+      "note": "clave edificio|base|from|to"
+    },
+    {
+      "id": "classify",
+      "from": "store",
+      "to": "applicability",
+      "y": 400,
+      "label": "inferenceSetup → classifyServices"
+    },
+    {
+      "id": "applicability-result",
+      "from": "applicability",
+      "to": "store",
+      "y": 435,
+      "label": "Applicability",
+      "variant": "return"
+    },
+    {
+      "id": "load-window",
+      "from": "store",
+      "to": "datasource",
+      "y": 475,
+      "label": "loadWindowDataset → loadDataset",
+      "note": "SQL: points, measurements, source_states"
+    },
+    {
+      "id": "build-dataset",
+      "from": "datasource",
+      "to": "dataset",
+      "y": 545,
+      "label": "buildDataset(series, stateChanges)",
+      "note": "remuestreo, huecos y cortes de luz"
+    },
+    {
+      "id": "dataset-built",
+      "from": "dataset",
+      "to": "datasource",
+      "y": 615,
+      "label": "Dataset",
+      "variant": "return"
+    },
+    {
+      "id": "dataset-loaded",
+      "from": "datasource",
+      "to": "store",
+      "y": 650,
+      "label": "Dataset de la ventana",
+      "variant": "return"
+    },
+    {
+      "id": "infer",
+      "from": "store",
+      "to": "rules",
+      "y": 700,
+      "label": "inferLevels(dataset, applicability, thresholds)",
+      "variant": "emphasis",
+      "note": "8 reglas × unidades en estado rule"
+    },
+    {
+      "id": "kpis",
+      "from": "rules",
+      "to": "kpi",
+      "y": 770,
+      "label": "rule.evaluate → KPIs de la unidad",
+      "note": "p. ej. ventilationKpis"
+    },
+    {
+      "id": "kpi-values",
+      "from": "kpi",
+      "to": "rules",
+      "y": 840,
+      "label": "valores de los KPIs",
+      "variant": "return",
+      "note": "umbrales → nivel y evidencia"
+    },
+    {
+      "id": "confidence-call",
+      "from": "rules",
+      "to": "confidence",
+      "y": 910,
+      "label": "levelConfidence(rule, dataset, inputs, level)"
+    },
+    {
+      "id": "subsample-evaluate",
+      "from": "confidence",
+      "to": "rules",
+      "y": 945,
+      "label": "rule.evaluate en cada submuestra",
+      "note": "días sin reposición, con semilla"
+    },
+    {
+      "id": "subsample-level",
+      "from": "rules",
+      "to": "confidence",
+      "y": 1015,
+      "label": "nivel de la submuestra",
+      "variant": "return"
+    },
+    {
+      "id": "confidence-result",
+      "from": "confidence",
+      "to": "rules",
+      "y": 1050,
+      "label": "agreement → alta | media | baja",
+      "variant": "return"
+    },
+    {
+      "id": "inference",
+      "from": "rules",
+      "to": "store",
+      "y": 1085,
+      "label": "Inference: un RuleResult por unidad",
+      "variant": "return",
+      "note": "con usesSimulatedData"
+    },
+    {
+      "id": "estimate-sri",
+      "from": "store",
+      "to": "scoring",
+      "y": 1165,
+      "label": "estimateSri(catalog, applicability, results)",
+      "variant": "emphasis",
+      "note": "método oficial del catálogo"
+    },
+    {
+      "id": "sri-estimate",
+      "from": "scoring",
+      "to": "store",
+      "y": 1235,
+      "label": "SriEstimate: total, clase, cobertura",
+      "variant": "return",
+      "note": "queda en la caché"
+    },
+    {
+      "id": "estimate-response",
+      "from": "store",
+      "to": "api",
+      "y": 1305,
+      "label": "EstimateResponse",
+      "variant": "return"
+    },
+    {
+      "id": "http-response",
+      "from": "api",
+      "to": "web",
+      "y": 1340,
+      "label": "200: EstimateResponseSchema.parse",
+      "variant": "return",
+      "note": "la web la vuelve a validar"
+    },
+    {
+      "id": "refresh-request",
+      "from": "web",
+      "to": "api",
+      "y": 1430,
+      "label": "POST /api/buildings/:id/refresh",
+      "variant": "emphasis"
+    },
+    {
+      "id": "clear",
+      "from": "api",
+      "to": "store",
+      "y": 1465,
+      "label": "results.clear(building)",
+      "note": "borra las ventanas del edificio"
+    },
+    {
+      "id": "refresh-done",
+      "from": "api",
+      "to": "web",
+      "y": 1535,
+      "label": "204",
+      "variant": "return",
+      "note": "la web invalida y vuelve a pedir"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "web",
+      "from": 175,
+      "to": 1350,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 180,
+      "to": 1345,
+      "type": "backend"
+    },
+    {
+      "participant": "store",
+      "from": 250,
+      "to": 1310,
+      "type": "backend"
+    },
+    {
+      "participant": "applicability",
+      "from": 400,
+      "to": 440,
+      "type": "backend"
+    },
+    {
+      "participant": "datasource",
+      "from": 475,
+      "to": 655,
+      "type": "backend"
+    },
+    {
+      "participant": "dataset",
+      "from": 545,
+      "to": 620,
+      "type": "backend"
+    },
+    {
+      "participant": "rules",
+      "from": 700,
+      "to": 1090,
+      "type": "backend"
+    },
+    {
+      "participant": "kpi",
+      "from": 770,
+      "to": 845,
+      "type": "backend"
+    },
+    {
+      "participant": "confidence",
+      "from": 910,
+      "to": 1055,
+      "type": "backend"
+    },
+    {
+      "participant": "scoring",
+      "from": 1165,
+      "to": 1240,
+      "type": "backend"
+    },
+    {
+      "participant": "web",
+      "from": 1425,
+      "to": 1550,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 1430,
+      "to": 1545,
+      "type": "backend"
+    },
+    {
+      "participant": "store",
+      "from": 1465,
+      "to": 1480,
+      "type": "backend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Caché del ResultStore (D-96)",
+      "items": [
+        "Clave edificio|base|from|to; se guarda la promesa, así que dos peticiones iguales a la vez calculan una sola vez",
+        "Guarda las últimas 20 ventanas; un cálculo que falla no se guarda",
+        "POST /refresh («Recalcular») vacía lo del edificio y la siguiente petición vuelve a leer la base"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Errores con contrato",
+      "items": [
+        "404 si el edificio no existe; 400 si los parámetros no cumplen WindowQuerySchema",
+        "400 si la ventana tiene menos de 1 día o más de 62, o si en sri_real no acaba antes de hoy",
+        "Un error interno responde 500 sin enseñar sus detalles"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Del dato al resultado",
+      "items": [
+        "La aplicabilidad no lee la base: las series esperadas salen del perfil y los mapas",
+        "Las reglas, los KPIs y la confianza son puros: trabajan sobre el dataset en memoria (D-85)",
+        "El origin de cada serie llega a usesSimulatedData de cada RuleResult y de la respuesta"
+      ]
+    }
+  ]
+}

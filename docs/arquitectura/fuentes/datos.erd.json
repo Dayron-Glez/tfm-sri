@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Almacenamiento: un esquema en sri_real y en sri_sim",
+    "locale": "es",
+    "output": "docs/arquitectura/datos.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Dayron-Glez/tfm-sri.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+    },
+    "views": [
+      {
+        "id": "series",
+        "label": "Series y medidas",
+        "focus": ["points", "measurements"],
+        "note": "Un punto es instalación + métrica + origen; cada medida cuelga de un punto y no se sobrescribe."
+      },
+      {
+        "id": "trazabilidad",
+        "label": "Trazabilidad de la ingesta",
+        "focus": ["raw_messages", "source_states"],
+        "note": "Mensajes tal como llegaron y cambios de estado de las fuentes; sin claves ni foráneas."
+      },
+      {
+        "id": "migraciones",
+        "label": "Control de migraciones",
+        "focus": ["schema_migrations"],
+        "note": "La crea migrate.ts: cada fichero SQL se aplica una sola vez por base."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid"
+  },
+  "entities": [
+    {
+      "id": "points",
+      "label": "points",
+      "sublabel": "una serie por instalación, métrica y origen",
+      "tag": "series",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "serial", "key": "pk" },
+        { "name": "building", "type": "text", "key": "uk" },
+        { "name": "zone", "type": "text", "key": "uk" },
+        { "name": "installation", "type": "text", "key": "uk" },
+        { "name": "installation_type", "type": "text" },
+        { "name": "metric", "type": "text", "key": "uk" },
+        { "name": "unit", "type": "text" },
+        { "name": "origin", "type": "text CHECK measured | simulated", "key": "uk" },
+        { "name": "created_at", "type": "timestamptz DEFAULT now()" }
+      ],
+      "sources": [
+        { "path": "packages/collector/migrations/001_esquema.sql", "line": 5, "end_line": 19, "label": "CREATE TABLE points" }
+      ]
+    },
+    {
+      "id": "measurements",
+      "label": "measurements",
+      "sublabel": "hypertable por ts, bloques de 7 días",
+      "tag": "series",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "ts", "type": "timestamptz", "key": "pk" },
+        { "name": "point_id", "type": "integer", "key": ["pk", "fk"], "references": "points.id" },
+        { "name": "value", "type": "double precision" },
+        { "name": "quality", "type": "text DEFAULT 'ok' CHECK ok | suspect" }
+      ],
+      "sources": [
+        { "path": "packages/collector/migrations/001_esquema.sql", "line": 21, "end_line": 30, "label": "CREATE TABLE measurements" },
+        { "path": "packages/collector/src/writer.ts", "line": 126, "end_line": 126, "label": "ON CONFLICT (point_id, ts) DO NOTHING" }
+      ]
+    },
+    {
+      "id": "raw_messages",
+      "label": "raw_messages",
+      "sublabel": "hypertable por received_at, bloques de 1 día",
+      "tag": "trazabilidad",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "received_at", "type": "timestamptz" },
+        { "name": "connector", "type": "text" },
+        { "name": "source", "type": "text" },
+        { "name": "payload", "type": "jsonb" }
+      ],
+      "sources": [
+        { "path": "packages/collector/migrations/001_esquema.sql", "line": 32, "end_line": 40, "label": "CREATE TABLE raw_messages" }
+      ]
+    },
+    {
+      "id": "source_states",
+      "label": "source_states",
+      "sublabel": "solo los cambios de estado de cada fuente",
+      "tag": "trazabilidad",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "ts", "type": "timestamptz" },
+        { "name": "building", "type": "text" },
+        { "name": "installation", "type": "text" },
+        { "name": "connector", "type": "text" },
+        { "name": "state", "type": "text CHECK reading | network-down | device-down | unknown-down" }
+      ],
+      "sources": [
+        { "path": "packages/collector/migrations/002_estado_fuentes.sql", "line": 1, "end_line": 12, "label": "CREATE TABLE source_states" }
+      ]
+    },
+    {
+      "id": "schema_migrations",
+      "label": "schema_migrations",
+      "sublabel": "la crea migrate.ts, no una migración",
+      "tag": "migraciones",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        { "name": "name", "type": "text", "key": "pk" },
+        { "name": "applied_at", "type": "timestamptz DEFAULT now()" }
+      ],
+      "sources": [
+        { "path": "packages/collector/src/migrate.ts", "line": 13, "end_line": 31, "label": "migrate(): crea y registra" }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "measurements_points",
+      "from": "measurements",
+      "to": "points",
+      "label": "point_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": true
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Dos bases, un mismo esquema",
+      "items": [
+        "infra/timescaledb/init/10-sri-databases.sql crea sri_real y sri_sim en el mismo servidor y la extensión timescaledb en cada una (D-11).",
+        "Las tablas no se crean ahí: el collector aplica estas migraciones en la base a la que se conecta (ingesta, backfill y demo-seed llaman a migrate()).",
+        "sri_real guarda la vivienda y sus instalaciones virtuales (origin simulated, D-28); sri_sim, los backfills y los edificios simulados.",
+        "El backfill pregunta current_database() y se niega si no es sri_sim: nunca escribe en sri_real (D-54)."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Claves",
+      "items": [
+        "points: clave única (building, zone, installation, metric, origin). Con origin en la clave, pasar una instalación de virtual a real crea un punto nuevo (D-28).",
+        "measurements: clave primaria (point_id, ts), una medida por punto e instante; la repetida se ignora y la primera no se sobrescribe (D-53).",
+        "raw_messages y source_states no tienen clave primaria ni foránea: building, installation y source son texto.",
+        "Todas las columnas son NOT NULL."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "TimescaleDB e índices",
+      "items": [
+        "measurements es hypertable por ts en bloques de 7 días; raw_messages, por received_at en bloques de 1 día.",
+        "Índice raw_messages_source_idx: (source, received_at DESC). La tabla guarda los mensajes para reprocesarlos si un mapa estaba mal (D-12).",
+        "Índice source_states_installation_idx: (building, installation, ts). El informe de huecos lee la tabla para separar cortes ajenos y propios (D-70).",
+        "Una migración aplicada no se edita: los cambios van en una nueva (002 añadió source_states)."
+      ]
+    }
+  ]
+}

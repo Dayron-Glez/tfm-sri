@@ -1,0 +1,711 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Flujo de datos: de la lectura nativa a la estimación del SRI en la web",
+    "output": "docs/arquitectura/flujo-datos.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Dayron-Glez/tfm-sri.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "Sin origin aún"
+        },
+        "emphasis": {
+          "label": "Lleva origin"
+        },
+        "security": {
+          "label": "Elige sri_real o sri_sim"
+        },
+        "database": {
+          "label": "Base o configuración"
+        }
+      }
+    }
+  },
+  "stages": [
+    {
+      "label": "Lectura nativa"
+    },
+    {
+      "label": "Adaptadores y perfil"
+    },
+    {
+      "label": "Reading e ingesta"
+    },
+    {
+      "label": "TimescaleDB"
+    },
+    {
+      "label": "Motor, API y web"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "z2mBridge",
+      "type": "external",
+      "label": "Zigbee2MQTT",
+      "sublabel": "JSON nativo",
+      "tag": "MQTT",
+      "stage": 0,
+      "row": 0,
+      "explanation": "Zigbee2MQTT (nativo en Windows) publica un JSON por dispositivo en zigbee2mqtt/<id>, con campos del modelo (temperature, occupancy, power, linkquality...). No trae marca de tiempo: la pone el adaptador al recibir. Los campos que se traducen y los que se ignoran los fija el mapa del modelo en config/mapas/z2m.",
+      "sources": [
+        {
+          "path": "config/mapas/z2m/SNZB-02D.json",
+          "line": 1,
+          "end_line": 20,
+          "label": "mapa de un modelo Zigbee"
+        },
+        {
+          "path": "PLAN.md",
+          "line": 394,
+          "end_line": 405,
+          "label": "formatos nativos"
+        }
+      ]
+    },
+    {
+      "id": "simulator",
+      "type": "backend",
+      "label": "Simulador",
+      "sublabel": "Z2M + Modbus",
+      "tag": "D-66",
+      "stage": 0,
+      "row": 1,
+      "explanation": "Lee el perfil para saber qué simular. En modo hybrid solo publica las instalaciones con origin: simulated, en el broker de la vivienda, así que acaban en sri_real con origin simulated. En modo full lo simula todo y va al broker de pruebas; si el perfil tiene instalaciones medidas exige --simulate-measured. Publica el mismo JSON que Zigbee2MQTT y levanta un servidor Modbus TCP con los registros del mapa del inversor. En tiempo real no sirve HTTP: en hybrid consulta el Open-Meteo real; la respuesta HTTP simulada solo existe dentro del backfill.",
+      "sources": [
+        {
+          "path": "packages/simulator/src/cli.ts",
+          "line": 51,
+          "end_line": 79,
+          "label": "broker y filtro por origin"
+        },
+        {
+          "path": "packages/simulator/src/cli.ts",
+          "line": 157,
+          "end_line": 179,
+          "label": "Modbus TCP y publicación Z2M"
+        }
+      ]
+    },
+    {
+      "id": "inverter",
+      "type": "external",
+      "label": "Inversor",
+      "sublabel": "registros holding",
+      "tag": "Modbus TCP",
+      "stage": 0,
+      "row": 2,
+      "explanation": "El inversor fotovoltaico responde a readHoldingRegisters por Modbus TCP. Los registros no traen hora; el mapa del equipo (config/mapas/modbus) da dirección, tipo, ganancia y métrica de cada registro, y los que no tienen métrica solo se guardan en crudo.",
+      "sources": [
+        {
+          "path": "config/mapas/modbus/huawei-sun2000-l1.json",
+          "line": 1,
+          "end_line": 20,
+          "label": "mapa de registros"
+        },
+        {
+          "path": "packages/connectors/src/modbus-tcp.ts",
+          "line": 178,
+          "end_line": 187,
+          "label": "lectura de bloques"
+        }
+      ]
+    },
+    {
+      "id": "openMeteo",
+      "type": "external",
+      "label": "Open-Meteo",
+      "sublabel": "API meteorológica",
+      "tag": "HTTP",
+      "stage": 0,
+      "row": 3,
+      "explanation": "Servicio externo sin clave. El mapa config/mapas/http/open-meteo.json fija la URL, la ruta de la hora (current.time) y las rutas de temperature_2m y shortwave_radiation, que pasan a temperature y solar_radiation.",
+      "sources": [
+        {
+          "path": "config/mapas/http/open-meteo.json",
+          "line": 1,
+          "end_line": 15,
+          "label": "mapa HTTP"
+        }
+      ]
+    },
+    {
+      "id": "mqttZ2m",
+      "type": "backend",
+      "label": "mqtt-z2m",
+      "sublabel": "mapa del modelo",
+      "tag": "connectors",
+      "stage": 1,
+      "row": 0,
+      "explanation": "Se suscribe a zigbee2mqtt/<id> de las instalaciones del perfil, ignora los mensajes retenidos, entrega el mensaje crudo (sink.raw, va a raw_messages) y traduce con z2mReadings: cada campo mapeado se escala o se convierte a 0/1; con linkquality bajo la lectura queda como suspect.",
+      "sources": [
+        {
+          "path": "packages/connectors/src/mqtt-z2m.ts",
+          "line": 43,
+          "end_line": 79,
+          "label": "handleMessage"
+        },
+        {
+          "path": "packages/connectors/src/z2m.ts",
+          "line": 17,
+          "end_line": 31,
+          "label": "z2mReadings"
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "type": "database",
+      "label": "Perfil (YAML)",
+      "sublabel": "origin y zona",
+      "tag": "config/",
+      "stage": 1,
+      "row": 1,
+      "explanation": "config/edificios/*.yaml, validado con zod. Cada instalación declara zona, tipo y origin, que vale measured por defecto; las virtuales de la vivienda llevan origin: simulated. Los mapas de config/mapas se cargan aparte (loadMaps) y los usan los adaptadores y el simulador.",
+      "sources": [
+        {
+          "path": "packages/shared/src/profile.ts",
+          "line": 74,
+          "end_line": 87,
+          "label": "origin por defecto measured"
+        },
+        {
+          "path": "config/edificios/seville-house.yaml",
+          "line": 61,
+          "end_line": 86,
+          "label": "instalaciones virtuales"
+        },
+        {
+          "path": "packages/shared/src/maps.ts",
+          "line": 401,
+          "end_line": 423,
+          "label": "loadMaps"
+        }
+      ]
+    },
+    {
+      "id": "modbusTcp",
+      "type": "backend",
+      "label": "modbus-tcp",
+      "sublabel": "mapa de registros",
+      "tag": "connectors",
+      "stage": 1,
+      "row": 2,
+      "explanation": "Sondea por bloques de registros, guarda las palabras leídas en crudo (sink.raw) y traduce con modbusReadings: decodifica cada registro con métrica y suma las métricas derivadas del mapa. La hora es la del sondeo.",
+      "sources": [
+        {
+          "path": "packages/connectors/src/modbus-tcp.ts",
+          "line": 207,
+          "end_line": 224,
+          "label": "crudo y traducción"
+        },
+        {
+          "path": "packages/connectors/src/modbus.ts",
+          "line": 72,
+          "end_line": 92,
+          "label": "modbusReadings"
+        }
+      ]
+    },
+    {
+      "id": "httpPoll",
+      "type": "backend",
+      "label": "http-poll",
+      "sublabel": "rutas del mapa",
+      "tag": "connectors",
+      "stage": 1,
+      "row": 3,
+      "explanation": "Consulta la URL del mapa cada cierto tiempo, guarda el cuerpo en crudo (sink.raw) y traduce con httpReadings: toma la hora que da la API o, si no la da, la de recepción.",
+      "sources": [
+        {
+          "path": "packages/connectors/src/http-poll.ts",
+          "line": 58,
+          "end_line": 80,
+          "label": "poll"
+        },
+        {
+          "path": "packages/connectors/src/http.ts",
+          "line": 15,
+          "end_line": 20,
+          "label": "httpReadings"
+        }
+      ]
+    },
+    {
+      "id": "topics",
+      "type": "messagebus",
+      "label": "Topics canónicos",
+      "sublabel": "sri/…/{metric}",
+      "tag": "salida",
+      "stage": 2,
+      "row": 0,
+      "explanation": "La ingesta publica cada Reading, con su origin, en sri/{building}/{zone}/{installation}/{metric} de Mosquitto. Es solo una salida: el collector no la vuelve a leer y el motor nunca lee del broker (D-52, D-44).",
+      "sources": [
+        {
+          "path": "packages/collector/src/ingest.ts",
+          "line": 65,
+          "end_line": 69,
+          "label": "publish por lectura"
+        },
+        {
+          "path": "packages/shared/src/model.ts",
+          "line": 178,
+          "end_line": 180,
+          "label": "canonicalTopic"
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "type": "backend",
+      "label": "Reading canónico",
+      "sublabel": "canonicalReading",
+      "tag": "zod",
+      "stage": 2,
+      "row": 1,
+      "explanation": "Los tres traductores terminan en canonicalReading, que monta el Reading con la zona, el id y el tipo de la instalación, la unidad canónica de la métrica y origin: installation.origin, y lo valida con ReadingSchema (origin obligatorio; la unidad debe ser la canónica).",
+      "sources": [
+        {
+          "path": "packages/connectors/src/connector.ts",
+          "line": 85,
+          "end_line": 106,
+          "label": "canonicalReading"
+        },
+        {
+          "path": "packages/shared/src/model.ts",
+          "line": 146,
+          "end_line": 176,
+          "label": "Origin y ReadingSchema"
+        }
+      ]
+    },
+    {
+      "id": "writer",
+      "type": "backend",
+      "label": "MeasurementWriter",
+      "sublabel": "pnpm ingest",
+      "tag": "D-52",
+      "stage": 2,
+      "row": 2,
+      "explanation": "La ingesta (un solo proceso) entrega cada Reading al escritor y los mensajes crudos a raw_messages. El escritor busca o crea el punto con la clave (building, zone, installation, metric, origin) y añade la medida con ON CONFLICT DO NOTHING: una repetida se ignora y nunca se sobrescribe. La base la elige PGDATABASE (por defecto sri_sim).",
+      "sources": [
+        {
+          "path": "packages/collector/src/ingest.ts",
+          "line": 43,
+          "end_line": 76,
+          "label": "sink de la ingesta"
+        },
+        {
+          "path": "packages/collector/src/writer.ts",
+          "line": 120,
+          "end_line": 149,
+          "label": "measurements y raw_messages"
+        },
+        {
+          "path": "packages/collector/src/writer.ts",
+          "line": 166,
+          "end_line": 190,
+          "label": "points con origin en la clave"
+        }
+      ]
+    },
+    {
+      "id": "backfill",
+      "type": "backend",
+      "label": "pnpm backfill",
+      "sublabel": "simula y traduce",
+      "tag": "D-11",
+      "stage": 2,
+      "row": 3,
+      "explanation": "Ejecuta la simulación en memoria y pasa sus mensajes nativos por las mismas funciones puras (z2mReadings, modbusReadings, httpReadings), con su propio MeasurementWriter. Antes de escribir comprueba el nombre real de la base y se niega si no es sri_sim, diga lo que diga PGDATABASE. El origin de cada lectura es el del perfil: lo que la marca como simulada es la base.",
+      "sources": [
+        {
+          "path": "packages/collector/src/backfill-run.ts",
+          "line": 36,
+          "end_line": 43,
+          "label": "assertBackfillDatabase"
+        },
+        {
+          "path": "packages/collector/src/backfill-run.ts",
+          "line": 127,
+          "end_line": 172,
+          "label": "bucle con los traductores"
+        },
+        {
+          "path": "packages/collector/src/backfill-job.ts",
+          "line": 36,
+          "end_line": 66,
+          "label": "comprobación y escritura"
+        }
+      ]
+    },
+    {
+      "id": "sriReal",
+      "type": "database",
+      "label": "sri_real",
+      "sublabel": "points, measurements",
+      "tag": "vivienda",
+      "stage": 3,
+      "row": 1,
+      "explanation": "La vivienda, incluidas sus instalaciones virtuales (origin simulated). Mismo esquema que sri_sim: points con origin en la clave única, measurements como hypertable con clave (point_id, ts) y raw_messages con el payload tal como llegó.",
+      "sources": [
+        {
+          "path": "packages/collector/migrations/001_esquema.sql",
+          "line": 1,
+          "end_line": 40,
+          "label": "esquema"
+        },
+        {
+          "path": "packages/collector/src/ingest.ts",
+          "line": 43,
+          "end_line": 51,
+          "label": "aviso al escribir en sri_real"
+        },
+        {
+          "path": "packages/collector/src/db.ts",
+          "line": 10,
+          "end_line": 19,
+          "label": "PGDATABASE"
+        }
+      ]
+    },
+    {
+      "id": "sriSim",
+      "type": "database",
+      "label": "sri_sim",
+      "sublabel": "points, measurements",
+      "tag": "simulación",
+      "stage": 3,
+      "row": 3,
+      "explanation": "Backfills, edificios simulados y la ingesta de pruebas. Mismo esquema que sri_real. La API marca como simulación todo lo que sale de esta base (simulation: true), aunque un punto tenga origin measured.",
+      "sources": [
+        {
+          "path": "packages/collector/migrations/001_esquema.sql",
+          "line": 5,
+          "end_line": 19,
+          "label": "points: origin en la clave"
+        },
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 309,
+          "end_line": 318,
+          "label": "simulation = sri_sim"
+        }
+      ]
+    },
+    {
+      "id": "collectorSource",
+      "type": "backend",
+      "label": "DataSource",
+      "sublabel": "CollectorSource",
+      "tag": "engine",
+      "stage": 4,
+      "row": 1,
+      "explanation": "La API abre una conexión por base (sri_real o sri_sim, según el parámetro database) y el motor la lee con CollectorSource, la única implementación de DataSource: busca puntos por capacidad (tipo y métrica, nunca por nombre) y valida cada fila con zod, origin incluido. loadDataset remuestrea y clasifica los huecos; unitSeries entrega a cada unidad solo series de su origen (measured, simulated o ambas si es mixed).",
+      "sources": [
+        {
+          "path": "packages/engine/src/datasource/collector-source.ts",
+          "line": 11,
+          "end_line": 58,
+          "label": "CollectorSource"
+        },
+        {
+          "path": "packages/engine/src/datasource/load-dataset.ts",
+          "line": 58,
+          "end_line": 97,
+          "label": "loadDataset y unitSeries"
+        },
+        {
+          "path": "packages/engine/src/api/main.ts",
+          "line": 19,
+          "end_line": 41,
+          "label": "una conexión por base"
+        }
+      ]
+    },
+    {
+      "id": "inferLevels",
+      "type": "backend",
+      "label": "inferLevels",
+      "sublabel": "reglas y confianza",
+      "tag": "D-85",
+      "stage": 4,
+      "row": 2,
+      "explanation": "Para cada regla y cada unidad aplicable, rule.evaluate (pura) calcula sus KPIs y devuelve nivel y evidencias; levelConfidence repite la regla en submuestras de días sin reposición. El RuleResult lleva unit.origin (measured, simulated o mixed), las series usadas con su origin y usesSimulatedData.",
+      "sources": [
+        {
+          "path": "packages/engine/src/infer.ts",
+          "line": 15,
+          "end_line": 78,
+          "label": "RuleResult"
+        },
+        {
+          "path": "packages/engine/src/confidence/confidence.ts",
+          "line": 53,
+          "end_line": 78,
+          "label": "levelConfidence"
+        },
+        {
+          "path": "packages/engine/src/rules/ventilation.ts",
+          "line": 9,
+          "end_line": 20,
+          "label": "una regla llama a su KPI"
+        }
+      ]
+    },
+    {
+      "id": "engineApi",
+      "type": "backend",
+      "label": "API del motor",
+      "sublabel": "estimateSri",
+      "tag": "Fastify",
+      "stage": 4,
+      "row": 3,
+      "explanation": "Rutas de solo lectura. Con los RuleResult calcula la estimación del SRI (estimateSri, coverage.simulated) y la comparación con el diario, donde una fila es simulada si la base es sri_sim o si usa datos simulados: el resumen real nunca la incluye. Cada respuesta pasa por su esquema de @sri/shared/api.",
+      "sources": [
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 219,
+          "end_line": 254,
+          "label": "ventana: dataset, inferencia y estimación"
+        },
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 309,
+          "end_line": 329,
+          "label": "simulation y usesSimulatedData"
+        },
+        {
+          "path": "packages/engine/src/compare.ts",
+          "line": 138,
+          "end_line": 166,
+          "label": "resumen real y simulado aparte"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web (React)",
+      "sublabel": "«simulado»",
+      "tag": "simulado",
+      "stage": 4,
+      "row": 4,
+      "explanation": "Valida cada respuesta con el mismo contrato. unitDataOrigin marca una unidad como simulada si la base es sri_sim o su origin es simulated, y como mixta si usa algún dato simulado. Con sri_sim, una banda avisa de que toda la página es simulada; en cada dato, la etiqueta «simulado» con su icono, nunca solo con color.",
+      "sources": [
+        {
+          "path": "packages/web/src/sections/summary-view.ts",
+          "line": 245,
+          "end_line": 253,
+          "label": "unitDataOrigin"
+        },
+        {
+          "path": "packages/web/src/components/sri/simulated-badge.tsx",
+          "line": 1,
+          "end_line": 20,
+          "label": "etiqueta «simulado»"
+        },
+        {
+          "path": "packages/web/src/components/sri/simulation-banner.tsx",
+          "line": 1,
+          "end_line": 29,
+          "label": "banda de la base sri_sim"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "z2m-native",
+      "from": "z2mBridge",
+      "to": "mqttZ2m",
+      "label": "zigbee2mqtt/<id>",
+      "classification": "JSON nativo",
+      "variant": "default"
+    },
+    {
+      "id": "sim-z2m",
+      "from": "simulator",
+      "to": "mqttZ2m",
+      "label": "mismo JSON Z2M",
+      "classification": "MQTT",
+      "variant": "default"
+    },
+    {
+      "id": "inverter-registers",
+      "from": "inverter",
+      "to": "modbusTcp",
+      "label": "registros Modbus",
+      "classification": "Modbus TCP",
+      "variant": "default"
+    },
+    {
+      "id": "sim-registers",
+      "from": "simulator",
+      "to": "modbusTcp",
+      "label": "servidor Modbus",
+      "classification": "registros simulados",
+      "variant": "default"
+    },
+    {
+      "id": "meteo-json",
+      "from": "openMeteo",
+      "to": "httpPoll",
+      "label": "JSON current",
+      "classification": "HTTP GET",
+      "variant": "default"
+    },
+    {
+      "id": "z2m-values",
+      "from": "mqttZ2m",
+      "to": "reading",
+      "label": "z2mReadings",
+      "classification": "métrica + valor",
+      "variant": "default"
+    },
+    {
+      "id": "modbus-values",
+      "from": "modbusTcp",
+      "to": "reading",
+      "label": "modbusReadings",
+      "classification": "métrica + valor",
+      "variant": "default"
+    },
+    {
+      "id": "http-values",
+      "from": "httpPoll",
+      "to": "reading",
+      "label": "httpReadings",
+      "classification": "métrica + valor",
+      "variant": "default"
+    },
+    {
+      "id": "profile-origin",
+      "from": "profile",
+      "to": "reading",
+      "label": "origin del perfil",
+      "classification": "zona, tipo, id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reading-topic",
+      "from": "reading",
+      "to": "topics",
+      "label": "publish JSON",
+      "classification": "Reading + origin",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reading-writer",
+      "from": "reading",
+      "to": "writer",
+      "label": "writer.add",
+      "classification": "Reading + origin",
+      "variant": "emphasis"
+    },
+    {
+      "id": "writer-real",
+      "from": "writer",
+      "to": "sriReal",
+      "label": "sri_real",
+      "classification": "PGDATABASE",
+      "variant": "security"
+    },
+    {
+      "id": "writer-sim",
+      "from": "writer",
+      "to": "sriSim",
+      "label": "sri_sim",
+      "classification": "PGDATABASE",
+      "variant": "security"
+    },
+    {
+      "id": "backfill-sim",
+      "from": "backfill",
+      "to": "sriSim",
+      "label": "solo sri_sim",
+      "classification": "assertBackfillDatabase",
+      "variant": "security"
+    },
+    {
+      "id": "real-read",
+      "from": "sriReal",
+      "to": "collectorSource",
+      "label": "database=sri_real",
+      "classification": "points + origin",
+      "variant": "security"
+    },
+    {
+      "id": "sim-read",
+      "from": "sriSim",
+      "to": "collectorSource",
+      "label": "database=sri_sim",
+      "classification": "points + origin",
+      "variant": "security"
+    },
+    {
+      "id": "dataset-rules",
+      "from": "collectorSource",
+      "to": "inferLevels",
+      "label": "Dataset + origin",
+      "classification": "unitSeries por origin",
+      "variant": "emphasis"
+    },
+    {
+      "id": "results-api",
+      "from": "inferLevels",
+      "to": "engineApi",
+      "label": "RuleResult",
+      "classification": "usesSimulatedData",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-web",
+      "from": "engineApi",
+      "to": "web",
+      "label": "JSON + simulation",
+      "classification": "contrato zod",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Dónde viaja origin",
+      "items": [
+        "Perfil: cada instalación declara origin (measured por defecto)",
+        "Reading: canonicalReading copia installation.origin y zod lo exige",
+        "points: origin forma parte de la clave única; un cambio de origen crea un punto nuevo",
+        "RuleResult: unit.origin, series con su origin y usesSimulatedData",
+        "Web: la etiqueta «simulado» acompaña a todo dato simulado"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "sri_real y sri_sim",
+      "items": [
+        "La ingesta escribe en la base de PGDATABASE; el backfill solo en sri_sim y lo comprueba con el nombre real de la base",
+        "En sri_real conviven datos medidos y virtuales, separados por origin",
+        "La API lee la base del parámetro database; todo lo de sri_sim sale como simulación",
+        "La comparación con el diario deja fuera del resumen real toda fila simulada"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Fuera de este diagrama",
+      "items": [
+        "Importación de exportaciones (pnpm import-exports, file-import)",
+        "Exportación NGSI-LD opcional desde los topics y la API",
+        "source_states, aplicabilidad y las automatizaciones"
+      ]
+    }
+  ]
+}

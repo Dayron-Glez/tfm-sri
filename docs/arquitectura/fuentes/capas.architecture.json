@@ -1,0 +1,662 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura por capas del sistema de estimación del SRI",
+    "output": "docs/arquitectura/capas.html",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Dayron-Glez/tfm-sri.git",
+      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "zigbee-devices",
+      "type": "external",
+      "label": "Sensores y enchufes Zigbee",
+      "sublabel": "dispositivos del edificio",
+      "explanation": "Sensores (temperatura, presencia, contacto, iluminancia...) y enchufes medidores. Cada modelo tiene su mapa de campos en config/mapas/z2m; añadir un dispositivo de un modelo ya soportado es configuración, no código.",
+      "sources": [
+        {
+          "path": "config/mapas/z2m",
+          "label": "mapas por modelo"
+        }
+      ],
+      "pos": [
+        40,
+        40
+      ]
+    },
+    {
+      "id": "zigbee2mqtt",
+      "type": "external",
+      "label": "Zigbee2MQTT",
+      "sublabel": "nativo en Windows (D-07)",
+      "explanation": "Pasarela Zigbee fuera del repositorio. Publica cada dispositivo en zigbee2mqtt/<id> del Mosquitto de la vivienda y ejecuta las órdenes que llegan a zigbee2mqtt/<id>/set. Su configuration.yaml real no se versiona (lleva la clave de red).",
+      "sources": [
+        {
+          "path": "infra/zigbee2mqtt/configuration.example.yaml",
+          "line": 19,
+          "end_line": 29,
+          "label": "broker y receptor"
+        }
+      ],
+      "pos": [
+        78,
+        170
+      ]
+    },
+    {
+      "id": "inverter",
+      "type": "external",
+      "label": "Inversor fotovoltaico",
+      "sublabel": "servidor Modbus TCP",
+      "explanation": "El adaptador modbus-tcp lee sus registros con readHoldingRegisters según el mapa del modelo.",
+      "sources": [
+        {
+          "path": "config/mapas/modbus/huawei-sun2000-l1.json",
+          "line": 1,
+          "end_line": 6,
+          "label": "mapa de registros"
+        }
+      ],
+      "pos": [
+        593,
+        40
+      ]
+    },
+    {
+      "id": "open-meteo",
+      "type": "cloud",
+      "label": "Open-Meteo",
+      "sublabel": "meteorología por HTTP",
+      "explanation": "Solo da el valor actual: lo que no se lee a tiempo no se recupera después (D-81).",
+      "sources": [
+        {
+          "path": "config/mapas/http/open-meteo.json",
+          "line": 1,
+          "end_line": 8,
+          "label": "URL y campos"
+        }
+      ],
+      "pos": [
+        880,
+        40
+      ]
+    },
+    {
+      "id": "simulator",
+      "type": "backend",
+      "label": "Simulador",
+      "sublabel": "packages/simulator",
+      "tag": "protocolos nativos",
+      "explanation": "Lee el perfil del edificio y habla protocolos nativos, no el formato canónico: publica como Zigbee2MQTT y levanta un servidor Modbus TCP con la imagen de registros del inversor. Modo full: todo el edificio, en el Mosquitto de pruebas (D-66). Modo hybrid: solo las instalaciones con origin: simulated, en el broker de la vivienda y con el tiempo real de Open-Meteo (D-28). El collector también lo usa como librería para el backfill y la demo en sri_sim.",
+      "sources": [
+        {
+          "path": "packages/simulator/src/cli.ts",
+          "line": 1,
+          "end_line": 9,
+          "label": "modos full e hybrid"
+        },
+        {
+          "path": "packages/simulator/src/cli.ts",
+          "line": 51,
+          "end_line": 79,
+          "label": "broker y origin"
+        },
+        {
+          "path": "packages/simulator/src/cli.ts",
+          "line": 157,
+          "end_line": 179,
+          "label": "Modbus TCP y MQTT"
+        }
+      ],
+      "pos": [
+        300,
+        170
+      ]
+    },
+    {
+      "id": "mosquitto",
+      "type": "messagebus",
+      "label": "Mosquitto",
+      "sublabel": "sri/{edificio}/{zona}/{instalación}/{métrica}",
+      "tag": "Docker · MQTT",
+      "explanation": "Un solo broker lleva los topics nativos zigbee2mqtt/# y los topics canónicos sri/{edificio}/{zona}/{instalación}/{métrica}. Los canónicos son solo una salida: la ingesta no los vuelve a leer y el motor nunca lee del broker (D-52, D-44). Hay un segundo Mosquitto, de pruebas, que la ingesta de la vivienda nunca escucha (D-66).",
+      "sources": [
+        {
+          "path": "docker-compose.dev.yml",
+          "line": 14,
+          "end_line": 32,
+          "label": "broker y broker de pruebas"
+        },
+        {
+          "path": "packages/shared/src/model.ts",
+          "line": 178,
+          "end_line": 180,
+          "label": "topic canónico"
+        }
+      ],
+      "pos": [
+        100,
+        310
+      ],
+      "size": [
+        320,
+        72
+      ]
+    },
+    {
+      "id": "connectors",
+      "type": "backend",
+      "label": "Adaptadores",
+      "sublabel": "packages/connectors",
+      "tag": "mqtt-z2m · modbus-tcp · http-poll",
+      "explanation": "Un adaptador por protocolo, creado según las instalaciones del perfil. Traducen el dato nativo a lecturas canónicas (Reading, con origin) usando los mapas de config/mapas. file-import no lee en directo y bacnet solo tiene interfaz.",
+      "sources": [
+        {
+          "path": "packages/connectors/src/factory.ts",
+          "line": 20,
+          "end_line": 52,
+          "label": "un adaptador por protocolo"
+        },
+        {
+          "path": "packages/connectors/src/mqtt-z2m.ts",
+          "line": 83,
+          "end_line": 100,
+          "label": "suscripción zigbee2mqtt"
+        },
+        {
+          "path": "packages/connectors/src/modbus-tcp.ts",
+          "line": 176,
+          "end_line": 181,
+          "label": "lectura de registros"
+        }
+      ],
+      "pos": [
+        620,
+        310
+      ]
+    },
+    {
+      "id": "collector",
+      "type": "backend",
+      "label": "Ingesta y almacenamiento",
+      "sublabel": "packages/collector · pnpm ingest",
+      "explanation": "Un solo proceso (D-52): arranca los adaptadores, escribe por lotes en la base de PGDATABASE y publica cada lectura en su topic canónico. Una medida repetida se ignora: nunca se reescribe el pasado. El backfill y demo-seed solo escriben en sri_sim (D-11). Además, pnpm import-exports rellena los huecos del inversor con las exportaciones XLSX de FusionSolar (D-97).",
+      "sources": [
+        {
+          "path": "packages/collector/src/ingest.ts",
+          "line": 1,
+          "end_line": 76,
+          "label": "proceso de ingesta"
+        },
+        {
+          "path": "packages/collector/src/writer.ts",
+          "line": 120,
+          "end_line": 180,
+          "label": "escritura por lotes"
+        },
+        {
+          "path": "packages/collector/src/backfill-run.ts",
+          "line": 28,
+          "end_line": 43,
+          "label": "backfill solo en sri_sim"
+        }
+      ],
+      "pos": [
+        583,
+        470
+      ]
+    },
+    {
+      "id": "timescaledb",
+      "type": "database",
+      "label": "TimescaleDB",
+      "sublabel": "sri_real · sri_sim",
+      "tag": "Docker",
+      "explanation": "Dos bases en el mismo servidor (D-11): sri_real (vivienda y sus instalaciones virtuales) y sri_sim (backfills y edificios simulados). Tablas points (origin forma parte de la clave única), measurements y raw_messages como hypertables, y source_states.",
+      "sources": [
+        {
+          "path": "infra/timescaledb/init/10-sri-databases.sql",
+          "line": 1,
+          "end_line": 19,
+          "label": "sri_real y sri_sim"
+        },
+        {
+          "path": "packages/collector/migrations/001_esquema.sql",
+          "line": 5,
+          "end_line": 39,
+          "label": "esquema"
+        }
+      ],
+      "pos": [
+        629,
+        620
+      ]
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "Motor SRI",
+      "sublabel": "packages/engine",
+      "tag": "aplicabilidad · dataset · KPIs · reglas · confianza · cálculo",
+      "explanation": "Aplicabilidad de los 54 servicios con el perfil y el catálogo; dataset remuestreado desde CollectorSource; KPIs y reglas (8 servicios); confianza por submuestras de días sin reposición (D-85); cálculo de la estimación del SRI con el método oficial. Corre dentro del proceso de la API y también desde la CLI (sri infer, sri compare).",
+      "sources": [
+        {
+          "path": "packages/engine/src/window.ts",
+          "line": 45,
+          "end_line": 90,
+          "label": "aplicabilidad y dataset"
+        },
+        {
+          "path": "packages/engine/src/infer.ts",
+          "line": 42,
+          "end_line": 78,
+          "label": "reglas y confianza"
+        },
+        {
+          "path": "packages/engine/src/datasource/collector-source.ts",
+          "line": 25,
+          "end_line": 73,
+          "label": "lectura de la base"
+        }
+      ],
+      "pos": [
+        565,
+        770
+      ]
+    },
+    {
+      "id": "engine-api",
+      "type": "backend",
+      "label": "API del motor",
+      "sublabel": "Fastify · /api/* · :3001",
+      "explanation": "Rutas de solo lectura validadas con los esquemas zod de @sri/shared/api (D-96). Abre una conexión por base (sri_real, sri_sim) al pedirla. En el despliegue sirve además la web compilada (WEB_DIST, D-117).",
+      "sources": [
+        {
+          "path": "packages/engine/src/api/main.ts",
+          "line": 1,
+          "end_line": 49,
+          "label": "arranque"
+        },
+        {
+          "path": "packages/engine/src/api/server.ts",
+          "line": 88,
+          "end_line": 167,
+          "label": "rutas y web estática"
+        },
+        {
+          "path": "packages/engine/src/api/results.ts",
+          "line": 220,
+          "end_line": 250,
+          "label": "cálculo al pedirlo"
+        }
+      ],
+      "pos": [
+        613,
+        910
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Web de resultados",
+      "sublabel": "packages/web · React + Vite",
+      "explanation": "Valida cada respuesta con su esquema de @sri/shared/api. En desarrollo llega a la API por el proxy de Vite; los datos simulados siempre se etiquetan.",
+      "sources": [
+        {
+          "path": "packages/web/src/api/client.ts",
+          "line": 1,
+          "end_line": 10,
+          "label": "contrato"
+        },
+        {
+          "path": "packages/web/src/api/client.ts",
+          "line": 54,
+          "end_line": 68,
+          "label": "peticiones /api"
+        },
+        {
+          "path": "packages/web/vite.config.ts",
+          "line": 7,
+          "end_line": 17,
+          "label": "proxy de Vite"
+        }
+      ],
+      "pos": [
+        604,
+        1040
+      ]
+    },
+    {
+      "id": "config",
+      "type": "database",
+      "label": "config/",
+      "sublabel": "perfiles, mapas, catálogo, umbrales",
+      "tag": "YAML · JSON",
+      "explanation": "Datos, nunca código: perfiles de edificio, mapas de protocolo, catálogo de 54 servicios con impactos y ponderaciones, umbrales de las reglas y reglas de automatización.",
+      "sources": [
+        {
+          "path": "config/edificios",
+          "label": "perfiles"
+        },
+        {
+          "path": "config/mapas",
+          "label": "mapas de protocolo"
+        },
+        {
+          "path": "config/umbrales.yaml",
+          "label": "umbrales"
+        }
+      ],
+      "pos": [
+        900,
+        600
+      ]
+    },
+    {
+      "id": "shared",
+      "type": "backend",
+      "label": "Modelo canónico y configuración",
+      "sublabel": "packages/shared · zod",
+      "explanation": "Todos los paquetes lo importan: Reading con origin (measured | simulated), topic canónico, esquemas zod de configuración y del contrato de la API, y carga de config/.",
+      "sources": [
+        {
+          "path": "packages/shared/src/model.ts",
+          "line": 158,
+          "end_line": 180,
+          "label": "Reading y topic"
+        },
+        {
+          "path": "packages/shared/src/load.ts",
+          "line": 6,
+          "end_line": 29,
+          "label": "lectura con zod"
+        },
+        {
+          "path": "packages/shared/src/profile.ts",
+          "line": 236,
+          "end_line": 242,
+          "label": "perfil del edificio"
+        }
+      ],
+      "pos": [
+        872,
+        750
+      ]
+    },
+    {
+      "id": "automations",
+      "type": "backend",
+      "label": "Automatizaciones locales",
+      "sublabel": "packages/automations",
+      "explanation": "Reglas de config/automatizaciones.yaml sobre los topics nativos de Zigbee2MQTT: escucha los dispositivos de las reglas activas y enciende o apaga sus enchufes publicando zigbee2mqtt/<enchufe>/set, que Zigbee2MQTT recibe por el mismo broker y ejecuta; anota cada acción en sri/automations/<regla>. En simulacro no publica nada.",
+      "sources": [
+        {
+          "path": "packages/automations/src/run.ts",
+          "line": 1,
+          "end_line": 17,
+          "label": "propósito y topics"
+        },
+        {
+          "path": "packages/automations/src/run.ts",
+          "line": 53,
+          "end_line": 71,
+          "label": "orden al enchufe"
+        },
+        {
+          "path": "packages/automations/src/run.ts",
+          "line": 79,
+          "end_line": 96,
+          "label": "suscripción"
+        }
+      ],
+      "pos": [
+        100,
+        470
+      ]
+    },
+    {
+      "id": "ngsi-ld-export",
+      "type": "backend",
+      "label": "Exportador NGSI-LD",
+      "sublabel": "packages/ngsi-ld-export · opcional",
+      "explanation": "Solo una salida (D-48, D-49): lee los topics canónicos y la estimación de la API y los publica en el broker de contexto. Desactivado por defecto; ningún paquete del núcleo lo importa y nada vuelve del broker al motor ni al almacenamiento.",
+      "sources": [
+        {
+          "path": "packages/ngsi-ld-export/src/main.ts",
+          "line": 1,
+          "end_line": 54,
+          "label": "suscripción sri/#"
+        },
+        {
+          "path": "packages/ngsi-ld-export/src/main.ts",
+          "line": 77,
+          "end_line": 85,
+          "label": "estimación de la API"
+        },
+        {
+          "path": "packages/ngsi-ld-export/src/broker.ts",
+          "line": 29,
+          "end_line": 29,
+          "label": "upsert NGSI-LD"
+        }
+      ],
+      "pos": [
+        260,
+        910
+      ]
+    },
+    {
+      "id": "orion-ld",
+      "type": "cloud",
+      "label": "Orion-LD",
+      "sublabel": "perfil fiware de Compose",
+      "explanation": "Broker de contexto NGSI-LD con su MongoDB; solo arranca con el perfil fiware.",
+      "sources": [
+        {
+          "path": "docker-compose.dev.yml",
+          "line": 70,
+          "end_line": 91,
+          "label": "perfil fiware"
+        }
+      ],
+      "pos": [
+        291,
+        1040
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Proceso pnpm ingest (D-52)",
+      "wraps": [
+        "connectors",
+        "collector"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Proceso pnpm api",
+      "wraps": [
+        "engine",
+        "engine-api"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Salida opcional NGSI-LD",
+      "wraps": [
+        "ngsi-ld-export",
+        "orion-ld"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "zigbee-radio",
+      "from": "zigbee-devices",
+      "to": "zigbee2mqtt",
+      "label": "radio Zigbee"
+    },
+    {
+      "id": "z2m-publish",
+      "from": "zigbee2mqtt",
+      "to": "mosquitto",
+      "label": "publica zigbee2mqtt/<id>",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sim-publish",
+      "from": "simulator",
+      "to": "mosquitto",
+      "label": "zigbee2mqtt/<id> simulados"
+    },
+    {
+      "id": "z2m-subscribe",
+      "from": "mosquitto",
+      "to": "connectors",
+      "label": "zigbee2mqtt/<id> (mqtt-z2m)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "inverter-poll",
+      "from": "inverter",
+      "to": "connectors",
+      "label": "sondeo Modbus TCP"
+    },
+    {
+      "id": "sim-modbus",
+      "from": "simulator",
+      "to": "connectors",
+      "label": "Modbus TCP simulado"
+    },
+    {
+      "id": "weather-poll",
+      "from": "open-meteo",
+      "to": "connectors",
+      "label": "sondeo HTTP (JSON)"
+    },
+    {
+      "id": "canonical-readings",
+      "from": "connectors",
+      "to": "collector",
+      "label": "lecturas canónicas",
+      "variant": "emphasis"
+    },
+    {
+      "id": "store-readings",
+      "from": "collector",
+      "to": "timescaledb",
+      "label": "INSERT points, measurements",
+      "variant": "emphasis"
+    },
+    {
+      "id": "publish-canonical",
+      "from": "collector",
+      "to": "mosquitto",
+      "label": "publica sri/…"
+    },
+    {
+      "id": "backfill",
+      "from": "simulator",
+      "to": "collector",
+      "label": "backfill → sri_sim",
+      "variant": "dashed"
+    },
+    {
+      "id": "read-series",
+      "from": "timescaledb",
+      "to": "engine",
+      "label": "series (CollectorSource)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "estimate",
+      "from": "engine",
+      "to": "engine-api",
+      "label": "estimación del SRI",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-web",
+      "from": "engine-api",
+      "to": "web",
+      "label": "JSON /api/* (zod)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "automation-listen",
+      "from": "mosquitto",
+      "to": "automations",
+      "label": "zigbee2mqtt/<sensor>"
+    },
+    {
+      "id": "automation-act",
+      "from": "automations",
+      "to": "mosquitto",
+      "label": "zigbee2mqtt/<enchufe>/set"
+    },
+    {
+      "id": "ngsi-topics",
+      "from": "mosquitto",
+      "to": "ngsi-ld-export",
+      "label": "sri/{edificio}/#",
+      "variant": "dashed"
+    },
+    {
+      "id": "ngsi-estimate",
+      "from": "engine-api",
+      "to": "ngsi-ld-export",
+      "label": "GET …/estimate",
+      "variant": "dashed"
+    },
+    {
+      "id": "ngsi-upsert",
+      "from": "ngsi-ld-export",
+      "to": "orion-ld",
+      "label": "upsert NGSI-LD",
+      "variant": "dashed"
+    },
+    {
+      "id": "load-config",
+      "from": "config",
+      "to": "shared",
+      "label": "lee y valida (zod)"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Recorrido principal",
+      "items": [
+        "Dispositivo → adaptador → lectura canónica → TimescaleDB → motor → API → web.",
+        "origin (measured | simulated) viaja en cada Reading y forma parte de la clave de points.",
+        "El motor lee solo de la base (CollectorSource), nunca del broker (D-44)."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Transversal",
+      "items": [
+        "Todos los paquetes importan @sri/shared; solo se dibujan las cargas de configuración clave.",
+        "Añadir una instalación de un protocolo soportado = perfil y mapa en config/."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Opcional y despliegue",
+      "items": [
+        "NGSI-LD es solo salida: sin el perfil fiware todo funciona igual (D-48, D-49).",
+        "docker-compose.yml: TimescaleDB, Mosquitto y la API con la web; perfiles demo, edificio y fiware (D-117)."
+      ]
+    }
+  ]
+}
