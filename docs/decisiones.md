@@ -2018,6 +2018,12 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
   - `demo-seed` genera la campaña una vez. Si ya está entera (la última medida llega al último día), no hace nada; si se cortó a medias, la completa sin duplicar medidas.
   - La web abre en la base real, que en la demo está vacía: el enlace de la demo lleva `base=sri_sim` y una semana de la campaña. Los datos se ven con la etiqueta «simulado» (D-28).
   - Un job de la CI genera la demo dos veces desde cero y compara la estimación de una semana del escenario 1: es el criterio de reproducibilidad de la fase 8.
+- *14/12/2026 (#203), concreción:*
+  - El perfil `zigbee` corre la imagen oficial de Zigbee2MQTT, `koenkk/zigbee2mqtt:2.14.3`. Es la versión de la campaña, así que reconoce los mismos dispositivos, y se publica para amd64 y arm64, la de una Raspberry Pi de 64 bits.
+  - El receptor se pasa con `ZIGBEE_SERIAL`, mejor su ruta de `/dev/serial/by-id/`, que no cambia al reconectarlo. Por defecto es `/dev/ttyUSB0`: con una variable obligatoria, el Compose podría negarse a arrancar sin el perfil.
+  - La configuración va en `infra/zigbee2mqtt/data/`, que no se versiona ni entra en la imagen, porque al primer arranque Zigbee2MQTT escribe ahí la clave de la red. Se parte de `configuration.example.yaml`.
+  - El Compose fija, con las variables `ZIGBEE2MQTT_CONFIG_*`, lo que depende de Docker: el broker (`mosquitto:1883`), el puerto serie (`/dev/zigbee`) y la interfaz web. Esa interfaz sale en `ZIGBEE_FRONTEND_PORT` (8081) sobre `SRI_BIND`. El adaptador y el canal se ajustan en el fichero.
+  - La CI comprueba que el perfil solo arranca si se pide. También comprueba, con una configuración inventada, que Git la ignora y que la imagen no la lleva. Que los mensajes lleguen del receptor solo se puede probar con uno conectado a un Linux. El de la vivienda está en la campaña hasta el 09/01, así que esa prueba queda para el manual de despliegue (#204).
 
 ---
 

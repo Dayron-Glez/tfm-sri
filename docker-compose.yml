@@ -5,6 +5,7 @@
 #   docker compose up -d         # el núcleo: base, broker y la API con la web
 #   docker compose --profile edificio up -d   # además, ingesta y automatizaciones
 #   docker compose --profile demo up -d       # la demo: una campaña simulada, sin hardware
+#   docker compose --profile zigbee up -d     # Zigbee2MQTT con el receptor USB, solo en Linux
 #
 # La web queda en http://127.0.0.1:8080 (SRI_PORT). Para abrirla a la red local,
 # SRI_BIND=0.0.0.0: no hay autenticación, así que para el acceso remoto, mejor
@@ -15,9 +16,10 @@
 #             (unos minutos) y termina. Se ve, con la etiqueta «simulado», en
 #             http://127.0.0.1:8080/#resumen?base=sri_sim&desde=2026-12-12&hasta=2026-12-19
 #   edificio  ingesta (SRI_BUILDING) y automatizaciones, con reinicio automático
+#   zigbee    Zigbee2MQTT con el receptor en ZIGBEE_SERIAL, solo en Linux. En
+#             Windows y macOS Docker no puede usar el USB: Zigbee2MQTT se instala
+#             aparte y se conecta al broker por el puerto publicado.
 #   fiware    Orion-LD y su MongoDB, como en desarrollo (D-49)
-# Zigbee2MQTT no va aquí: en Windows y macOS Docker no puede usar el USB, así
-# que se instala aparte y se conecta al broker por el puerto publicado.
 
 # Otro nombre que el de desarrollo (tfm-sri): nunca reutiliza ni borra el
 # volumen de la campaña.
@@ -120,6 +122,35 @@ services:
     depends_on:
       mosquitto:
         condition: service_started
+
+  # ── Perfil zigbee (#203) ─────────────────────────────────────────────────────
+  # Solo en Linux. Antes del primer arranque, copiar
+  # infra/zigbee2mqtt/configuration.example.yaml a infra/zigbee2mqtt/data/configuration.yaml:
+  # esa carpeta no se versiona ni entra en la imagen, porque al arrancar se escribe ahí la
+  # clave de la red, junto con la base de dispositivos y las copias del receptor.
+  zigbee2mqtt:
+    # La misma versión que en la campaña.
+    image: koenkk/zigbee2mqtt:2.14.3
+    profiles: [zigbee]
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_started
+    devices:
+      # Mejor la ruta estable de /dev/serial/by-id/, que no cambia al reconectar el receptor.
+      - '${ZIGBEE_SERIAL:-/dev/ttyUSB0}:/dev/zigbee'
+    environment:
+      # Manda sobre configuration.yaml: dentro de Docker, el broker es el del Compose y el
+      # receptor está en /dev/zigbee. La interfaz web escucha en el contenedor; quién la ve lo
+      # decide el puerto publicado.
+      ZIGBEE2MQTT_CONFIG_MQTT_SERVER: mqtt://mosquitto:1883
+      ZIGBEE2MQTT_CONFIG_SERIAL_PORT: /dev/zigbee
+      ZIGBEE2MQTT_CONFIG_FRONTEND_HOST: 0.0.0.0
+      ZIGBEE2MQTT_CONFIG_FRONTEND_PORT: '8080'
+    ports:
+      - '${SRI_BIND:-127.0.0.1}:${ZIGBEE_FRONTEND_PORT:-8081}:8080'
+    volumes:
+      - ./infra/zigbee2mqtt/data:/app/data
 
   # ── Perfil fiware (opcional, D-49) ───────────────────────────────────────────
   # Sin «restart»: es una pieza de demostración.

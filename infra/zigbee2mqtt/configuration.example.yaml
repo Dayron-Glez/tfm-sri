@@ -5,6 +5,11 @@
 #
 # Uso: copiar a C:\zigbee2mqtt\data\configuration.yaml y ajustar `serial.port`
 # al COM que muestre el Administrador de dispositivos.
+#
+# En Linux, con el perfil zigbee del Compose de despliegue (D-117): copiar a
+# infra/zigbee2mqtt/data/configuration.yaml, que tampoco se versiona. El Compose
+# fija el broker, el puerto serie (ZIGBEE_SERIAL) y la interfaz web; lo demás,
+# como el adaptador o el canal, se ajusta aquí.
 version: 5
 
 homeassistant:

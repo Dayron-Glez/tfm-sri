@@ -10,8 +10,10 @@
 .env
 .env.*
 !.env.example
-# La configuración real de Zigbee2MQTT lleva la clave de la red.
+# La configuración real de Zigbee2MQTT lleva la clave de la red, también en su carpeta de
+# datos (la del perfil zigbee), junto con la base de dispositivos y las copias del receptor.
 infra/zigbee2mqtt/configuration.yaml
+infra/zigbee2mqtt/data/
 # Las notas de trabajo locales no se versionan.
 docs/para-memoria-*
 *.log
