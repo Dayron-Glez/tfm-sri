@@ -3,7 +3,8 @@
 // una mediana, una proporción y un recuento, nunca a qué hora se fue nadie.
 import type { KpiThresholds, Metric } from '@sri/shared';
 import type { Dataset, DatasetSeries } from '../dataset/dataset.ts';
-import { overlap, type Interval, type Sample } from '../dataset/resample.ts';
+import { intervalLookup } from '../dataset/interval-lookup.ts';
+import type { Interval, Sample } from '../dataset/resample.ts';
 import { activeRuns, type Run } from './runs.ts';
 import { median } from './stats.ts';
 
@@ -109,9 +110,10 @@ function lightFromIlluminance(samples: readonly Sample[], stepLux: number, gaps:
   const result: Sample[] = [];
   let on: boolean | null = null;
   let previous: Sample | undefined;
+  const gapLookup = intervalLookup(gaps);
   for (const sample of samples) {
     const before = previous;
-    const afterGap = before && gaps.some((gap) => overlap(gap, { from: before.ts, to: sample.ts }) > 0);
+    const afterGap = before && gapLookup.overlaps({ from: before.ts, to: sample.ts });
     const change = before && !afterGap ? sample.value - before.value : 0;
     if (afterGap) on = null;
     if (sample.value < stepLux || change <= -stepLux) on = false;
