@@ -12,7 +12,9 @@ Lo que se obtiene es una **estimación del SRI**, calculada con el método ofici
 | Copias, actualizaciones y registros | [Operación](#5-operación) |
 | Algo no funciona | [Problemas frecuentes](#7-problemas-frecuentes) |
 
-Qué corre en cada contenedor y qué se publica está en el [diagrama de despliegue](arquitectura/despliegue.html) y en el [manual de arquitectura](arquitectura.md#despliegue).
+**Los pasos de un vistazo** están en el [diagrama de los pasos](arquitectura/despliegue-pasos.html): de instalar Docker a abrir la web, para la demo y para un edificio propio, con el comando de cada paso y la sección del manual que lo explica.
+
+Qué corre en cada contenedor y qué se publica está en el [diagrama de arquitectura del despliegue](arquitectura/despliegue.html) y en el [manual de arquitectura](arquitectura.md#despliegue).
 
 ## 1. Qué hace falta
 
