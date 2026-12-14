@@ -11,6 +11,7 @@ import { readExportWorksheet } from '@sri/connectors';
 import { isConnected, loadIngestSettings, loadMaps, loadProfile } from '@sri/shared';
 import { currentDatabase, openDatabase } from './db.ts';
 import { importExports, type ExportSheet } from './file-import.ts';
+import { migrate } from './migrate.ts';
 
 const { values: options, positionals } = parseArgs({
   args: process.argv.slice(2).filter((argument) => argument !== '--'),
@@ -48,6 +49,8 @@ try {
   if ((await currentDatabase(database)) === 'sri_sim' && installation.origin === 'measured') {
     throw new Error('Los datos medidos no se importan en sri_sim (D-11)');
   }
+  // En un despliegue nuevo puede que aún no haya corrido la ingesta, que es quien creaba el esquema.
+  await migrate(database);
   console.log(
     `[import] ${files.length} ficheros de ${map.id} → ${profile.building}/${options.installation} en ${await currentDatabase(database)}`,
   );
