@@ -2011,6 +2011,12 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - La importación de ficheros solo tiene mapa para las exportaciones de FusionSolar. Otro formato necesita su mapa y, si es muy distinto, código: el manual lo dice como límite.
 - Entregables: #200 (imagen y Compose), #201 (la API sirve la web), #202 (perfil `demo`), #203 (perfil `zigbee`), #204 (manual de despliegue), #205 (manual de arquitectura) y #206 (licencia y publicación).
 - No cambian el motor, las reglas, los umbrales ni `reglas-v1`.
+- *13/12/2026 (#202), concreción:*
+  - La demo son datos: `config/demo.yaml` (edificio, escenario, primer día, días, semilla, paso y diario). Es la campaña simulada de la memoria (D-93): `journal`, semilla 42, 44 días desde el 27/11 y el diario con que se generó (D-101), así que da sus mismas cifras.
+  - El backfill gana `--diary` para generar un escenario con otro diario que `docs/escenarios.csv`, y su montaje pasa a `backfillIntoDatabase`, que usan la CLI y la demo.
+  - `demo-seed` genera la campaña una vez. Si ya está entera (la última medida llega al último día), no hace nada; si se cortó a medias, la completa sin duplicar medidas.
+  - La web abre en la base real, que en la demo está vacía: el enlace de la demo lleva `base=sri_sim` y una semana de la campaña. Los datos se ven con la etiqueta «simulado» (D-28).
+  - Un job de la CI genera la demo dos veces desde cero y compara la estimación de una semana del escenario 1: es el criterio de reproducibilidad de la fase 8.
 
 ---
 

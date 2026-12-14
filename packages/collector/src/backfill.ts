@@ -2,20 +2,13 @@
 //
 //   pnpm backfill -- --building seville-house --scenario basic_house --from 2026-10-01 --days 42
 //
-// Se niega a escribir en otra base que no sea sri_sim, lo diga o no PGDATABASE.
+// Un escenario que sigue el diario usa docs/escenarios.csv; --diary da otro, como
+// el de la campaña simulada de la memoria (D-101). Se niega a escribir en otra
+// base que no sea sri_sim, lo diga o no PGDATABASE.
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import {
-  checkProfileMaps,
-  loadIngestSettings,
-  loadMaps,
-  loadProfile,
-  loadScenario,
-  loadScenarioDiary,
-} from '@sri/shared';
-import { assertBackfillDatabase, runBackfill } from './backfill-run.ts';
-import { currentDatabase, openDatabase } from './db.ts';
-import { migrate } from './migrate.ts';
-import { MeasurementWriter } from './writer.ts';
+import { backfillIntoDatabase } from './backfill-job.ts';
+import { openDatabase } from './db.ts';
 
 const DAY_MILLISECONDS = 86_400_000;
 
@@ -29,14 +22,10 @@ const { values: options } = parseArgs({
     'step-seconds': { type: 'string', default: '5' },
     seed: { type: 'string' },
     raw: { type: 'boolean', default: false },
+    diary: { type: 'string' },
   },
 });
 
-const profile = loadProfile(options.building);
-const maps = loadMaps();
-const missingMaps = checkProfileMaps(profile, maps);
-if (missingMaps.length > 0) throw new Error(`Faltan mapas:\n${missingMaps.join('\n')}`);
-const scenario = loadScenario(options.scenario);
 const days = Number(options.days);
 // Por defecto, las últimas `days` semanas completas hasta hoy a las 00:00 UTC.
 const today = Math.floor(Date.now() / DAY_MILLISECONDS) * DAY_MILLISECONDS;
@@ -44,36 +33,23 @@ const from = options.from ? new Date(`${options.from}T00:00:00Z`) : new Date(tod
 const to = new Date(from.getTime() + days * DAY_MILLISECONDS);
 
 const database = openDatabase();
-assertBackfillDatabase(await currentDatabase(database));
-await migrate(database);
-const writer = new MeasurementWriter(database, { flushMilliseconds: 60_000, maxBatchRows: 20_000 });
-
 console.log(
-  `[backfill] ${profile.building}, escenario ${options.scenario}: ${from.toISOString()} → ${to.toISOString()} en sri_sim`,
+  `[backfill] ${options.building}, escenario ${options.scenario}: ${from.toISOString()} → ${to.toISOString()} en sri_sim`,
 );
 const startedAt = Date.now();
-const { readings } = await runBackfill(
-  {
-    profile,
-    scenario,
-    ...(scenario.diary ? { diary: loadScenarioDiary() } : {}),
-    maps,
-    settings: loadIngestSettings(),
-    from,
-    to,
-    stepSeconds: Number(options['step-seconds']),
-    ...(options.seed ? { seed: Number(options.seed) } : {}),
-    includeRaw: options.raw,
-  },
-  {
-    reading: (reading) => writer.add(reading),
-    raw: (message) => writer.addRaw(message),
-    flush: () => writer.flush(),
-  },
-);
-await writer.close();
+const counts = await backfillIntoDatabase(database, {
+  building: options.building,
+  scenario: options.scenario,
+  from,
+  to,
+  stepSeconds: Number(options['step-seconds']),
+  seed: options.seed === undefined ? undefined : Number(options.seed),
+  includeRaw: options.raw,
+  // Desde donde se lanzó pnpm, no desde el paquete.
+  diaryPath: options.diary === undefined ? undefined : resolve(process.env.INIT_CWD ?? process.cwd(), options.diary),
+});
 await database.end();
 console.log(
-  `[backfill] ${readings} lecturas generadas, ${writer.counts.measurements} medidas nuevas ` +
+  `[backfill] ${counts.readings} lecturas generadas, ${counts.measurements} medidas nuevas ` +
     `(las repetidas se ignoran) en ${Math.round((Date.now() - startedAt) / 1000)} s`,
 );

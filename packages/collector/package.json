@@ -12,7 +12,8 @@
     "backfill": "node src/backfill.ts",
     "gaps": "node src/gaps.ts",
     "import-exports": "node src/import-exports.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "demo-seed": "node src/demo-seed.ts"
   },
   "dependencies": {
     "@sri/connectors": "workspace:*",

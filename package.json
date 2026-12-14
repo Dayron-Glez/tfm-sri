@@ -19,6 +19,7 @@
     "sim:inverter": "pnpm --filter @sri/simulator read-inverter",
     "ingest": "pnpm --filter @sri/collector ingest",
     "backfill": "pnpm --filter @sri/collector backfill",
+    "demo-seed": "pnpm --filter @sri/collector demo-seed",
     "gaps": "pnpm --filter @sri/collector gaps",
     "import-exports": "pnpm --filter @sri/collector import-exports",
     "sri": "pnpm --filter @sri/engine sri",

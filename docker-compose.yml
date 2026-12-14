@@ -4,12 +4,16 @@
 #   cp .env.example .env         # y poner una contraseña propia en PGPASSWORD
 #   docker compose up -d         # el núcleo: base, broker y la API con la web
 #   docker compose --profile edificio up -d   # además, ingesta y automatizaciones
+#   docker compose --profile demo up -d       # la demo: una campaña simulada, sin hardware
 #
 # La web queda en http://127.0.0.1:8080 (SRI_PORT). Para abrirla a la red local,
 # SRI_BIND=0.0.0.0: no hay autenticación, así que para el acceso remoto, mejor
 # una VPN (D-117).
 #
 # Perfiles:
+#   demo      genera una vez en sri_sim la campaña simulada de config/demo.yaml
+#             (unos minutos) y termina. Se ve, con la etiqueta «simulado», en
+#             http://127.0.0.1:8080/#resumen?base=sri_sim&desde=2026-12-12&hasta=2026-12-19
 #   edificio  ingesta (SRI_BUILDING) y automatizaciones, con reinicio automático
 #   fiware    Orion-LD y su MongoDB, como en desarrollo (D-49)
 # Zigbee2MQTT no va aquí: en Windows y macOS Docker no puede usar el USB, así
@@ -82,6 +86,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # ── Perfil demo (#202) ───────────────────────────────────────────────────────
+  # Una sola ejecución: si la campaña ya está entera en sri_sim, no hace nada.
+  demo-seed:
+    <<: *sri
+    profiles: [demo]
+    restart: 'no'
+    command: ['node', 'packages/collector/src/demo-seed.ts']
+    depends_on:
+      timescaledb:
+        condition: service_healthy
 
   # ── Perfil edificio ──────────────────────────────────────────────────────────
   ingest:

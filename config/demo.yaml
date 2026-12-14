@@ -1,0 +1,14 @@
+# La demo del despliegue (D-117, #202): `docker compose --profile demo up`
+# rellena sri_sim con esta campaña simulada, una sola vez, y la web la enseña
+# con la etiqueta «simulado». Es la campaña de la memoria (D-93): la misma
+# semilla y el mismo diario dan las mismas cifras.
+
+building: seville-house
+scenario: journal
+# Empieza el 27 a las 00:00 UTC para cubrir entero el 28/11 en hora local.
+from: 2026-11-27
+days: 44
+seed: 42
+stepSeconds: 5
+# El diario con que se generó (D-101), no el de la campaña real.
+diary: docs/resultados/campana-simulada/diario.csv

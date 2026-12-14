@@ -9,5 +9,6 @@ export * from './automations.ts';
 export * from './time.ts';
 export * from './random.ts';
 export * from './thresholds.ts';
+export * from './demo.ts';
 export * from './diary.ts';
 export * from './sensitivity.ts';
