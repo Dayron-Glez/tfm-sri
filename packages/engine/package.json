@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
     "@sri/collector": "workspace:*",
     "@sri/connectors": "workspace:*",
     "@sri/shared": "workspace:*",
