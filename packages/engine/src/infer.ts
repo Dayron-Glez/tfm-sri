@@ -4,7 +4,7 @@
 // hasta el resultado: un nivel que usa alguna serie simulada lo dice.
 import type { Thresholds } from '@sri/shared';
 import type { Applicability, RuleUnit } from './applicability.ts';
-import { levelConfidence, type Confidence } from './confidence/confidence.ts';
+import { levelConfidences, type Confidence } from './confidence/confidence.ts';
 import { seriesCoverage, type Dataset } from './dataset/dataset.ts';
 import type { SeriesPoint } from './dataset/gaps.ts';
 import { datasetDays } from './dataset/select-days.ts';
@@ -45,28 +45,34 @@ export function inferLevels(
   thresholds: Thresholds,
   rules: readonly ServiceRule[] = RULES,
 ): Inference {
-  const results = rules.flatMap((rule) => {
+  const cases = rules.flatMap((rule) => {
     const service = applicability.services.find((item) => item.serviceId === rule.serviceId);
-    return (service?.coverage?.units ?? []).map((unit): RuleResult => {
+    return (service?.coverage?.units ?? []).map((unit) => {
       const inputs = unitSeries(dataset, rule.requires, unit);
-      const { level, evidence } = rule.evaluate(dataset, inputs, thresholds);
-      const { confidence, agreement } = levelConfidence(rule, dataset, inputs, level, thresholds);
-      const series = [...new Set(inputs.flat())].map((item) => item.point);
-      const window = { from: dataset.from, to: dataset.to };
-      const used = seriesUsedBy(rule, inputs);
-      const dataCoverage = used.length === 0 ? 0 : Math.min(...used.map((item) => seriesCoverage(item, window)));
-      return {
-        serviceId: rule.serviceId,
-        unit,
-        level,
-        confidence,
-        agreement,
-        usesSimulatedData: series.some((point) => point.origin === 'simulated'),
-        series,
-        dataCoverage,
-        evidence,
-      };
+      return { rule, unit, inputs, ...rule.evaluate(dataset, inputs, thresholds) };
     });
+  });
+  // Todas a la vez: comparten las submuestras de días (#238).
+  const confidences = levelConfidences(cases, dataset, thresholds);
+  const window = { from: dataset.from, to: dataset.to };
+  const results = cases.map(({ rule, unit, inputs, level, evidence }, index): RuleResult => {
+    const levelConfidence = confidences[index];
+    if (!levelConfidence) throw new Error('levelConfidences devuelve una confianza por caso');
+    const { confidence, agreement } = levelConfidence;
+    const series = [...new Set(inputs.flat())].map((item) => item.point);
+    const used = seriesUsedBy(rule, inputs);
+    const dataCoverage = used.length === 0 ? 0 : Math.min(...used.map((item) => seriesCoverage(item, window)));
+    return {
+      serviceId: rule.serviceId,
+      unit,
+      level,
+      confidence,
+      agreement,
+      usesSimulatedData: series.some((point) => point.origin === 'simulated'),
+      series,
+      dataCoverage,
+      evidence,
+    };
   });
   return {
     building: dataset.building,

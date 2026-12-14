@@ -15,8 +15,21 @@ export function datasetDays(dataset: Dataset): string[] {
 
 /** El mismo dataset con solo los datos de `keep` (fechas locales); el resto de días son huecos `excluded`. */
 export function selectDays(dataset: Dataset, keep: ReadonlySet<string>): Dataset {
+  const select = daySelector(dataset, keep);
+  return select ? { ...dataset, series: dataset.series.map(select) } : dataset;
+}
+
+/**
+ * Lo que hace `selectDays` con cada serie, para aplicarlo solo a las que hacen
+ * falta y una sola vez aunque las lean varias reglas (#238). `undefined` si
+ * `keep` tiene todos los días: no hay nada que quitar.
+ */
+export function daySelector(
+  dataset: Dataset,
+  keep: ReadonlySet<string>,
+): ((series: DatasetSeries) => DatasetSeries) | undefined {
   const excluded = excludedIntervals(dataset, keep);
-  if (excluded.length === 0) return dataset;
+  if (excluded.length === 0) return undefined;
   const excludedLookup = intervalLookup(excluded);
   const isExcluded = (ts: number) => excludedLookup.contains(ts);
   const excludedGaps: SeriesGap[] = excluded.map((interval) => ({
@@ -25,17 +38,14 @@ export function selectDays(dataset: Dataset, keep: ReadonlySet<string>): Dataset
     kind: 'excluded',
   }));
 
-  return {
-    ...dataset,
-    series: dataset.series.map((series): DatasetSeries => ({
-      ...series,
-      samples: samplesOutside(series.samples, excluded),
-      gaps: [...series.gaps, ...excludedGaps].sort((first, second) => first.from - second.from),
-      buckets: series.buckets.map((bucket) =>
-        isExcluded(bucket.start) ? { ...bucket, value: null, samples: 0, suspect: false, gap: 'excluded' } : bucket,
-      ),
-    })),
-  };
+  return (series) => ({
+    ...series,
+    samples: samplesOutside(series.samples, excluded),
+    gaps: [...series.gaps, ...excludedGaps].sort((first, second) => first.from - second.from),
+    buckets: series.buckets.map((bucket) =>
+      isExcluded(bucket.start) ? { ...bucket, value: null, samples: 0, suspect: false, gap: 'excluded' } : bucket,
+    ),
+  });
 }
 
 /**
