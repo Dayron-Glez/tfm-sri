@@ -2024,6 +2024,11 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
   - La configuración va en `infra/zigbee2mqtt/data/`, que no se versiona ni entra en la imagen, porque al primer arranque Zigbee2MQTT escribe ahí la clave de la red. Se parte de `configuration.example.yaml`.
   - El Compose fija, con las variables `ZIGBEE2MQTT_CONFIG_*`, lo que depende de Docker: el broker (`mosquitto:1883`), el puerto serie (`/dev/zigbee`) y la interfaz web. Esa interfaz sale en `ZIGBEE_FRONTEND_PORT` (8081) sobre `SRI_BIND`. El adaptador y el canal se ajustan en el fichero.
   - La CI comprueba que el perfil solo arranca si se pide. También comprueba, con una configuración inventada, que Git la ignora y que la imagen no la lleva. Que los mensajes lleguen del receptor solo se puede probar con uno conectado a un Linux. El de la vivienda está en la campaña hasta el 09/01, así que esa prueba queda para el manual de despliegue (#204).
+- *14/12/2026 (#204), concreción:*
+  - El manual de despliegue (`docs/despliegue.md`) se escribe para quien no conoce el proyecto. Cubre los tres usos (demo, edificio con sensores y datos ya medidos) y da los comandos dentro de los contenedores (`docker compose run` o `exec`), así que no hace falta instalar Node ni pnpm.
+  - **Copias con `pg_dump` y restauración con `timescaledb_pre_restore()` y `timescaledb_post_restore()`,** como pide TimescaleDB. La CI la ensaya en cada PR con la base de la demo: restaurada, da la misma estimación del SRI.
+  - El README sigue siendo para desarrollar el proyecto y enlaza los dos manuales.
+  - Lo que falta para cerrar #204 no es escribir, sino probar: una persona sin contexto, en una máquina limpia con Windows y otra con Linux, llega a la demo siguiendo solo el manual. Se hace a partir del 09/01, fuera del portátil de la campaña.
 
 ---
 
