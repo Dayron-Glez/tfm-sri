@@ -2028,6 +2028,8 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
   - El manual de despliegue (`docs/despliegue.md`) se escribe para quien no conoce el proyecto. Cubre los tres usos (demo, edificio con sensores y datos ya medidos) y da los comandos dentro de los contenedores (`docker compose run` o `exec`), así que no hace falta instalar Node ni pnpm.
   - **Copias con `pg_dump` y restauración con `timescaledb_pre_restore()` y `timescaledb_post_restore()`,** como pide TimescaleDB. La CI la ensaya en cada PR con la base de la demo: restaurada, da la misma estimación del SRI.
   - El README sigue siendo para desarrollar el proyecto y enlaza los dos manuales.
+  - **Una guía paso a paso** (`docs/despliegue-guia.html`), página Explainer de archify, para quien despliega por primera vez. Lleva el camino dibujado como flujo y, en cada paso, los comandos de cada sistema con botón de copiar, los enlaces oficiales, lo que debe verse y los avisos. Su fuente está en `docs/arquitectura/fuentes/`. El diagrama de arquitectura del despliegue dice qué corre en cada contenedor; sirve para entender el sistema, no para desplegarlo. El manual sigue siendo la referencia completa.
+  - **`import-exports` crea el esquema,** como la ingesta y `demo-seed`. En un despliegue que solo trae datos ya medidos no había corrido la ingesta, y la importación fallaba.
   - Lo que falta para cerrar #204 no es escribir, sino probar: una persona sin contexto, en una máquina limpia con Windows y otra con Linux, llega a la demo siguiendo solo el manual. Se hace a partir del 09/01, fuera del portátil de la campaña.
 - *14/12/2026 (#206), decisión del autor: el repositorio es público, con licencia MIT.*
   - **Sin consultar antes a soporte del SRI.** El paquete v4.6 (hoja, guía y registro de cambios) se descarga sin registro de la biblioteca pública de CIRCABC (D-69), así que sus valores ya son públicos. `config/catalogo.json` cita la hoja como fuente y queda fuera de la licencia MIT, que cubre el código. El `.xlsx` sigue sin versionarse (D-36).
@@ -2213,6 +2215,25 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 **Consecuencias.**
 - La web suma el `Select` de base-vega; el `NativeSelect` sigue para los formularios.
 - Para elegir fechas propias hace falta un clic más que en la D-122, el de «Personalizado…».
+- Lo hace la web; la API y el motor no cambian.
+
+---
+
+### D-126 · Estrecha, la tabla de la Clasificación lleva el dominio bajo el servicio y recorta el nombre a tres líneas
+
+**Contexto.** 14/12/2026, issue #223 (de la revisión de uso del 12/12). A 375 px, «Dominio» y «Estado» no saltaban de línea (243 px cada una) y «Servicio» se quedaba en 163 px. Los nombres oficiales, de hasta 200 caracteres, ocupaban hasta 13 líneas (filas de 262 px) y para ver el estado había que desplazar la tabla en horizontal.
+
+**Decisión.**
+- **Con menos de 48 rem de tabla, el dominio va en una línea gris bajo el nombre** y su columna se oculta. Quedan dos columnas: «Servicio», con el 60 % del ancho, y «Estado».
+- **El corte lo da el ancho de la tabla, no el de la pantalla** (una consulta de contenedor, `@container/clasificacion`). Con la barra lateral, una pantalla de 800 px deja la tabla en 431 px, y con el corte de móvil (`sm`) salían tres columnas con el servicio apretado.
+- **El nombre se recorta a tres líneas,** con el texto entero en el `title`, como en la tabla del Resumen (D-123).
+- **El estado puede saltar de línea, pero su muestra no se separa de la etiqueta.** La nota del nivel declarado va en su propia línea, alineada con la etiqueta y sin el «·».
+- **Desde 48 rem, la tabla queda como estaba:** a 1280 y 1920 px (911 y 1039 px de tabla), mismos anchos de columna y mismos altos de fila.
+
+**Motivo.** El estado es lo que se busca al recorrer la tabla. En móvil tiene que verse sin desplazar, y el dominio ya se ve en el mosaico agrupado por filas. Se descartó desplazar la tabla en horizontal, como en el Resumen: dejaba el estado fuera de la vista, justo lo que se quería arreglar.
+
+**Consecuencias.**
+- A 375 px la tabla no se desplaza en horizontal. Las filas miden entre 80 y 116 px, frente a los 62–262 px de antes. A 800 y 1024 px también va en dos columnas.
 - Lo hace la web; la API y el motor no cambian.
 
 ---

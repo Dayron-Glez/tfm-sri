@@ -5,3 +5,5 @@ packages/web/dist/
 # Los diagramas de archify y sus candidatos: archify comprueba los HTML por sus
 # bytes y los regenera desde estos JSON (docs/arquitectura.md).
 docs/arquitectura/
+# La guía paso a paso del despliegue, que también genera archify (su fuente está en docs/arquitectura/fuentes/).
+docs/despliegue-guia.html
