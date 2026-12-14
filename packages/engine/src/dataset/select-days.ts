@@ -5,6 +5,7 @@
 // lugar de unir dos días que no son seguidos.
 import type { Dataset, DatasetSeries } from './dataset.ts';
 import type { SeriesGap } from './gaps.ts';
+import { intervalLookup } from './interval-lookup.ts';
 import type { Interval } from './resample.ts';
 
 /** Las fechas locales de la rejilla, en orden y sin repetir. */
@@ -16,7 +17,8 @@ export function datasetDays(dataset: Dataset): string[] {
 export function selectDays(dataset: Dataset, keep: ReadonlySet<string>): Dataset {
   const excluded = excludedIntervals(dataset, keep);
   if (excluded.length === 0) return dataset;
-  const isExcluded = (ts: number) => excluded.some((interval) => interval.from <= ts && ts < interval.to);
+  const excludedLookup = intervalLookup(excluded);
+  const isExcluded = (ts: number) => excludedLookup.contains(ts);
   const excludedGaps: SeriesGap[] = excluded.map((interval) => ({
     ...interval,
     seconds: (interval.to - interval.from) / 1000,
