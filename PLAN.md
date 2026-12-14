@@ -695,7 +695,7 @@ Las reglas permanentes están en `CLAUDE.md`. Forma de trabajar: pedir un plan d
 | Automatización de la luz en el escenario 2 (apagar el enchufe de la lámpara) | Regla mínima propia / automatización de Zigbee2MQTT | Fase 6 |
 | Ampliación a la planta baja | Seguir virtual / comprar (unos 120 €) | Cuando haya presupuesto |
 | Histórico en el broker NGSI-LD | Solo último estado / API temporal con Mintaka | Tras la fase 5b, si hay tiempo (D-49) |
-| Publicar el repositorio | Público con licencia (tras consultar a soporte del SRI por el catálogo) / privado, con la copia entregada | Fase 8 (#206, D-117) |
+| Publicar el repositorio | Público con licencia (tras consultar a soporte del SRI por el catálogo) / privado, con la copia entregada | **Decidido el 14/12/2026:** público, con licencia MIT (#206, D-117) |
 
 ---
 
