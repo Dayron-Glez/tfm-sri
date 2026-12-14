@@ -2039,6 +2039,7 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
     - la ubicación de la vivienda va redondeada a unos 1 km y las IP son las privadas por defecto del inversor y de la red local;
     - los CSV versionados son de la campaña simulada, y los horarios de la documentación son los del simulador (D-82), no los de los convivientes (D-25).
   - El 14/12 el repositorio pasa a público, y la protección de `main` (D-59) sigue activa.
+- *14/12/2026 (#244), concreción:* **GitHub Pages publica `docs/` de `main`.** La guía paso a paso y los diagramas de archify se abren en el navegador en `https://dayron-glez.github.io/tfm-sri/`, sin descargarlos; desde el repositorio, GitHub solo enseñaba su código. `docs/.nojekyll` hace que Pages sirva los ficheros tal cual. No publica nada nuevo, porque el repositorio ya es público, y cada fusión en `main` la actualiza.
 
 ---
 
