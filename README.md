@@ -170,3 +170,11 @@ packages/
   web/         web de resultados (React + Vite)
 docs/          decisiones, compras y diario de escenarios
 ```
+
+## Licencia y fuentes
+
+El código está bajo la licencia [MIT](LICENSE), © 2026 Dayron González García.
+
+Los datos del catálogo del SRI en [`config/catalogo.json`](config/catalogo.json) **no** están bajo esa licencia. Son los códigos de los 54 servicios, sus niveles, impactos y ponderaciones, y las clases. Proceden de la hoja de cálculo oficial del paquete de evaluación del SRI, versión 4.6, de la Comisión Europea (DG ENER), que se descarga de su biblioteca pública de CIRCABC. Se extraen con [`scripts/extraer_hoja_sri.py`](scripts/extraer_hoja_sri.py), que cita la hoja y el rango de cada dato (D-69). El `.xlsx` no se versiona (D-36).
+
+Lo que calcula el sistema es una **estimación del SRI** con el método oficial. No es una puntuación ni un certificado oficial (D-47).

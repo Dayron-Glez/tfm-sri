@@ -2031,6 +2031,14 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
   - **Una guía paso a paso** (`docs/despliegue-guia.html`), página Explainer de archify, para quien despliega por primera vez. Lleva el camino dibujado como flujo y, en cada paso, los comandos de cada sistema con botón de copiar, los enlaces oficiales, lo que debe verse y los avisos. Su fuente está en `docs/arquitectura/fuentes/`. El diagrama de arquitectura del despliegue dice qué corre en cada contenedor; sirve para entender el sistema, no para desplegarlo. El manual sigue siendo la referencia completa.
   - **`import-exports` crea el esquema,** como la ingesta y `demo-seed`. En un despliegue que solo trae datos ya medidos no había corrido la ingesta, y la importación fallaba.
   - Lo que falta para cerrar #204 no es escribir, sino probar: una persona sin contexto, en una máquina limpia con Windows y otra con Linux, llega a la demo siguiendo solo el manual. Se hace a partir del 09/01, fuera del portátil de la campaña.
+- *14/12/2026 (#206), decisión del autor: el repositorio es público, con licencia MIT.*
+  - **Sin consultar antes a soporte del SRI.** El paquete v4.6 (hoja, guía y registro de cambios) se descarga sin registro de la biblioteca pública de CIRCABC (D-69), así que sus valores ya son públicos. `config/catalogo.json` cita la hoja como fuente y queda fuera de la licencia MIT, que cubre el código. El `.xlsx` sigue sin versionarse (D-36).
+  - **Revisión de datos personales,** del repositorio y de todo su historial:
+    - no hay claves de Zigbee, credenciales, `.env` ni copias de la base;
+    - los commits usan la dirección `noreply` de GitHub;
+    - la ubicación de la vivienda va redondeada a unos 1 km y las IP son las privadas por defecto del inversor y de la red local;
+    - los CSV versionados son de la campaña simulada, y los horarios de la documentación son los del simulador (D-82), no los de los convivientes (D-25).
+  - El 14/12 el repositorio pasa a público, y la protección de `main` (D-59) sigue activa.
 
 ---
 
