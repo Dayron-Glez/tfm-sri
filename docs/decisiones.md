@@ -2198,6 +2198,25 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 
 ---
 
+### D-126 · Estrecha, la tabla de la Clasificación lleva el dominio bajo el servicio y recorta el nombre a tres líneas
+
+**Contexto.** 14/12/2026, issue #223 (de la revisión de uso del 12/12). A 375 px, «Dominio» y «Estado» no saltaban de línea (243 px cada una) y «Servicio» se quedaba en 163 px. Los nombres oficiales, de hasta 200 caracteres, ocupaban hasta 13 líneas (filas de 262 px) y para ver el estado había que desplazar la tabla en horizontal.
+
+**Decisión.**
+- **Con menos de 48 rem de tabla, el dominio va en una línea gris bajo el nombre** y su columna se oculta. Quedan dos columnas: «Servicio», con el 60 % del ancho, y «Estado».
+- **El corte lo da el ancho de la tabla, no el de la pantalla** (una consulta de contenedor, `@container/clasificacion`). Con la barra lateral, una pantalla de 800 px deja la tabla en 431 px, y con el corte de móvil (`sm`) salían tres columnas con el servicio apretado.
+- **El nombre se recorta a tres líneas,** con el texto entero en el `title`, como en la tabla del Resumen (D-123).
+- **El estado puede saltar de línea, pero su muestra no se separa de la etiqueta.** La nota del nivel declarado va en su propia línea, alineada con la etiqueta y sin el «·».
+- **Desde 48 rem, la tabla queda como estaba:** a 1280 y 1920 px (911 y 1039 px de tabla), mismos anchos de columna y mismos altos de fila.
+
+**Motivo.** El estado es lo que se busca al recorrer la tabla. En móvil tiene que verse sin desplazar, y el dominio ya se ve en el mosaico agrupado por filas. Se descartó desplazar la tabla en horizontal, como en el Resumen: dejaba el estado fuera de la vista, justo lo que se quería arreglar.
+
+**Consecuencias.**
+- A 375 px la tabla no se desplaza en horizontal. Las filas miden entre 80 y 116 px, frente a los 62–262 px de antes. A 800 y 1024 px también va en dos columnas.
+- Lo hace la web; la API y el motor no cambian.
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
