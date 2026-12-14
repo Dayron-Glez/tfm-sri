@@ -3,7 +3,8 @@
 // rejilla de 5 min (D-75). Un hueco corta el tramo: no se inventa qué pasó en él.
 import type { KpiThresholds, Metric } from '@sri/shared';
 import type { DatasetSeries } from '../dataset/dataset.ts';
-import { overlap, type Interval, type Sample } from '../dataset/resample.ts';
+import { intervalLookup } from '../dataset/interval-lookup.ts';
+import type { Interval, Sample } from '../dataset/resample.ts';
 
 export interface Run extends Interval {
   /** Reposo conocido justo antes de empezar, en ms; `null` si la serie empieza activa o sigue a un hueco. */
@@ -17,6 +18,8 @@ export interface Run extends Interval {
 /**
  * Tramos activos de una serie. Dos tramos separados por un reposo más corto que
  * `mergeBelowMs` son el mismo (los ciclos del termostato dentro de una marcha).
+ * Las muestras van en orden de tiempo, como las da el dataset: copiarlas para
+ * ordenarlas en cada llamada era lo más caro con una serie cada pocos segundos.
  */
 export function activeRuns(
   samples: readonly Sample[],
@@ -24,16 +27,16 @@ export function activeRuns(
   mergeBelowMs: number,
   gaps: readonly Interval[],
 ): Run[] {
-  const sorted = [...samples].sort((first, second) => first.ts - second.ts);
+  const gapLookup = intervalLookup(gaps);
   const runs: Run[] = [];
   let current: Run | null = null;
   let restSince: number | null = null;
   let restAfterRun = false;
   let previous: Sample | undefined;
 
-  for (const sample of sorted) {
+  for (const sample of samples) {
     const before = previous;
-    if (before && gaps.some((gap) => overlap(gap, { from: before.ts, to: sample.ts }) > 0)) {
+    if (before && gapLookup.overlaps({ from: before.ts, to: sample.ts })) {
       if (current) runs.push({ ...current, to: before.ts, ended: false });
       current = null;
       restSince = null;
@@ -85,11 +88,25 @@ export function isEquipmentOn(metric: Metric, onWatts: number): (value: number) 
   return metric === 'power' ? (value) => value > onWatts : (value) => value >= 0.5;
 }
 
-export function equipmentRuns(series: DatasetSeries, settings: KpiThresholds['equipment']): Run[] {
-  return activeRuns(
+/**
+ * Los tramos ya calculados de cada serie. MC-3 y DE-2 leen el mismo calefactor
+ * en cada submuestra de la confianza (#238): la serie no cambia, así que sus
+ * tramos tampoco, y la función sigue siendo pura. Se suelta con la serie.
+ */
+const equipmentRunsBySeries = new WeakMap<
+  DatasetSeries,
+  { settings: KpiThresholds['equipment']; runs: readonly Run[] }
+>();
+
+export function equipmentRuns(series: DatasetSeries, settings: KpiThresholds['equipment']): readonly Run[] {
+  const cached = equipmentRunsBySeries.get(series);
+  if (cached?.settings === settings) return cached.runs;
+  const runs = activeRuns(
     series.samples,
     isEquipmentOn(series.point.metric, settings.onWatts),
     settings.cycleOffSeconds * 1000,
     series.gaps,
   );
+  equipmentRunsBySeries.set(series, { settings, runs });
+  return runs;
 }
