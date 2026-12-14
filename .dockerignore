@@ -1,0 +1,17 @@
+# Lo que no entra en la imagen (Dockerfile, D-117). La configuración se monta
+# desde fuera, y nada privado ni generado viaja dentro.
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+.claude
+.husky
+.env
+.env.*
+!.env.example
+# La configuración real de Zigbee2MQTT lleva la clave de la red.
+infra/zigbee2mqtt/configuration.yaml
+# Las notas de trabajo locales no se versionan.
+docs/para-memoria-*
+*.log
