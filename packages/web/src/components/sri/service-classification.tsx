@@ -195,7 +195,7 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
           </TabsContent>
           <TabsContent value="table">
             <div
-              className="max-h-130 overflow-auto rounded-md border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="@container/clasificacion max-h-130 overflow-auto rounded-md border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               tabIndex={0}
               role="region"
               aria-label={`Tabla de los ${detail.services.length} servicios`}
@@ -204,9 +204,10 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
               <table className="w-full caption-bottom text-sm">
                 <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
-                    {/* En móvil el dominio va bajo el nombre: con su columna, el servicio quedaba en 160 px. */}
-                    <TableHead className="max-sm:w-3/5">Servicio</TableHead>
-                    <TableHead className="hidden sm:table-cell">Dominio</TableHead>
+                    {/* Por debajo de 48 rem de tabla (móvil, o tableta con la barra lateral), el dominio va bajo el nombre: con su
+                        columna, el servicio quedaba en 160 px. */}
+                    <TableHead className="@max-3xl/clasificacion:w-3/5">Servicio</TableHead>
+                    <TableHead className="hidden @3xl/clasificacion:table-cell">Dominio</TableHead>
                     <TableHead>Estado</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -218,23 +219,30 @@ export function ServiceClassification({ detail, origins, simulation, serviceHref
                       style={{ animationDelay: `${Math.min(index, 8) * 20}ms` }}
                     >
                       <TableCell className="whitespace-normal">
-                        {/* Los nombres oficiales llegan a 200 caracteres: en móvil, a tres líneas y entero en el title (D-123). */}
-                        <span className="max-sm:line-clamp-3" title={`${service.serviceId} · ${service.name}`}>
+                        {/* Los nombres oficiales llegan a 200 caracteres: en dos columnas, a tres líneas y entero en el title (D-123). */}
+                        <span
+                          className="@max-3xl/clasificacion:line-clamp-3"
+                          title={`${service.serviceId} · ${service.name}`}
+                        >
                           <span className="font-mono text-[13px] font-[590]">{service.serviceId}</span> · {service.name}
                         </span>
-                        <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">{domain}</span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground @3xl/clasificacion:hidden">
+                          {domain}
+                        </span>
                       </TableCell>
-                      <TableCell className="hidden text-muted-foreground sm:table-cell">{domain}</TableCell>
-                      <TableCell className="whitespace-normal sm:whitespace-nowrap">
-                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] sm:inline-flex sm:flex-nowrap">
-                          {/* La muestra no se separa de su estado. En móvil la nota va en su línea, bajo la etiqueta. */}
+                      <TableCell className="hidden text-muted-foreground @3xl/clasificacion:table-cell">
+                        {domain}
+                      </TableCell>
+                      <TableCell className="whitespace-normal @3xl/clasificacion:whitespace-nowrap">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] @3xl/clasificacion:inline-flex @3xl/clasificacion:flex-nowrap">
+                          {/* La muestra no se separa de su estado. En dos columnas la nota va en su línea, bajo la etiqueta. */}
                           <span className="flex items-center gap-2">
                             <StateKey state={service.state} />
                             {APPLICABILITY_LABELS[service.state]}
                           </span>
                           {declaredLevelNote(service) && (
-                            <span className="text-muted-foreground max-sm:basis-full max-sm:pl-5.5">
-                              <span className="max-sm:hidden">· </span>
+                            <span className="text-muted-foreground @max-3xl/clasificacion:basis-full @max-3xl/clasificacion:pl-5.5">
+                              <span className="@max-3xl/clasificacion:hidden">· </span>
                               {declaredLevelNote(service)}
                             </span>
                           )}
