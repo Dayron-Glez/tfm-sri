@@ -2,6 +2,8 @@
 
 Infiere el nivel de los servicios del SRI europeo a partir de datos medidos (sensores Zigbee, inversor fotovoltaico, Open-Meteo) de una vivienda en Sevilla, y calcula con el método oficial una **estimación del SRI** (no es una puntuación ni un certificado oficial). El plan completo está en [`PLAN.md`](PLAN.md) y el porqué de cada decisión, en [`docs/decisiones.md`](docs/decisiones.md).
 
+**Para ponerlo en marcha en otro equipo** (la demo sin hardware, un edificio propio o datos ya medidos), con Docker Compose: [guía paso a paso](docs/despliegue-guia.html) (se abre en el navegador) y [manual de despliegue](docs/despliegue.md). Cómo está hecho: [manual de arquitectura](docs/arquitectura.md). Este README es para desarrollar el proyecto.
+
 ## Requisitos
 
 - Node.js ≥ 22.18 (ejecuta los `.ts` directamente, sin compilar: D-29)
