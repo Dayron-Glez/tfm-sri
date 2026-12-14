@@ -8,7 +8,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/Dayron-Glez/tfm-sri.git",
-      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+      "revision": "65131e51e8b04b4e4528f3402a3241140745b56a"
     }
   },
   "layout": {
@@ -41,8 +41,8 @@
       "sources": [
         {
           "path": "infra/zigbee2mqtt/configuration.example.yaml",
-          "line": 19,
-          "end_line": 29,
+          "line": 24,
+          "end_line": 34,
           "label": "broker y receptor"
         }
       ],

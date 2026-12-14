@@ -10,7 +10,7 @@
       "url": "https://github.com/Dayron-Glez/tfm-sri.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "f0c8a22a7d5b245a7c704e018545d47f5dc1e793"
+      "revision": "65131e51e8b04b4e4528f3402a3241140745b56a"
     }
   },
   "layout": {
@@ -26,8 +26,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 9,
-          "end_line": 11,
+          "line": 10,
+          "end_line": 12,
           "label": "web en SRI_PORT"
         }
       ],
@@ -40,25 +40,26 @@
       "id": "zigbee2mqtt",
       "type": "external",
       "label": "Zigbee2MQTT",
-      "sublabel": "fuera de Docker",
-      "explanation": "En Windows y macOS Docker no puede usar el USB, así que Zigbee2MQTT se instala aparte y se conecta al broker por el puerto publicado. D-117 prevé un perfil zigbee solo para Linux (#203), que aún no está en docker-compose.yml.",
+      "sublabel": "2.14.3, solo en Linux",
+      "explanation": "Con el perfil zigbee corre en Docker con el receptor USB, solo en Linux: el Compose fija el broker, el puerto serie y la interfaz web con las variables ZIGBEE2MQTT_CONFIG_*, y su configuración, con la clave de la red, queda en infra/zigbee2mqtt/data, fuera del repositorio y de la imagen. En Windows y macOS Docker no puede usar el USB: Zigbee2MQTT se instala aparte y se conecta al broker por el puerto publicado.",
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 19,
-          "end_line": 20,
-          "label": "fuera del Compose"
+          "line": 126,
+          "end_line": 153,
+          "label": "servicio zigbee2mqtt"
         },
         {
           "path": "docker-compose.yml",
-          "line": 44,
-          "end_line": 46,
-          "label": "puerto del broker"
+          "line": 19,
+          "end_line": 21,
+          "label": "solo en Linux"
         },
         {
           "path": "docs/decisiones.md",
-          "line": 1983,
-          "label": "perfil zigbee previsto"
+          "line": 2021,
+          "end_line": 2026,
+          "label": "perfil zigbee (D-117)"
         }
       ],
       "pos": [
@@ -167,8 +168,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 36,
-          "end_line": 38,
+          "line": 38,
+          "end_line": 40,
           "label": "./config:/app/config:ro"
         },
         {
@@ -192,8 +193,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 26,
-          "end_line": 38,
+          "line": 28,
+          "end_line": 40,
           "label": "x-sri"
         }
       ],
@@ -211,8 +212,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 72,
-          "end_line": 88,
+          "line": 74,
+          "end_line": 90,
           "label": "servicio api"
         },
         {
@@ -242,8 +243,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 51,
-          "end_line": 70,
+          "line": 53,
+          "end_line": 72,
           "label": "servicio timescaledb"
         },
         {
@@ -267,8 +268,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 41,
-          "end_line": 49,
+          "line": 43,
+          "end_line": 51,
           "label": "servicio mosquitto"
         },
         {
@@ -292,8 +293,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 90,
-          "end_line": 99,
+          "line": 92,
+          "end_line": 101,
           "label": "servicio demo-seed"
         },
         {
@@ -323,8 +324,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 101,
-          "end_line": 114,
+          "line": 103,
+          "end_line": 116,
           "label": "servicio ingest"
         },
         {
@@ -354,8 +355,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 116,
-          "end_line": 122,
+          "line": 118,
+          "end_line": 124,
           "label": "servicio automations"
         },
         {
@@ -379,8 +380,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 124,
-          "end_line": 132,
+          "line": 155,
+          "end_line": 163,
           "label": "servicio orion-ld"
         },
         {
@@ -402,8 +403,8 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 134,
-          "end_line": 138,
+          "line": 165,
+          "end_line": 169,
           "label": "servicio orion-mongo"
         }
       ],
@@ -420,13 +421,13 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 65,
+          "line": 67,
           "label": "montaje"
         },
         {
           "path": "docker-compose.yml",
-          "line": 140,
-          "end_line": 143,
+          "line": 171,
+          "end_line": 174,
           "label": "volúmenes"
         }
       ],
@@ -443,13 +444,13 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 49,
+          "line": 51,
           "label": "montaje"
         },
         {
           "path": "docker-compose.yml",
-          "line": 140,
-          "end_line": 143,
+          "line": 171,
+          "end_line": 174,
           "label": "volúmenes"
         }
       ],
@@ -466,19 +467,44 @@
       "sources": [
         {
           "path": "docker-compose.yml",
-          "line": 138,
+          "line": 169,
           "label": "montaje"
         },
         {
           "path": "docker-compose.yml",
-          "line": 140,
-          "end_line": 143,
+          "line": 171,
+          "end_line": 174,
           "label": "volúmenes"
         }
       ],
       "pos": [
         768,
         720
+      ]
+    },
+    {
+      "id": "zigbee_receiver",
+      "type": "external",
+      "label": "Receptor Zigbee",
+      "sublabel": "USB, ZIGBEE_SERIAL",
+      "explanation": "El receptor USB del anfitrión Linux entra en el contenedor como /dev/zigbee. Mejor su ruta de /dev/serial/by-id/, que no cambia al reconectarlo; por defecto, /dev/ttyUSB0.",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 139,
+          "end_line": 141,
+          "label": "devices"
+        },
+        {
+          "path": ".env.example",
+          "line": 36,
+          "end_line": 37,
+          "label": "ZIGBEE_SERIAL"
+        }
+      ],
+      "pos": [
+        1010,
+        590
       ]
     }
   ],
@@ -515,6 +541,13 @@
       "wraps": [
         "ingest",
         "automations"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Perfil zigbee · solo Linux",
+      "wraps": [
+        "zigbee2mqtt"
       ]
     },
     {
@@ -630,6 +663,11 @@
       "from": "orion_mongo",
       "to": "vol_orion_mongo",
       "variant": "dashed"
+    },
+    {
+      "from": "zigbee_receiver",
+      "to": "zigbee2mqtt",
+      "label": "/dev/zigbee"
     }
   ],
   "cards": [
@@ -640,6 +678,7 @@
         "Núcleo: docker compose up -d levanta timescaledb, mosquitto y api",
         "demo: demo-seed rellena una vez sri_sim con config/demo.yaml y termina",
         "edificio: ingest (SRI_BUILDING → sri_real) y automations, restart unless-stopped",
+        "zigbee: zigbee2mqtt 2.14.3 con el receptor USB, solo en Linux",
         "fiware: orion-ld y orion-mongo, sin restart (D-49)"
       ]
     },
@@ -649,6 +688,7 @@
       "items": [
         "Web y API: SRI_PORT (8080) → 3001 del contenedor api",
         "Broker: MQTT_PORT (1883) → 1883, para Zigbee2MQTT",
+        "Interfaz de Zigbee2MQTT (perfil zigbee): ZIGBEE_FRONTEND_PORT (8081) → 8080",
         "Orion-LD (perfil fiware): ORION_LD_PORT (1026) → 1026",
         "timescaledb y orion-mongo no publican puerto",
         "SRI_BIND=0.0.0.0 abre a la red local, sin autenticación: mejor VPN (D-117)"
@@ -658,8 +698,8 @@
       "dot": "amber",
       "title": "Fuera de este Compose",
       "items": [
-        "Zigbee2MQTT con el receptor USB corre fuera de Docker en Windows y macOS",
-        "Perfil zigbee (solo Linux, #203): previsto en D-117, aún no en docker-compose.yml",
+        "En Windows y macOS, Zigbee2MQTT se instala fuera de Docker: el USB no llega a los contenedores",
+        "La configuración de Zigbee2MQTT lleva la clave de la red: ni en el repositorio ni en la imagen",
         "docker-compose.dev.yml (proyecto tfm-sri) es el de desarrollo: no se levantan a la vez",
         "PGPASSWORD es obligatoria: sin .env el Compose no arranca"
       ]
