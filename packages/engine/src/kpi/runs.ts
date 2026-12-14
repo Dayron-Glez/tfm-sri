@@ -88,11 +88,25 @@ export function isEquipmentOn(metric: Metric, onWatts: number): (value: number) 
   return metric === 'power' ? (value) => value > onWatts : (value) => value >= 0.5;
 }
 
-export function equipmentRuns(series: DatasetSeries, settings: KpiThresholds['equipment']): Run[] {
-  return activeRuns(
+/**
+ * Los tramos ya calculados de cada serie. MC-3 y DE-2 leen el mismo calefactor
+ * en cada submuestra de la confianza (#238): la serie no cambia, así que sus
+ * tramos tampoco, y la función sigue siendo pura. Se suelta con la serie.
+ */
+const equipmentRunsBySeries = new WeakMap<
+  DatasetSeries,
+  { settings: KpiThresholds['equipment']; runs: readonly Run[] }
+>();
+
+export function equipmentRuns(series: DatasetSeries, settings: KpiThresholds['equipment']): readonly Run[] {
+  const cached = equipmentRunsBySeries.get(series);
+  if (cached?.settings === settings) return cached.runs;
+  const runs = activeRuns(
     series.samples,
     isEquipmentOn(series.point.metric, settings.onWatts),
     settings.cycleOffSeconds * 1000,
     series.gaps,
   );
+  equipmentRunsBySeries.set(series, { settings, runs });
+  return runs;
 }
