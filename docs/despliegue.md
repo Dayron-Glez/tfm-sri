@@ -20,7 +20,7 @@ Qué corre en cada contenedor y qué se publica está en el [diagrama de desplie
   - Windows y macOS: Docker Desktop. En Windows, con WSL 2.
   - Linux: Docker Engine y el plugin de Compose.
 - **Git**, para obtener el proyecto. Si el repositorio no es accesible, vale igual la copia entregada con el TFM.
-- **Equipo:** cualquiera de 64 bits que mueva Docker (Docker Desktop pide al menos 4 GB de RAM), con unos GB libres para las imágenes y los datos.
+- **Equipo:** cualquiera de 64 bits que mueva Docker (Docker Desktop pide al menos 4 GB de RAM), con unos GB libres para las imágenes. La demo ocupa unos 330 MB en la base.
 - **Para medir un edificio de forma continua,** un equipo Linux siempre encendido: un mini PC o una Raspberry Pi de 64 bits. Ahí Docker es un servicio del sistema y arranca sin abrir sesión, y el receptor Zigbee puede ir dentro de Docker (perfil `zigbee`). Un portátil Windows también sirve, con más piezas: es la [variante del autor](#6-variante-windows-del-autor).
 - **Hardware, solo para medir:** un receptor Zigbee compatible con Zigbee2MQTT y los sensores y enchufes del edificio. La lista que se usó, con precios y el porqué de cada modelo, está en [`compras.md`](compras.md). Para la demo no hace falta nada.
 
@@ -50,7 +50,7 @@ Enseña el sistema con la campaña simulada de la memoria: 44 días de la vivien
    docker compose --profile demo up -d
    ```
 
-   La primera vez construye la imagen del proyecto, que tarda unos minutos. Después, `demo-seed` genera la campaña en `sri_sim`, que tarda otros pocos minutos. Para seguir el progreso:
+   La primera vez construye la imagen del proyecto, que tarda unos minutos. Después, `demo-seed` genera la campaña en `sri_sim`, que tarda unos 3 minutos. Para seguir el progreso:
 
    ```bash
    docker compose logs -f demo-seed
