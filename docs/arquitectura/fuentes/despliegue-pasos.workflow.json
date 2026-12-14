@@ -1,0 +1,319 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Cómo desplegar el SRI, paso a paso",
+    "locale": "es",
+    "output": "docs/arquitectura/despliegue-pasos.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Dayron-Glez/tfm-sri.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "cd197af16453c0bf99c40f04bf684cdbd687bf33"
+    },
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Fuera del proyecto: instalar o conectar"
+        },
+        "backend": {
+          "label": "Comando del proyecto"
+        },
+        "frontend": {
+          "label": "Resultado en la web"
+        },
+        "database": {
+          "label": "Configuración o datos propios"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "comun",
+      "label": "Siempre"
+    },
+    {
+      "id": "demo",
+      "label": "Demo, sin hardware"
+    },
+    {
+      "id": "edificio",
+      "label": "Edificio propio"
+    },
+    {
+      "id": "medidos",
+      "label": "Datos ya medidos"
+    }
+  ],
+  "mainPath": [
+    "instalar",
+    "clonar",
+    "env",
+    "demo_up",
+    "demo_web"
+  ],
+  "nodes": [
+    {
+      "id": "instalar",
+      "lane": "comun",
+      "col": 0,
+      "type": "external",
+      "label": "Instalar Docker y Git",
+      "sublabel": "docker compose version → v2",
+      "explanation": "Windows y macOS: Docker Desktop (en Windows, con WSL 2), y tiene que estar abierto. Linux: Docker Engine con el plugin de Compose; para usarlo sin sudo, añade tu usuario al grupo docker y vuelve a entrar. Comprueba que `docker compose version` responde con la v2. Manual, apartado 1.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 19,
+          "end_line": 28,
+          "label": "1. Qué hace falta"
+        }
+      ]
+    },
+    {
+      "id": "clonar",
+      "lane": "comun",
+      "col": 1,
+      "type": "backend",
+      "label": "Obtener el proyecto",
+      "sublabel": "git clone …/tfm-sri",
+      "explanation": "`git clone https://github.com/Dayron-Glez/tfm-sri.git` y `cd tfm-sri`. También vale la copia entregada con el TFM: se descomprime y se entra en su carpeta.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 35,
+          "end_line": 39,
+          "label": "paso 1 de la demo"
+        }
+      ]
+    },
+    {
+      "id": "env",
+      "lane": "comun",
+      "col": 2,
+      "type": "database",
+      "label": "Crear el .env",
+      "sublabel": "PGPASSWORD propia",
+      "explanation": "Copia `.env.example` a `.env` (`cp` en Linux y macOS, `Copy-Item` en Windows) y cambia `PGPASSWORD` por una contraseña propia: queda guardada en la base al primer arranque. Sin ella, el Compose no arranca y dice qué hacer.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 41,
+          "end_line": 48,
+          "label": "paso 2 de la demo"
+        },
+        {
+          "path": "docker-compose.yml",
+          "line": 36,
+          "label": "PGPASSWORD obligatoria"
+        }
+      ]
+    },
+    {
+      "id": "demo_up",
+      "lane": "demo",
+      "col": 3,
+      "type": "backend",
+      "label": "Arrancar la demo",
+      "sublabel": "--profile demo up -d",
+      "tag": "unos 3 min",
+      "explanation": "`docker compose --profile demo up -d` construye la imagen la primera vez, levanta la base, el broker y la API, y `demo-seed` genera una sola vez en sri_sim la campaña simulada de la memoria (semilla fija). `docker compose logs -f demo-seed` enseña el progreso; termina con «[demo] … medidas nuevas».",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 50,
+          "end_line": 62,
+          "label": "paso 3 de la demo"
+        },
+        {
+          "path": "config/demo.yaml",
+          "line": 6,
+          "end_line": 14,
+          "label": "campaña de la demo"
+        }
+      ]
+    },
+    {
+      "id": "demo_web",
+      "lane": "demo",
+      "col": 4,
+      "type": "frontend",
+      "label": "Abrir la web",
+      "sublabel": "127.0.0.1:8080 · base sri_sim",
+      "explanation": "El enlace del manual abre la base simulada y una semana del escenario 1. Todo lo que se ve lleva la etiqueta «simulado». La web abre por defecto la base real, que en la demo está vacía: se cambia en «Base de datos», abajo a la izquierda.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 64,
+          "end_line": 68,
+          "label": "paso 4 de la demo"
+        }
+      ]
+    },
+    {
+      "id": "perfil",
+      "lane": "edificio",
+      "col": 2,
+      "type": "database",
+      "label": "Escribir el perfil",
+      "sublabel": "config/edificios/<id>.yaml",
+      "explanation": "Un YAML con el edificio, sus zonas y sus instalaciones (tipo, zona, conector y fuente). Cada modelo de dispositivo necesita su mapa en config/mapas/. Es configuración, no código: config/ se monta en los contenedores de solo lectura.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 74,
+          "end_line": 107,
+          "label": "3.1 El perfil del edificio"
+        }
+      ]
+    },
+    {
+      "id": "validar",
+      "lane": "edificio",
+      "col": 3,
+      "type": "backend",
+      "label": "Validar el perfil",
+      "sublabel": "cli.ts applicability",
+      "explanation": "`docker compose run --rm api node packages/engine/src/cli.ts applicability --building <id>` comprueba el perfil y clasifica los 54 servicios: dice qué se podrá evaluar y qué falta instalar para cada regla. No lee la base de datos.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 108,
+          "end_line": 114,
+          "label": "validar el perfil"
+        }
+      ]
+    },
+    {
+      "id": "medir",
+      "lane": "edificio",
+      "col": 5,
+      "type": "backend",
+      "label": "Arrancar la medición",
+      "sublabel": "SRI_BUILDING · --profile edificio",
+      "tag": "se reinicia sola",
+      "explanation": "Pon el id del perfil en `SRI_BUILDING` (.env) y `docker compose --profile edificio up -d` (en Linux con el receptor en Docker, añade `--profile zigbee`). La ingesta escribe en sri_real. Para que siga tras un reinicio: `sudo systemctl enable docker` en Linux, o Docker Desktop al iniciar sesión. Se comprueba en la sección «Datos» de la web.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 137,
+          "end_line": 153,
+          "label": "3.4 Arrancar la medición"
+        }
+      ]
+    },
+    {
+      "id": "receptor",
+      "lane": "edificio",
+      "col": 4,
+      "type": "external",
+      "label": "Conectar los sensores",
+      "sublabel": "Linux: perfil zigbee · otros: aparte",
+      "explanation": "En Linux, ruta del receptor en `ZIGBEE_SERIAL`, configuración en infra/zigbee2mqtt/data/ y `docker compose --profile zigbee up -d`. En Windows y macOS Docker no puede usar el USB: Zigbee2MQTT se instala aparte y publica en mqtt://localhost:1883. Luego se emparejan los dispositivos con los friendly_name del perfil. Guarda una copia de la clave de la red fuera del equipo.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 116,
+          "end_line": 129,
+          "label": "3.2 Sensores Zigbee"
+        }
+      ]
+    },
+    {
+      "id": "importar",
+      "lane": "medidos",
+      "col": 4,
+      "type": "backend",
+      "label": "Importar exportaciones",
+      "sublabel": "import-exports.ts",
+      "explanation": "Con una instalación con `fileBackup` en el perfil, `docker compose run --rm -e PGDATABASE=sri_real -v <carpeta>:/exports:ro api node packages/collector/src/import-exports.ts --building <id> --installation <id> /exports`. Solo rellena los huecos de la fuente en directo y no duplica nada. Hoy solo hay mapa para las exportaciones .xlsx de FusionSolar.",
+      "sources": [
+        {
+          "path": "docs/despliegue.md",
+          "line": 154,
+          "end_line": 163,
+          "label": "3.5 Datos ya medidos"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "instalar-clonar",
+      "from": "instalar",
+      "to": "clonar"
+    },
+    {
+      "id": "clonar-env",
+      "from": "clonar",
+      "to": "env"
+    },
+    {
+      "id": "env-demo",
+      "from": "env",
+      "to": "demo_up",
+      "label": "ver el sistema",
+      "variant": "emphasis"
+    },
+    {
+      "id": "demo-web",
+      "from": "demo_up",
+      "to": "demo_web",
+      "variant": "emphasis"
+    },
+    {
+      "id": "env-perfil",
+      "from": "env",
+      "to": "perfil",
+      "label": "medir un edificio",
+      "role": "branch"
+    },
+    {
+      "id": "perfil-validar",
+      "from": "perfil",
+      "to": "validar"
+    },
+    {
+      "id": "validar-receptor",
+      "from": "validar",
+      "to": "receptor",
+      "label": "con sensores"
+    },
+    {
+      "id": "receptor-medir",
+      "from": "receptor",
+      "to": "medir"
+    },
+    {
+      "id": "validar-importar",
+      "from": "validar",
+      "to": "importar",
+      "label": "con exportaciones",
+      "role": "branch",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Después, operar",
+      "items": [
+        "Copias: docker compose exec -T timescaledb pg_dump (manual, 5.2)",
+        "Actualizar: git pull, docker compose build y up -d",
+        "Registros: docker compose logs -f ingest",
+        "Huecos: gaps.ts con PGDATABASE=sri_real"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Seguridad",
+      "items": [
+        "Todo se publica en 127.0.0.1; SRI_BIND=0.0.0.0 lo abre a la red local",
+        "Sin usuarios en la web: para entrar desde fuera, una VPN",
+        "La clave Zigbee y el .env nunca van a un repositorio"
+      ]
+    }
+  ]
+}
