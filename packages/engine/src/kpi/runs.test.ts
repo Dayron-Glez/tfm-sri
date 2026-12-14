@@ -107,4 +107,22 @@ describe('equipo en marcha', () => {
     const runs = equipmentRuns(seriesOf(data, 'heater', 'power'), thresholds.kpi.equipment);
     expect(runs).toEqual([{ from: at(60), to: at(119), restBeforeMs: 60 * MINUTE, restAfterRun: false, ended: false }]);
   });
+
+  it('con la misma serie y los mismos umbrales no se vuelven a calcular; con otros, sí', () => {
+    const data = dataset([
+      {
+        installation: 'heater',
+        zone: 'a',
+        metric: 'power',
+        samples: every(1, 0, 120, (minutes) => (minutes >= 60 ? 1500 : 3)),
+      },
+    ]);
+    const series = seriesOf(data, 'heater', 'power');
+    const settings = thresholds.kpi.equipment;
+    const runs = equipmentRuns(series, settings);
+    expect(equipmentRuns(series, settings)).toBe(runs);
+    const higher = equipmentRuns(series, { ...settings, onWatts: 2000 });
+    expect(higher).toEqual([]);
+    expect(equipmentRuns({ ...series }, settings)).toEqual(runs);
+  });
 });

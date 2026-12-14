@@ -18,6 +18,8 @@ export interface Run extends Interval {
 /**
  * Tramos activos de una serie. Dos tramos separados por un reposo más corto que
  * `mergeBelowMs` son el mismo (los ciclos del termostato dentro de una marcha).
+ * Las muestras van en orden de tiempo, como las da el dataset: copiarlas para
+ * ordenarlas en cada llamada era lo más caro con una serie cada pocos segundos.
  */
 export function activeRuns(
   samples: readonly Sample[],
@@ -25,7 +27,6 @@ export function activeRuns(
   mergeBelowMs: number,
   gaps: readonly Interval[],
 ): Run[] {
-  const sorted = [...samples].sort((first, second) => first.ts - second.ts);
   const gapLookup = intervalLookup(gaps);
   const runs: Run[] = [];
   let current: Run | null = null;
@@ -33,7 +34,7 @@ export function activeRuns(
   let restAfterRun = false;
   let previous: Sample | undefined;
 
-  for (const sample of sorted) {
+  for (const sample of samples) {
     const before = previous;
     if (before && gapLookup.overlaps({ from: before.ts, to: sample.ts })) {
       if (current) runs.push({ ...current, to: before.ts, ended: false });
@@ -87,11 +88,25 @@ export function isEquipmentOn(metric: Metric, onWatts: number): (value: number) 
   return metric === 'power' ? (value) => value > onWatts : (value) => value >= 0.5;
 }
 
-export function equipmentRuns(series: DatasetSeries, settings: KpiThresholds['equipment']): Run[] {
-  return activeRuns(
+/**
+ * Los tramos ya calculados de cada serie. MC-3 y DE-2 leen el mismo calefactor
+ * en cada submuestra de la confianza (#238): la serie no cambia, así que sus
+ * tramos tampoco, y la función sigue siendo pura. Se suelta con la serie.
+ */
+const equipmentRunsBySeries = new WeakMap<
+  DatasetSeries,
+  { settings: KpiThresholds['equipment']; runs: readonly Run[] }
+>();
+
+export function equipmentRuns(series: DatasetSeries, settings: KpiThresholds['equipment']): readonly Run[] {
+  const cached = equipmentRunsBySeries.get(series);
+  if (cached?.settings === settings) return cached.runs;
+  const runs = activeRuns(
     series.samples,
     isEquipmentOn(series.point.metric, settings.onWatts),
     settings.cycleOffSeconds * 1000,
     series.gaps,
   );
+  equipmentRunsBySeries.set(series, { settings, runs });
+  return runs;
 }
