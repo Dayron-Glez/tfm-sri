@@ -4,7 +4,7 @@
 // tienen semilla: con los mismos datos, la misma confianza.
 import { createRandom, type ConfidenceThresholds, type Thresholds } from '@sri/shared';
 import type { Dataset, DatasetSeries } from '../dataset/dataset.ts';
-import { datasetDays, selectDays } from '../dataset/select-days.ts';
+import { datasetDays, daySelector } from '../dataset/select-days.ts';
 import type { RuleLevel, ServiceRule } from '../rules/rule.ts';
 
 export const CONFIDENCE_LEVELS = ['alta', 'media', 'baja'] as const;
@@ -45,11 +45,14 @@ export function confidenceOf(agreement: number, settings: ConfidenceThresholds):
   return agreement >= settings.medium ? 'media' : 'baja';
 }
 
-/**
- * La confianza del nivel que da la regla con la ventana entera. Solo se
- * enmascaran las series de la unidad: el resto del dataset no cambia el nivel,
- * y copiarlo en cada submuestra sería lo más caro.
- */
+/** Una regla en una unidad, con sus series y el nivel que da con la ventana entera. */
+export interface ConfidenceCase {
+  rule: ServiceRule;
+  inputs: readonly (readonly DatasetSeries[])[];
+  level: RuleLevel;
+}
+
+/** La confianza del nivel que da la regla con la ventana entera. */
 export function levelConfidence(
   rule: ServiceRule,
   dataset: Dataset,
@@ -57,22 +60,52 @@ export function levelConfidence(
   level: RuleLevel,
   thresholds: Thresholds,
 ): LevelConfidence {
-  const unitSeries = [...new Set(inputs.flat())];
-  const unitDataset: Dataset = { ...dataset, series: unitSeries };
+  const [result] = levelConfidences([{ rule, inputs, level }], dataset, thresholds);
+  if (!result) throw new Error('levelConfidences devuelve una confianza por caso');
+  return result;
+}
+
+/**
+ * La confianza de varios niveles a la vez, en el orden de `cases`. Todas las
+ * reglas usan las mismas submuestras (la semilla es común), así que cada serie
+ * se enmascara una sola vez por submuestra aunque la lean varias reglas: con el
+ * calefactor real, un dato cada pocos segundos, enmascararlo regla a regla era
+ * lo más caro (#238). Se va submuestra a submuestra para tener en memoria solo
+ * una. Solo se enmascaran las series de cada unidad: el resto del dataset no
+ * cambia el nivel.
+ */
+export function levelConfidences(
+  cases: readonly ConfidenceCase[],
+  dataset: Dataset,
+  thresholds: Thresholds,
+): LevelConfidence[] {
   const subsamples = daySubsamples(datasetDays(dataset), thresholds.confidence);
-  let same = 0;
+  const same = cases.map(() => 0);
   for (const days of subsamples) {
-    const subsample = selectDays(unitDataset, new Set(days));
-    const subsampleInputs = inputs.map((list) =>
-      list.map((series) => subsample.series[unitSeries.indexOf(series)] ?? series),
-    );
-    if (rule.evaluate(subsample, subsampleInputs, thresholds).level === level) same++;
+    const select = daySelector(dataset, new Set(days));
+    const selected = new Map<DatasetSeries, DatasetSeries>();
+    const selectOnce = (series: DatasetSeries): DatasetSeries => {
+      if (!select) return series;
+      let result = selected.get(series);
+      if (!result) {
+        result = select(series);
+        selected.set(series, result);
+      }
+      return result;
+    };
+    cases.forEach(({ rule, inputs, level }, index) => {
+      const subsampleInputs = inputs.map((list) => list.map(selectOnce));
+      const subsample: Dataset = { ...dataset, series: [...new Set(subsampleInputs.flat())] };
+      if (rule.evaluate(subsample, subsampleInputs, thresholds).level === level) same[index] = (same[index] ?? 0) + 1;
+    });
   }
-  const agreement = subsamples.length === 0 ? 0 : same / subsamples.length;
-  return {
-    confidence: confidenceOf(agreement, thresholds.confidence),
-    agreement,
-    samples: subsamples.length,
-    daysPerSample: subsamples[0]?.length ?? 0,
-  };
+  return same.map((count) => {
+    const agreement = subsamples.length === 0 ? 0 : count / subsamples.length;
+    return {
+      confidence: confidenceOf(agreement, thresholds.confidence),
+      agreement,
+      samples: subsamples.length,
+      daysPerSample: subsamples[0]?.length ?? 0,
+    };
+  });
 }

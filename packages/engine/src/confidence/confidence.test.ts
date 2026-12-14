@@ -3,7 +3,7 @@ import { RULE_CAPABILITIES } from '../capabilities.ts';
 import { datasetDays } from '../dataset/select-days.ts';
 import { dataset, every, thresholds } from '../kpi/test-series.ts';
 import type { ServiceRule } from '../rules/rule.ts';
-import { confidenceOf, daySubsamples, levelConfidence } from './confidence.ts';
+import { confidenceOf, daySubsamples, levelConfidence, levelConfidences } from './confidence.ts';
 
 const DAY = 24 * 60;
 const settings = thresholds.confidence;
@@ -94,6 +94,28 @@ describe('levelConfidence', () => {
     const before = data.series[0]?.samples.length;
     levelConfidence(anyEventRule, data, inputs, 1, thresholds);
     expect(data.series[0]?.samples.length).toBe(before);
+  });
+});
+
+describe('levelConfidences', () => {
+  it('varias reglas a la vez dan lo mismo que cada una por su cuenta, aunque compartan la serie', () => {
+    const { data, inputs } = withEventsOn([3]);
+    const noEventRule: ServiceRule = {
+      ...anyEventRule,
+      evaluate: (dataset, ruleInputs, settings) => {
+        const { level } = anyEventRule.evaluate(dataset, ruleInputs, settings);
+        return { level: level === 1 ? 0 : 1, evidence: [] };
+      },
+    };
+    const cases = [
+      { rule: anyEventRule, inputs, level: 1 },
+      { rule: noEventRule, inputs, level: 1 },
+      { rule: anyEventRule, inputs, level: 0 },
+    ] as const;
+    expect(levelConfidences(cases, data, thresholds)).toEqual(
+      cases.map(({ rule, level }) => levelConfidence(rule, data, inputs, level, thresholds)),
+    );
+    expect(levelConfidences([], data, thresholds)).toEqual([]);
   });
 });
 
