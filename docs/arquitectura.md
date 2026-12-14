@@ -89,6 +89,8 @@ Fuera de la vivienda, el sistema se despliega con `docker-compose.yml` (D-117), 
 
 La configuración (`config/`) se monta de solo lectura: cambiar de edificio no exige reconstruir la imagen. La web y el broker se publican en `127.0.0.1` salvo que se pida otra cosa (`SRI_BIND`), y la base no publica ningún puerto. En Linux, Zigbee2MQTT corre en el perfil `zigbee`, con su configuración en `infra/zigbee2mqtt/data/`: esa carpeta lleva la clave de la red, así que no entra ni en el repositorio ni en la imagen. En Windows y macOS corre fuera de Docker, porque allí Docker no puede usar el receptor USB, y se conecta al broker por su puerto publicado.
 
+Cómo se pone en marcha, paso a paso, está en el [manual de despliegue](despliegue.md).
+
 La vivienda de la campaña es la variante Windows del autor: Zigbee2MQTT nativo (D-07, D-61), Mosquitto y TimescaleDB con `docker-compose.dev.yml` y la ingesta y las automatizaciones con tareas programadas. Los dos Compose no se levantan a la vez: comparten puertos.
 
 ## Regenerar los diagramas
