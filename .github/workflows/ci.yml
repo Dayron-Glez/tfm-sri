@@ -111,6 +111,7 @@ jobs:
 
   # La demo es reproducible (D-117, #202): dos ejecuciones desde cero, con la semilla de config/demo.yaml,
   # dan la misma estimación del SRI. Cada una genera la campaña entera, así que tarda.
+  # Con la primera se ensaya también la copia de seguridad del manual de despliegue (#204).
   demo:
     name: Demo reproducible
     runs-on: ubuntu-latest
@@ -139,6 +140,21 @@ jobs:
             # La segunda vez no hace nada: la campaña ya está entera.
             docker compose --profile demo run --rm demo-seed | grep -q 'no se genera de nuevo'
             curl --fail --silent --show-error --max-time 900 "$url" > "estimate-$run.json"
+            if [ "$run" = 1 ]; then
+              docker compose exec -T timescaledb psql -U sri -d postgres -tAc "SELECT 'sri_sim ocupa ' || pg_size_pretty(pg_database_size('sri_sim'))"
+              # La copia y la restauración del manual (docs/despliegue.md, 5.2), con la base de la demo:
+              # restaurada, da la misma estimación del SRI.
+              docker compose exec -T timescaledb pg_dump -U sri -Fc sri_sim > sri_sim.dump
+              docker compose stop api
+              docker compose exec -T timescaledb psql -U sri -d postgres -c "DROP DATABASE sri_sim" -c "CREATE DATABASE sri_sim"
+              docker compose exec -T timescaledb psql -U sri -d sri_sim -c "CREATE EXTENSION timescaledb" -c "SELECT timescaledb_pre_restore()"
+              # Avisa de que la extensión ya existe, como dice el manual; lo que importa es la estimación.
+              docker compose exec -T timescaledb pg_restore -U sri -d sri_sim --no-owner < sri_sim.dump || true
+              docker compose exec -T timescaledb psql -U sri -d sri_sim -c "SELECT timescaledb_post_restore()"
+              docker compose up -d --wait api
+              curl --fail --silent --show-error --max-time 900 "$url" > estimate-restored.json
+              cmp estimate-1.json estimate-restored.json
+            fi
             docker compose --profile demo down --volumes
           done
           grep -q '"total":[0-9]' estimate-1.json
