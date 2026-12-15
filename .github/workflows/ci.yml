@@ -224,14 +224,28 @@ jobs:
           echo "Último valor: $(latest devices-1.json) → $(latest devices-2.json)"
           test "$(latest devices-2.json)" \> "$(latest devices-1.json)"
 
+      - name: El broker guarda el histórico y lo sirve con la API temporal NGSI-LD
+        run: |
+          since=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)
+          curl --fail --silent --show-error -G "${BROKER%/entities}/temporal/entities" \
+            -d type=Device -d timerel=after -d "timeAt=$since" -d limit=100 \
+            -H "Link: $DEVICE_LINK" -H 'Accept: application/json' > temporal.json
+          # Tras más de un minuto, el inversor (Modbus, cada 30 s) ya tiene varios valores guardados.
+          most=$(jq '[.[] | to_entries[] | .value | arrays | length] | max' temporal.json)
+          echo "Valores del atributo con más histórico: $most"
+          test "$most" -ge 2
+
       - name: El visor, un sistema aparte, lee la red
         run: |
           curl --fail --silent --show-error http://127.0.0.1:8090/api/red > red.json
           jq -c '.buildings[] | {name, estimate: .estimate.value, devices: (.devices | length)}' red.json
           jq -e '[.buildings[].name] | sort == ["Edificio simulado 2", "Piso simulado de Madrid"]' red.json
           jq -e 'all(.buildings[]; .simulated and .estimate.value > 0)' red.json
+          jq -e '.history.available' red.json
+          jq -e '[.buildings[].devices[].measurements[] | select(.history)] | length > 0' red.json
           curl --fail --silent --show-error http://127.0.0.1:8090/ > visor.html
           grep -q 'Piso simulado de Madrid' visor.html
+          grep -q '<svg class="spark"' visor.html
 
       # La página del visor y lo que leyó, como evidencia de cada ejecución.
       - name: Guardar lo que enseña el visor
@@ -244,6 +258,7 @@ jobs:
             red.json
             kpis.json
             devices-2.json
+            temporal.json
           if-no-files-found: ignore
 
       - name: Nada llega a sri_real
