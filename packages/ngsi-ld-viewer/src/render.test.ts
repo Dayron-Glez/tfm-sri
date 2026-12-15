@@ -25,6 +25,7 @@ describe('renderPage', () => {
     expect(page).toContain('Temperatura</span> 21,3\u00a0°C');
     expect(page).toContain('Ventana</span> abierta');
     expect(page).toContain('Fotovoltaica</span> 1200\u00a0W');
+    expect(page).toContain('Energía vertida</span> 3,2\u00a0kWh');
     expect(page).toContain('hace 25 s');
     expect(page).toContain('sin valores recientes');
     expect(page).toContain('Salón');

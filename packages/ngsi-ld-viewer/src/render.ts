@@ -42,6 +42,8 @@ const MEASUREMENT_NAMES: Record<string, string> = {
   pv_power: 'Fotovoltaica',
   grid_power: 'Red',
   load_power: 'Consumo',
+  grid_import_energy: 'Energía comprada',
+  grid_export_energy: 'Energía vertida',
   battery_soc: 'Carga',
   battery_power: 'Potencia de la batería',
   solar_radiation: 'Radiación solar',
