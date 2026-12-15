@@ -166,9 +166,10 @@ services:
   # ── Perfiles fiware (opcional, D-49) y red ───────────────────────────────────
   # Sin «restart»: es una pieza de demostración. Con TRoE (#254), Orion-LD guarda
   # cada cambio en orion-troe y sirve la API temporal NGSI-LD
-  # (/ngsi-ld/v1/temporal/entities) él mismo, sin Mintaka (archivado).
+  # (/ngsi-ld/v1/temporal/entities) él mismo, sin Mintaka (archivado). Esa API
+  # llega en la 1.14.0: la 1.12.0 de desarrollo contesta 501 (D-128).
   orion-ld:
-    image: quay.io/fiware/orion-ld:1.12.0
+    image: quay.io/fiware/orion-ld:1.14.0
     profiles: [fiware, red]
     depends_on:
       orion-mongo:
