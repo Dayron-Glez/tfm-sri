@@ -2239,6 +2239,54 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 
 ---
 
+### D-127 · Una red de demo NGSI-LD: dos edificios simulados en vivo, cada uno con su sistema, publican en el mismo broker
+
+**Contexto.** 15/12/2026, issues #248 y #249. La exportación NGSI-LD (D-49) solo se veía con `curl` y solo corría en desarrollo: el perfil `fiware` del Compose de despliegue arrancaba Orion-LD, pero no el exportador. Se quería enseñar para qué sirve: que una red de edificios con el sistema publique en un mismo idioma y que otro sistema lo lea todo. Al revisarlo salieron dos fallos del exportador: publicaba como medido lo que salía de `sri_sim` y el edificio siempre como `house`.
+
+**Decisión.**
+- **Un perfil `red` en el Compose de despliegue,** con dos edificios simulados en vivo: `sim-building-2` (Sevilla) y un piso nuevo, `sim-building-3` (Madrid), que es solo configuración.
+- **Cada edificio tiene su propio sistema:** su Mosquitto, el simulador en sus protocolos nativos, la ingesta en `sri_sim` y su exportador. Todos publican en el mismo Orion-LD, como lo haría una red real, donde cada sitio tiene el suyo. Basta con un fichero por edificio en `config/ngsi-ld/red/`; el código del exportador no cambia.
+- **Una semilla** (`red-seed`) rellena antes los últimos 7 días de cada edificio en `sri_sim`, para que tengan estimación del SRI desde el principio. Después, los valores llegan en vivo.
+- **La vivienda no entra.** Sus datos de ahora caerían dentro del periodo de la campaña simulada de la demo (27/11–10/01) y cambiarían sus cifras reproducibles (D-101, D-117). El piso de Madrid es residencial: el sistema solo usa las ponderaciones residenciales.
+- **El exportador, con `database: sri_sim`, publica todas las instalaciones como `simulated`** (#248): en esa base lo simulado lo marca la base, no el perfil. Y el edificio sale como `residential`, que vale para cualquier perfil.
+- **Sin reinicio automático,** como el broker: es una demostración.
+
+**Motivo.** Un exportador por edificio, y no uno con una lista, es como funcionaría una red de verdad, y no pide código. Cada edificio con su Mosquitto evita que los topics nativos de uno lleguen al otro (los dos perfiles podrían repetir ids de dispositivo) y que el estado del puente de un simulador marque caído al otro. Se descartó publicar solo el último valor guardado: es más sencillo, pero el visor se quedaría quieto y no se vería el recorrido entero.
+
+**Consecuencias.**
+- `docker compose --profile red up -d` deja en Orion-LD los dos edificios, sus zonas, sus equipos con el último valor y su estimación del SRI. La CI lo comprueba como lo vería un sistema externo, y comprueba también que nada llega a `sri_real`.
+- La bomba de calor del edificio 2 habla HTTP y en vivo el simulador no la sirve (principio 4 de la arquitectura): en la red sale sin valores recientes. Su historia de la semilla sí cuenta para la estimación.
+- Nada del núcleo cambia: el motor y el almacenamiento siguen sin leer del broker (D-48).
+
+**Concreción (#250, 15/12/2026): el visor de la red.** Un paquete aparte, `packages/ngsi-ld-viewer`, lee la red del broker y la enseña en <http://127.0.0.1:8090> (servicio `red-visor`).
+- **Es un sistema aparte:** no declara ni importa ningún paquete `@sri/*`, y un test lo comprueba. Solo hace consultas NGSI-LD por tipo, con el contexto de cada Smart Data Model en `Link`, y lee los atributos propios por su nombre corto.
+- **Usa la misma imagen del proyecto por comodidad,** pero sin la configuración ni las credenciales de la base. Otra imagen solo para él serían más piezas sin ganar independencia: lo que cuenta es lo que lee.
+- **La página se hace en el servidor y se recarga sola cada 10 s,** sin JavaScript en el navegador. Los textos que llegan del broker se escapan siempre.
+- El exportador publica también el nombre legible del edificio (`name` de `Building`, D-108), para que el visor no tenga que enseñar el id.
+
+### D-128 · El histórico del broker NGSI-LD con TRoE y la API temporal del propio Orion-LD, sin Mintaka
+
+**Contexto.** 15/12/2026, issue #254. El visor de la red (D-127) solo enseñaba el último valor, porque Orion-LD guarda solo el estado actual. Para dibujar la evolución hace falta un histórico. La D-49 lo dejaba como ampliación: «API temporal con Mintaka» (PLAN §14). Al prepararlo se vio que Mintaka está archivado desde mayo de 2026 y que su tabla de compatibilidad no da por buena con Orion-LD 1.12.0 la versión que usan los tutoriales (0.6.18). Con TRoE, la 1.12.0 guarda el histórico, pero a la API temporal NGSI-LD (`/ngsi-ld/v1/temporal/entities`) contesta 501 y remite a Mintaka (lo comprobó la CI). La 1.14.0 (07/12/2026) la implementa.
+
+**Decisión.**
+- **Orion-LD 1.14.0 en el Compose de despliegue.** El perfil `fiware` de desarrollo sigue en la 1.12.0, la probada el 08/11/2026 (D-49), y sin histórico.
+- **Orion-LD de los perfiles `fiware` y `red` guarda el histórico (TRoE)** en `orion-troe`, una TimescaleDB+PostGIS propia del broker (la versión de los tutoriales de FIWARE), aparte de la del SRI y sin puerto publicado. El propio Orion-LD sirve la API temporal; no hay Mintaka.
+- **El visor lee la evolución solo de la API temporal NGSI-LD:** los `Device` de las últimas horas (`HISTORY_HOURS`, 6 por defecto), por su `observedAt`. Bajo cada valor dibuja una línea en escalones, porque cada valor vale hasta que llega el siguiente, que es como informan los equipos. Es un SVG hecho en el servidor y sin librerías, con el mismo eje de tiempo en toda la página. Como mucho deja cuatro vértices por columna de píxeles, para que la página no pese y un pico breve no desaparezca.
+- **Si la API temporal falla, el visor lo dice y sigue con el último valor.**
+
+**Motivo.** La API temporal es la parte del estándar que cubre el histórico. Que el visor la use mantiene la prueba de la D-127: otro sistema obtiene también la evolución sin conocer el SRI. Se descartaron tres alternativas:
+- **Grafana:** su consulta SQL a las tablas de TRoE se salta el estándar y añade un servidor de paneles.
+- **Que el visor acumule los valores:** el histórico se perdería al reiniciar y no demostraría nada del estándar.
+- **Mintaka:** es una pieza archivada y sin versión compatible declarada.
+
+**Consecuencias.**
+- El histórico del broker empieza cuando arranca el broker: la semilla de 7 días va a `sri_sim`, no al broker, así que las líneas crecen en vivo desde ese momento.
+- `orion-troe` crece sin límite mientras la red esté en marcha. Para una red real haría falta una política de retención.
+- TRoE es experimental en Orion-LD. La CI comprueba en cada cambio que la API temporal devuelve varios valores de un equipo y que el visor los dibuja.
+- El SRI no lee nunca de `orion-troe` ni del broker (D-48).
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).

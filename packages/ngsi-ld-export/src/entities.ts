@@ -46,11 +46,14 @@ export const kpiId = (building: string, database: string = 'sri_real') =>
 /**
  * El edificio, sus zonas y sus instalaciones, sin medidas. `metricsByInstallation`
  * son las métricas que da cada una (`controlledProperty`), ya sin las excluidas.
+ * En `sri_sim` lo simulado lo marca la base, no el perfil: un backfill conserva
+ * el `origin` del perfil, así que allí todas las instalaciones salen simuladas.
  */
 export function staticEntities(
   profile: Profile,
   metricsByInstallation: ReadonlyMap<string, readonly Metric[]>,
   ownContext: Record<string, unknown>,
+  database: 'sri_real' | 'sri_sim' = 'sri_real',
 ): Entity[] {
   const { building } = profile;
   const entities: Entity[] = [
@@ -58,7 +61,10 @@ export function staticEntities(
       id: buildingId(building),
       type: 'Building',
       '@context': [BUILDING_CONTEXT, ownContext],
-      category: property(['house']),
+      // Cualquier perfil: el sistema solo usa las ponderaciones residenciales.
+      category: property(['residential']),
+      // El nombre legible del perfil (D-108), para que un lector no tenga que enseñar el id.
+      ...(profile.name === undefined ? {} : { name: property(profile.name) }),
       // La ubicación aproximada del perfil; nunca la dirección exacta (D-25).
       location: {
         type: 'GeoProperty',
@@ -86,7 +92,7 @@ export function staticEntities(
       controlledAsset: relationship(buildingId(building)),
       installationType: property(installation.type),
       // `origin` viaja también aquí: lo simulado se distingue fuera del sistema.
-      origin: property(installation.origin),
+      origin: property(database === 'sri_sim' ? 'simulated' : installation.origin),
       declarative: property('declarative' in installation ? installation.declarative : false),
       ...(installation.zone === WHOLE_BUILDING ? {} : { refZone: relationship(zoneId(building, installation.zone)) }),
       ...(installation.serves

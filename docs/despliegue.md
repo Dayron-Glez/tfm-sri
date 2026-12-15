@@ -67,6 +67,33 @@ Enseña el sistema con la campaña simulada de la memoria: 44 días de la vivien
 
 Para pararla: `docker compose --profile demo down`. Los datos se conservan; para borrarlos, `docker compose --profile demo down --volumes` (ver [Operación](#5-operación)).
 
+### 2.1 Red de demo NGSI-LD (opcional)
+
+Enseña la interoperabilidad (D-49, D-127). Dos edificios simulados, el edificio 2 de Sevilla y un piso de Madrid, tienen cada uno su propio sistema y publican en un mismo broker NGSI-LD (Orion-LD), como lo haría una red de edificios. Un visor aparte, que no usa nada del sistema, lee el broker y los enseña.
+
+1. **Arrancarla**, con el `.env` ya creado (pasos 1 y 2 de arriba):
+
+   ```bash
+   docker compose --profile red up -d
+   ```
+
+   Primero `red-seed` rellena en `sri_sim` los últimos 7 días de cada edificio, en menos de un minuto. Después arrancan los simuladores, que hablan los protocolos nativos (Zigbee2MQTT y Modbus TCP), las ingestas y los exportadores.
+
+2. **Abrir el visor** en <http://127.0.0.1:8090> (`VISOR_PORT`). Cada edificio sale con su estimación del SRI de esos 7 días y el último valor de cada equipo. Los valores llegan como en un edificio real: los del inversor, la batería y el cargador del edificio 2, cada 30 s; los de los sensores y enchufes Zigbee, cuando cambian. Bajo cada valor, una línea dibuja su evolución desde que arrancó la red (como mucho, las últimas 6 h), leída del histórico del broker. La página se recarga sola. Todo lleva la marca «Simulado», y la ocupación no sale de ningún edificio.
+
+3. **Consultar el broker directamente**, como lo haría cualquier otro sistema NGSI-LD. Por ejemplo, las estimaciones del SRI de toda la red:
+
+   ```bash
+   curl -s -G http://127.0.0.1:1026/ngsi-ld/v1/entities -d type=KeyPerformanceIndicator -d options=keyValues \
+     -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.KeyPerformanceIndicator/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+   ```
+
+   El broker guarda también el histórico y lo sirve con la API temporal NGSI-LD (`/ngsi-ld/v1/temporal/entities`). Más consultas en [interoperabilidad-ngsi-ld.md](interoperabilidad-ngsi-ld.md).
+
+La red escribe solo en `sri_sim` y no toca la campaña simulada del modo demo: la vivienda no entra en la red. Hace falta conexión a internet: el broker descarga los contextos de los Smart Data Models y la meteorología es la real (Open-Meteo). La bomba de calor del edificio 2 sale sin valores recientes: habla HTTP, y en vivo el simulador no la sirve.
+
+Para pararla: `docker compose --profile red down`. El histórico del broker se queda en el volumen `sri_orion-troe-data`; para empezar de cero, `docker volume rm sri_orion-troe-data` con la red parada (no uses `down --volumes`: borraría también la base del despliegue). No se reinicia sola tras apagar el ordenador; se vuelve a lanzar con el mismo `up`.
+
 ## 3. Edificio propio
 
 Medir un edificio es configuración, no código: un perfil en `config/edificios/`, los mapas de sus dispositivos en `config/mapas/` y sus sensores conectados. La carpeta `config/` se monta en los contenedores de solo lectura, así que cambiarla no exige reconstruir la imagen.
