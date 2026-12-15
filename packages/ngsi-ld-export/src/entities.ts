@@ -61,7 +61,8 @@ export function staticEntities(
       id: buildingId(building),
       type: 'Building',
       '@context': [BUILDING_CONTEXT, ownContext],
-      category: property(['house']),
+      // Cualquier perfil: el sistema solo usa las ponderaciones residenciales.
+      category: property(['residential']),
       // La ubicación aproximada del perfil; nunca la dirección exacta (D-25).
       location: {
         type: 'GeoProperty',
