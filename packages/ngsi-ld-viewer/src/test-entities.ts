@@ -51,6 +51,7 @@ export const devices: NgsiEntity[] = [
     [`${OWN}origin`]: property('measured'),
     [`${OWN}pv_power`]: property(1200, { observedAt: '2026-12-15T09:59:00.000Z', unitCode: 'WTT' }),
     [`${OWN}grid_export_energy`]: property(3.2, { observedAt: '2026-12-15T09:59:00.000Z', unitCode: 'KWH' }),
+    [`${OWN}energy`]: property(0.024, { observedAt: '2026-12-15T09:59:00.000Z', unitCode: 'KWH' }),
   },
 ];
 

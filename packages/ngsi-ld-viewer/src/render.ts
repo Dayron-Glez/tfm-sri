@@ -9,6 +9,9 @@ export const REFRESH_SECONDS = 10;
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 const decimals = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+const smallDecimals = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+/** Un decimal, o dos por debajo de 10: un contador que empieza (0,02 kWh) no sale como 0. */
+const formatNumber = (value: number) => (Math.abs(value) < 10 ? smallDecimals : decimals).format(value);
 const degrees = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** «40,42 N, 3,70 O»: con signo, latitud y longitud se confunden con la coma decimal. */
@@ -87,7 +90,7 @@ function measurementText(measurement: Measurement): string {
   if (typeof value !== 'number') return String(value);
   const unit = unitCode === undefined ? '' : (UNIT_SYMBOLS[unitCode] ?? unitCode);
   // Con espacio duro: el número y su unidad no se separan al saltar de línea.
-  return `${decimals.format(value)}${unit === '' ? '' : `\u00a0${unit}`}`;
+  return `${formatNumber(value)}${unit === '' ? '' : `\u00a0${unit}`}`;
 }
 
 const SPARK_WIDTH = 120;
