@@ -224,8 +224,12 @@ services:
       - mqtt://red-mosquitto-2:1883
       - --modbus-host
       - 0.0.0.0
+    # Después de su ingesta: un sensor Zigbee publica al arrancar y luego solo
+    # cuando cambia, como los reales, y ese primer mensaje no se pierde.
     depends_on:
       red-mosquitto-2:
+        condition: service_started
+      red-ingest-2:
         condition: service_started
 
   red-ingest-2:
@@ -245,7 +249,7 @@ services:
     depends_on:
       red-seed:
         condition: service_completed_successfully
-      red-sim-2:
+      red-mosquitto-2:
         condition: service_started
 
   red-ngsi-2:
@@ -281,8 +285,12 @@ services:
       - smart_house
       - --mqtt
       - mqtt://red-mosquitto-3:1883
+    # Después de su ingesta: un sensor Zigbee publica al arrancar y luego solo
+    # cuando cambia, como los reales, y ese primer mensaje no se pierde.
     depends_on:
       red-mosquitto-3:
+        condition: service_started
+      red-ingest-3:
         condition: service_started
 
   red-ingest-3:
@@ -300,7 +308,7 @@ services:
     depends_on:
       red-seed:
         condition: service_completed_successfully
-      red-sim-3:
+      red-mosquitto-3:
         condition: service_started
 
   red-ngsi-3:
