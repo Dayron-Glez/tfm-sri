@@ -251,6 +251,10 @@ services:
         condition: service_completed_successfully
       red-mosquitto-2:
         condition: service_started
+      # Después de su exportador, que ya escucha al arrancar: la primera lectura de
+      # la meteorología, que se repite cada 15 min, no se pierde.
+      red-ngsi-2:
+        condition: service_started
 
   red-ngsi-2:
     <<: *red
@@ -309,6 +313,10 @@ services:
       red-seed:
         condition: service_completed_successfully
       red-mosquitto-3:
+        condition: service_started
+      # Después de su exportador, que ya escucha al arrancar: la primera lectura de
+      # la meteorología, que se repite cada 15 min, no se pierde.
+      red-ngsi-3:
         condition: service_started
 
   red-ngsi-3:
