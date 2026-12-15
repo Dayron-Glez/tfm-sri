@@ -31,14 +31,8 @@ for (const series of expectedSeries(profile, loadMaps())) {
   metricsByInstallation.set(series.installation.id, list);
 }
 
-// `pnpm fiware:up` no espera a que el broker acepte peticiones.
-while (!(await brokerAvailable(config.brokerUrl))) {
-  console.log(`[ngsi-ld] esperando al broker en ${config.brokerUrl}…`);
-  await sleep(2000);
-}
-await upsertEntities(config.brokerUrl, staticEntities(profile, metricsByInstallation, ownContext));
-console.log(`[ngsi-ld] ${profile.building}: edificio, zonas e instalaciones en ${config.brokerUrl}`);
-
+// Escucha antes de esperar al broker: una métrica que llega una vez al arrancar
+// (la meteorología, cada 15 min) no se pierde: sale en el primer envío.
 let pending: Reading[] = [];
 const client = mqtt.connect(config.mqttUrl);
 client.on('connect', () => client.subscribe(`sri/${profile.building}/#`));
@@ -52,6 +46,14 @@ client.on('message', (_topic, payload) => {
   const parsed = ReadingSchema.safeParse(message);
   if (parsed.success) pending.push(parsed.data);
 });
+
+// `pnpm fiware:up` no espera a que el broker acepte peticiones.
+while (!(await brokerAvailable(config.brokerUrl))) {
+  console.log(`[ngsi-ld] esperando al broker en ${config.brokerUrl}…`);
+  await sleep(2000);
+}
+await upsertEntities(config.brokerUrl, staticEntities(profile, metricsByInstallation, ownContext, config.database));
+console.log(`[ngsi-ld] ${profile.building}: edificio, zonas e instalaciones en ${config.brokerUrl}`);
 
 let flushing = false;
 async function flush(): Promise<void> {

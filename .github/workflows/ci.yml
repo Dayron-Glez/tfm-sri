@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Compose válido con todos los perfiles
-        run: docker compose --profile demo --profile edificio --profile zigbee --profile fiware config --quiet
+        run: docker compose --profile demo --profile edificio --profile zigbee --profile fiware --profile red config --quiet
 
       # El perfil zigbee (#203): sin pedirlo no arranca, y su configuración, que lleva la clave de la
       # red, no entra ni en el repositorio ni en la imagen. Se prueba con una configuración inventada.
@@ -167,3 +167,96 @@ jobs:
       - name: Parar y borrar los volúmenes de la prueba
         if: always()
         run: docker compose --profile demo down --volumes
+
+  # La red de demo NGSI-LD (#249, D-127): dos edificios simulados en vivo publican en el mismo
+  # Orion-LD. Se comprueba lo que vería un sistema externo: los dos edificios con su estimación del
+  # SRI, sus equipos con el último valor, que cambia, todo simulado y sin la ocupación; que el visor
+  # (#250) la lee; y que nada llega a sri_real.
+  red:
+    name: Red de demo NGSI-LD
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PGPASSWORD: ci_only
+      BROKER: http://127.0.0.1:1026/ngsi-ld/v1/entities
+      DEVICE_LINK: '<https://raw.githubusercontent.com/smart-data-models/dataModel.Device/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+      KPI_LINK: '<https://raw.githubusercontent.com/smart-data-models/dataModel.KeyPerformanceIndicator/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Imagen del proyecto
+        run: docker compose build api
+
+      - name: La red en marcha
+        run: docker compose --profile red up -d
+
+      - name: Los dos edificios publican su estimación del SRI
+        run: |
+          for attempt in $(seq 60); do
+            curl --silent -G "$BROKER" -d type=KeyPerformanceIndicator -d options=keyValues \
+              -H "Link: $KPI_LINK" -H 'Accept: application/json' > kpis.json || true
+            if [ "$(jq '[.[] | select(.kpiValue != null)] | length' kpis.json 2>/dev/null)" = 2 ]; then break; fi
+            sleep 10
+          done
+          jq -c '.[] | {id, kpiValue, calculationPeriod}' kpis.json
+          jq -e '[.[].id] | sort == ["urn:ngsi-ld:KeyPerformanceIndicator:sim-building-2:sri:sim", "urn:ngsi-ld:KeyPerformanceIndicator:sim-building-3:sri:sim"]' kpis.json
+          jq -e 'all(.[]; .kpiValue > 0)' kpis.json
+
+      - name: Sus equipos, con el último valor, que cambia; todo simulado y sin la ocupación
+        run: |
+          devices() {
+            curl --fail --silent --show-error -G "$BROKER" -d type=Device -d limit=100 \
+              -H "Link: $DEVICE_LINK" -H 'Accept: application/json'
+          }
+          latest() { jq -r '[.[][] | objects | .observedAt? // empty] | max' "$1"; }
+          # Los primeros valores llegan tras el primer envío de cada exportador.
+          for attempt in $(seq 30); do
+            devices > devices-1.json
+            if [ "$(latest devices-1.json)" != null ]; then break; fi
+            sleep 10
+          done
+          jq -e '[.[].id | split(":")[3]] | unique == ["sim-building-2", "sim-building-3"]' devices-1.json
+          jq -e '[.[] | to_entries[] | select(.key | endswith("#origin")) | .value.value] | unique == ["simulated"]' devices-1.json
+          jq -e '[.[] | keys[] | select(endswith("occupancy"))] | length == 0' devices-1.json
+          test "$(latest devices-1.json)" != null
+          sleep 60
+          devices > devices-2.json
+          echo "Último valor: $(latest devices-1.json) → $(latest devices-2.json)"
+          test "$(latest devices-2.json)" \> "$(latest devices-1.json)"
+
+      - name: El visor, un sistema aparte, lee la red
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8090/api/red > red.json
+          jq -c '.buildings[] | {name, estimate: .estimate.value, devices: (.devices | length)}' red.json
+          jq -e '[.buildings[].name] | sort == ["Edificio simulado 2", "Piso simulado de Madrid"]' red.json
+          jq -e 'all(.buildings[]; .simulated and .estimate.value > 0)' red.json
+          curl --fail --silent --show-error http://127.0.0.1:8090/ > visor.html
+          grep -q 'Piso simulado de Madrid' visor.html
+
+      # La página del visor y lo que leyó, como evidencia de cada ejecución.
+      - name: Guardar lo que enseña el visor
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: red-de-demo
+          path: |
+            visor.html
+            red.json
+            kpis.json
+            devices-2.json
+          if-no-files-found: ignore
+
+      - name: Nada llega a sri_real
+        run: |
+          tables=$(docker compose exec -T timescaledb psql -U sri -d sri_real -tAc "SELECT count(*) FROM pg_tables WHERE tablename = 'points'")
+          if [ "$tables" != 0 ]; then
+            test "$(docker compose exec -T timescaledb psql -U sri -d sri_real -tAc 'SELECT count(*) FROM points')" = 0
+          fi
+
+      - name: Registros, si algo ha fallado
+        if: failure()
+        run: docker compose --profile red logs --no-color
+
+      - name: Parar y borrar los volúmenes de la prueba
+        if: always()
+        run: docker compose --profile red down --volumes
