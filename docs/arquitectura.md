@@ -85,8 +85,8 @@ Fuera de la vivienda, el sistema se despliega con `docker-compose.yml` (D-117), 
 | `demo` | `demo-seed` | Genera una vez en `sri_sim` la campaña simulada de `config/demo.yaml` |
 | `edificio` | `ingest`, `automations` | Medir un edificio real (`SRI_BUILDING`), con reinicio automático |
 | `zigbee` | `zigbee2mqtt` | Zigbee2MQTT con el receptor USB (`ZIGBEE_SERIAL`), solo en Linux |
-| `fiware` | `orion-ld`, `orion-mongo` | El broker NGSI-LD, opcional |
-| `red` | `orion-ld`, `orion-mongo`, `red-seed`, `red-visor` y, por edificio, `red-mosquitto-N`, `red-sim-N`, `red-ingest-N`, `red-ngsi-N` | La red de demo NGSI-LD: dos edificios simulados en vivo publican en el mismo broker, y un visor aparte la lee (D-127) |
+| `fiware` | `orion-ld`, `orion-mongo`, `orion-troe` | El broker NGSI-LD, opcional, con su histórico (TRoE, D-128) |
+| `red` | `orion-ld`, `orion-mongo`, `orion-troe`, `red-seed`, `red-visor` y, por edificio, `red-mosquitto-N`, `red-sim-N`, `red-ingest-N`, `red-ngsi-N` | La red de demo NGSI-LD: dos edificios simulados en vivo publican en el mismo broker, y un visor aparte la lee, con la evolución de cada medida (D-127, D-128) |
 
 La configuración (`config/`) se monta de solo lectura: cambiar de edificio no exige reconstruir la imagen. La web y el broker se publican en `127.0.0.1` salvo que se pida otra cosa (`SRI_BIND`), y la base no publica ningún puerto. En Linux, Zigbee2MQTT corre en el perfil `zigbee`, con su configuración en `infra/zigbee2mqtt/data/`: esa carpeta lleva la clave de la red, así que no entra ni en el repositorio ni en la imagen. En Windows y macOS corre fuera de Docker, porque allí Docker no puede usar el receptor USB, y se conecta al broker por su puerto publicado.
 

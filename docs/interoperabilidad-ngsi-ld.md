@@ -56,7 +56,7 @@ Los convenios de signo y de las métricas 0/1 son los canónicos (`packages/shar
 
 ## 2. Por qué es opcional y cómo se activa
 
-**Por qué opcional (D-48, D-49).** Un context broker guarda el **estado actual** de las entidades; el histórico necesita más piezas (Mintaka + TimescaleDB). La evaluación del SRI se hace con series temporales en el motor propio, así que el broker no aporta nada a la inferencia y pasar todos los datos por él multiplicaría las piezas que deben aguantar la campaña. Lo que sí aporta es **interoperabilidad**: un estándar abierto de ETSI, encaje con los espacios de datos de energía (FIWARE está en la arquitectura de referencia de Enershare) y que un cliente con una plataforma FIWARE reciba los resultados sin cambiar su sistema.
+**Por qué opcional (D-48, D-49).** Un context broker guarda el **estado actual** de las entidades; el histórico necesita más piezas (en el Compose de despliegue, una TimescaleDB propia del broker con TRoE, D-128). La evaluación del SRI se hace con series temporales en el motor propio, así que el broker no aporta nada a la inferencia y pasar todos los datos por él multiplicaría las piezas que deben aguantar la campaña. Lo que sí aporta es **interoperabilidad**: un estándar abierto de ETSI, encaje con los espacios de datos de energía (FIWARE está en la arquitectura de referencia de Enershare) y que un cliente con una plataforma FIWARE reciba los resultados sin cambiar su sistema.
 
 **Garantías:**
 - El motor y el almacenamiento no leen nunca del broker. El exportador es una salida más, como la web.
@@ -73,7 +73,7 @@ Los convenios de signo y de las métricas 0/1 son los canónicos (`packages/shar
 
 | Extensión | Qué hace falta |
 |---|---|
-| **Histórico en el broker (API temporal)** | Añadir Mintaka y su TimescaleDB al perfil y activar en Orion-LD la escritura temporal (TRoE). Las medidas pasarían a `DeviceMeasurement` (una por lectura) o a la API temporal de cada `Device` |
+| **Histórico en el broker (API temporal)** | Hecho en el Compose de despliegue (D-128): Orion-LD guarda cada cambio con TRoE en `orion-troe` y sirve `/ngsi-ld/v1/temporal/entities` (apartado 6). Falta en el perfil `fiware` de desarrollo, y una política de retención para una red real |
 | **Otros brokers NGSI-LD** | Scorpio y Stellio implementan el mismo estándar: basta con cambiar la URL del broker en la configuración del exportador. El perfil podría tener un servicio por broker |
 | **Entrada desde FIWARE** | Un adaptador de lectura (`connectors`, contrato `Connector`) que se suscriba a entidades de un broker existente (`POST /ngsi-ld/v1/subscriptions`) y emita lecturas canónicas, para evaluar edificios que ya publican en NGSI-LD. Sería una fuente más del collector: el motor seguiría leyendo solo del collector |
 | **Espacios de datos de energía** | Conectar la salida del broker a un conector de espacio de datos (p. ej. el de Enershare) para compartir la estimación con terceros autorizados |
@@ -182,7 +182,7 @@ El apartado 5 enseña un edificio. La red de demo enseña para qué sirve el est
 | `red-seed` | Rellena en `sri_sim` los últimos 7 días de cada edificio, para que tengan estimación del SRI desde el principio |
 | Por edificio: `red-mosquitto-N`, `red-sim-N`, `red-ingest-N` | Su sistema: el simulador habla los protocolos nativos y la ingesta los traduce al modelo canónico y los guarda en `sri_sim` |
 | Por edificio: `red-ngsi-N` | Su exportador, con su fichero en `config/ngsi-ld/red/`: publica su edificio en el broker común |
-| `orion-ld`, `orion-mongo` | El broker común |
+| `orion-ld`, `orion-mongo`, `orion-troe` | El broker común y su histórico (TRoE, D-128) |
 | `red-visor` | El sistema aparte que lee la red |
 
 Los edificios son `sim-building-2` (Sevilla) y `sim-building-3` (un piso en Madrid). La vivienda no entra: sus datos de ahora caerían en el periodo de la campaña simulada de la demo.
@@ -201,24 +201,35 @@ curl -s -G http://127.0.0.1:1026/ngsi-ld/v1/entities -d type=Device -d limit=100
 
 Todo sale `simulated` (la red escribe en `sri_sim`, #248), las estimaciones son las entidades `…:sri:sim` y la ocupación no sale.
 
-**El visor** (`packages/ngsi-ld-viewer`, <http://127.0.0.1:8090>) hace esas tres consultas (`Building`, `Device` y `KeyPerformanceIndicator`) y enseña cada edificio con su estimación del SRI y el último valor de sus equipos. En `/api/red` da lo mismo en JSON.
+**El histórico** (#254, D-128). Orion-LD guarda cada cambio en su propia base (`orion-troe`) y lo sirve con la API temporal NGSI-LD. Por ejemplo, los valores de los equipos de la última hora:
+
+```bash
+curl -s -G http://127.0.0.1:1026/ngsi-ld/v1/temporal/entities -d type=Device \
+  -d timerel=after -d timeAt=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ) \
+  -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.Device/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+```
+
+Cada atributo llega como la lista de sus valores, cada uno con su `observedAt`. El histórico empieza cuando arranca el broker: la semilla de 7 días va a `sri_sim`, no al broker.
+
+**El visor** (`packages/ngsi-ld-viewer`, <http://127.0.0.1:8090>) hace esas tres consultas (`Building`, `Device` y `KeyPerformanceIndicator`) y enseña cada edificio con su estimación del SRI y el último valor de sus equipos. Con la consulta temporal dibuja además, bajo cada valor, su evolución de las últimas horas (`HISTORY_HOURS`, 6 por defecto); si la API temporal no responde, lo dice y sigue con el último valor. En `/api/red` da lo mismo en JSON.
 - No declara ni importa ningún paquete del sistema; un test lo comprueba. Lo que sabe lo saca del broker: los Smart Data Models por su contexto, y los atributos propios (`origin`, `installationType`, `refZone`…) por su nombre corto, porque sin el contexto propio llegan con su IRI completo.
 - Es la prueba de que la interoperabilidad no depende de conocer el sistema.
 
 **Lo que haría falta para una red real.**
 - Un broker accesible y protegido, con HTTPS y control de acceso (en FIWARE, Keycloak y un proxy de permisos). El de la demo solo escucha en `127.0.0.1` y no pide credenciales.
 - Ids únicos entre organizaciones: un prefijo por organización, o un *tenant* NGSI-LD para cada una.
-- El histórico (Mintaka y TimescaleDB, apartado 3): el broker guarda solo el último valor.
+- Una política de retención del histórico del broker: `orion-troe` crece mientras la red esté en marcha.
 - Publicar el `@context` propio en una URL estable, para que los clientes reciban nombres cortos.
 
-La CI levanta la red en cada cambio y comprueba lo que vería un sistema externo: los dos edificios con su estimación, sus equipos con el último valor, que cambia, todo simulado y sin la ocupación. Comprueba también que el visor los lee y que nada llega a `sri_real`.
+La CI levanta la red en cada cambio y comprueba lo que vería un sistema externo: los dos edificios con su estimación, sus equipos con el último valor, que cambia, todo simulado y sin la ocupación, y la API temporal con varios valores de un equipo. Comprueba también que el visor los lee y dibuja su evolución, y que nada llega a `sri_real`.
 
 ## Fuentes
 
 - FIWARE, catálogo de componentes: <https://github.com/FIWARE/Catalogue>
 - FIWARE Academy, Orion-LD: <https://fiware-academy.readthedocs.io/en/latest/core/orion-ld.html>
-- FIWARE, tutorial NGSI-LD de series temporales (Mintaka): <https://ngsi-ld-tutorials.readthedocs.io/en/latest/time-series-data.html>
-- FIWARE, imagen de Mintaka: <https://hub.docker.com/r/fiware/mintaka/>
+- FIWARE, tutorial NGSI-LD de series temporales: <https://ngsi-ld-tutorials.readthedocs.io/en/latest/time-series-data.html>
+- Orion-LD, TRoE y la API temporal: <https://github.com/FIWARE/context.Orion-LD/blob/develop/doc/manuals-ld/troe.md>
+- Mintaka, archivado en mayo de 2026: <https://github.com/FIWARE/mintaka>
 - FIWARE, tutoriales NGSI-LD (versiones de Orion-LD y MongoDB usadas en el perfil): <https://github.com/FIWARE/tutorials.Getting-Started/tree/NGSI-LD>
 - FIWARE, proyecto Enershare: <https://www.fiware.org/project/enershare.html>
 - Smart Data Models: <https://smartdatamodels.org> y los repositorios enlazados en el apartado 1

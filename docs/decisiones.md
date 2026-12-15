@@ -2264,6 +2264,26 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - **La página se hace en el servidor y se recarga sola cada 10 s,** sin JavaScript en el navegador. Los textos que llegan del broker se escapan siempre.
 - El exportador publica también el nombre legible del edificio (`name` de `Building`, D-108), para que el visor no tenga que enseñar el id.
 
+### D-128 · El histórico del broker NGSI-LD con TRoE y la API temporal del propio Orion-LD, sin Mintaka
+
+**Contexto.** 15/12/2026, issue #254. El visor de la red (D-127) solo enseñaba el último valor, porque Orion-LD guarda solo el estado actual. Para dibujar la evolución hace falta un histórico. La D-49 lo dejaba como ampliación: «API temporal con Mintaka» (PLAN §14). Al prepararlo se vio que Mintaka está archivado desde mayo de 2026 y que su tabla de compatibilidad no da por buena con Orion-LD 1.12.0 la versión que usan los tutoriales (0.6.18). En cambio, Orion-LD 1.12.0 ya sirve la API temporal NGSI-LD (`/ngsi-ld/v1/temporal/entities`) cuando TRoE está activo.
+
+**Decisión.**
+- **Orion-LD de los perfiles `fiware` y `red` guarda el histórico (TRoE)** en `orion-troe`, una TimescaleDB+PostGIS propia del broker (la versión de los tutoriales de FIWARE), aparte de la del SRI y sin puerto publicado. El propio Orion-LD sirve la API temporal; no hay Mintaka.
+- **El visor lee la evolución solo de la API temporal NGSI-LD:** los `Device` de las últimas horas (`HISTORY_HOURS`, 6 por defecto), por su `observedAt`. Bajo cada valor dibuja una línea en escalones, porque cada valor vale hasta que llega el siguiente, que es como informan los equipos. Es un SVG hecho en el servidor y sin librerías, con el mismo eje de tiempo en toda la página. Como mucho deja cuatro vértices por columna de píxeles, para que la página no pese y un pico breve no desaparezca.
+- **Si la API temporal falla, el visor lo dice y sigue con el último valor.**
+
+**Motivo.** La API temporal es la parte del estándar que cubre el histórico. Que el visor la use mantiene la prueba de la D-127: otro sistema obtiene también la evolución sin conocer el SRI. Se descartaron tres alternativas:
+- **Grafana:** su consulta SQL a las tablas de TRoE se salta el estándar y añade un servidor de paneles.
+- **Que el visor acumule los valores:** el histórico se perdería al reiniciar y no demostraría nada del estándar.
+- **Mintaka:** es una pieza archivada y sin versión compatible declarada.
+
+**Consecuencias.**
+- El histórico del broker empieza cuando arranca el broker: la semilla de 7 días va a `sri_sim`, no al broker, así que las líneas crecen en vivo desde ese momento.
+- `orion-troe` crece sin límite mientras la red esté en marcha. Para una red real haría falta una política de retención.
+- TRoE es experimental en Orion-LD. La CI comprueba en cada cambio que la API temporal devuelve varios valores de un equipo y que el visor los dibuja.
+- El SRI no lee nunca de `orion-troe` ni del broker (D-48).
+
 ---
 
 ## Pendiente de verificar
