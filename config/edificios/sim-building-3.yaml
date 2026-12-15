@@ -1,0 +1,89 @@
+# Tercer edificio, solo simulado: un piso en Madrid para la red de demo NGSI-LD
+# (#249, D-127). Con sim-building-2 publica en el mismo broker, como lo haría una
+# red de edificios con el sistema. Es residencial, como todos los perfiles: el
+# sistema solo usa las ponderaciones residenciales. Se incorpora solo con este
+# perfil, sin tocar el motor. No tiene equipos Modbus ni HTTP propios: en vivo,
+# el simulador solo habla Zigbee2MQTT, y la meteorología es la real (Open-Meteo).
+building: sim-building-3
+name: Piso simulado de Madrid # legible, para la web (D-108)
+timezone: Europe/Madrid
+location: { lat: 40.42, lon: -3.7 }
+
+zones:
+  - { id: living_room, kind: interior, floor: 4, use: living }
+  - { id: bedroom, kind: interior, floor: 4, use: bedroom }
+  - { id: kitchen, kind: interior, floor: 4, use: kitchen }
+  - { id: exterior, kind: exterior }
+
+# Los ids de los dispositivos llevan el prefijo flat_: no se repiten con los de
+# otros perfiles, aunque cada edificio de la red tiene su propio Mosquitto.
+installations:
+  # ── Calefacción: un radiador eléctrico por estancia, con su enchufe medido ──
+  - id: living_room_heater
+    name: Radiador del salón
+    type: heating_emitter
+    zone: living_room
+    serves: [living_room]
+    origin: simulated
+    ratedPower: 2000
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: flat_living_room_heater, model: S60ZBTPF }]
+
+  - id: bedroom_heater
+    name: Radiador del dormitorio
+    type: heating_emitter
+    zone: bedroom
+    serves: [bedroom]
+    origin: simulated
+    ratedPower: 1000
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: flat_bedroom_heater, model: S60ZBTPF }]
+
+  # ── Sensores ─────────────────────────────────────────────────────────────
+  - id: living_room_environment
+    type: environment_sensor
+    zone: living_room
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices:
+        - { id: flat_living_room_climate, model: SNZB-02D }
+        - { id: flat_living_room_window, model: SNZB-04P }
+        - { id: flat_living_room_presence, model: SNZB-03P }
+
+  - id: bedroom_environment
+    type: environment_sensor
+    zone: bedroom
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices:
+        - { id: flat_bedroom_climate, model: SNZB-02D }
+        - { id: flat_bedroom_window, model: SNZB-04P }
+
+  - id: kitchen_environment
+    type: environment_sensor
+    zone: kitchen
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: flat_kitchen_climate, model: SNZB-02D }]
+
+  # ── Iluminación ──────────────────────────────────────────────────────────
+  - id: living_room_light
+    type: lighting_circuit
+    zone: living_room
+    origin: simulated
+    connector: mqtt-z2m
+    source:
+      devices: [{ id: flat_living_room_lamp, model: hue-white }]
+
+  # ── Exterior ─────────────────────────────────────────────────────────────
+  - id: weather
+    type: weather_service
+    zone: exterior
+    origin: simulated
+    connector: http-poll
+    source: { provider: open-meteo, every: 15m, vars: [temperature_2m, shortwave_radiation] }
