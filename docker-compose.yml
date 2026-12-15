@@ -23,7 +23,8 @@
 #   red       la red de demo NGSI-LD (#249, D-127): dos edificios simulados en
 #             vivo, cada uno con su sistema, publican en el mismo Orion-LD. Solo
 #             escribe en sri_sim y no toca la vivienda ni la campaña de la demo.
-#             El broker queda en http://127.0.0.1:1026 (ORION_LD_PORT)
+#             El broker queda en http://127.0.0.1:1026 (ORION_LD_PORT) y el visor,
+#             un sistema aparte que lo lee, en http://127.0.0.1:8090 (VISOR_PORT)
 
 # Otro nombre que el de desarrollo (tfm-sri): nunca reutiliza ni borra el
 # volumen de la campaña.
@@ -316,6 +317,24 @@ services:
       orion-ld:
         condition: service_started
       red-mosquitto-3:
+        condition: service_started
+
+  # El visor de la red (#250): un sistema aparte que solo lee el broker. Con la
+  # misma imagen por comodidad, pero sin la configuración ni la base del sistema.
+  red-visor:
+    image: ${SRI_IMAGE:-sri:local}
+    build: .
+    profiles: [red]
+    restart: 'no'
+    command: ['node', 'packages/ngsi-ld-viewer/src/server.ts']
+    environment:
+      BROKER_URL: http://orion-ld:1026
+      HOST: 0.0.0.0
+      PORT: '8090'
+    ports:
+      - '${SRI_BIND:-127.0.0.1}:${VISOR_PORT:-8090}:8090'
+    depends_on:
+      orion-ld:
         condition: service_started
 
 volumes:
