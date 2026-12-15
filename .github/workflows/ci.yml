@@ -170,8 +170,8 @@ jobs:
 
   # La red de demo NGSI-LD (#249, D-127): dos edificios simulados en vivo publican en el mismo
   # Orion-LD. Se comprueba lo que vería un sistema externo: los dos edificios con su estimación del
-  # SRI, sus equipos con el último valor, que cambia, todo simulado y sin la ocupación; y que nada
-  # llega a sri_real.
+  # SRI, sus equipos con el último valor, que cambia, todo simulado y sin la ocupación; que el visor
+  # (#250) la lee; y que nada llega a sri_real.
   red:
     name: Red de demo NGSI-LD
     runs-on: ubuntu-latest
@@ -218,6 +218,14 @@ jobs:
           devices > devices-2.json
           echo "Último valor: $(latest devices-1.json) → $(latest devices-2.json)"
           test "$(latest devices-2.json)" \> "$(latest devices-1.json)"
+
+      - name: El visor, un sistema aparte, lee la red
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8090/api/red > red.json
+          jq -c '.buildings[] | {name, estimate: .estimate.value, devices: (.devices | length)}' red.json
+          jq -e '[.buildings[].name] | sort == ["Edificio simulado 2", "Piso simulado de Madrid"]' red.json
+          jq -e 'all(.buildings[]; .simulated and .estimate.value > 0)' red.json
+          curl --fail --silent --show-error http://127.0.0.1:8090/ | grep -q 'Piso simulado de Madrid'
 
       - name: Nada llega a sri_real
         run: |
