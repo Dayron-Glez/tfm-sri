@@ -171,6 +171,48 @@ Es la **estimación del SRI** de esos 7 días (D-47), no un certificado; `estima
 
 **Lo que enseñó la prueba.** El `@context` propio declaraba `refBuilding`, `refZone` y `servedZones` con `"@type": "@id"`, y Orion-LD rechazaba esas entidades (`BadRequestData`) dentro de un `207` que parecía un éxito. Se quitó el `@type` (en NGSI-LD el tipo lo da la propia `Relationship`) y el exportador trata un `207` con errores como un fallo.
 
+## 6. La red de demo y su visor (#249, #250, D-127)
+
+El apartado 5 enseña un edificio. La red de demo enseña para qué sirve el estándar: varios edificios, cada uno con su sistema, publican en el mismo broker, y un sistema que no sabe nada de ellos los lee todos.
+
+**Cómo se monta.** `docker compose --profile red up -d` (perfil `red` del Compose de despliegue; los pasos, en el [manual de despliegue](despliegue.md#21-red-de-demo-ngsi-ld-opcional)):
+
+| Pieza | Qué hace |
+|---|---|
+| `red-seed` | Rellena en `sri_sim` los últimos 7 días de cada edificio, para que tengan estimación del SRI desde el principio |
+| Por edificio: `red-mosquitto-N`, `red-sim-N`, `red-ingest-N` | Su sistema: el simulador habla los protocolos nativos y la ingesta los traduce al modelo canónico y los guarda en `sri_sim` |
+| Por edificio: `red-ngsi-N` | Su exportador, con su fichero en `config/ngsi-ld/red/`: publica su edificio en el broker común |
+| `orion-ld`, `orion-mongo` | El broker común |
+| `red-visor` | El sistema aparte que lee la red |
+
+Los edificios son `sim-building-2` (Sevilla) y `sim-building-3` (un piso en Madrid). La vivienda no entra: sus datos de ahora caerían en el periodo de la campaña simulada de la demo.
+
+**Lo que ve un sistema externo.** Las entidades de cada edificio llevan su id delante (`urn:ngsi-ld:Device:sim-building-3:living_room_environment`), así que conviven en el broker sin pisarse. Una consulta por tipo trae las de toda la red:
+
+```bash
+# Los edificios
+curl -s -G http://127.0.0.1:1026/ngsi-ld/v1/entities -d type=Building -d options=keyValues \
+  -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.Building/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+
+# Sus equipos, con el último valor de cada métrica
+curl -s -G http://127.0.0.1:1026/ngsi-ld/v1/entities -d type=Device -d limit=1000 \
+  -H 'Link: <https://raw.githubusercontent.com/smart-data-models/dataModel.Device/master/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+```
+
+Todo sale `simulated` (la red escribe en `sri_sim`, #248), las estimaciones son las entidades `…:sri:sim` y la ocupación no sale.
+
+**El visor** (`packages/ngsi-ld-viewer`, <http://127.0.0.1:8090>) hace esas tres consultas (`Building`, `Device` y `KeyPerformanceIndicator`) y enseña cada edificio con su estimación del SRI y el último valor de sus equipos. En `/api/red` da lo mismo en JSON.
+- No declara ni importa ningún paquete del sistema; un test lo comprueba. Lo que sabe lo saca del broker: los Smart Data Models por su contexto, y los atributos propios (`origin`, `installationType`, `refZone`…) por su nombre corto, porque sin el contexto propio llegan con su IRI completo.
+- Es la prueba de que la interoperabilidad no depende de conocer el sistema.
+
+**Lo que haría falta para una red real.**
+- Un broker accesible y protegido, con HTTPS y control de acceso (en FIWARE, Keycloak y un proxy de permisos). El de la demo solo escucha en `127.0.0.1` y no pide credenciales.
+- Ids únicos entre organizaciones: un prefijo por organización, o un *tenant* NGSI-LD para cada una.
+- El histórico (Mintaka y TimescaleDB, apartado 3): el broker guarda solo el último valor.
+- Publicar el `@context` propio en una URL estable, para que los clientes reciban nombres cortos.
+
+La CI levanta la red en cada cambio y comprueba lo que vería un sistema externo: los dos edificios con su estimación, sus equipos con el último valor, que cambia, todo simulado y sin la ocupación. Comprueba también que el visor los lee y que nada llega a `sri_real`.
+
 ## Fuentes
 
 - FIWARE, catálogo de componentes: <https://github.com/FIWARE/Catalogue>
