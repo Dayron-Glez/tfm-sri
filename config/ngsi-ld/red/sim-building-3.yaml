@@ -1,0 +1,21 @@
+# Exportador de sim-building-3 en la red de demo NGSI-LD (perfil `red` del
+# Compose, #249, D-127). Cada edificio de la red tiene su propio sistema (su
+# Mosquitto, su ingesta y su exportador) y todos publican en el mismo broker.
+# Las direcciones son las de los servicios del Compose. Lo usa el servicio
+# red-ngsi-3 con NGSI_LD_CONFIG; la del exportador de la vivienda sigue en
+# config/ngsi-ld/exportador.yaml, desactivada.
+enabled: true
+
+building: sim-building-3
+# La red de demo es simulada: todo sale de sri_sim y se publica como simulado.
+database: sri_sim
+
+brokerUrl: http://orion-ld:1026
+mqttUrl: mqtt://red-mosquitto-3:1883
+apiUrl: http://api:3001
+
+flushSeconds: 10
+estimateEverySeconds: 900
+
+# Privacidad (D-25): la ocupación no sale nunca, tampoco en la demo.
+excludedMetrics: [occupancy]
