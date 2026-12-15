@@ -20,6 +20,10 @@
 #             Windows y macOS Docker no puede usar el USB: Zigbee2MQTT se instala
 #             aparte y se conecta al broker por el puerto publicado.
 #   fiware    Orion-LD y su MongoDB, como en desarrollo (D-49)
+#   red       la red de demo NGSI-LD (#249, D-127): dos edificios simulados en
+#             vivo, cada uno con su sistema, publican en el mismo Orion-LD. Solo
+#             escribe en sri_sim y no toca la vivienda ni la campaña de la demo.
+#             El broker queda en http://127.0.0.1:1026 (ORION_LD_PORT)
 
 # Otro nombre que el de desarrollo (tfm-sri): nunca reutiliza ni borra el
 # volumen de la campaña.
@@ -38,6 +42,12 @@ x-sri: &sri
   # La configuración del edificio, de solo lectura: cambiarla no exige reconstruir la imagen.
   volumes:
     - ./config:/app/config:ro
+
+# Las piezas de la red de demo: la misma imagen, en el perfil red y sin reinicio.
+x-red: &red
+  <<: *sri
+  profiles: [red]
+  restart: 'no'
 
 services:
   mosquitto:
@@ -152,11 +162,11 @@ services:
     volumes:
       - ./infra/zigbee2mqtt/data:/app/data
 
-  # ── Perfil fiware (opcional, D-49) ───────────────────────────────────────────
+  # ── Perfiles fiware (opcional, D-49) y red ───────────────────────────────────
   # Sin «restart»: es una pieza de demostración.
   orion-ld:
     image: quay.io/fiware/orion-ld:1.12.0
-    profiles: [fiware]
+    profiles: [fiware, red]
     depends_on: [orion-mongo]
     command: -dbhost orion-mongo -logLevel WARN -mongocOnly
     ports:
@@ -164,9 +174,149 @@ services:
 
   orion-mongo:
     image: mongo:6.0.28
-    profiles: [fiware]
+    profiles: [fiware, red]
     volumes:
       - orion-mongo-data:/data/db
+
+  # ── Perfil red (#249, D-127) ─────────────────────────────────────────────────
+  # Una red de demo: dos edificios simulados, cada uno con su sistema (su
+  # Mosquitto, el simulador en vivo en sus protocolos nativos, la ingesta en
+  # sri_sim y su exportador), publican en el mismo Orion-LD, como lo haría una red
+  # de edificios. Cada uno tiene su Mosquitto porque en una red real cada sitio
+  # tiene el suyo, y así los topics nativos de uno nunca llegan al otro. Sin
+  # «restart», como el broker: es una demostración. La vivienda no entra: sus
+  # datos de ahora caerían en el periodo de la campaña simulada de la demo.
+
+  # Los últimos 7 días de cada edificio en sri_sim, para que tengan estimación
+  # del SRI desde el principio; las medidas repetidas se ignoran.
+  red-seed:
+    <<: *red
+    command:
+      - sh
+      - -c
+      - >-
+        node packages/collector/src/backfill.ts --building sim-building-2 --scenario building2 --days 7 --step-seconds 30 &&
+        node packages/collector/src/backfill.ts --building sim-building-3 --scenario smart_house --days 7 --step-seconds 30
+    environment:
+      <<: *sri-environment
+      PGDATABASE: sri_sim
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+  red-mosquitto-2:
+    image: eclipse-mosquitto:2.1.2-alpine
+    profiles: [red]
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  red-sim-2:
+    <<: *red
+    command:
+      - node
+      - packages/simulator/src/cli.ts
+      - --building
+      - sim-building-2
+      - --scenario
+      - building2
+      - --mqtt
+      - mqtt://red-mosquitto-2:1883
+      - --modbus-host
+      - 0.0.0.0
+    depends_on:
+      red-mosquitto-2:
+        condition: service_started
+
+  red-ingest-2:
+    <<: *red
+    command:
+      - node
+      - packages/collector/src/ingest.ts
+      - --building
+      - sim-building-2
+      - --mqtt
+      - mqtt://red-mosquitto-2:1883
+      - --modbus-host
+      - red-sim-2
+    environment:
+      <<: *sri-environment
+      PGDATABASE: sri_sim
+    depends_on:
+      red-seed:
+        condition: service_completed_successfully
+      red-sim-2:
+        condition: service_started
+
+  red-ngsi-2:
+    <<: *red
+    command: ['node', 'packages/ngsi-ld-export/src/main.ts']
+    environment:
+      <<: *sri-environment
+      NGSI_LD_CONFIG: /app/config/ngsi-ld/red/sim-building-2.yaml
+    depends_on:
+      red-seed:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+      orion-ld:
+        condition: service_started
+      red-mosquitto-2:
+        condition: service_started
+
+  red-mosquitto-3:
+    image: eclipse-mosquitto:2.1.2-alpine
+    profiles: [red]
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  red-sim-3:
+    <<: *red
+    command:
+      - node
+      - packages/simulator/src/cli.ts
+      - --building
+      - sim-building-3
+      - --scenario
+      - smart_house
+      - --mqtt
+      - mqtt://red-mosquitto-3:1883
+    depends_on:
+      red-mosquitto-3:
+        condition: service_started
+
+  red-ingest-3:
+    <<: *red
+    command:
+      - node
+      - packages/collector/src/ingest.ts
+      - --building
+      - sim-building-3
+      - --mqtt
+      - mqtt://red-mosquitto-3:1883
+    environment:
+      <<: *sri-environment
+      PGDATABASE: sri_sim
+    depends_on:
+      red-seed:
+        condition: service_completed_successfully
+      red-sim-3:
+        condition: service_started
+
+  red-ngsi-3:
+    <<: *red
+    command: ['node', 'packages/ngsi-ld-export/src/main.ts']
+    environment:
+      <<: *sri-environment
+      NGSI_LD_CONFIG: /app/config/ngsi-ld/red/sim-building-3.yaml
+    depends_on:
+      red-seed:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+      orion-ld:
+        condition: service_started
+      red-mosquitto-3:
+        condition: service_started
 
 volumes:
   mosquitto-data:
