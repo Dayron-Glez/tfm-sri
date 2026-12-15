@@ -63,6 +63,8 @@ export function staticEntities(
       '@context': [BUILDING_CONTEXT, ownContext],
       // Cualquier perfil: el sistema solo usa las ponderaciones residenciales.
       category: property(['residential']),
+      // El nombre legible del perfil (D-108), para que un lector no tenga que enseñar el id.
+      ...(profile.name === undefined ? {} : { name: property(profile.name) }),
       // La ubicación aproximada del perfil; nunca la dirección exacta (D-25).
       location: {
         type: 'GeoProperty',
