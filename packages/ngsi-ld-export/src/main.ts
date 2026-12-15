@@ -36,7 +36,7 @@ while (!(await brokerAvailable(config.brokerUrl))) {
   console.log(`[ngsi-ld] esperando al broker en ${config.brokerUrl}…`);
   await sleep(2000);
 }
-await upsertEntities(config.brokerUrl, staticEntities(profile, metricsByInstallation, ownContext));
+await upsertEntities(config.brokerUrl, staticEntities(profile, metricsByInstallation, ownContext, config.database));
 console.log(`[ngsi-ld] ${profile.building}: edificio, zonas e instalaciones en ${config.brokerUrl}`);
 
 let pending: Reading[] = [];
