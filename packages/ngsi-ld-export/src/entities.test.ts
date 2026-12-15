@@ -40,6 +40,26 @@ describe('configuración del exportador', () => {
   });
 });
 
+describe('configuración de la red de demo (#249)', () => {
+  const configs = ['sim-building-2', 'sim-building-3'].map((building) => ({
+    building,
+    config: loadExporterConfig(join(CONFIG_DIR, 'ngsi-ld', 'red', `${building}.yaml`)),
+  }));
+
+  it('cada edificio tiene su exportador activado, de sri_sim y sin la ocupación', () => {
+    for (const { building, config } of configs) {
+      expect(config).toMatchObject({ enabled: true, building, database: 'sri_sim' });
+      expect(config.excludedMetrics).toContain('occupancy');
+      expect(() => loadProfile(config.building)).not.toThrow();
+    }
+  });
+
+  it('todos publican en el mismo broker, cada uno desde su propio Mosquitto', () => {
+    expect(new Set(configs.map(({ config }) => config.brokerUrl)).size).toBe(1);
+    expect(new Set(configs.map(({ config }) => config.mqttUrl)).size).toBe(configs.length);
+  });
+});
+
 describe('entidades NGSI-LD', () => {
   it('el edificio, sus zonas y sus instalaciones, con origin y la ubicación aproximada', () => {
     const entities = staticEntities(profile, new Map([['inverter', ['pv_power', 'grid_power']]]), context);
