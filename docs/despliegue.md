@@ -79,7 +79,7 @@ Enseña la interoperabilidad (D-49, D-127). Dos edificios simulados, el edificio
 
    Primero `red-seed` rellena en `sri_sim` los últimos 7 días de cada edificio, en menos de un minuto. Después arrancan los simuladores, que hablan los protocolos nativos (Zigbee2MQTT y Modbus TCP), las ingestas y los exportadores.
 
-2. **Abrir el visor** en <http://127.0.0.1:8090> (`VISOR_PORT`). Cada edificio sale con su estimación del SRI de esos 7 días y el último valor de cada equipo, que cambia cada pocos segundos. La página se recarga sola. Todo lleva la marca «Simulado», y la ocupación no sale de ningún edificio.
+2. **Abrir el visor** en <http://127.0.0.1:8090> (`VISOR_PORT`). Cada edificio sale con su estimación del SRI de esos 7 días y el último valor de cada equipo. Los valores llegan como en un edificio real: los del inversor, la batería y el cargador del edificio 2, cada 30 s; los de los sensores y enchufes Zigbee, cuando cambian. La página se recarga sola. Todo lleva la marca «Simulado», y la ocupación no sale de ningún edificio.
 
 3. **Consultar el broker directamente**, como lo haría cualquier otro sistema NGSI-LD. Por ejemplo, las estimaciones del SRI de toda la red:
 
