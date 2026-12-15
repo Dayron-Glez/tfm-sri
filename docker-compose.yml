@@ -19,7 +19,7 @@
 #   zigbee    Zigbee2MQTT con el receptor en ZIGBEE_SERIAL, solo en Linux. En
 #             Windows y macOS Docker no puede usar el USB: Zigbee2MQTT se instala
 #             aparte y se conecta al broker por el puerto publicado.
-#   fiware    Orion-LD y su MongoDB, como en desarrollo (D-49)
+#   fiware    Orion-LD y su MongoDB, como en desarrollo (D-49), y su histórico (TRoE)
 #   red       la red de demo NGSI-LD (#249, D-127): dos edificios simulados en
 #             vivo, cada uno con su sistema, publican en el mismo Orion-LD. Solo
 #             escribe en sri_sim y no toca la vivienda ni la campaña de la demo.
@@ -164,12 +164,23 @@ services:
       - ./infra/zigbee2mqtt/data:/app/data
 
   # ── Perfiles fiware (opcional, D-49) y red ───────────────────────────────────
-  # Sin «restart»: es una pieza de demostración.
+  # Sin «restart»: es una pieza de demostración. Con TRoE (#254), Orion-LD guarda
+  # cada cambio en orion-troe y sirve la API temporal NGSI-LD
+  # (/ngsi-ld/v1/temporal/entities) él mismo, sin Mintaka (archivado).
   orion-ld:
     image: quay.io/fiware/orion-ld:1.12.0
     profiles: [fiware, red]
-    depends_on: [orion-mongo]
+    depends_on:
+      orion-mongo:
+        condition: service_started
+      orion-troe:
+        condition: service_healthy
     command: -dbhost orion-mongo -logLevel WARN -mongocOnly
+    environment:
+      ORIONLD_TROE: 'TRUE'
+      ORIONLD_TROE_HOST: orion-troe
+      ORIONLD_TROE_USER: orion
+      ORIONLD_TROE_PWD: orion
     ports:
       - '${SRI_BIND:-127.0.0.1}:${ORION_LD_PORT:-1026}:1026'
 
@@ -178,6 +189,24 @@ services:
     profiles: [fiware, red]
     volumes:
       - orion-mongo-data:/data/db
+
+  # El histórico del broker: una base propia de Orion-LD, aparte de la del SRI,
+  # que nunca lee de ella (D-48). La versión es la de los tutoriales de FIWARE.
+  # Sin puerto publicado: solo la alcanza Orion-LD por la red interna, así que la
+  # contraseña fija no expone nada.
+  orion-troe:
+    image: timescale/timescaledb-postgis:1.7.5-pg12
+    profiles: [fiware, red]
+    environment:
+      POSTGRES_USER: orion
+      POSTGRES_PASSWORD: orion
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'orion']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - orion-troe-data:/var/lib/postgresql/data
 
   # ── Perfil red (#249, D-127) ─────────────────────────────────────────────────
   # Una red de demo: dos edificios simulados, cada uno con su sistema (su
@@ -357,3 +386,4 @@ volumes:
   mosquitto-data:
   timescaledb-data:
   orion-mongo-data:
+  orion-troe-data:
