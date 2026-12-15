@@ -2258,6 +2258,12 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - La bomba de calor del edificio 2 habla HTTP y en vivo el simulador no la sirve (principio 4 de la arquitectura): en la red sale sin valores recientes. Su historia de la semilla sí cuenta para la estimación.
 - Nada del núcleo cambia: el motor y el almacenamiento siguen sin leer del broker (D-48).
 
+**Concreción (#250, 15/12/2026): el visor de la red.** Un paquete aparte, `packages/ngsi-ld-viewer`, lee la red del broker y la enseña en <http://127.0.0.1:8090> (servicio `red-visor`).
+- **Es un sistema aparte:** no declara ni importa ningún paquete `@sri/*`, y un test lo comprueba. Solo hace consultas NGSI-LD por tipo, con el contexto de cada Smart Data Model en `Link`, y lee los atributos propios por su nombre corto.
+- **Usa la misma imagen del proyecto por comodidad,** pero sin la configuración ni las credenciales de la base. Otra imagen solo para él serían más piezas sin ganar independencia: lo que cuenta es lo que lee.
+- **La página se hace en el servidor y se recarga sola cada 10 s,** sin JavaScript en el navegador. Los textos que llegan del broker se escapan siempre.
+- El exportador publica también el nombre legible del edificio (`name` de `Building`, D-108), para que el visor no tenga que enseñar el id.
+
 ---
 
 ## Pendiente de verificar

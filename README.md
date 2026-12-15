@@ -42,6 +42,7 @@ Qué se puede levantar depende de la fase en la que esté el desarrollo (`PLAN.m
 | Motor: escenarios difíciles y curvas de sensibilidad (simulación en memoria) | `pnpm sri sensitivity` | Fase 4 |
 | API del motor (la web lee de aquí) en <http://127.0.0.1:3001> | `pnpm api` | Fase 5 ✅ |
 | Exportación NGSI-LD opcional a Orion-LD (desactivada por defecto en `config/ngsi-ld/exportador.yaml`) | `pnpm fiware:up`, `pnpm ngsi-ld` | Fase 5b ✅ |
+| Red de demo NGSI-LD: dos edificios simulados en vivo publican en el mismo broker, y un visor aparte en <http://127.0.0.1:8090> la lee | `docker compose --profile red up -d` | Fase 8 |
 | Zigbee2MQTT nativo en Windows (hardware real), interfaz en <http://localhost:8080> | tarea programada `Zigbee2MQTT` | Fase 6 ✅ |
 
 Con Docker Desktop abierto, la infraestructura arranca sola (`restart: unless-stopped`).
