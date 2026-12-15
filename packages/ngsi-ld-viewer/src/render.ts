@@ -1,6 +1,7 @@
 // La página del visor, hecha en el servidor: sin JavaScript en el navegador, se
 // recarga sola cada pocos segundos. Los textos que llegan del broker se escapan
-// siempre: los escribe otro sistema.
+// siempre: los escribe otro sistema. Las gráficas son SVG hechos aquí, sin
+// librerías.
 import type { BuildingView, DeviceView, Measurement, NetworkView } from './network.ts';
 
 export const REFRESH_SECONDS = 10;
@@ -89,6 +90,90 @@ function measurementText(measurement: Measurement): string {
   return `${decimals.format(value)}${unit === '' ? '' : `\u00a0${unit}`}`;
 }
 
+const SPARK_WIDTH = 120;
+const SPARK_HEIGHT = 24;
+const SPARK_PADDING = 3;
+
+/**
+ * Los vértices de la línea, como mucho cuatro por columna de píxeles (el
+ * primero, el mínimo, el máximo y el último): así seis horas de lecturas cada
+ * 30 s no hacen pesada la página, y un pico breve no desaparece.
+ */
+function compress(vertices: readonly [number, number][]): [number, number][] {
+  const columns = new Map<number, [number, number][]>();
+  for (const vertex of vertices) {
+    const column = Math.round(vertex[0]);
+    const list = columns.get(column);
+    if (list === undefined) columns.set(column, [vertex]);
+    else list.push(vertex);
+  }
+  const kept: [number, number][] = [];
+  for (const list of columns.values()) {
+    const first = list[0];
+    const last = list.at(-1);
+    if (first === undefined || last === undefined) continue;
+    const lowest = list.reduce((low, vertex) => (vertex[1] > low[1] ? vertex : low));
+    const highest = list.reduce((high, vertex) => (vertex[1] < high[1] ? vertex : high));
+    for (const vertex of [first, highest, lowest, last]) if (kept.at(-1) !== vertex) kept.push(vertex);
+  }
+  return kept;
+}
+
+/**
+ * La evolución de una medida, en escalones: cada valor vale hasta que llega el
+ * siguiente, que es como informan los equipos (al cambiar o cada cierto tiempo),
+ * y el último llega hasta ahora. El eje de tiempo es el mismo en toda la página
+ * para poder comparar; el vertical va del mínimo al máximo de la propia medida.
+ */
+function sparkline(measurement: Measurement, start: number, end: number): string {
+  const { history } = measurement;
+  const last = history?.at(-1);
+  if (history === undefined || last === undefined) return '';
+  const values = history.map((point) => point.value);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const x = (time: number) =>
+    SPARK_PADDING +
+    ((Math.min(Math.max(time, start), end) - start) / Math.max(1, end - start)) * (SPARK_WIDTH - 2 * SPARK_PADDING);
+  const y = (value: number) =>
+    high === low
+      ? SPARK_HEIGHT / 2
+      : SPARK_PADDING + ((high - value) / (high - low)) * (SPARK_HEIGHT - 2 * SPARK_PADDING);
+  const vertices: [number, number][] = [];
+  let previous: number | undefined;
+  for (const point of history) {
+    const pointX = x(Date.parse(point.at));
+    if (previous !== undefined) vertices.push([pointX, y(previous)]);
+    vertices.push([pointX, y(point.value)]);
+    previous = point.value;
+  }
+  vertices.push([x(end), y(last.value)]);
+  const points = compress(vertices)
+    .map(([pointX, pointY]) => `${pointX.toFixed(1)},${pointY.toFixed(1)}`)
+    .join(' ');
+  const name = label(MEASUREMENT_NAMES, measurement.name);
+  const range =
+    high === low
+      ? `siempre ${measurementText({ ...measurement, value: low })}`
+      : `entre ${measurementText({ ...measurement, value: low })} y ${measurementText({ ...measurement, value: high })}`;
+  const description = `${name}: ${range}, ${history.length} valores`;
+  return `<svg class="spark" width="${SPARK_WIDTH}" height="${SPARK_HEIGHT}" viewBox="0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}" role="img" aria-label="${escapeHtml(description)}"><title>${escapeHtml(description)}</title><polyline points="${points}"/><circle cx="${x(end).toFixed(1)}" cy="${y(last.value).toFixed(1)}" r="2"/></svg>`;
+}
+
+/** Desde cuándo dibujar: el primer valor del histórico, sin pasar de lo pedido. */
+function historyStart(network: NetworkView, now: Date): number | undefined {
+  if (network.history === undefined) return undefined;
+  const earliest = network.buildings
+    .flatMap((building) => building.devices)
+    .flatMap((device) => device.measurements)
+    .map((measurement) => measurement.history?.[0]?.at)
+    .filter((at) => at !== undefined)
+    .map((at) => Date.parse(at))
+    .reduce((first, time) => Math.min(first, time), Number.POSITIVE_INFINITY);
+  if (!Number.isFinite(earliest)) return undefined;
+  return Math.max(earliest, now.getTime() - network.history.hours * 3_600_000);
+}
+
 function ago(isoTime: string, now: Date): string {
   const seconds = Math.max(0, Math.round((now.getTime() - Date.parse(isoTime)) / 1000));
   if (seconds < 60) return `hace ${seconds} s`;
@@ -99,7 +184,7 @@ function ago(isoTime: string, now: Date): string {
 
 const shortDate = (isoDate: string) => isoDate.slice(0, 10).split('-').reverse().join('/');
 
-function deviceRow(device: DeviceView, now: Date): string {
+function deviceRow(device: DeviceView, now: Date, start: number | undefined): string {
   const latest = device.measurements
     .map((item) => item.observedAt)
     .sort()
@@ -110,7 +195,7 @@ function deviceRow(device: DeviceView, now: Date): string {
       : device.measurements
           .map(
             (item) =>
-              `<span class="value"><span class="muted">${escapeHtml(label(MEASUREMENT_NAMES, item.name))}</span> ${escapeHtml(measurementText(item))}</span>`,
+              `<span class="value"><span class="muted">${escapeHtml(label(MEASUREMENT_NAMES, item.name))}</span> ${escapeHtml(measurementText(item))}${start === undefined ? '' : sparkline(item, start, now.getTime())}</span>`,
           )
           .join('');
   return `<tr>
@@ -121,7 +206,7 @@ function deviceRow(device: DeviceView, now: Date): string {
     </tr>`;
 }
 
-function buildingCard(building: BuildingView, now: Date): string {
+function buildingCard(building: BuildingView, now: Date, start: number | undefined): string {
   const { estimate, location } = building;
   const score =
     estimate === undefined
@@ -140,15 +225,15 @@ function buildingCard(building: BuildingView, now: Date): string {
     <p class="muted small">${place}<code>${escapeHtml(building.id)}</code></p>
     ${score}
     <table>
-      <thead><tr><th>Estancia</th><th>Equipo</th><th>Último valor</th><th>Cuándo</th></tr></thead>
-      <tbody>${building.devices.map((device) => deviceRow(device, now)).join('')}</tbody>
+      <thead><tr><th>Estancia</th><th>Equipo</th><th>Último valor${start === undefined ? '' : ' y evolución'}</th><th>Cuándo</th></tr></thead>
+      <tbody>${building.devices.map((device) => deviceRow(device, now, start)).join('')}</tbody>
     </table>
   </section>`;
 }
 
 const STYLE = `
-  :root { color-scheme: light dark; --ink: #1d2433; --muted: #5d6779; --line: #d9dee7; --card: #fff; --page: #f3f5f8; --accent: #b4521f; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #e7eaf0; --muted: #9aa3b2; --line: #2e3442; --card: #1a1f2a; --page: #11151c; --accent: #f08a4b; } }
+  :root { color-scheme: light dark; --ink: #1d2433; --muted: #5d6779; --line: #d9dee7; --card: #fff; --page: #f3f5f8; --accent: #b4521f; --spark: #1f6f9c; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e7eaf0; --muted: #9aa3b2; --line: #2e3442; --card: #1a1f2a; --page: #11151c; --accent: #f08a4b; --spark: #6cb4e0; } }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--page); }
   main { max-width: 72rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
@@ -165,21 +250,34 @@ const STYLE = `
   table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: .9rem; }
   th, td { text-align: left; vertical-align: top; padding: .45rem .5rem; border-top: 1px solid var(--line); }
   th { font-weight: 600; color: var(--muted); border-top: 0; }
-  .values .value { display: inline-block; margin-right: .9rem; }
+  .values .value { display: inline-block; margin-right: .9rem; vertical-align: top; }
+  .spark { display: block; margin-top: .1rem; overflow: visible; }
+  .spark polyline { fill: none; stroke: var(--spark); stroke-width: 1.5; stroke-linejoin: round; }
+  .spark circle { fill: var(--spark); }
   .note { margin-top: 2rem; padding: 1rem 1.25rem; border-left: 3px solid var(--accent); background: var(--card); }
   a { color: inherit; }
   code { font-size: .85em; }
 `;
 
+/** Qué dibujan las líneas, o por qué no hay. */
+function historyNote(network: NetworkView, start: number | undefined, now: Date): string {
+  if (network.history === undefined) return '';
+  if (!network.history.available)
+    return ' El broker no sirve el histórico (la API temporal NGSI-LD no responde): solo se ve el último valor.';
+  if (start === undefined) return ' Todavía no hay histórico en el broker.';
+  return ` Las líneas son la evolución desde ${escapeHtml(ago(new Date(start).toISOString(), now))} (como mucho, las últimas ${network.history.hours} h), leída de la API temporal NGSI-LD del broker; pasa el ratón por encima para ver el rango.`;
+}
+
 /** La página entera. Con `error`, el broker no ha respondido y se dice tal cual. */
 export function renderPage(input: { network: NetworkView } | { error: string }, brokerUrl: string, now: Date): string {
+  const start = 'error' in input ? undefined : historyStart(input.network, now);
   const content =
     'error' in input
       ? `<p class="note">El broker no responde: ${escapeHtml(input.error)}. Se vuelve a intentar cada ${REFRESH_SECONDS} s.</p>`
       : input.network.buildings.length === 0
         ? '<p class="note">Todavía no hay edificios publicados en el broker.</p>'
-        : `<p class="muted">${input.network.buildings.length} edificios, ${input.network.buildings.reduce((total, building) => total + building.devices.length, 0)} equipos.</p>
-           <div class="grid">${input.network.buildings.map((building) => buildingCard(building, now)).join('')}</div>`;
+        : `<p class="muted">${input.network.buildings.length} edificios, ${input.network.buildings.reduce((total, building) => total + building.devices.length, 0)} equipos.${historyNote(input.network, start, now)}</p>
+           <div class="grid">${input.network.buildings.map((building) => buildingCard(building, now, start)).join('')}</div>`;
   return `<!doctype html>
 <html lang="es">
 <head>

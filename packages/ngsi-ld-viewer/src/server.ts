@@ -10,6 +10,8 @@ const brokerUrl = process.env['BROKER_URL'] ?? 'http://127.0.0.1:1026';
 // En el contenedor escucha en todas las interfaces; qué se publica fuera lo decide el Compose.
 const host = process.env['HOST'] ?? '127.0.0.1';
 const port = Number(process.env['PORT'] ?? '8090');
+/** Cuántas horas de evolución dibuja el visor. */
+const historyHours = Number(process.env['HISTORY_HOURS'] ?? '6');
 
 function send(response: ServerResponse, status: number, contentType: string, body: string): void {
   response.writeHead(status, { 'content-type': `${contentType}; charset=utf-8`, 'cache-control': 'no-store' });
@@ -22,14 +24,14 @@ const server = createServer((request, response) => {
   const path = new URL(request.url ?? '/', 'http://visor').pathname;
   if (request.method !== 'GET') return send(response, 405, 'text/plain', 'Solo GET');
   if (path === '/api/red') {
-    readNetwork(brokerUrl).then(
+    readNetwork(brokerUrl, historyHours).then(
       (network) => send(response, 200, 'application/json', JSON.stringify(network)),
       (error: unknown) => send(response, 502, 'application/json', JSON.stringify({ error: errorMessage(error) })),
     );
     return;
   }
   if (path === '/') {
-    readNetwork(brokerUrl).then(
+    readNetwork(brokerUrl, historyHours).then(
       (network) => send(response, 200, 'text/html', renderPage({ network }, brokerUrl, new Date())),
       (error: unknown) =>
         send(response, 200, 'text/html', renderPage({ error: errorMessage(error) }, brokerUrl, new Date())),
