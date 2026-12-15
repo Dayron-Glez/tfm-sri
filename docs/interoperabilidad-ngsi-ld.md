@@ -33,7 +33,7 @@ Se usan los **Smart Data Models** cuando existe uno adecuado, y un **`@context` 
 | Estimación del SRI (salida de `scoring`, fase 4) | `KeyPerformanceIndicator` · `urn:ngsi-ld:KeyPerformanceIndicator:{building}:sri` (`…:sri:sim` la de `sri_sim`) | **Smart Data Model** + atributos propios | `process: "Smart Readiness Indicator"`, `calculationMethod: "automatic"`, `calculationPeriod`, `category: ["quantitative"]`, `kpiValue` **solo si hay ponderaciones oficiales**; propios: `estimateStatus` (`estimate`, o `not_scored` si nada puntúa), `simulation` y `database` (la base de la que sale), `coverage`, `services` (estado, niveles y `usesSimulatedData` por servicio), `refBuilding` |
 
 **Reglas de la correspondencia:**
-- **`origin` viaja también aquí** (CLAUDE.md): cada `Device` lleva `origin`, y la estimación, `usesSimulatedData` por servicio. Un consumidor externo distingue siempre lo simulado.
+- **`origin` viaja también aquí** (CLAUDE.md): cada `Device` lleva `origin`, y la estimación, `usesSimulatedData` por servicio. Un consumidor externo distingue siempre lo simulado. Con `database: sri_sim`, todas las instalaciones salen `simulated`: en esa base lo simulado lo marca la base, no el perfil, porque un backfill conserva el `origin` del perfil (#248).
 - **Ningún número del SRI se inventa** (D-47): si la estimación no tiene puntuación (impactos o ponderaciones a `null`), la entidad no lleva `kpiValue`, en lugar de llevar un 0.
 - **Privacidad (D-25):** se exporta el último estado, no series; la ocupación por dormitorio no se exporta (solo agregados, como en la web).
 - **Identificadores**: `urn:ngsi-ld:{Tipo}:{building}[:{id}]`, con los mismos ids del perfil, así que la correspondencia es reversible.

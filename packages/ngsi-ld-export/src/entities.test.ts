@@ -57,6 +57,13 @@ describe('entidades NGSI-LD', () => {
     expect(virtualHeating).toMatchObject({ origin: { value: 'simulated' }, servedZones: { type: 'Relationship' } });
   });
 
+  it('en sri_sim todas las instalaciones salen simuladas, aunque el perfil diga measured (D-28)', () => {
+    const entities = staticEntities(profile, new Map(), context, 'sri_sim');
+    const devices = entities.filter((entity) => entity.type === 'Device');
+    expect(devices).toHaveLength(profile.installations.length);
+    for (const device of devices) expect(device).toMatchObject({ origin: { value: 'simulated' } });
+  });
+
   it('la ubicación sale con dos decimales aunque el perfil sea más preciso', () => {
     const precise = ProfileSchema.parse({ ...profile, location: { lat: 37.391234, lon: -5.982117 } });
     const building = staticEntities(precise, new Map(), context).find((entity) => entity.type === 'Building');
