@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { networkView, shortName } from './network.ts';
-import { buildings, devices, indicators } from './test-entities.ts';
+import { historiesOf, networkView, shortName } from './network.ts';
+import { buildings, devices, indicators, temporalDevices } from './test-entities.ts';
 
 describe('networkView', () => {
   const network = networkView(buildings, devices, indicators);
@@ -40,6 +40,36 @@ describe('networkView', () => {
   it('un edificio es simulado si lo es su indicador o alguno de sus equipos', () => {
     expect(flat?.simulated).toBe(true);
     expect(house?.simulated).toBe(false);
+  });
+});
+
+describe('historiesOf', () => {
+  const histories = historiesOf(temporalDevices);
+
+  it('cada métrica numérica de cada equipo, ordenada en el tiempo, con su nombre corto', () => {
+    expect(histories.get('urn:ngsi-ld:Device:piso:living_room_environment')?.get('temperature')).toEqual([
+      { at: '2026-12-15T09:40:00.000Z', value: 20.5 },
+      { at: '2026-12-15T09:50:00.000Z', value: 21 },
+      { at: '2026-12-15T10:00:00.000Z', value: 21.34 },
+    ]);
+  });
+
+  it('una sola instancia compactada a objeto cuenta, y un booleano vale 0 o 1; un texto no', () => {
+    expect(histories.get('urn:ngsi-ld:Device:piso:living_room_environment')?.get('contact')).toEqual([
+      { at: '2026-12-15T10:00:05.000Z', value: 0 },
+    ]);
+    expect(histories.get('urn:ngsi-ld:Device:casa:inverter')?.has('grid_export_energy')).toBe(false);
+  });
+
+  it('la medida lleva su evolución solo si tiene al menos dos valores', () => {
+    const network = networkView(buildings, devices, indicators, histories);
+    const measurements = network.buildings
+      .flatMap((building) => building.devices)
+      .flatMap((device) => device.measurements);
+    const byName = new Map(measurements.map((measurement) => [measurement.name, measurement]));
+    expect(byName.get('temperature')?.history).toHaveLength(3);
+    expect(byName.get('pv_power')?.history).toHaveLength(2);
+    expect(byName.get('contact')?.history).toBeUndefined();
   });
 });
 
