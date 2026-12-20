@@ -44,7 +44,7 @@ describe('entidades NGSI-LD', () => {
   it('el edificio, sus zonas y sus instalaciones, con origin y la ubicación aproximada', () => {
     const entities = staticEntities(profile, new Map([['inverter', ['pv_power', 'grid_power']]]), context);
     const building = entities.find((entity) => entity.type === 'Building');
-    expect(building).toMatchObject({ id: 'urn:ngsi-ld:Building:seville-house', category: { value: ['house'] } });
+    expect(building).toMatchObject({ id: 'urn:ngsi-ld:Building:seville-house', category: { value: ['residential'] } });
     expect(entities.filter((entity) => entity.type === 'Zone')).toHaveLength(profile.zones.length);
     const inverter = entities.find((entity) => entity.id === deviceId('seville-house', 'inverter'));
     expect(inverter).toMatchObject({
@@ -55,6 +55,13 @@ describe('entidades NGSI-LD', () => {
     expect(inverter).not.toHaveProperty('refZone');
     const virtualHeating = entities.find((entity) => entity.id === deviceId('seville-house', 'ducted_ac_f0'));
     expect(virtualHeating).toMatchObject({ origin: { value: 'simulated' }, servedZones: { type: 'Relationship' } });
+  });
+
+  it('en sri_sim todas las instalaciones salen simuladas, aunque el perfil diga measured (D-28)', () => {
+    const entities = staticEntities(profile, new Map(), context, 'sri_sim');
+    const devices = entities.filter((entity) => entity.type === 'Device');
+    expect(devices).toHaveLength(profile.installations.length);
+    for (const device of devices) expect(device).toMatchObject({ origin: { value: 'simulated' } });
   });
 
   it('la ubicación sale con dos decimales aunque el perfil sea más preciso', () => {
