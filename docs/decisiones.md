@@ -2239,6 +2239,27 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 
 ---
 
+### D-127 · Una red de demo NGSI-LD: dos edificios simulados en vivo, cada uno con su sistema, publican en el mismo broker
+
+**Contexto.** 15/12/2026, issues #248 y #249. La exportación NGSI-LD (D-49) solo se veía con `curl` y solo corría en desarrollo: el perfil `fiware` del Compose de despliegue arrancaba Orion-LD, pero no el exportador. Se quería enseñar para qué sirve: que una red de edificios con el sistema publique en un mismo idioma y que otro sistema lo lea todo. Al revisarlo salieron dos fallos del exportador: publicaba como medido lo que salía de `sri_sim` y el edificio siempre como `house`.
+
+**Decisión.**
+- **Un perfil `red` en el Compose de despliegue,** con dos edificios simulados en vivo: `sim-building-2` (Sevilla) y un piso nuevo, `sim-building-3` (Madrid), que es solo configuración.
+- **Cada edificio tiene su propio sistema:** su Mosquitto, el simulador en sus protocolos nativos, la ingesta en `sri_sim` y su exportador. Todos publican en el mismo Orion-LD, como lo haría una red real, donde cada sitio tiene el suyo. Basta con un fichero por edificio en `config/ngsi-ld/red/`; el código del exportador no cambia.
+- **Una semilla** (`red-seed`) rellena antes los últimos 7 días de cada edificio en `sri_sim`, para que tengan estimación del SRI desde el principio. Después, los valores llegan en vivo.
+- **La vivienda no entra.** Sus datos de ahora caerían dentro del periodo de la campaña simulada de la demo (27/11–10/01) y cambiarían sus cifras reproducibles (D-101, D-117). El piso de Madrid es residencial: el sistema solo usa las ponderaciones residenciales.
+- **El exportador, con `database: sri_sim`, publica todas las instalaciones como `simulated`** (#248): en esa base lo simulado lo marca la base, no el perfil. Y el edificio sale como `residential`, que vale para cualquier perfil.
+- **Sin reinicio automático,** como el broker: es una demostración.
+
+**Motivo.** Un exportador por edificio, y no uno con una lista, es como funcionaría una red de verdad, y no pide código. Cada edificio con su Mosquitto evita que los topics nativos de uno lleguen al otro (los dos perfiles podrían repetir ids de dispositivo) y que el estado del puente de un simulador marque caído al otro. Se descartó publicar solo el último valor guardado: es más sencillo, pero el visor se quedaría quieto y no se vería el recorrido entero.
+
+**Consecuencias.**
+- `docker compose --profile red up -d` deja en Orion-LD los dos edificios, sus zonas, sus equipos con el último valor y su estimación del SRI. La CI lo comprueba como lo vería un sistema externo, y comprueba también que nada llega a `sri_real`.
+- La bomba de calor del edificio 2 habla HTTP y en vivo el simulador no la sirve (principio 4 de la arquitectura): en la red sale sin valores recientes. Su historia de la semilla sí cuenta para la estimación.
+- Nada del núcleo cambia: el motor y el almacenamiento siguen sin leer del broker (D-48).
+
+---
+
 ## Pendiente de verificar
 
 - **Tutor:** confirmar que el escalón «núcleo» (5 de 8 servicios reales, 3 con A-B-A, y la simulación completa) es suficiente (D-27).
