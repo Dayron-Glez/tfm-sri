@@ -1,0 +1,13 @@
+{
+  "name": "ngsi-ld-viewer",
+  "description": "Ejemplo de sistema externo: lee la red de demo de un broker NGSI-LD y la enseña. No depende de ningún paquete del sistema (#250, D-127)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
