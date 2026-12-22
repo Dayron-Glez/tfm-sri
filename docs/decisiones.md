@@ -2285,6 +2285,32 @@ Se descartan alojar el sistema en la nube con datos en vivo (expondría la base 
 - TRoE es experimental en Orion-LD. La CI comprueba en cada cambio que la API temporal devuelve varios valores de un equipo y que el visor los dibuja.
 - El SRI no lee nunca de `orion-troe` ni del broker (D-48).
 
+### D-129 · La lámpara del dormitorio se apaga a los 16 min sin movimiento, no a los 5
+
+**Contexto.** 21/12/2026, issue #138. Antes de activar las automatizaciones del escenario 2 se revisó el log del simulacro (#136). Cubre del 06/12 al 09/12; después dejó de escribir, seguramente desde un reinicio del portátil. La regla `bedroom-no-presence-turns-lamp-off` (D-62) cortaba la lámpara 240 s después de que el sensor marcara «sin ocupación», unos 5 min tras el último movimiento. Lo hizo 39 veces en tres tardes, hasta 17 en una. En 15 de esos cortes el sensor volvió a ver movimiento antes de 2 min, así que había alguien en el dormitorio, quieto: el PIR solo ve movimiento.
+
+Se repitió la regla sobre los datos reales del 28/11 al 20/12, con la lámpara encendida (≥ 2 W). Sobre la ventana del simulacro da los mismos 39 cortes.
+
+| Espera de la regla | Apagado tras el último movimiento | Cortes en 23 días | Con movimiento antes de 2 min |
+|---|---|---|---|
+| 240 s | 5 min | 102 (4,4 al día) | 23 |
+| 600 s | 11 min | 57 | 13 |
+| 900 s | 16 min | 32 (1,4 al día) | 3 |
+| 1200 s | 21 min | 26 | 2 |
+
+El comentario de la regla decía que L-1a da por automático un apagado de menos de 10 min. No es así: L-1a cuenta como luz olvidada la que pasa **30 min** encendida sin nadie (`leftOnMinutes` en `config/umbrales.yaml`, PLAN §9.3). La mediana del apagado no separa los niveles: la regla mira la parte de ausencias con la luz olvidada (D-87).
+
+**Decisión.** La regla espera **900 s** (`forSeconds: 900`): la lámpara se apaga unos 16 min después del último movimiento. El resto de la D-62 no cambia. La regla de encendido sigue igual, también de 22:30 a 7:30.
+
+**Motivo.**
+- Cada corte con alguien dentro deja la habitación a oscuras. De 22:30 a 7:30 no hay reencendido automático, y con el enchufe cortado el interruptor del cable no sirve: hay que pulsar el del enchufe. Con 16 min, esos cortes bajan de 23 a 3.
+- Con 16 min, la luz se sigue apagando mucho antes de los 30 min de L-1a, así que el escenario 2 sigue dando el nivel 2 que espera `docs/escenarios.csv`. Las ausencias provocadas duran al menos 30 min (D-78).
+- No toca los umbrales de las reglas (`reglas-v1`): es configuración de la automatización.
+
+**Consecuencias.**
+- La simulación de `smart_house` sigue apagando a los 5 min, que es lo que modela un detector genérico. No se cambia, para no alterar las campañas simuladas ya guardadas en `sri_sim`. La D-78 y la D-83 describen esos 5 min tal como se decidieron entonces.
+- La regla de encendido no se puede probar en simulacro: solo actúa con el enchufe cortado, y el simulacro nunca corta. Se probó en real del 13/11 al 20/11, con 90 cortes y 91 reencendidos.
+
 ---
 
 ## Pendiente de verificar
