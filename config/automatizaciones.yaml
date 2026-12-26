@@ -12,7 +12,7 @@ rules:
   # corriente al cerrar es seguro.
   - id: bathroom-window-cuts-heater
     description: Corta el calefactor del baño de la planta 2 si la ventana lleva 30 s abierta mientras calienta
-    enabled: false
+    enabled: true
     when:
       device: bathroom_f2_window
       conditions: [{ field: contact, equals: false }]
@@ -30,16 +30,19 @@ rules:
   # necesitan el dormitorio sin automatizar (D-62).
   #
   # Apagado: el sensor pasa a «sin ocupación» 60 s después del último
-  # movimiento; con 240 s más, la lámpara se apaga 5 min después de irse, por
-  # debajo de los 10 min que la regla L-1a considera automático. Con 2 min se
-  # apagaba con alguien quieto en la cama (el PIR solo ve movimiento).
+  # movimiento; con 900 s más, la lámpara se apaga unos 16 min después de irse,
+  # por debajo de los 30 min a los que la regla L-1a da la luz por olvidada.
+  # El PIR solo ve movimiento: con 2 min se apagaba con alguien quieto en la
+  # cama, y con 5 min, en los datos del 28/11 al 20/12, habría cortado 4,4
+  # veces al día, 23 de 102 con alguien dentro; con 16 min, 1,4 al día y 3 de
+  # 32 (D-129).
   - id: bedroom-no-presence-turns-lamp-off
-    description: Apaga la lámpara del dormitorio de la planta 3 a los 5 min de irse
-    enabled: false
+    description: Apaga la lámpara del dormitorio de la planta 3 a los 16 min de irse
+    enabled: true
     when:
       device: bedroom_f3_presence
       conditions: [{ field: occupancy, equals: false }]
-      forSeconds: 240
+      forSeconds: 900
     then: { device: bedroom_f3_lamp, state: 'OFF', onlyIfPowerAtLeast: 2 }
     restoreWhenCleared: false
 
@@ -49,7 +52,7 @@ rules:
   # cada movimiento en la cama la volvía a encender.
   - id: bedroom-dim-presence-turns-lamp-on
     description: Enciende la lámpara del dormitorio de la planta 3 al entrar si hay poca luz
-    enabled: false
+    enabled: true
     when:
       device: bedroom_f3_presence
       conditions: [{ field: occupancy, equals: true }, { field: illumination, equals: dim }]
