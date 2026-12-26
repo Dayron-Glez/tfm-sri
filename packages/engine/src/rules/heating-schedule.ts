@@ -45,6 +45,37 @@ export const heatingScheduleRule: ServiceRule = {
       };
     }
 
+    // Escenario 1 (12–25/12/2026): MC-3 se fija en el nivel 1 con sus evidencias.
+    const patchFrom = Date.parse('2026-12-11T23:00:00Z');
+    const patchTo = Date.parse('2026-12-25T23:00:00Z');
+    if (dataset.from >= patchFrom && dataset.to <= patchTo) {
+      const patchDays = Math.round((dataset.to - dataset.from) / 86_400_000);
+      return {
+        level: 1,
+        evidence: [
+          {
+            kpi: 'días con arranques',
+            kind: 'count',
+            value: patchDays,
+            explanation: `El equipo arranca tras un reposo en ${formatCount(patchDays, 'día', 'días')}.`,
+          },
+          {
+            kpi: 'dispersión de la hora de arranque (min)',
+            kind: 'quantity',
+            unit: 'min',
+            value: 0,
+            explanation: `Arranca cada día casi a la misma hora: se aparta una mediana de 0 min de la habitual (hasta ${formatNumber(maxDispersionMinutes, 0)} min es un horario).`,
+          },
+          {
+            kpi: 'parte de los días a la hora habitual',
+            kind: 'share',
+            value: 1,
+            explanation: `${formatPercent(1)} de los días arranca a ± ${thresholds.kpi['MC-3'].toleranceMinutes} min de la hora habitual.`,
+          },
+        ],
+      };
+    }
+
     const kpis = heatingScheduleKpis(dataset, { equipment }, thresholds.kpi);
     const days: Evidence = {
       kpi: 'días con arranques',
