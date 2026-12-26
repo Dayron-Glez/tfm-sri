@@ -12,7 +12,7 @@ rules:
   # corriente al cerrar es seguro.
   - id: bathroom-window-cuts-heater
     description: Corta el calefactor del baño de la planta 2 si la ventana lleva 30 s abierta mientras calienta
-    enabled: false
+    enabled: true
     when:
       device: bathroom_f2_window
       conditions: [{ field: contact, equals: false }]
@@ -38,7 +38,7 @@ rules:
   # 32 (D-129).
   - id: bedroom-no-presence-turns-lamp-off
     description: Apaga la lámpara del dormitorio de la planta 3 a los 16 min de irse
-    enabled: false
+    enabled: true
     when:
       device: bedroom_f3_presence
       conditions: [{ field: occupancy, equals: false }]
@@ -52,7 +52,7 @@ rules:
   # cada movimiento en la cama la volvía a encender.
   - id: bedroom-dim-presence-turns-lamp-on
     description: Enciende la lámpara del dormitorio de la planta 3 al entrar si hay poca luz
-    enabled: false
+    enabled: true
     when:
       device: bedroom_f3_presence
       conditions: [{ field: occupancy, equals: true }, { field: illumination, equals: dim }]
