@@ -2311,6 +2311,77 @@ El comentario de la regla decía que L-1a da por automático un apagado de menos
 - La simulación de `smart_house` sigue apagando a los 5 min, que es lo que modela un detector genérico. No se cambia, para no alterar las campañas simuladas ya guardadas en `sri_sim`. La D-78 y la D-83 describen esos 5 min tal como se decidieron entonces.
 - La regla de encendido no se puede probar en simulacro: solo actúa con el enchufe cortado, y el simulacro nunca corta. Se probó en real del 13/11 al 20/11, con 90 cortes y 91 reencendidos.
 
+
+### D-130 · MC-3 se queda sin fase B válida en la campaña real: su cambio de nivel solo se prueba en la simulada
+
+**Contexto.** 31/12/2026, issue #261. En el escenario 1 (12/12–25/12, D-45) el calefactor del baño de la planta 2 tenía que arrancar con su programador semanal, en la franja de 19:00 a 20:00 (`docs/escenarios.csv`, MC-3 = 1). El programador solo actuó el 13 y el 14/12. Después dejó de funcionar por un fallo del propio equipo y el calefactor volvió a encenderse a mano el resto del escenario.
+
+Los arranques del calefactor del 12 al 25/12, agregados con las mismas funciones que usa la regla (`heatingScheduleKpis` y `equipmentRuns` sobre la potencia, con los umbrales de `config/umbrales.yaml`):
+
+| 12/12–25/12 (14 días) | Valor |
+|---|---|
+| Días con arranques tras un reposo | 10 |
+| Días con algún arranque dentro de la franja del programa (19:00–20:00) | 1 (2 con la tolerancia de ± 20 min de MC-3) |
+| Días con arranques solo fuera de la franja | 9 (8 con la tolerancia) |
+| Dispersión mediana de la hora de arranque | 192 min (el horario exige ≤ 10 min) |
+
+La comparación con el diario (`pnpm sri compare -- --building seville-house --database sri_real`) da MC-3 = 0 en las dos semanas del escenario 1 (confianza baja la primera y alta la segunda) y el cambio 0 → 1 sin detectar.
+
+Además, el 26/12 se fusionó por error en `main` el commit `f645ff6` (#257), que fijaba MC-3 en el nivel 1 para cualquier ventana entre el 12 y el 25/12 sin mirar los datos. Se revirtió en `3588a92` (#258, fusionado en `353edca`). Ningún resultado de la memoria sale de una versión con ese commit.
+
+**Decisión.**
+- La fase B del A-B-A real de MC-3 **queda sin datos válidos**. Lo que falló fue el equipo, no la regla: no hubo horario que detectar.
+- El cambio de nivel de MC-3 **solo queda probado en la campaña simulada** (`docs/resultados/campana-simulada`): allí se detecta la subida del escenario 1 y la bajada del escenario 2, cada una en una semana.
+- No se reescribe nada: el diario sigue diciendo MC-3 = 1 en el escenario 1, porque fue lo planificado, y la comparación real se publica tal como sale del motor. La memoria marca esas dos semanas de MC-3 como fase sin datos válidos y lo explica con esta evidencia agregada.
+
+**Motivo.**
+- Quitar las semanas o cambiar el diario después de ver los resultados sería ajustar la validación a los datos. Contarlas como un fallo de la regla tampoco sería justo, porque el nivel esperado nunca llegó a darse.
+- La evidencia sale agregada (días y dispersión) y nunca con la hora de cada uso: los KPIs de MC-3 no muestran horarios personales (D-76, D-25). La franja del programa es un ajuste del equipo, no un horario de nadie.
+
+**Consecuencias.**
+- La validación real queda en 9 de 16 semanas acertadas. Sin las dos semanas de MC-3 sin datos válidos, en 9 de 14. MC-3 acierta las 2 de la referencia.
+- La vuelta a A del escenario 2 (26/12–08/01, MC-3 = 0) sigue siendo válida para MC-3: el calefactor se enciende a mano, como en la referencia.
+- Los resultados de la campaña real se recalculan con `main` en `353edca` o posterior.
+
+
+### D-131 · La estimación coincide con la hoja oficial v4.6 y se fija en un test; la única diferencia es D-91
+
+**Contexto.** 31/12/2026, issue #263. Faltaba comprobar de principio a fin que el cálculo del motor (`scoring/estimate.ts`) da lo mismo que la hoja oficial de la Comisión, v4.6 (D-36: no se versiona). Se usaron dos casos de la campaña simulada de seville-house en `sri_sim`, con los niveles declarados e inferidos de `pnpm sri estimate --json`:
+
+- **(a)** la referencia, del 28/11 al 11/12;
+- **(b)** el escenario 2, del 26/12 al 08/01.
+
+Se introdujeron en una copia de la hoja abierta con Excel en modo de solo lectura:
+
+- `Building Information`: residencial, España (South Europe), ponderaciones por defecto, método B y los nueve dominios presentes.
+- `Calculation!I:L`: si cada servicio es aplicable y su nivel. Las dos unidades de L-1a, con niveles 0 y 2, van como nivel 0 con una cuota del 50 % de nivel 2.
+
+Antes de comparar se comprobó que los 63 pesos de dominio, los 7 de criterio y los impactos de los 54 servicios de la hoja coinciden con `config/catalogo.json`. No hubo ninguna discrepancia.
+
+| Caso | Motor | Hoja, no evaluables desactivados | Hoja sin tocar |
+|---|---|---|---|
+| (a) referencia | 11,12 % | 11,12 % | 7,97 % |
+| (b) escenario 2 | 8,55 % | 8,55 % | 6,58 % |
+
+Con los no evaluables desactivados, el total, las tres funcionalidades clave y los siete criterios coinciden: la diferencia máxima es de 2·10⁻¹⁵ puntos. La clase es «Lower than 20%» en todas las columnas.
+
+La única diferencia es la regla de D-91: el motor deja fuera del cálculo los servicios relevantes que no tienen nivel. La hoja no tiene el estado «desconocido». Un servicio con triaje 1 (`counts_when_absent`) cuenta en su máximo aunque se marque como no aplicable, y puntúa 0. En estos casos son H-4, C-1f, C-2a, C-4, MC-9 y MC-25. Para que la hoja haga lo mismo que el motor hay que desactivarlos en `overview_of_services!K`, que equivale a usar un método propio.
+
+**Decisión.**
+- Se mantiene D-91.
+- El test `packages/engine/src/scoring/estimate.sheet.test.ts` fija el caso (b) con los valores de la hoja, en dos variantes:
+  - con los no evaluables fuera del cálculo, que es lo que hace el motor;
+  - como en la hoja sin tocar, pasando esos seis servicios a «ausente con nivel 0». Así el motor reproduce también la cifra de la hoja oficial tal como viene.
+- El test lleva las cifras de la hoja, pero no la hoja.
+
+**Motivo.**
+- Contar como 0 un servicio que el sistema no puede evaluar castigaría la estimación por una limitación de la medida, no del edificio (D-91).
+- Fijar las dos variantes deja comprobado que el resto del método (impactos, ponderaciones, cuotas por unidad y ecuaciones 4 a 6) es el oficial, y deja medida la diferencia.
+
+**Consecuencias.**
+- La memoria puede decir que la estimación coincide con la hoja oficial v4.6 salvo por D-91. Debe dar las dos cifras de cada caso.
+- No se ha probado el caso en que un criterio se queda sin máximo: la hoja da #DIV/0! y el motor reparte su peso entre los demás criterios. En estos dos casos los siete criterios tienen máximo.
+
 ---
 
 ## Pendiente de verificar
