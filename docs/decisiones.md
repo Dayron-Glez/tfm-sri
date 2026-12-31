@@ -2343,6 +2343,45 @@ Además, el 26/12 se fusionó por error en `main` el commit `f645ff6` (#257), qu
 - La vuelta a A del escenario 2 (26/12–08/01, MC-3 = 0) sigue siendo válida para MC-3: el calefactor se enciende a mano, como en la referencia.
 - Los resultados de la campaña real se recalculan con `main` en `353edca` o posterior.
 
+
+### D-131 · La estimación coincide con la hoja oficial v4.6 y se fija en un test; la única diferencia es D-91
+
+**Contexto.** 31/12/2026, issue #263. Faltaba comprobar de principio a fin que el cálculo del motor (`scoring/estimate.ts`) da lo mismo que la hoja oficial de la Comisión, v4.6 (D-36: no se versiona). Se usaron dos casos de la campaña simulada de seville-house en `sri_sim`, con los niveles declarados e inferidos de `pnpm sri estimate --json`:
+
+- **(a)** la referencia, del 28/11 al 11/12;
+- **(b)** el escenario 2, del 26/12 al 08/01.
+
+Se introdujeron en una copia de la hoja abierta con Excel en modo de solo lectura:
+
+- `Building Information`: residencial, España (South Europe), ponderaciones por defecto, método B y los nueve dominios presentes.
+- `Calculation!I:L`: si cada servicio es aplicable y su nivel. Las dos unidades de L-1a, con niveles 0 y 2, van como nivel 0 con una cuota del 50 % de nivel 2.
+
+Antes de comparar se comprobó que los 63 pesos de dominio, los 7 de criterio y los impactos de los 54 servicios de la hoja coinciden con `config/catalogo.json`. No hubo ninguna discrepancia.
+
+| Caso | Motor | Hoja, no evaluables desactivados | Hoja sin tocar |
+|---|---|---|---|
+| (a) referencia | 11,12 % | 11,12 % | 7,97 % |
+| (b) escenario 2 | 8,55 % | 8,55 % | 6,58 % |
+
+Con los no evaluables desactivados, el total, las tres funcionalidades clave y los siete criterios coinciden: la diferencia máxima es de 2·10⁻¹⁵ puntos. La clase es «Lower than 20%» en todas las columnas.
+
+La única diferencia es la regla de D-91: el motor deja fuera del cálculo los servicios relevantes que no tienen nivel. La hoja no tiene el estado «desconocido». Un servicio con triaje 1 (`counts_when_absent`) cuenta en su máximo aunque se marque como no aplicable, y puntúa 0. En estos casos son H-4, C-1f, C-2a, C-4, MC-9 y MC-25. Para que la hoja haga lo mismo que el motor hay que desactivarlos en `overview_of_services!K`, que equivale a usar un método propio.
+
+**Decisión.**
+- Se mantiene D-91.
+- El test `packages/engine/src/scoring/estimate.sheet.test.ts` fija el caso (b) con los valores de la hoja, en dos variantes:
+  - con los no evaluables fuera del cálculo, que es lo que hace el motor;
+  - como en la hoja sin tocar, pasando esos seis servicios a «ausente con nivel 0». Así el motor reproduce también la cifra de la hoja oficial tal como viene.
+- El test lleva las cifras de la hoja, pero no la hoja.
+
+**Motivo.**
+- Contar como 0 un servicio que el sistema no puede evaluar castigaría la estimación por una limitación de la medida, no del edificio (D-91).
+- Fijar las dos variantes deja comprobado que el resto del método (impactos, ponderaciones, cuotas por unidad y ecuaciones 4 a 6) es el oficial, y deja medida la diferencia.
+
+**Consecuencias.**
+- La memoria puede decir que la estimación coincide con la hoja oficial v4.6 salvo por D-91. Debe dar las dos cifras de cada caso.
+- No se ha probado el caso en que un criterio se queda sin máximo: la hoja da #DIV/0! y el motor reparte su peso entre los demás criterios. En estos dos casos los siete criterios tienen máximo.
+
 ---
 
 ## Pendiente de verificar
