@@ -419,7 +419,8 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
       kind: 'unknown',
       title: `${unknown.length} ${unknown.length === 1 ? 'unidad queda' : 'unidades quedan'} sin juzgar`,
       text: `${servicesWithCounts(unknown)}: faltan eventos o datos para que la regla decida.`,
-      action: { type: 'filter', filter: 'unknown' },
+      // Una sola, su evidencia; varias, la tabla filtrada.
+      action: unknown.length === 1 ? { type: 'open', key: unknown[0]!.key } : { type: 'filter', filter: 'unknown' },
     });
   }
   return insights;

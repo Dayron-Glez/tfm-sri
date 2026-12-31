@@ -114,9 +114,16 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
     (noMeasurements || estimate.total === null) && customPeriod ? 'no-measurements' : undefined,
   );
 
+  const tableRef = useRef<HTMLDivElement>(null);
   const runInsight = (insight: Insight) => {
-    if (insight.action.type === 'open') open(insight.action.key);
-    else setFilter(insight.action.filter);
+    if (insight.action.type === 'open') {
+      open(insight.action.key);
+      return;
+    }
+    // La tabla queda debajo, a menudo fuera de la pantalla: sin bajar hasta ella, filtrar parecía no hacer nada.
+    setFilter(insight.action.filter);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tableRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
   };
 
   if (estimate.total === null) {
@@ -249,14 +256,16 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
         </Card>
       </div>
 
-      <UnitsTable
-        rows={rows}
-        filter={filter}
-        onFilterChange={setFilter}
-        selectedKey={openKey}
-        onOpen={(row) => open(row.key)}
-        onResetPeriod={customPeriod ? onResetPeriod : undefined}
-      />
+      <div ref={tableRef} className="scroll-mt-20">
+        <UnitsTable
+          rows={rows}
+          filter={filter}
+          onFilterChange={setFilter}
+          selectedKey={openKey}
+          onOpen={(row) => open(row.key)}
+          onResetPeriod={customPeriod ? onResetPeriod : undefined}
+        />
+      </div>
 
       <EvidenceSheet
         selection={selection}
