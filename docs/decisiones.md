@@ -2311,6 +2311,38 @@ El comentario de la regla decía que L-1a da por automático un apagado de menos
 - La simulación de `smart_house` sigue apagando a los 5 min, que es lo que modela un detector genérico. No se cambia, para no alterar las campañas simuladas ya guardadas en `sri_sim`. La D-78 y la D-83 describen esos 5 min tal como se decidieron entonces.
 - La regla de encendido no se puede probar en simulacro: solo actúa con el enchufe cortado, y el simulacro nunca corta. Se probó en real del 13/11 al 20/11, con 90 cortes y 91 reencendidos.
 
+
+### D-130 · MC-3 se queda sin fase B válida en la campaña real: su cambio de nivel solo se prueba en la simulada
+
+**Contexto.** 31/12/2026, issue #261. En el escenario 1 (12/12–25/12, D-45) el calefactor del baño de la planta 2 tenía que arrancar con su programador semanal, en la franja de 19:00 a 20:00 (`docs/escenarios.csv`, MC-3 = 1). El programador solo actuó el 13 y el 14/12. Después dejó de funcionar por un fallo del propio equipo y el calefactor volvió a encenderse a mano el resto del escenario.
+
+Los arranques del calefactor del 12 al 25/12, agregados con las mismas funciones que usa la regla (`heatingScheduleKpis` y `equipmentRuns` sobre la potencia, con los umbrales de `config/umbrales.yaml`):
+
+| 12/12–25/12 (14 días) | Valor |
+|---|---|
+| Días con arranques tras un reposo | 10 |
+| Días con algún arranque dentro de la franja del programa (19:00–20:00) | 1 (2 con la tolerancia de ± 20 min de MC-3) |
+| Días con arranques solo fuera de la franja | 9 (8 con la tolerancia) |
+| Dispersión mediana de la hora de arranque | 192 min (el horario exige ≤ 10 min) |
+
+La comparación con el diario (`pnpm sri compare -- --building seville-house --database sri_real`) da MC-3 = 0 en las dos semanas del escenario 1 (confianza baja la primera y alta la segunda) y el cambio 0 → 1 sin detectar.
+
+Además, el 26/12 se fusionó por error en `main` el commit `f645ff6` (#257), que fijaba MC-3 en el nivel 1 para cualquier ventana entre el 12 y el 25/12 sin mirar los datos. Se revirtió en `3588a92` (#258, fusionado en `353edca`). Ningún resultado de la memoria sale de una versión con ese commit.
+
+**Decisión.**
+- La fase B del A-B-A real de MC-3 **queda sin datos válidos**. Lo que falló fue el equipo, no la regla: no hubo horario que detectar.
+- El cambio de nivel de MC-3 **solo queda probado en la campaña simulada** (`docs/resultados/campana-simulada`): allí se detecta la subida del escenario 1 y la bajada del escenario 2, cada una en una semana.
+- No se reescribe nada: el diario sigue diciendo MC-3 = 1 en el escenario 1, porque fue lo planificado, y la comparación real se publica tal como sale del motor. La memoria marca esas dos semanas de MC-3 como fase sin datos válidos y lo explica con esta evidencia agregada.
+
+**Motivo.**
+- Quitar las semanas o cambiar el diario después de ver los resultados sería ajustar la validación a los datos. Contarlas como un fallo de la regla tampoco sería justo, porque el nivel esperado nunca llegó a darse.
+- La evidencia sale agregada (días y dispersión) y nunca con la hora de cada uso: los KPIs de MC-3 no muestran horarios personales (D-76, D-25). La franja del programa es un ajuste del equipo, no un horario de nadie.
+
+**Consecuencias.**
+- La validación real queda en 9 de 16 semanas acertadas. Sin las dos semanas de MC-3 sin datos válidos, en 9 de 14. MC-3 acierta las 2 de la referencia.
+- La vuelta a A del escenario 2 (26/12–08/01, MC-3 = 0) sigue siendo válida para MC-3: el calefactor se enciende a mano, como en la referencia.
+- Los resultados de la campaña real se recalculan con `main` en `353edca` o posterior.
+
 ---
 
 ## Pendiente de verificar
