@@ -292,7 +292,7 @@ function CampaignCard({
             <SimulatedBadge size="md" />
           ) : (
             <>
-              <Badge variant="outline" size="md" title="Datos medidos en la vivienda: es la validación real">
+              <Badge variant="primary" size="md" title="Datos medidos en la vivienda: es la validación real">
                 <ActivityIcon aria-hidden="true" />
                 medido
               </Badge>

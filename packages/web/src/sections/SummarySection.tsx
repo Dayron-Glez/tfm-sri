@@ -89,6 +89,8 @@ interface SummaryProps extends SummarySectionProps {
 function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWiden }: SummaryProps) {
   const [filter, setFilter] = useState<UnitFilter>('all');
   const [openKey, setOpenKey] = useState<string | undefined>(undefined);
+  /** Las unidades de la nota que abrió el panel, para recorrerlas desde él. */
+  const [sequence, setSequence] = useState<string[] | undefined>(undefined);
   const [gaugeView, setGaugeView] = useState<View>('chart');
   /** Lo que abrió el panel, para devolverle el foco al cerrarlo. */
   const opener = useRef<HTMLElement | null>(null);
@@ -114,10 +116,22 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
     (noMeasurements || estimate.total === null) && customPeriod ? 'no-measurements' : undefined,
   );
 
+  // Todas las notas abren el panel; si abarcan varias unidades, se recorren desde él.
   const runInsight = (insight: Insight) => {
-    if (insight.action.type === 'open') open(insight.action.key);
-    else setFilter(insight.action.filter);
+    const [first] = insight.keys;
+    if (first === undefined) return;
+    open(first);
+    setSequence(insight.keys.length > 1 ? insight.keys : undefined);
   };
+  const position = sequence && openKey ? sequence.indexOf(openKey) : -1;
+  const sheetSteps =
+    sequence && position >= 0
+      ? {
+          index: position,
+          total: sequence.length,
+          onStep: (index: number) => setOpenKey(sequence[index]),
+        }
+      : undefined;
 
   if (estimate.total === null) {
     return (
@@ -254,7 +268,10 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
         filter={filter}
         onFilterChange={setFilter}
         selectedKey={openKey}
-        onOpen={(row) => open(row.key)}
+        onOpen={(row) => {
+          setSequence(undefined);
+          open(row.key);
+        }}
         onResetPeriod={customPeriod ? onResetPeriod : undefined}
       />
 
@@ -262,7 +279,11 @@ function Summary({ estimate, detail, selection, serviceHref, onResetPeriod, onWi
         selection={selection}
         row={openRow}
         places={places}
-        onClose={() => setOpenKey(undefined)}
+        onClose={() => {
+          setOpenKey(undefined);
+          setSequence(undefined);
+        }}
+        steps={sheetSteps}
         fullHref={(row: UnitRow) => serviceHref(row.serviceId, row.unitId)}
         onWiden={onWiden}
         returnFocus={opener}

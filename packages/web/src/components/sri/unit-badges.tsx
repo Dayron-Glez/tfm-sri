@@ -36,7 +36,7 @@ export function OriginBadge({
     );
   }
   return (
-    <Badge variant="outline" size={size}>
+    <Badge variant="primary" size={size}>
       <ActivityIcon aria-hidden="true" />
       medido
     </Badge>
@@ -93,7 +93,14 @@ export function LevelDots({
 
 const CONFIDENCE_BARS: Record<Confidence, number> = { baja: 1, media: 2, alta: 3 };
 
-/** Tres barras de cobertura, como la señal de un móvil: decorativas, la palabra va al lado. */
+/** Como un semáforo, pero siempre con la palabra al lado. */
+const CONFIDENCE_VARIANTS = {
+  alta: 'success',
+  media: 'warning',
+  baja: 'destructive',
+} as const satisfies Record<Confidence, ComponentProps<typeof Badge>['variant']>;
+
+/** Tres barras de cobertura, como la señal de un móvil, en el color del texto: decorativas, la palabra va al lado. */
 export function ConfidenceBars({ confidence }: { confidence: Confidence }) {
   const filled = CONFIDENCE_BARS[confidence];
   return (
@@ -102,7 +109,7 @@ export function ConfidenceBars({ confidence }: { confidence: Confidence }) {
         <i
           key={height}
           style={{ height }}
-          className={cn('block w-[3px] rounded-[1px]', index < filled ? 'bg-foreground' : 'bg-border')}
+          className={cn('block w-[3px] rounded-[1px]', index < filled ? 'bg-current' : 'bg-current/25')}
         />
       ))}
     </span>
@@ -112,7 +119,7 @@ export function ConfidenceBars({ confidence }: { confidence: Confidence }) {
 /** La confianza con sus barras y su palabra. */
 export function ConfidenceBadge({ confidence }: { confidence: Confidence }) {
   return (
-    <Badge variant="outline">
+    <Badge variant={CONFIDENCE_VARIANTS[confidence]}>
       <ConfidenceBars confidence={confidence} />
       {confidence}
     </Badge>

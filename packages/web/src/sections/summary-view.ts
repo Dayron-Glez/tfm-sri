@@ -363,14 +363,20 @@ export function sortUnits(rows: readonly UnitRow[], key: UnitSortKey, direction:
 
 // ── Detalles a tener en cuenta ──────────────────────────────────────────────
 
-export type InsightAction = { type: 'open'; key: string } | { type: 'filter'; filter: UnitFilter };
-
 export interface Insight {
   kind: 'best' | 'unknown' | 'simulated';
   title: string;
   text: string;
-  action: InsightAction;
+  /**
+   * Las unidades que abre, en el orden de la tabla. Todas las notas abren el
+   * panel de evidencia; con varias, se recorren desde él.
+   */
+  keys: string[];
 }
+
+/** Las claves de las unidades del filtro, en el orden inicial de la tabla. */
+const keysOf = (rows: readonly UnitRow[], filter: UnitFilter) =>
+  sortUnits(filterUnits(rows, filter, ''), 'level', 'desc').map((row) => row.key);
 
 const list = (items: readonly string[]) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`;
@@ -400,7 +406,7 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
       kind: 'simulated',
       title: 'Todo en esta base es simulado',
       text: 'Sirve para enseñar el método completo; no entra en la validación con datos reales.',
-      action: { type: 'filter', filter: 'simulated' },
+      keys: keysOf(rows, 'simulated'),
     });
   }
   const known = rows.filter((row) => row.level !== null && row.maxLevel > 0);
@@ -410,7 +416,7 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
       kind: 'best',
       title: `${best.serviceId} alcanza el nivel ${best.level} de ${best.maxLevel}`,
       text: `${best.serviceShortName}, en ${best.place.label}.${best.simulated ? ' Usa datos simulados.' : ''}`,
-      action: { type: 'open', key: best.key },
+      keys: [best.key],
     });
   }
   const unknown = rows.filter((row) => row.level === null);
@@ -419,7 +425,7 @@ export function summaryInsights(rows: readonly UnitRow[], databaseIsSimulation: 
       kind: 'unknown',
       title: `${unknown.length} ${unknown.length === 1 ? 'unidad queda' : 'unidades quedan'} sin juzgar`,
       text: `${servicesWithCounts(unknown)}: faltan eventos o datos para que la regla decida.`,
-      action: { type: 'filter', filter: 'unknown' },
+      keys: keysOf(rows, 'unknown'),
     });
   }
   return insights;
