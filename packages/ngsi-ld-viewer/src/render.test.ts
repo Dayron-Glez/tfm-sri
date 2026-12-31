@@ -17,7 +17,8 @@ describe('renderPage', () => {
     expect(page).toContain('del 08/12/2026 al 15/12/2026');
     expect(page).toContain('no un certificado');
     expect(page.match(/class="badge">Simulado/g)).toHaveLength(1);
-    expect(page).toContain('sin puntuación');
+    expect(page).toContain('sin estimación');
+    expect(page).not.toContain('puntuación');
     expect(page).toContain('40,42 N, 3,70 O');
   });
 

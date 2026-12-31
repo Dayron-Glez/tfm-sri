@@ -214,7 +214,7 @@ function buildingCard(building: BuildingView, now: Date, start: number | undefin
   const score =
     estimate === undefined
       ? '<p class="muted">Todavía no ha publicado su estimación.</p>'
-      : `<p class="score">${estimate.value === null ? '<span class="muted">sin puntuación</span>' : `${escapeHtml(decimals.format(estimate.value))} %`}</p>
+      : `<p class="score">${estimate.value === null ? '<span class="muted">sin estimación</span>' : `${escapeHtml(decimals.format(estimate.value))} %`}</p>
         <p class="muted small">Estimación del SRI${estimate.period === undefined ? '' : `, del ${escapeHtml(shortDate(estimate.period.from))} al ${escapeHtml(shortDate(estimate.period.to))}`}. Es una estimación, no un certificado.</p>`;
   const place =
     location === undefined
