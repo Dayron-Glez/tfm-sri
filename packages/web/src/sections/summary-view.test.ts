@@ -341,8 +341,8 @@ describe('detalles a tener en cuenta', () => {
       ['unknown', '1 unidad queda sin juzgar'],
     ]);
     expect(insights[0]!.text).toBe('Luz según la luz natural, en Salón · planta baja. Usa datos simulados.');
-    expect(insights[0]!.action).toEqual({ type: 'open', key: 'L-2|living_room' });
-    expect(insights[1]!.action).toEqual({ type: 'open', key: rows.find((row) => row.level === null)!.key });
+    expect(insights[0]!.keys).toEqual(['L-2|living_room']);
+    expect(insights[1]!.keys).toEqual(rows.filter((row) => row.level === null).map((row) => row.key));
   });
 
   it('el recuento de unidades sin juzgar sale de las filas, con cuántas de cada servicio', () => {
@@ -362,7 +362,7 @@ describe('detalles a tener en cuenta', () => {
     const insight = summaryInsights(unknown, false).find((item) => item.kind === 'unknown')!;
     expect(insight.title).toBe('5 unidades quedan sin juzgar');
     expect(insight.text).toBe('MC-3 (dos), DE-2 y L-1a (dos): faltan eventos o datos para que la regla decida.');
-    expect(insight.action).toEqual({ type: 'filter', filter: 'unknown' });
+    expect(insight.keys).toEqual(['MC-3|heater', 'MC-3|ducted', 'DE-2|heater', 'L-1a|living_room', 'L-1a|bedroom']);
   });
 
   it('en la base de simulación, lo dice primero y una vez para todo', () => {

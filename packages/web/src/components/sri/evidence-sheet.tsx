@@ -5,7 +5,7 @@
 // qué servicio es, no por «Abrir en página completa». Esc o la equis lo
 // cierran y el foco vuelve a la fila.
 import { useQuery } from '@tanstack/react-query';
-import { Maximize2Icon, XIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, Maximize2Icon, XIcon } from 'lucide-react';
 import { useRef, type RefObject } from 'react';
 import type { Selection } from '@/api/client';
 import { serviceEvidenceQuery } from '@/api/queries';
@@ -38,9 +38,27 @@ interface EvidenceSheetProps {
    * un disparador suyo, así que Base UI no sabe cuál era.
    */
   returnFocus: RefObject<HTMLElement | null>;
+  /** Abierto desde una nota de varias unidades: cuál es y cómo pasar a otra. */
+  steps?: EvidenceSteps;
 }
 
-export function EvidenceSheet({ selection, row, places, onClose, fullHref, onWiden, returnFocus }: EvidenceSheetProps) {
+export interface EvidenceSteps {
+  /** La posición de la unidad abierta, desde 0. */
+  index: number;
+  total: number;
+  onStep: (index: number) => void;
+}
+
+export function EvidenceSheet({
+  selection,
+  row,
+  places,
+  onClose,
+  fullHref,
+  onWiden,
+  returnFocus,
+  steps,
+}: EvidenceSheetProps) {
   const isMobile = useIsMobile();
   const title = useRef<HTMLHeadingElement>(null);
   return (
@@ -61,6 +79,7 @@ export function EvidenceSheet({ selection, row, places, onClose, fullHref, onWid
                 titleRef={title}
                 actions={
                   <>
+                    {steps && <StepControls steps={steps} />}
                     <Tooltip>
                       <TooltipTrigger
                         render={
@@ -101,6 +120,36 @@ export function EvidenceSheet({ selection, row, places, onClose, fullHref, onWid
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** «‹ 1 de 2 ›»: recorre las unidades de la nota sin cerrar el panel. */
+function StepControls({ steps }: { steps: EvidenceSteps }) {
+  const { index, total, onStep } = steps;
+  return (
+    <div role="group" aria-label="Unidades de la nota" className="mr-1 flex items-center gap-0.5">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Unidad anterior"
+        disabled={index === 0}
+        onClick={() => onStep(index - 1)}
+      >
+        <ChevronLeftIcon />
+      </Button>
+      <span className="min-w-12 text-center text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        {index + 1} de {total}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Unidad siguiente"
+        disabled={index === total - 1}
+        onClick={() => onStep(index + 1)}
+      >
+        <ChevronRightIcon />
+      </Button>
+    </div>
   );
 }
 
